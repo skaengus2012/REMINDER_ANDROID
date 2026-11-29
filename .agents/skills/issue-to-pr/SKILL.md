@@ -185,7 +185,7 @@ the way, or discard are the user's call); do not start the workflow until the tr
 The workflow cannot ask questions, but `<prSkillPath>` asks about the base branch and the remote branch name. Decide
 both now, using its Step 1 and Step 2 rules (read it):
 
-- `remoteBranch`: the current branch if it matches `feature/issue<N>` / `epic/issue<N>`, otherwise ask the user as a
+- `remoteBranch`: the current branch if `<prSkillPath>` Step 1 accepts it as is, otherwise ask the user as a
   plain chat question (recommend `feature/issue<N>`); there is no natural second option.
 - `baseBranch`: the parent branch when it is `master`, `develop` or `epic/*`. Otherwise ask with `AskUserQuestion`
   using the candidates from `<prSkillPath>` Step 2 with duplicates removed; if only `master` remains, do not ask:

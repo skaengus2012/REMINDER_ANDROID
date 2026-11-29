@@ -37,10 +37,11 @@ git log --format='%h %s' origin/master..HEAD   # adjust the base after Step 2
   (follow `commit-rules.md`). A PR built from a dirty tree would not match what the user sees locally.
   If the user agrees, propose a commit message (`<Type> #<N> - <subject>`, plus a body for `Implement`) and commit
   before continuing. If there are no commits ahead of the base branch after that, there is nothing to open a PR for.
-- **Branch name**: it should be `epic/*` (recommended `epic/issue<N>`) or `feature/*` (default `feature/issue<N>`; merge work branches
-  use `feature/<source>-into-<target>-<timestamp>`). If it does not match (e.g. a worktree branch like
-  `worktree/feature/issue790` or a `merge/...` branch), ask the user which remote branch name to push to,
-  recommending the matching `feature/` name. The remote ruleset rejects creating a rule-breaking branch.
+- **Remote branch name**: settle the name Step 7 pushes to. If the current branch name is allowed by
+  `branch-rules.md` (section 1), use it as is. Otherwise (e.g. a worktree branch like `worktree/feature/issue790`
+  or a `merge/...` branch), ask the user which remote name to push to, recommending the matching name from
+  `branch-rules.md` (`feature/issue<N>` when there is an issue). Decide this now: the remote ruleset rejects
+  creating such a branch only at push time, and its message does not say which names are allowed.
 
 ## Step 2. Decide the Base Branch
 
