@@ -10,9 +10,10 @@ Developers and agents create only the following three types of branches (see [To
 
 * **`master`**
   * The main production-ready branch. It must always be buildable and stable.
-* **`epic/issue<issue-number>`**
+* **`epic/*`**
   * Inspired by Jira's Epic. Used for large-scale tasks or major features that contain multiple sub-tasks.
-  * Example: `epic/issue795`
+  * Recommended format: `epic/issue<issue-number>`. This is a reference, not a requirement; any name under `epic/` is allowed.
+    * Example: `epic/issue795`
 * **`feature/*`**
   * Represents a single task or a work branch.
   * **Important**: Regardless of the task nature (e.g., Fix, Refactor, Chore), all of these branches must use the `feature/` prefix.
@@ -96,14 +97,14 @@ Excluded (allowed) patterns:
 
 ```text
 master
-epic/issue[0-9]*
+epic/**/*
 feature/**/*
 revert-*
 revert-*/**/*
 dependabot/**/*
 ```
 
-The patterns are looser than the naming rules above (e.g., `epic/issue[0-9]*` also matches `epic/issue1abc`), so follow the rules even when the ruleset accepts a name.
+The patterns check only the prefix, so the recommended formats above are not enforced.
 
 To check whether a name is restricted before pushing:
 
