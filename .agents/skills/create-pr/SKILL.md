@@ -30,15 +30,18 @@ git status --short
 git log --format='%h %s' origin/master..HEAD   # adjust the base after Step 2
 ```
 
-- **Issue number**: extract `issue<N>` from the branch name (e.g. `feature/issue790` -> `790`).
-  If the branch has no issue number, ask the user for it, or use `N/A` when there is none.
+- **Issue number**: extract `<N>` from a branch named `feature/issue<N>` or `epic/issue<N>` (e.g.
+  `feature/issue790` -> `790`). For any other name, such as another `epic/*` name or a merge work branch
+  that mentions an issue (`feature/<source>-into-<target>-<timestamp>`), ask the user for it, or use `N/A` when there is none.
 - **Uncommitted changes**: if `git status` is not clean, stop and ask whether to commit them first
   (follow `commit-rules.md`). A PR built from a dirty tree would not match what the user sees locally.
   If the user agrees, propose a commit message (`<Type> #<N> - <subject>`, plus a body for `Implement`) and commit
   before continuing. If there are no commits ahead of the base branch after that, there is nothing to open a PR for.
-- **Branch name**: it should be `feature/issue<N>` or `epic/issue<N>`. If it does not match (e.g. a worktree
-  branch like `worktree/feature/issue790`), ask the user which remote branch name to push to, recommending
-  `feature/issue<N>`. Pushing the local name as is would put a rule-breaking branch on the remote.
+- **Remote branch name**: settle the name Step 7 pushes to. If the current branch name is allowed by
+  `branch-rules.md` (section 1), use it as is. Otherwise (e.g. a worktree branch like `worktree/feature/issue790`
+  or a `merge/...` branch), ask the user which remote name to push to, recommending the matching name from
+  `branch-rules.md` (`feature/issue<N>` when there is an issue). Decide this now: the remote ruleset rejects
+  creating such a branch only at push time, and its message does not say which names are allowed.
 
 ## Step 2. Decide the Base Branch
 

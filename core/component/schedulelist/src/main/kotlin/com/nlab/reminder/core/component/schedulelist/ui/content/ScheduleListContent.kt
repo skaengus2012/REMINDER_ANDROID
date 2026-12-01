@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,13 @@ fun ScheduleListContent(
     toolbarState: ScheduleListToolbarState? = null,
     bottomAppbarState: ScheduleListBottomAppbarState? = null,
 ) {
+    // AndroidFragment requires a FragmentActivity host, which the preview renderer does not provide.
+    // An empty placeholder keeps the layout space of the list.
+    if (LocalInspectionMode.current) {
+        Box(modifier = modifier.fillMaxSize())
+        return
+    }
+
     val layoutDirection = LocalLayoutDirection.current
     val displayCutoutPaddings = WindowInsets.displayCutout.asPaddingValues()
 
