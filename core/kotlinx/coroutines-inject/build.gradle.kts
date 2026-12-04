@@ -4,9 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "com.nlab.reminder.core.inject"
+    namespace = "com.nlab.reminder.core.kotlinx.coroutines.inject"
 }
 
 dependencies {
     implementation(projects.core.kotlinx.coroutines)
+    implementation(libs.kotlinx.coroutines.android)
 }

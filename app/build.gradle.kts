@@ -69,7 +69,7 @@ dependencies {
     implementation(projects.core.component.usermessageEventbus)
     implementation(projects.core.dataDi)
     implementation(projects.core.designsystem)
-    implementation(projects.core.inject)
+    implementation(projects.core.kotlinx.coroutinesInject)
     implementation(projects.core.kotlin)
     implementation(projects.core.kotlinx.coroutinesAndroid)
     implementation(projects.core.translation)

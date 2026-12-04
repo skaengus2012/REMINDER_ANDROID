@@ -19,5 +19,5 @@ apply(plugin = "com.android.library")
 apply(plugin = "nlab.android.hilt")
 
 dependencies {
-    "implementation"(project(":core:inject"))
+    "implementation"(project(":core:kotlinx:coroutines-inject"))
 }

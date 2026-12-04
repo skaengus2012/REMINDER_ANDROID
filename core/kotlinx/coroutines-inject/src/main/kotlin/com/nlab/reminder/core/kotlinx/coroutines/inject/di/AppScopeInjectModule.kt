@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.inject.di
+package com.nlab.reminder.core.kotlinx.coroutines.inject.di
 
-import com.nlab.reminder.core.inject.qualifiers.coroutine.AppScope
-import com.nlab.reminder.core.inject.qualifiers.coroutine.Dispatcher
-import com.nlab.reminder.core.inject.qualifiers.coroutine.DispatcherOption.*
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.Dispatcher
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.DispatcherOption.*
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
