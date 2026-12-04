@@ -77,7 +77,7 @@ include(
     ":core:data-platform-impl",
     ":core:data-test",
     ":core:designsystem",
-    ":core:inject",
+    ":core:kotlinx:coroutines-inject",
     ":core:kotlin",
     ":core:kotlin-test",
     ":core:kotlinx:coroutines",

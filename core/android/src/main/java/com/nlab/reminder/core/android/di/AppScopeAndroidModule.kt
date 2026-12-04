@@ -18,9 +18,9 @@ package com.nlab.reminder.core.android.di
 
 import android.content.Context
 import com.nlab.reminder.core.android.widget.Toast
-import com.nlab.reminder.core.inject.qualifiers.coroutine.AppScope
-import com.nlab.reminder.core.inject.qualifiers.coroutine.Dispatcher
-import com.nlab.reminder.core.inject.qualifiers.coroutine.DispatcherOption.Main
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.Dispatcher
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.DispatcherOption.Main
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

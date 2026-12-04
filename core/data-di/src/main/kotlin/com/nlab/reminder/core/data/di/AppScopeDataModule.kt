@@ -39,9 +39,9 @@ import com.nlab.reminder.core.data.repository.impl.RemoteFirstTimeSnapshotReposi
 import com.nlab.reminder.core.data.util.SystemTimeChangedMonitor
 import com.nlab.reminder.core.data.util.SystemTimeZoneMonitor
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
-import com.nlab.reminder.core.inject.qualifiers.coroutine.AppScope
-import com.nlab.reminder.core.inject.qualifiers.coroutine.Dispatcher
-import com.nlab.reminder.core.inject.qualifiers.coroutine.DispatcherOption.*
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.Dispatcher
+import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.DispatcherOption.*
 import com.nlab.reminder.core.kotlin.toPositiveInt
 import com.nlab.reminder.core.local.database.dao.LinkMetadataDAO
 import com.nlab.reminder.core.local.database.dao.ScheduleDAO
