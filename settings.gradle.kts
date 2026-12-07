@@ -81,7 +81,7 @@ include(
     ":core:kotlin-test",
     ":core:kotlinx:coroutines",
     ":core:kotlinx:coroutines-android",
-    ":core:kotlinx:coroutines-inject",
+    ":core:kotlinx:coroutines-di",
     ":core:kotlinx:datetime",
     ":core:local",
     ":core:network",

@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.kotlinx.coroutines.inject.di
+package com.nlab.reminder.core.kotlinx.coroutines.di
 
-import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.AppScope
-import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.Dispatcher
-import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.DispatcherOption.*
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.Dispatcher
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.DispatcherOption.*
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,7 +35,7 @@ import javax.inject.Singleton
  */
 @Module
 @InstallIn(SingletonComponent::class)
-internal object AppScopeInjectModule {
+internal object AppScopeDiModule {
     @Provides
     @Dispatcher(Default)
     fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default

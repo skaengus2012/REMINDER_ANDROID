@@ -16,7 +16,7 @@
 ## 범위
 ### 포함
 - `core/inject`의 `Dispatcher` / `DispatcherOption`, `AppScope` qualifier 정의
-- `AppScopeInjectModule`의 Dispatcher / AppScope 제공 로직 (Hilt 구조 유지)
+- `AppScopeDiModule`의 Dispatcher / AppScope 제공 로직 (Hilt 구조 유지)
 - 새 모듈 생성 (`build.gradle.kts`, namespace, `settings.gradle.kts` 등록)
 - 사용처 변경: `app`, `core/android`, `core/data-di`, `core/local`, `core/network`의 import와 의존성
 
@@ -54,7 +54,7 @@
 코드에서 확인한 사실만 기록한다.
 
 - `core/inject/build.gradle.kts`: `nlab.android.library`(Android 라이브러리), `nlab.android.hilt` 적용. namespace `com.nlab.reminder.core.inject`. 의존성 `implementation(projects.core.kotlinx.coroutines)`.
-- `AppScopeInjectModule.kt`: Hilt `@Module` / `@InstallIn(SingletonComponent::class)`. `@Dispatcher(Default|IO|Main)`로 `CoroutineDispatcher`를 제공하고, `@Singleton @AppScope` `CoroutineScope`를 제공한다.
+- `AppScopeDiModule.kt`: Hilt `@Module` / `@InstallIn(SingletonComponent::class)`. `@Dispatcher(Default|IO|Main)`로 `CoroutineDispatcher`를 제공하고, `@Singleton @AppScope` `CoroutineScope`를 제공한다.
 - `qualifiers/coroutine/Dispatcher.kt`, `AppScope.kt`: qualifier 정의.
 - `settings.gradle.kts`에 `:core:inject`가 포함되어 있다. `:core:kotlinx:coroutines`, `:core:kotlinx:coroutines-android`는 있지만 `coroutine-inject`는 없다.
 - `gradle/libs.versions.toml`: `kotlinxCoroutine = "1.11.0"`.

@@ -17,9 +17,9 @@
 package com.nlab.reminder.core.network.di
 
 import android.content.Context
-import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.AppScope
-import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.Dispatcher
-import com.nlab.reminder.core.kotlinx.coroutines.inject.qualifiers.coroutine.DispatcherOption.IO
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.Dispatcher
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.DispatcherOption.IO
 import com.nlab.reminder.core.network.datasource.LinkThumbnailDataSource
 import com.nlab.reminder.core.network.datasource.LinkThumbnailDataSourceImpl
 import com.nlab.reminder.core.network.datasource.TrustedTimeDataSource
