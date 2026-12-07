@@ -36,10 +36,10 @@ import kotlin.time.Instant
 @Dao
 abstract class ScheduleDAO {
     @Insert
-    protected abstract suspend fun insert(entity: ScheduleEntity): Long
+    internal abstract suspend fun insert(entity: ScheduleEntity): Long
 
     @Update
-    protected abstract suspend fun update(entity: ScheduleEntity)
+    internal abstract suspend fun update(entity: ScheduleEntity)
 
     @Delete
     protected abstract suspend fun delete(entity: ScheduleEntity)
@@ -59,12 +59,12 @@ abstract class ScheduleDAO {
     @Query("SELECT * FROM schedule WHERE schedule_id IN (:scheduleIds)")
     protected abstract suspend fun findByIdsInternal(scheduleIds: Set<Long>): List<ScheduleEntity>
 
-    private suspend fun findByIds(scheduleIds: Set<Long>): List<ScheduleEntity> =
+    internal suspend fun findByIds(scheduleIds: Set<Long>): List<ScheduleEntity> =
         if (scheduleIds.isEmpty()) emptyList()
         else findByIdsInternal(scheduleIds)
 
     @Query("SELECT MAX(visible_priority) FROM schedule WHERE is_complete = :isComplete")
-    protected abstract suspend fun findMaxVisiblePriorityByComplete(isComplete: Boolean): Long?
+    internal abstract suspend fun findMaxVisiblePriorityByComplete(isComplete: Boolean): Long?
 
     private suspend inline fun findMaxVisiblePriorityByCompleteOrElse(
         isComplete: Boolean,
