@@ -57,6 +57,7 @@ import com.nlab.reminder.core.local.database.dao.TagDAO
 import com.nlab.reminder.core.local.database.transaction.InsertAndGetScheduleContentAggregateTransaction
 import com.nlab.reminder.core.local.database.transaction.UpdateAndGetScheduleContentAggregateTransaction
 import com.nlab.reminder.core.local.database.transaction.UpdateOrMergeAndGetTagTransaction
+import com.nlab.reminder.core.local.database.transaction.UpdateScheduleCompletesTransaction
 import com.nlab.reminder.core.local.datastore.preference.PreferenceDataSource
 import com.nlab.reminder.core.network.datasource.LinkThumbnailDataSource
 import com.nlab.reminder.core.network.datasource.TrustedTimeDataSource
@@ -107,12 +108,14 @@ internal object AppScopeDataModule {
         insertAndGetScheduleContentAggregateTransaction:
             InsertAndGetScheduleContentAggregateTransaction,
         updateAndGetScheduleContentAggregateTransaction:
-            UpdateAndGetScheduleContentAggregateTransaction
+            UpdateAndGetScheduleContentAggregateTransaction,
+        updateScheduleCompletesTransaction: UpdateScheduleCompletesTransaction
     ): ScheduleRepository = LocalScheduleRepository(
         scheduleDAO = scheduleDAO,
         scheduleCompositeDAO = scheduleCompositeDAO,
         insertAndGetScheduleContentAggregate = insertAndGetScheduleContentAggregateTransaction,
-        updateAndGetScheduleContentAggregate = updateAndGetScheduleContentAggregateTransaction
+        updateAndGetScheduleContentAggregate = updateAndGetScheduleContentAggregateTransaction,
+        updateScheduleCompletes = updateScheduleCompletesTransaction
     )
 
     @Provides

@@ -26,7 +26,6 @@ import com.nlab.reminder.core.kotlin.NonBlankString
 import com.nlab.reminder.core.kotlin.PositiveInt
 import com.nlab.reminder.core.kotlin.collections.toSet
 import com.nlab.reminder.core.local.database.entity.ScheduleEntity
-import com.nlab.reminder.core.local.database.entity.EMPTY_GENERATED_ID
 import com.nlab.reminder.core.local.database.entity.RepeatType
 import kotlin.time.Instant
 
@@ -177,41 +176,6 @@ abstract class ScheduleDAO {
                 updateVisiblePriority(scheduleId = id, visiblePriority = entity.visiblePriority)
             }
         }
-    }
-
-    @Transaction
-    open suspend fun updateByCompletes(idToCompleteTable: Map<Long, Boolean>) {
-        findByIds(scheduleIds = idToCompleteTable.keys)
-            .filter { it.isComplete != idToCompleteTable.getValue(it.scheduleId) }
-            .groupBy { it.isComplete }
-            .forEach { (isComplete, entities) ->
-                val maxVisiblePriority = findMaxVisiblePriorityByCompleteOrElse(
-                    isComplete = isComplete.not(), // targetComplete
-                    defaultValue = { -1 }
-                )
-                entities.sortedBy { it.visiblePriority }.forEachIndexed { index, entity ->
-                    if (entity.repeatType == null) {
-                        // If no repeatTypes exist, only the completion flag is changed.
-                        update(
-                            entity.copy(
-                                isComplete = isComplete.not(),
-                                visiblePriority = maxVisiblePriority + index + 1
-                            )
-                        )
-                    } else {
-                        // If an repeatType exists, create a completion item and update it.
-                        insert(
-                            entity.copy(
-                                scheduleId = EMPTY_GENERATED_ID,
-                                isComplete = isComplete,
-                                visiblePriority = maxVisiblePriority + index + 1,
-                                repeatType = null,
-                                repeatInterval = null
-                            )
-                        )
-                    }
-                }
-            }
     }
 
     @Transaction
