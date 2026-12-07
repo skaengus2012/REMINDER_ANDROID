@@ -19,4 +19,10 @@ dependencies {
 
     implementation(projects.core.kotlin)
     implementation(projects.core.kotlinx.coroutines)
+
+    testImplementation(projects.testkit) {
+        // javafaker requests the `android` classifier of snakeyaml, which the version from Robolectric does not have.
+        exclude(group = "org.yaml", module = "snakeyaml")
+    }
+    testImplementation(libs.robolectric)
 }
