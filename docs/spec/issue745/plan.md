@@ -29,7 +29,7 @@ requirements.md의 FR-3, FR-4, FR-6, FR-8, FR-9, FR-10, NFR-1, NFR-2를 따른�
 | 함수 | 대상 | 동작 |
 |------|------|------|
 | `completeNonRepeating` | `repeatType == null` | 같은 id로 `isComplete`(목표 값)와 `visiblePriority`를 update |
-| `insertCompletionCopy` | `repeatType != null` | 새 id, 목표 `isComplete`, `repeatType`/`repeatInterval`은 null로 insert 후 `CopyScheduleExtra` 호출. 원본은 변경하지 않음 |
+| `insertCompletionCopy` | `repeatType != null` | 새 id, 목표 `isComplete`, `repeatType`/`repeatInterval`은 null로 insert하고 새 id를 반환. 원본은 변경하지 않음 |
 
 `completeNonRepeating`에는 나중에 remove -> insert로 바꿀 때 필요한 작업을 짧은 주석으로 남긴다. 이 함수 하나를 교체하면 되도록 호출부는 결과에 의존하지 않는다.
 
@@ -39,14 +39,16 @@ requirements.md의 FR-3, FR-4, FR-6, FR-8, FR-9, FR-10, NFR-1, NFR-2를 따른�
 // and handling stale schedule ids in the workers.
 ```
 
-### `CopyScheduleExtra` (새 파일, internal)
-- `invoke(fromScheduleId: Long, toScheduleId: Long)`
-- 원본의 tag id를 읽어 기존 `InsertAndGetScheduleExtra`를 `repeatDetailAggregates = emptySet()`으로 호출한다. 새 insert 로직은 만들지 않는다.
-- `ScheduleTagListDAO`에 suspend 조회 `findTagIdsByScheduleId`를 추가한다.
+### tag 복사 (`copyTags`, transaction 내부 private 함수)
+- 별도 타입으로 추출하지 않고 `UpdateScheduleCompletesTransaction` 안에 둔다. 사용처가 이 transaction 하나뿐이다.
+- loop에서 원본 id → 복사본 id를 모은 뒤, 원본들의 tag를 한 번에 조회해 복사본에 연결하는 `ScheduleTagListEntity`를 한 번에 insert한다. schedule마다 조회하지 않는다.
+- 반복 정보(`repeat_detail`)는 복사하지 않는다.
+- `ScheduleTagListDAO`에 suspend 조회 `findByScheduleIds(scheduleIds: Set<Long>)`를 추가한다. 빈 set이면 query 없이 빈 list를 반환한다.
 
 ### `ScheduleDAO`
 - `updateByCompletes`와 그 `@Transaction`을 제거한다.
-- transaction이 필요로 하는 함수만 `internal`로 연다: `insert`, `update`, `findByIds`, `findMaxVisiblePriorityByComplete`. `internal` DAO 함수는 `RepeatDetailDAO`에 선례가 있다.
+- transaction이 필요로 하는 함수만 public으로 연다: `insert`, `update`, `findByIds`, `findMaxVisiblePriorityByComplete`. 다른 DAO의 공개 함수와 같은 방식으로 둔다.
+- 사용처가 하나 남은 `findMaxVisiblePriorityByCompleteOrElse`는 제거하고 `findMaxVisiblePriorityByComplete(...) ?: -1`로 대신한다.
 
 ### 상위 계층
 - `LocalScheduleRepository`는 `scheduleDAO.updateByCompletes` 대신 `UpdateScheduleCompletesTransaction`을 호출한다. `AppScopeDataModule`에서 주입한다.
@@ -68,19 +70,19 @@ worker가 `updateAll`과 backlog 삭제 사이에 취소되거나 실패해 다�
    - **Verify**: `./gradlew :core:local:testDebugUnitTest`
 2. ~~Task 2~~ (Dropped: backlog 이전이 범위에서 빠졌고, tag 연결은 Task 8로 대체)
 3. ~~Task 3~~ (Dropped: `insertByCompletesAndGet`을 만들지 않고 로직을 transaction으로 옮김)
-4. `UpdateScheduleCompletesTransaction`을 test와 함께 추가하고, 필요한 `ScheduleDAO` 함수를 `internal`로 연다. 기존 `updateByCompletes`는 Task 5까지 둔다.
+4. `UpdateScheduleCompletesTransaction`을 test와 함께 추가하고, 필요한 `ScheduleDAO` 함수를 public으로 연다. 기존 `updateByCompletes`는 Task 5까지 둔다.
    - **Verify**: `./gradlew :core:local:testDebugUnitTest`. 다음을 확인한다.
      - 반복 없음: 같은 id가 목표 `isComplete`를 가지며 row 수가 늘지 않고 tag와 backlog 유지
      - 반복: 원본과 `repeat_detail`, backlog 유지. 복사본은 목표 `isComplete`와 원본의 tag를 가지며 반복 정보와 backlog 없음
      - 목표 값과 현재 값이 같거나 존재하지 않는 id는 변화 없음
      - `visiblePriority`: 목표 그룹의 맨 뒤, 기존 상대 순서(두 방향이 섞인 입력 포함)
-     - `CopyScheduleExtra`가 예외를 던지면 앞서 처리한 update와 insert까지 rollback
+     - tag 복사가 예외를 던지면 앞서 처리한 update와 insert까지 rollback
 5. `LocalScheduleRepository`와 `AppScopeDataModule`을 새 transaction에 연결하고 `LocalScheduleRepositoryTest`를 갱신한다. `ScheduleDAO.updateByCompletes`를 제거한다.
    - **Verify**: `./gradlew :core:local:testDebugUnitTest :core:data-impl:testDebugUnitTest :app:assembleDebug`
 6. ~~Task 6~~ (Dropped: `ScheduleCompletionBacklogRepository`를 변경하지 않음)
 7. ~~Task 7~~ (Dropped: fade 애니메이션과 check 표시 깜빡임이 범위에서 빠져 실기기 확인 대상이 없음)
-8. `ScheduleTagListDAO.findTagIdsByScheduleId`와 `CopyScheduleExtra`를 test와 함께 추가한다.
-   - **Verify**: `./gradlew :core:local:testDebugUnitTest` (원본의 tag만 대상에 연결, 원본 유지, tag가 없으면 insert 없음, `repeat_detail` 미복사)
+8. `ScheduleTagListDAO.findByScheduleIds`와 transaction 내부 tag 복사를 test와 함께 추가한다. (PR 리뷰 반영으로 `CopyScheduleExtra`를 인라이닝)
+   - **Verify**: `./gradlew :core:local:testDebugUnitTest` (각 복사본에 자기 원본의 tag만 연결, 원본과 다른 schedule 유지, tag가 없으면 연결 없음, `repeat_detail` 미복사)
 
 ## Verification
 testStrategy: unit
@@ -96,3 +98,4 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-07 | Initial draft | requirements.md, 사용자 결정 (OQ-1 ~ OQ-6) |
 | 2026-12-08 | 범위 변경 반영: 제자리 update 유지, backlog 이전/삭제와 상위 query 변경 제외, 로직을 transaction으로 이동, `CopyScheduleExtra` 추가. Task 2, 3, 6, 7 Dropped, Task 8 추가, 미결 사항(Q-1, Q-2) 해소 | 사용자 결정 (Gate 2) |
+| 2026-12-08 | PR 리뷰 반영: `CopyScheduleExtra`를 transaction 내부로 인라이닝하고 tag를 한 번에 조회(`findTagIdsByScheduleId` → `findByScheduleIds`), `ScheduleDAO` 함수를 `internal` 대신 public으로 공개, `findMaxVisiblePriorityByCompleteOrElse` 제거 | PR #978 리뷰 |

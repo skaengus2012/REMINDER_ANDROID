@@ -16,9 +16,12 @@
 
 package com.nlab.reminder.core.local.database.transaction
 
+import com.nlab.reminder.core.kotlin.collections.toSet
 import com.nlab.reminder.core.local.database.dao.ScheduleDAO
+import com.nlab.reminder.core.local.database.dao.ScheduleTagListDAO
 import com.nlab.reminder.core.local.database.entity.EMPTY_GENERATED_ID
 import com.nlab.reminder.core.local.database.entity.ScheduleEntity
+import com.nlab.reminder.core.local.database.entity.ScheduleTagListEntity
 import com.nlab.reminder.core.local.database.util.TransactionScope
 import dagger.Reusable
 import javax.inject.Inject
@@ -30,13 +33,14 @@ import javax.inject.Inject
 class UpdateScheduleCompletesTransaction @Inject internal constructor(
     private val transactionScope: TransactionScope,
     private val scheduleDAO: ScheduleDAO,
-    private val copyScheduleExtra: CopyScheduleExtra,
+    private val scheduleTagListDAO: ScheduleTagListDAO,
 ) {
     suspend operator fun invoke(idToCompleteTable: Map<Long, Boolean>) {
         transactionScope.runIn { updateCompletes(idToCompleteTable) }
     }
 
     private suspend fun updateCompletes(idToCompleteTable: Map<Long, Boolean>) {
+        val originToCopyIdTable = mutableMapOf<Long, Long>()
         scheduleDAO.findByIds(scheduleIds = idToCompleteTable.keys)
             .filter { it.isComplete != idToCompleteTable.getValue(it.scheduleId) }
             .groupBy { it.isComplete }
@@ -48,10 +52,12 @@ class UpdateScheduleCompletesTransaction @Inject internal constructor(
                     if (entity.repeatType == null) {
                         completeNonRepeating(entity, targetComplete, visiblePriority)
                     } else {
-                        insertCompletionCopy(entity, targetComplete, visiblePriority)
+                        originToCopyIdTable[entity.scheduleId] =
+                            insertCompletionCopy(entity, targetComplete, visiblePriority)
                     }
                 }
             }
+        copyTags(originToCopyIdTable)
     }
 
     // Updated in place because the id is the identity of a schedule.
@@ -69,16 +75,22 @@ class UpdateScheduleCompletesTransaction @Inject internal constructor(
         entity: ScheduleEntity,
         isComplete: Boolean,
         visiblePriority: Long
-    ) {
-        val copyScheduleId = scheduleDAO.insert(
-            entity.copy(
-                scheduleId = EMPTY_GENERATED_ID,
-                isComplete = isComplete,
-                visiblePriority = visiblePriority,
-                repeatType = null,
-                repeatInterval = null
-            )
+    ): Long = scheduleDAO.insert(
+        entity.copy(
+            scheduleId = EMPTY_GENERATED_ID,
+            isComplete = isComplete,
+            visiblePriority = visiblePriority,
+            repeatType = null,
+            repeatInterval = null
         )
-        copyScheduleExtra(fromScheduleId = entity.scheduleId, toScheduleId = copyScheduleId)
+    )
+
+    // Repeat details are not copied because the completion copy does not repeat.
+    private suspend fun copyTags(originToCopyIdTable: Map<Long, Long>) {
+        val copyTagEntities = scheduleTagListDAO.findByScheduleIds(originToCopyIdTable.keys).toSet {
+            ScheduleTagListEntity(scheduleId = originToCopyIdTable.getValue(it.scheduleId), tagId = it.tagId)
+        }
+        if (copyTagEntities.isEmpty()) return
+        scheduleTagListDAO.insert(copyTagEntities)
     }
 }

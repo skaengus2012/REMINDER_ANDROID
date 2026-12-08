@@ -17,6 +17,7 @@
 package com.nlab.reminder.core.local.database.transaction
 
 import com.nlab.reminder.core.local.database.configuration.genInMemoryReminderDatabase
+import com.nlab.reminder.core.local.database.dao.ScheduleTagListDAO
 import com.nlab.reminder.core.local.database.entity.REPEAT_DAILY
 import com.nlab.reminder.core.local.database.entity.REPEAT_SETTING_PROPERTY_WEEKLY
 import com.nlab.reminder.core.local.database.entity.RepeatDetailEntity
@@ -113,6 +114,38 @@ internal class UpdateScheduleCompletesTransactionTest {
     }
 
     @Test
+    fun `Given repeating schedules with different tags, When completed, Then each copy gets only the tags of its original`() = runTest {
+        // given
+        val first = database.insertSchedule(title = "first", isRepeat = true)
+        val second = database.insertSchedule(title = "second", isRepeat = true)
+        val noTag = database.insertSchedule(title = "noTag", isRepeat = true)
+        val other = database.insertSchedule(title = "other")
+        val firstTagIds = database.insertTags(first.scheduleId, "a", "b").map { it.tagId }.toSet()
+        val secondTagIds = database.insertTags(second.scheduleId, "c").map { it.tagId }.toSet()
+        val otherTagIds = database.insertTags(other.scheduleId, "d").map { it.tagId }.toSet()
+
+        // when
+        genTransaction()(
+            mapOf(
+                first.scheduleId to true,
+                second.scheduleId to true,
+                noTag.scheduleId to true
+            )
+        )
+
+        // then
+        val copyIdTable = getAllSchedules()
+            .filter { it.isComplete }
+            .associate { it.title to it.scheduleId }
+        assertThat(database.findTagIds(copyIdTable.getValue(first.title)), equalTo(firstTagIds))
+        assertThat(database.findTagIds(copyIdTable.getValue(second.title)), equalTo(secondTagIds))
+        assertThat(database.findTagIds(copyIdTable.getValue(noTag.title)), equalTo(emptySet()))
+        assertThat(database.findTagIds(first.scheduleId), equalTo(firstTagIds))
+        assertThat(database.findTagIds(second.scheduleId), equalTo(secondTagIds))
+        assertThat(database.findTagIds(other.scheduleId), equalTo(otherTagIds))
+    }
+
+    @Test
     fun `Given same completion or unknown id, When updated, Then nothing changes`() = runTest {
         // given
         val schedule = database.insertSchedule()
@@ -174,18 +207,18 @@ internal class UpdateScheduleCompletesTransactionTest {
     }
 
     @Test
-    fun `Given failure on copying extra, When updated, Then all changes are rolled back`() = runTest {
+    fun `Given failure on copying tags, When updated, Then all changes are rolled back`() = runTest {
         // given
         val schedule = database.insertSchedule()
         val repeatSchedule = database.insertSchedule(isRepeat = true)
         val failure = IllegalStateException()
-        val copyScheduleExtra: CopyScheduleExtra = mockk {
-            coEvery { this@mockk.invoke(any(), any()) } throws failure
+        val scheduleTagListDAO: ScheduleTagListDAO = mockk {
+            coEvery { findByScheduleIds(any()) } throws failure
         }
 
         // when
         val result = runCatching {
-            genTransaction(copyScheduleExtra)(
+            genTransaction(scheduleTagListDAO)(
                 mapOf(schedule.scheduleId to true, repeatSchedule.scheduleId to true)
             )
         }
@@ -196,17 +229,11 @@ internal class UpdateScheduleCompletesTransactionTest {
     }
 
     private fun genTransaction(
-        copyScheduleExtra: CopyScheduleExtra = CopyScheduleExtra(
-            scheduleTagListDAO = database.scheduleTagListDAO(),
-            insertAndGetScheduleExtra = InsertAndGetScheduleExtra(
-                scheduleTagListDAO = database.scheduleTagListDAO(),
-                repeatDetailDAO = database.repeatDetailDAO()
-            )
-        )
+        scheduleTagListDAO: ScheduleTagListDAO = database.scheduleTagListDAO()
     ) = UpdateScheduleCompletesTransaction(
         transactionScope = TransactionScope(database),
         scheduleDAO = database.scheduleDAO(),
-        copyScheduleExtra = copyScheduleExtra
+        scheduleTagListDAO = scheduleTagListDAO
     )
 
     private suspend fun insertEntity(
