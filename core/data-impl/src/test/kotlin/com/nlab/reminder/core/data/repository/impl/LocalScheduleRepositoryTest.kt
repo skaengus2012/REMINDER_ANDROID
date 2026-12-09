@@ -110,7 +110,7 @@ internal class LocalScheduleRepositoryTest {
     }
 
     @Test
-    fun `Given id-complete, When update completes, Then transaction is called and return success`() = runTest {
+    fun `Given id-complete, When update completes, Then call transaction and succeed`() = runTest {
         // given
         val sampleSize = genInt(min = 5, max = 10)
         val ids = List(sampleSize) { ScheduleId(it.toLong()) }
