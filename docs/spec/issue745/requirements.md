@@ -4,7 +4,7 @@
 - Parent issue: #601
 - Labels: Feature
 - Created: 2026-03-07
-- Last Updated: 2026-12-08
+- Last Updated: 2026-12-09
 - Analysis Baseline: 2026-12-07T02:53:53Z
 
 > **우선순위**: 2026-12-08 사용자 결정으로 범위가 바뀌었다. 이 결정은 이슈 본문과 이전 결정보다 우선한다. 이슈 본문은 수정하지 않았으므로 본문의 delete-and-insert, backlog 이전, fade 애니메이션 항목은 이 문서와 다르다.
@@ -21,7 +21,7 @@
 - 반복 schedule 복사본의 `isComplete` 값 수정
 - 반복 schedule 복사본에 원본의 tag 연결
 - 완료 처리의 데이터 변경을 단일 transaction으로 처리하고, 해당 로직을 `core/local`의 transaction으로 이동
-- `core/local`에 Robolectric 기반 JVM DAO test 추가 (local 실행)
+- ~~`core/local`에 Robolectric 기반 JVM DAO test 추가 (local 실행)~~ (Dropped: PR #978 리뷰. 프로젝트에서 Room test 방식을 아직 정하지 않았고 `core/local`은 coverage 대상 모듈이 아님)
 
 ### 제외
 - 반복 없는 schedule의 delete-and-insert 전환. 지금은 제자리 update를 유지한다(DB 관점에서 id는 schedule의 식별자다).
@@ -51,7 +51,7 @@
 | ID | 요구사항 | 출처 |
 |----|----------|------|
 | NFR-1 | 완료 처리의 schedule 변경, 삽입, tag 연결은 단일 transaction에서 실행한다. | Body (Needs), 사용자 결정 |
-| NFR-2 | 완료 처리 transaction은 `core/local`의 JVM test(Robolectric)로 검증한다. test는 local에서만 실행한다. | 사용자 결정 (OQ-6, 2026-12-08) |
+| NFR-2 | ~~완료 처리 transaction은 `core/local`의 JVM test(Robolectric)로 검증한다. test는 local에서만 실행한다.~~ (Dropped: PR #978 리뷰로 `core/local` test 제거. 개발 중에만 이 test로 확인) | 사용자 결정 (OQ-6, 2026-12-08) |
 
 ## 완료 조건
 - [ ] 반복 없는 schedule의 완료 상태를 바꾸면 같은 id의 row가 목표 `isComplete` 값을 갖는다.
@@ -82,7 +82,7 @@
 | OQ-3 | ~~이전 id에 묶인 화면 상태(편집, 선택)는?~~ | (Dropped: id가 바뀌지 않음) |
 | OQ-4 | ~~교체와 동시에 들어온 이전 id 대상 요청은?~~ | (Dropped: id가 바뀌지 않음) |
 | OQ-5 | 반복 schedule 원본은 그대로 두는가? | (a) 원본을 유지한다. 범위에서 제외한다. |
-| OQ-6 | 검증 방법은? | (b) Robolectric 기반 JVM DAO test를 추가한다(새 test dependency). CI는 변경하지 않고 local에서만 실행한다. |
+| OQ-6 | 검증 방법은? | (b) Robolectric 기반 JVM DAO test를 추가한다(새 test dependency). CI는 변경하지 않고 local에서만 실행한다. → 2026-12-09 PR #978 리뷰로 번복: 개발 중 확인 후 test와 Robolectric 환경을 제거한다. |
 
 ## 충돌 및 참고
 - 이슈에 comment는 없다. 본문의 delete-and-insert, backlog 이전, fade 애니메이션은 2026-12-08 사용자 결정과 충돌하며, 사용자 결정을 따른다.
@@ -96,3 +96,4 @@
 | 2026-12-07 | 최초 작성 | Body |
 | 2026-12-07 | OQ-1 ~ OQ-6 결정 반영 (FR-7, FR-8, NFR-2, 범위, 완료 조건 추가, 미결 사항을 결정 사항으로 이동) | 사용자 결정 |
 | 2026-12-08 | 범위 변경: 제자리 update 유지(FR-1, FR-5 제외, FR-9 추가), fade 애니메이션 제외(FR-2), OQ-1 번복(FR-7 제외), FR-10 추가, OQ-3/OQ-4 제외, CI 미변경, check 표시 깜빡임 미처리. 이슈 본문과 이전 결정보다 우선 | 사용자 결정 (Gate 2) |
+| 2026-12-09 | Robolectric test 범위 제외, NFR-2 Dropped, OQ-6 번복 | PR #978 리뷰 |
