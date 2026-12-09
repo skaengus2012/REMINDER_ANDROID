@@ -20,7 +20,6 @@ import com.nlab.reminder.core.kotlin.collections.toSet
 import com.nlab.reminder.core.local.database.dao.ScheduleDAO
 import com.nlab.reminder.core.local.database.dao.ScheduleTagListDAO
 import com.nlab.reminder.core.local.database.entity.EMPTY_GENERATED_ID
-import com.nlab.reminder.core.local.database.entity.ScheduleEntity
 import com.nlab.reminder.core.local.database.entity.ScheduleTagListEntity
 import com.nlab.reminder.core.local.database.util.TransactionScope
 import dagger.Reusable
@@ -50,40 +49,27 @@ class UpdateScheduleCompletesTransaction @Inject internal constructor(
                 entities.sortedBy { it.visiblePriority }.forEachIndexed { index, entity ->
                     val visiblePriority = maxVisiblePriority + index + 1
                     if (entity.repeatType == null) {
-                        completeNonRepeating(entity, targetComplete, visiblePriority)
+                        // Updated in place because the id is the identity of a schedule.
+                        // Switching to remove -> insert also requires re-pointing backlogs to the new id
+                        // and handling stale schedule ids in the workers.
+                        scheduleDAO.update(
+                            entity.copy(isComplete = targetComplete, visiblePriority = visiblePriority)
+                        )
                     } else {
-                        originToCopyIdTable[entity.scheduleId] =
-                            insertCompletionCopy(entity, targetComplete, visiblePriority)
+                        originToCopyIdTable[entity.scheduleId] = scheduleDAO.insert(
+                            entity.copy(
+                                scheduleId = EMPTY_GENERATED_ID,
+                                isComplete = targetComplete,
+                                visiblePriority = visiblePriority,
+                                repeatType = null,
+                                repeatInterval = null
+                            )
+                        )
                     }
                 }
             }
         copyTags(originToCopyIdTable)
     }
-
-    // Updated in place because the id is the identity of a schedule.
-    // Switching to remove -> insert also requires re-pointing backlogs to the new id
-    // and handling stale schedule ids in the workers.
-    private suspend fun completeNonRepeating(
-        entity: ScheduleEntity,
-        isComplete: Boolean,
-        visiblePriority: Long
-    ) {
-        scheduleDAO.update(entity.copy(isComplete = isComplete, visiblePriority = visiblePriority))
-    }
-
-    private suspend fun insertCompletionCopy(
-        entity: ScheduleEntity,
-        isComplete: Boolean,
-        visiblePriority: Long
-    ): Long = scheduleDAO.insert(
-        entity.copy(
-            scheduleId = EMPTY_GENERATED_ID,
-            isComplete = isComplete,
-            visiblePriority = visiblePriority,
-            repeatType = null,
-            repeatInterval = null
-        )
-    )
 
     // Repeat details are not copied because the completion copy does not repeat.
     private suspend fun copyTags(originToCopyIdTable: Map<Long, Long>) {
