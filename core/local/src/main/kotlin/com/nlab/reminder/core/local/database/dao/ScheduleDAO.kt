@@ -41,7 +41,7 @@ abstract class ScheduleDAO {
     internal abstract suspend fun update(entity: ScheduleEntity)
 
     @Delete
-    protected abstract suspend fun delete(entity: ScheduleEntity)
+    internal abstract suspend fun delete(entity: ScheduleEntity)
 
     @Query("SELECT * FROM schedule")
     protected abstract fun getAll(): List<ScheduleEntity>
