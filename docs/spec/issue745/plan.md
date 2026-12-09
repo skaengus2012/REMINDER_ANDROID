@@ -54,10 +54,8 @@ requirements.md의 FR-3, FR-4, FR-6, FR-8, FR-9, FR-10, NFR-1, NFR-2를 따른�
 - `LocalScheduleRepository`는 `scheduleDAO.updateByCompletes` 대신 `UpdateScheduleCompletesTransaction`을 호출한다. `AppScopeDataModule`에서 주입한다.
 
 ### Test 구성
-- `core/local/src/test`를 새로 만들고 in-memory `ReminderDatabase`를 Robolectric에서 실행한다.
-- dependency: `org.robolectric:robolectric`(version catalog에 추가, 4.16 기준), `projects.testkit`. Context는 `RuntimeEnvironment.getApplication()`을 사용해 `androidx.test:core`를 추가하지 않는다.
-- Robolectric SDK는 `src/test/resources/robolectric.properties`에 `sdk=35`(현재 `targetSdk`)로 고정한다.
-- jacoco plugin을 적용하지 않으므로 이 test는 local에서만 실행된다.
+- `core/local`에는 test를 두지 않는다. 프로젝트에서 Room test 방식을 아직 정하지 않았고, `core/local`은 test coverage 대상 모듈이 아니다. (PR 리뷰 반영으로 Robolectric 환경과 test를 제거)
+- 개발 중에는 Robolectric 위의 in-memory `ReminderDatabase` test로 Task 4, 8의 동작을 확인한 뒤 제거했다.
 
 ### 알려진 위험 (수용)
 worker가 `updateAll`과 backlog 삭제 사이에 취소되거나 실패해 다시 실행되면 반복 schedule의 복사본이 중복 삽입될 수 있다. OQ-1 결정에 따라 이번에는 다루지 않는다.
@@ -88,8 +86,8 @@ worker가 `updateAll`과 backlog 삭제 사이에 취소되거나 실패해 다�
 testStrategy: unit
 
 - Compose와 layout UI를 변경하지 않으므로 `unit`을 선택한다.
-- 범위: `./gradlew :core:local:testDebugUnitTest :core:data-impl:testDebugUnitTest`, `./gradlew :app:assembleDebug`(DI 구성 확인)
-- `core/local`의 test는 CI에서 실행되지 않으므로 PR 전에 local 실행 결과를 확인한다.
+- 범위: `./gradlew :core:data-impl:testDebugUnitTest`, `./gradlew :app:assembleDebug`(DI 구성 확인)
+- `core/local`의 test는 제거했으므로 위 범위로 확인한다.
 
 ---
 
@@ -98,5 +96,6 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-07 | Initial draft | requirements.md, 사용자 결정 (OQ-1 ~ OQ-6) |
 | 2026-12-08 | 범위 변경 반영: 제자리 update 유지, backlog 이전/삭제와 상위 query 변경 제외, 로직을 transaction으로 이동, `CopyScheduleExtra` 추가. Task 2, 3, 6, 7 Dropped, Task 8 추가, 미결 사항(Q-1, Q-2) 해소 | 사용자 결정 (Gate 2) |
+| 2026-12-09 | `core/local`의 Robolectric 환경과 test 제거 | PR #978 리뷰 |
 | 2026-12-08 | PR 리뷰 반영: `CopyScheduleExtra`를 transaction 내부로 인라이닝하고 tag를 한 번에 조회(`findTagIdsByScheduleId` → `findByScheduleIds`), `ScheduleDAO` 함수를 `internal` 대신 public으로 공개, `findMaxVisiblePriorityByCompleteOrElse` 제거 | PR #978 리뷰 |
 | 2026-12-09 | 리뷰 반영 정정: `ScheduleDAO`/`ScheduleTagListDAO`의 transaction용 함수를 public 대신 `internal`로 유지. 저수준 `insert`/`update`가 DAO 불변식을 건너뛰므로 모듈 밖 공개는 불필요하다고 판단 | PR #978 리뷰 재검토 |
