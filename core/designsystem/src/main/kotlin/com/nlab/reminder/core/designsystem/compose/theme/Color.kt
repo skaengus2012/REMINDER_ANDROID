@@ -38,7 +38,7 @@ internal val Red400 = Color(0xFFFF1744)
 
 // point
 internal val Point1 = Color(0xFF1CCF98)
-internal val Point1Sub = Color(0xFF7FD4AE)
+internal val Point1Sub = Color(0xFF60B190)
 internal val Point2 = Color(0xFFBE94F3)
 internal val Point3 = Color(0xFFFFB631)
 internal val Point4 = Color(0xFF5E9BFF)
