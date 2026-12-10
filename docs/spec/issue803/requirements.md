@@ -4,7 +4,7 @@
 - Parent issue: #601
 - Labels: Design, Feature
 - Created: 2026-05-31
-- Last Updated: 2026-12-10
+- Last Updated: 2026-12-11
 - Analysis Baseline: 2026-05-31T04:38:35Z
 
 ## Background and Problem
@@ -35,16 +35,19 @@ Adopted design: [mockup/selection-bottom-bar.html](mockup/selection-bottom-bar.h
 | FR-3 | The tag icon in the selection mode bottom app bar is verified, and fixed if it looks incorrect. | Body (Needs) |
 | FR-4 | The delete icon in the selection mode bottom app bar is verified, and fixed if it looks incorrect. | Body (Needs) |
 | FR-5 | The selected mark on a schedule row is a filled `point1` circle with the check cut out (the background shows through), replacing the blue image. It stays `point1` for every list theme. | User decision (2026-12-10) |
+| FR-6 | The four buttons in the selection mode bottom app bar each have a `contentDescription`, using the texts proposed in the mockup. | User decision (2026-12-11) |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
 |----|-------------|--------|
 | NFR-1 | The new icon assets carry no color of their own; all color comes from tint. | User decision (2026-12-10) |
+| NFR-2 | The new "complete all" icon stays in webp, provided in `drawable-xhdpi`, `drawable-xxhdpi`, and `drawable-xxxhdpi`; it is not converted to a vector drawable. | User decision (2026-12-11) |
 
 ## Acceptance Criteria
 - [ ] The "complete all" button shows a circle outline with a check mark, tinted `point1` when enabled and `content2Hint` when disabled.
 - [ ] A selected row shows a filled `point1` circle with a cut-out check; an unselected row keeps the grey ring.
 - [ ] The calendar settings, tag, and delete icons are unchanged.
+- [ ] Each of the four bottom bar buttons is announced with its description by a screen reader.
 - [ ] Both light and dark themes match the mockup on a device.
 
 ## Impact
@@ -64,13 +67,12 @@ Confirmed from the code:
 - On a Pixel 6 (dark theme) the calendar settings, tag, and delete icons matched each other in size and stroke weight; `done_all` looked noticeably smaller and flatter.
 
 ## Open Questions
-- Should the four bottom bar buttons get a `contentDescription` in this issue? They are all `null` today. Proposed texts are in the mockup.
-- May the new icon be a vector drawable that replaces the three webp densities? The issue names the `.webp` file in `drawable-xhdpi/` only.
+None.
 
 ## Conflicts and Notes
 - On #761, the comment referenced by the body was followed by one showing the app's complete/incomplete radio buttons and one linking to `ic_done_all_24.webp`. #803 does not reference the radio button comment, so matching its style is not recorded as a requirement.
 - The screenshots attached to the #761 comments were not viewed during this analysis.
-- The issue has no comments of its own. The body names only the `drawable-xhdpi/` path, while the same icon also exists in `drawable-xxhdpi/` and `drawable-xxxhdpi/`. Devices at those densities use those files, so they need the same change (see Open Questions for the format).
+- The issue has no comments of its own. The body names only the `drawable-xhdpi/` path, while the same icon also exists in `drawable-xxhdpi/` and `drawable-xxxhdpi/`. Devices at those densities use those files, so they need the same change.
 - The issue asks only for bottom bar icons. The row selected mark (FR-5) was added by the user's decision after comparing mockups.
 
 ---
@@ -82,3 +84,4 @@ Confirmed from the code:
 | 2026-12-10 | Adopted the "circle + check" design: FR-1 made concrete, FR-5 added. Resolved: what looked wrong (`done_all` is smaller and flatter than its neighbours), who provides artwork (drawn for the mockup), and the other three icons (checked on a device, kept) | User decision after mockup review |
 | 2026-12-10 | Resolved: the selected mark stays `point1` and does not follow the `point2`/`point3` list themes | User decision |
 | 2026-12-10 | Added NFR-1 (tint only). FR-5: the check is now cut out instead of white, so it is white-looking in light theme and black-looking in dark theme | User decision (tint) and its consequence in the mockup |
+| 2026-12-11 | Added FR-6 (button descriptions) and NFR-2 (keep webp). Both open questions resolved | User decision |
