@@ -38,7 +38,6 @@ internal val Red400 = Color(0xFFFF1744)
 
 // point
 internal val Point1 = Color(0xFF1CCF98)
-internal val Point1Sub = Color(0xFF60B190)
 internal val Point2 = Color(0xFFBE94F3)
 internal val Point3 = Color(0xFFFFB631)
 internal val Point4 = Color(0xFF5E9BFF)
@@ -60,6 +59,7 @@ internal val Content2Light = Color(0xFF8A8A8D)
 internal val Content2HintLight = Content2Light.copy(alpha = 0.6f)
 internal val Content3Light = Gray500
 internal val Content3HintLight = Gray500.copy(alpha = 0.7f)
+internal val Point1SubLight = Color(0xFF4FC498)
 // light (compose only)
 internal val BgDialogSurfaceLight = Color(0xFFF0F0F0)
 internal val BgDialogInputLight = Color.White
@@ -84,6 +84,7 @@ internal val Content2Dark = Color(0xFFB7B7B7)
 internal val Content2HintDark = Content2Dark.copy(alpha = 0.6f)
 internal val Content3Dark = Gray500
 internal val Content3HintDark = Gray500.copy(alpha = 0.7f)
+internal val Point1SubDark = Color(0xFF60B190)
 // dark(compose only)
 internal val BgDialogSurfaceDark = Color(0xFF242525)
 internal val BgDialogInputDark = Color(0xFF1C1C1D)
