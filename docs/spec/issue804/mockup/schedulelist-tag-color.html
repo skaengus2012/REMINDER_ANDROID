@@ -3,7 +3,7 @@
   Issue #804 - [Design] Change tag colors in ScheduleList
   Screen: schedulelist-tag-color
   Requirement: make the tag colors in ScheduleList less bright and more visually balanced.
-  Shows: the adopted color (point1Sub = #60B190, same in both themes), light and dark; overdue, upcoming and completion-checked rows.
+  Shows: the adopted colors (point1Sub: light #4FC498, dark #60B190); overdue, upcoming and completion-checked rows.
   Line heights are approximate (the app sets no lineHeight). The check circle is a CSS shape, not the app drawable.
   Light and dark columns are forced with .theme-light / .theme-dark so both can be compared at once.
 -->
@@ -15,7 +15,6 @@
 <style>
 :root {
   --point-1: #1CCF98;
-  --point-1-sub: #60B190;
   --red-1: #FF1744;
 }
 :root, .theme-light {
@@ -24,6 +23,7 @@
   --content-1: #393939;
   --content-2: #8A8A8D;
   --content-3: #9E9E9E;
+  --point-1-sub: #4FC498;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -32,6 +32,7 @@
   --content-1: #FFFFFF;
   --content-2: #B7B7B7;
   --content-3: #9E9E9E;
+  --point-1-sub: #60B190;
   }
 }
 .theme-dark {
@@ -40,6 +41,7 @@
   --content-1: #FFFFFF;
   --content-2: #B7B7B7;
   --content-3: #9E9E9E;
+  --point-1-sub: #60B190;
 }
 body { margin: 0; padding: 24px 16px; font-family: sans-serif; background: var(--bg-2); color: var(--content-1); }
 main { max-width: 760px; margin: 0 auto; }
@@ -48,6 +50,7 @@ h2 { font-size: 16px; margin: 28px 0 4px; }
 p, figcaption { font-size: 12px; color: var(--content-2); margin: 0 0 8px; }
 .pair { display: flex; flex-wrap: wrap; gap: 24px; }
 figure { margin: 0; }
+figcaption b { color: var(--content-1); }
 .phone { width: 360px; background: var(--bg-2); border: 1px solid var(--bg-line-1); border-radius: 12px; overflow: hidden; }
 /* 57 = schedule_data_start, 20 = horizontal_padding_medium */
 .item { position: relative; padding: 15px 20px 0 57px; }
@@ -65,12 +68,11 @@ figure { margin: 0; }
 <body>
 <main>
 <h1>#804 ScheduleList 태그 색상</h1>
-<p>ScheduleList 태그 글자색. 크기(12sp)와 굵기(Bold)는 그대로입니다. 대비는 목록 배경(bg2) 기준입니다.</p>
-<section style="--tag-color: var(--point-1-sub)">
+<p>ScheduleList 태그 글자색. 크기(12sp)와 굵기(Bold)는 그대로이고, 대비는 목록 배경(bg2) 기준입니다.</p>
+<section>
   <h2>채택 · point1Sub</h2>
-  <p>이전 값 #7FD4AE에서 변경. 라이트/다크 같은 값<br>라이트 #60B190 (대비 2.6:1) · 다크 #60B190 (대비 8.2:1)</p>
   <div class="pair">
-    <figure><figcaption>Light</figcaption><div class="phone theme-light"><div class="item">
+    <figure><figcaption><b>Light · #4FC498</b><br>대비 2.2:1</figcaption><div class="phone theme-light" style="--tag-color: var(--point-1-sub)"><div class="item">
   <span class="check"></span>
   <div class="title">Programming STUDY!</div>
   <div class="note">Good to know about [Eiffel]</div>
@@ -86,7 +88,7 @@ figure { margin: 0; }
   <div class="note">전기 · 수도</div>
   <div class="detail"><span class="">2026. 5. 20. 오전 10:00</span> <span class="tag">#개발</span> <span class="tag">#경제</span> <span class="tag">#공과금_내는_날~!!</span> <span class="tag">#스터디</span> <span class="tag">#집안일</span> <span class="tag">#핸드폰</span></div>
 </div></div></figure>
-    <figure><figcaption>Dark</figcaption><div class="phone theme-dark"><div class="item">
+    <figure><figcaption><b>Dark · #60B190</b><br>대비 8.2:1</figcaption><div class="phone theme-dark" style="--tag-color: var(--point-1-sub)"><div class="item">
   <span class="check"></span>
   <div class="title">Programming STUDY!</div>
   <div class="note">Good to know about [Eiffel]</div>

@@ -6,21 +6,22 @@
 - Last Updated: 2026-12-11
 
 ## Context/Goals
-Tags on `ScheduleList` rows are drawn in a light mint (`#7FD4AE`) that stands out too much. Change it to `#60B190`, the same in both themes. Visual reference: [mockup/schedulelist-tag-color.html](mockup/schedulelist-tag-color.html).
+Tags on `ScheduleList` rows are drawn in `#60B190` in both themes, which looks too dark on the light theme. Use `#4FC498` on the light theme and keep `#60B190` on the dark theme. Visual reference: [mockup/schedulelist-tag-color.html](mockup/schedulelist-tag-color.html).
 
 ## Requirements
 FR-1 to FR-4 of [requirements.md](requirements.md).
 
 ## Architecture/Design
-- Change the value of the existing `point_1_sub` / `Point1Sub` color instead of adding a tag-specific token. `TagStyleSpan` is its only reader, so no other screen changes, and no layout or span code changes.
-- The color is defined twice (`colors.xml` for views, `Color.kt` for Compose, kept in sync by convention). Change both.
-- No night variant: the same value serves both themes (FR-3).
+- Keep using the existing `point_1_sub` attribute and `point1Sub` property. `TagStyleSpan` is the only reader, so no other screen changes, and no layout or span code changes.
+- Make the color theme dependent, following the other themed colors:
+  - XML: `point_1_sub_light` and `point_1_sub_dark` in `colors.xml`, assigned to `point_1_sub` by `Theme.Reminder.App` in `values/themes.xml` and `values-night/themes.xml`.
+  - Compose: `Point1SubLight` and `Point1SubDark` in `Color.kt`, assigned by `LightPlaneatColorScheme` and `DarkPlaneatColorScheme`.
 
 ## Tasks
-1. Set `point_1_sub` in `core/designsystem/src/main/res/values/colors.xml` and `Point1Sub` in `core/designsystem/src/main/kotlin/com/nlab/reminder/core/designsystem/compose/theme/Color.kt` to `#60B190`.
-   - **Verify**: `./gradlew :core:designsystem:assembleDebug` passes, and a search for `7FD4AE` finds nothing in `core/`.
-2. Check the tag color on a physical device.
-   - **Verify**: on a row with tags, the tags are drawn in `#60B190`.
+1. Split the color into light `#4FC498` and dark `#60B190` in XML and Compose.
+   - **Verify**: `./gradlew :core:designsystem:assembleDebug` passes.
+2. Check the tag color on a physical device in both themes.
+   - **Verify**: on a row with tags, the tags are drawn in `#4FC498` on light and `#60B190` on dark.
 
 ## Verification
 testStrategy: unit
@@ -35,3 +36,4 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-11 | Initial draft, written after Task 1 was already done | requirements.md |
 | 2026-12-11 | Color changed from `#4F987A` to `#60B190` in the goals and tasks | requirements.md FR-4 |
+| 2026-12-11 | Per-theme colors: light changed to `#4FC498`, dark `#60B190` kept | requirements.md FR-3, FR-4 |
