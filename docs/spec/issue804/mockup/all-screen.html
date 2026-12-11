@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!--
+  Issue #804 - [Design] Change tag colors in ScheduleList
+  Screen: all-screen (the "All" list, feature/all, ScheduleListTheme.Point3)
+  Requirement: adopted tag colors on a full screen (light #4FC498, dark #60B190).
+  Sample data. Completed schedules shown, multi selection mode with two selected (four fixed bottom actions).
+  Line heights, status bar and spacing are approximate. Bottom bar icons are taken from the #803 mockup; back and drag handle are simplified shapes.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#804 전체 목록 화면 · 선택 모드</title>
+<style>
+:root {
+  --point-1: #1CCF98;
+  --point-3: #FFB631;
+  --red-1: #FF1744;
+}
+:root, .theme-light {
+  --bg-1-layer: #FFFFFF;
+  --bg-2: #FFFFFF;
+  --bg-line-1: #BDBDBD;
+  --content-1: #393939;
+  --content-2: #8A8A8D;
+  --content-3: #9E9E9E;
+  --bar-fill: rgba(255, 255, 255, 0.925);
+  --point-1-sub: #4FC498;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+  --bg-1-layer: #1C1C1C;
+  --bg-2: #000000;
+  --bg-line-1: #424242;
+  --content-1: #FFFFFF;
+  --content-2: #B7B7B7;
+  --content-3: #9E9E9E;
+  --bar-fill: rgba(28, 28, 28, 0.925);
+  --point-1-sub: #60B190;
+  }
+}
+.theme-dark {
+  --bg-1-layer: #1C1C1C;
+  --bg-2: #000000;
+  --bg-line-1: #424242;
+  --content-1: #FFFFFF;
+  --content-2: #B7B7B7;
+  --content-3: #9E9E9E;
+  --bar-fill: rgba(28, 28, 28, 0.925);
+  --point-1-sub: #60B190;
+}
+body { margin: 0; padding: 24px 16px; font-family: sans-serif; background: var(--bg-2); color: var(--content-1); }
+h1 { font-size: 20px; margin: 0 0 4px; }
+p, figcaption { font-size: 12px; color: var(--content-2); margin: 0 0 8px; }
+figcaption b { color: var(--content-1); }
+.screens { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+figure { margin: 0; }
+.phone { position: relative; width: 360px; height: 780px; color: var(--content-1); background: var(--bg-2); border: 1px solid var(--bg-line-1); border-radius: 28px; overflow: hidden; }
+.status { display: flex; justify-content: space-between; align-items: center; height: 28px; padding: 0 20px; font-size: 12px; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; height: 48px; padding: 0 2px 0 10px; color: var(--point-1); font-size: 16px; }
+.back { display: flex; align-items: center; }
+.back > span:last-child { margin-left: 3px; }
+.finish { display: flex; align-items: center; height: 48px; padding: 0 10px; font-weight: 700; }
+.ph { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed currentColor; border-radius: 4px; font-size: 12px; }
+.headline { padding: 0 20px; height: 34px; font-size: 26px; font-weight: 700; color: var(--point-3); }
+.completed { padding: 0 20px 10px; font-size: 14px; font-weight: 500; border-bottom: 1px solid color-mix(in srgb, var(--bg-line-1) 50%, transparent); }
+.bullet { padding: 0 5px; }
+.clear { color: var(--point-1); }
+/* 57 = schedule_data_start, 20 = horizontal_padding_medium */
+.item { position: relative; padding: 15px 50px 0 57px; }
+.item::after { content: ""; display: block; margin: 15px -50px 0 0; border-bottom: 0.5px solid var(--bg-line-1); }
+.select { position: absolute; left: 7px; top: 0; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; color: var(--point-1); }
+.off { width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--content-3); }
+.drag { position: absolute; right: 13px; top: 50%; width: 24px; height: 8px; margin-top: -4px; border-block: 2px solid var(--content-3); box-sizing: border-box; }
+.title { font-size: 16px; }
+.note { font-size: 14px; color: var(--content-2); margin-top: 2px; }
+.detail { font-size: 12px; color: var(--content-2); margin-top: 2px; line-height: 1.5; }
+.overdue { color: var(--red-1); }
+.tag { white-space: nowrap; font-weight: 700; color: var(--tag-color); }
+.done .title, .done .note, .done .detail { color: var(--content-3); }
+.bottombar { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; padding: 0 10px; background: var(--bar-fill); border-top: 0.5px solid var(--bg-line-1); }
+.actions { display: flex; height: 50px; color: var(--point-1); }
+.actions > span { flex: 1; display: flex; align-items: center; justify-content: center; }
+.mask { display: block; width: 24px; height: 24px; background: currentColor; -webkit-mask-size: contain; mask-size: contain; }
+.m-ic_calendar_clock_24{-webkit-mask-image:url(data:image/webp;base64,UklGRjoBAABXRUJQVlA4TC4BAAAvX8AXEH8AEIT/bhERBNm2oRm8CE8BOBgDcrVtqpMvuM8tITuWKSHpwBrgUAE0ECkJKYAV+zRgHVzB9UNm/pn/x1lF9H8C8Kd4Q7q4ghz+CrSovhzzrDeLGNPgjuzKQltGkx8Oyv9RDP74oPz3hVNz6JiL/Nr273m2ayh74PvZgpXsmcEFI7cMz2zMKXUmKF8wUEQ4A8+eycRHvRG9CwhsqxVRbbXnKGpljFtWOkrglIpP4EDpOsFM6SEBlfiFVMZWUTfyGBgClY2bAJdR9+VKZWgPqDxDpSLERdQ9TmkuaAKVhZaACzh8t64ESQNX7yCKB1AJ2CPJoc4qMJZ4neAyhQMQBeE8xRBAEdGQ4CkBAWQRy6JOCgegEDVh8kkCmx3BqhF0Aquwe06yX8OPEQ==);mask-image:url(data:image/webp;base64,UklGRjoBAABXRUJQVlA4TC4BAAAvX8AXEH8AEIT/bhERBNm2oRm8CE8BOBgDcrVtqpMvuM8tITuWKSHpwBrgUAE0ECkJKYAV+zRgHVzB9UNm/pn/x1lF9H8C8Kd4Q7q4ghz+CrSovhzzrDeLGNPgjuzKQltGkx8Oyv9RDP74oPz3hVNz6JiL/Nr273m2ayh74PvZgpXsmcEFI7cMz2zMKXUmKF8wUEQ4A8+eycRHvRG9CwhsqxVRbbXnKGpljFtWOkrglIpP4EDpOsFM6SEBlfiFVMZWUTfyGBgClY2bAJdR9+VKZWgPqDxDpSLERdQ9TmkuaAKVhZaACzh8t64ESQNX7yCKB1AJ2CPJoc4qMJZ4neAyhQMQBeE8xRBAEdGQ4CkBAWQRy6JOCgegEDVh8kkCmx3BqhF0Aquwe06yX8OPEQ==)}
+.m-ic_hash_tag_24{-webkit-mask-image:url(data:image/webp;base64,UklGRtYAAABXRUJQVlA4TMoAAAAvX8AXEHDYRpIiOf+0j340vfAkRSCkbTUhhBBCCEMIIYQQZhDCEIYwhCF8hBA+I7eRFKVOrQwtwxPI30TwiF9YEbajTsiXoCe8dkxh5+gTVkaNpToDCEaeTeWEawcKO8c+IYKNSTIm2IgTKtj4hZ2j9shAiCld78EGmmpsTxnWjlvGaYfH1/M3873qQl4pVnbT2/dnjtrjNy5YhMn/3hjZ7ObnnovdYat74+LtONM3073qvOSfHbvzr4nGGz1VM/M/rXtkxMrMv0QI);mask-image:url(data:image/webp;base64,UklGRtYAAABXRUJQVlA4TMoAAAAvX8AXEHDYRpIiOf+0j340vfAkRSCkbTUhhBBCCEMIIYQQZhDCEIYwhCF8hBA+I7eRFKVOrQwtwxPI30TwiF9YEbajTsiXoCe8dkxh5+gTVkaNpToDCEaeTeWEawcKO8c+IYKNSTIm2IgTKtj4hZ2j9shAiCld78EGmmpsTxnWjlvGaYfH1/M3873qQl4pVnbT2/dnjtrjNy5YhMn/3hjZ7ObnnovdYat74+LtONM3073qvOSfHbvzr4nGGz1VM/M/rXtkxMrMv0QI)}
+.m-ic_trash_24{-webkit-mask-image:url(data:image/webp;base64,UklGRoYAAABXRUJQVlA4THoAAAAvX8AXEFcQEQTZtqkhFOFmj2AcOKpt22kevRjAAyqqACRggdGfMkYCI0jPtZl2H+ltrYj+T4B8no44O75jUH/+RAAIGYBQX1etMf5BY0wyjwUQHnRA+h8qryrnIKsqdx7EV5oiZ6/Rc1YaKafTCDmy4/VCrmmDy/rQBA==);mask-image:url(data:image/webp;base64,UklGRoYAAABXRUJQVlA4THoAAAAvX8AXEFcQEQTZtqkhFOFmj2AcOKpt22kevRjAAyqqACRggdGfMkYCI0jPtZl2H+ltrYj+T4B8no44O75jUH/+RAAIGYBQX1etMf5BY0wyjwUQHnRA+h8qryrnIKsqdx7EV5oiZ6/Rc1YaKafTCDmy4/VCrmmDy/rQBA==)}
+</style>
+</head>
+<body>
+<h1>#804 전체 목록 화면 · 선택 모드 태그 색상</h1>
+<p>채택한 태그 색을 라이트와 다크 화면에 적용했습니다. 2개를 선택한 상태입니다.</p>
+<div class="screens">
+<figure><figcaption><b>Light · #4FC498</b><br>대비 2.2:1</figcaption><div class="phone theme-light" style="--tag-color: var(--point-1-sub)">
+<div class="status"><span>9:41</span><span class="ph" title="status icons">status</span></div>
+<div class="toolbar"><span class="back"><span class="ph" style="width:24px;height:24px" title="ic_back">&lsaquo;</span><span>목록</span></span><span class="finish">완료</span></div>
+<div class="headline">전체</div>
+<div class="completed">1개 완료됨<span class="bullet">•</span><span class="clear">지우기</span></div>
+<div class="item"><span class="select"><svg class="sel" width="20" height="20" viewBox="2 2 20 20" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z"/></svg></span><div class="title">Programming STUDY!</div><div class="note">Good to know about [Eiffel]</div><div class="detail"><span class="overdue">2026. 5. 25. 오후 12:53</span> <span class="tag">#개발</span> <span class="tag">#경제</span> <span class="tag">#공과금_내는_날~!!</span> <span class="tag">#스터디</span> <span class="tag">#집안일</span> <span class="tag">#핸드폰</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><span class="off"></span></span><div class="title">전기 요금 납부</div><div class="detail"><span class="overdue">2026. 12. 10. 오전 9:00</span> <span class="tag">#공과금_내는_날~!!</span> <span class="tag">#집안일</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><svg class="sel" width="20" height="20" viewBox="2 2 20 20" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z"/></svg></span><div class="title">스터디 준비</div><div class="note">발표 자료 정리</div><div class="detail"><span class="date">2026. 12. 31. 오전 9:00</span> <span class="tag">#개발</span> <span class="tag">#스터디</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><span class="off"></span></span><div class="title">휴대폰 요금제 바꾸기</div><div class="detail"><span class="tag">#핸드폰</span> <span class="tag">#경제</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><span class="off"></span></span><div class="title">경제 뉴스 읽기</div><div class="note">아침에 30분</div><div class="detail"><span class="date">2026. 12. 14. 오전 8:00</span> <span class="tag">#경제</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item done"><span class="select"><span class="off"></span></span><div class="title">분리수거</div><div class="detail"><span class="date">2026. 12. 9. 오후 8:00</span> <span class="tag">#집안일</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="bottombar"><div class="actions"><span title="ic_calendar_clock_24"><i class="mask m-ic_calendar_clock_24"></i></span><span title="ic_check_circle_24"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8zM16.59,7.58L10,14.17l-2.59,-2.58L6,13l4,4 8,-8z"/></svg></span><span title="ic_hash_tag_24"><i class="mask m-ic_hash_tag_24"></i></span><span title="ic_trash_24"><i class="mask m-ic_trash_24"></i></span></div></div>
+</div></figure>
+<figure><figcaption><b>Dark · #60B190</b><br>대비 8.2:1</figcaption><div class="phone theme-dark" style="--tag-color: var(--point-1-sub)">
+<div class="status"><span>9:41</span><span class="ph" title="status icons">status</span></div>
+<div class="toolbar"><span class="back"><span class="ph" style="width:24px;height:24px" title="ic_back">&lsaquo;</span><span>목록</span></span><span class="finish">완료</span></div>
+<div class="headline">전체</div>
+<div class="completed">1개 완료됨<span class="bullet">•</span><span class="clear">지우기</span></div>
+<div class="item"><span class="select"><svg class="sel" width="20" height="20" viewBox="2 2 20 20" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z"/></svg></span><div class="title">Programming STUDY!</div><div class="note">Good to know about [Eiffel]</div><div class="detail"><span class="overdue">2026. 5. 25. 오후 12:53</span> <span class="tag">#개발</span> <span class="tag">#경제</span> <span class="tag">#공과금_내는_날~!!</span> <span class="tag">#스터디</span> <span class="tag">#집안일</span> <span class="tag">#핸드폰</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><span class="off"></span></span><div class="title">전기 요금 납부</div><div class="detail"><span class="overdue">2026. 12. 10. 오전 9:00</span> <span class="tag">#공과금_내는_날~!!</span> <span class="tag">#집안일</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><svg class="sel" width="20" height="20" viewBox="2 2 20 20" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z"/></svg></span><div class="title">스터디 준비</div><div class="note">발표 자료 정리</div><div class="detail"><span class="date">2026. 12. 31. 오전 9:00</span> <span class="tag">#개발</span> <span class="tag">#스터디</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><span class="off"></span></span><div class="title">휴대폰 요금제 바꾸기</div><div class="detail"><span class="tag">#핸드폰</span> <span class="tag">#경제</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item"><span class="select"><span class="off"></span></span><div class="title">경제 뉴스 읽기</div><div class="note">아침에 30분</div><div class="detail"><span class="date">2026. 12. 14. 오전 8:00</span> <span class="tag">#경제</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="item done"><span class="select"><span class="off"></span></span><div class="title">분리수거</div><div class="detail"><span class="date">2026. 12. 9. 오후 8:00</span> <span class="tag">#집안일</span></div><span class="drag" title="ic_drag_handle"></span></div>
+<div class="bottombar"><div class="actions"><span title="ic_calendar_clock_24"><i class="mask m-ic_calendar_clock_24"></i></span><span title="ic_check_circle_24"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8zM16.59,7.58L10,14.17l-2.59,-2.58L6,13l4,4 8,-8z"/></svg></span><span title="ic_hash_tag_24"><i class="mask m-ic_hash_tag_24"></i></span><span title="ic_trash_24"><i class="mask m-ic_trash_24"></i></span></div></div>
+</div></figure>
+</div>
+</body>
+</html>
