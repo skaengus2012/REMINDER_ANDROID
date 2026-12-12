@@ -35,6 +35,10 @@
     <string name="schedule_selection_mode_off">스케줄 선택해제</string>
     <string name="schedule_selected_item_complete">완료됨으로 표시</string>
     <string name="schedule_selected_item_incomplete">완료되지 않음으로 표시</string>
+    <string name="schedule_selection_timing_contentDescription">선택한 스케줄의 날짜와 시간 설정</string>
+    <string name="schedule_selection_complete_contentDescription">선택한 스케줄 완료 처리</string>
+    <string name="schedule_selection_tag_contentDescription">선택한 스케줄의 태그 설정</string>
+    <string name="schedule_selection_delete_contentDescription">선택한 스케줄 삭제</string>
 
     <!-- home -->
     <string name="home_category_header">나의 할일</string>

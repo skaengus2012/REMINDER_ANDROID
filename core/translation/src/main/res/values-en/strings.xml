@@ -33,6 +33,10 @@
     <string name="schedule_selection_mode_off">Unselect schedules</string>
     <string name="schedule_selected_item_complete">Mark as complete</string>
     <string name="schedule_selected_item_incomplete">Mark as incomplete</string>
+    <string name="schedule_selection_timing_contentDescription">Set date and time for selected schedules</string>
+    <string name="schedule_selection_complete_contentDescription">Mark selected schedules as completed</string>
+    <string name="schedule_selection_tag_contentDescription">Edit tags of selected schedules</string>
+    <string name="schedule_selection_delete_contentDescription">Delete selected schedules</string>
 
     <!-- home -->
     <string name="home_category_header">My Todo</string>

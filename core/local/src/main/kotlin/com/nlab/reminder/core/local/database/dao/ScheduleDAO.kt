@@ -26,7 +26,6 @@ import com.nlab.reminder.core.kotlin.NonBlankString
 import com.nlab.reminder.core.kotlin.PositiveInt
 import com.nlab.reminder.core.kotlin.collections.toSet
 import com.nlab.reminder.core.local.database.entity.ScheduleEntity
-import com.nlab.reminder.core.local.database.entity.EMPTY_GENERATED_ID
 import com.nlab.reminder.core.local.database.entity.RepeatType
 import kotlin.time.Instant
 
@@ -36,13 +35,13 @@ import kotlin.time.Instant
 @Dao
 abstract class ScheduleDAO {
     @Insert
-    protected abstract suspend fun insert(entity: ScheduleEntity): Long
+    internal abstract suspend fun insert(entity: ScheduleEntity): Long
 
     @Update
-    protected abstract suspend fun update(entity: ScheduleEntity)
+    internal abstract suspend fun update(entity: ScheduleEntity)
 
     @Delete
-    protected abstract suspend fun delete(entity: ScheduleEntity)
+    internal abstract suspend fun delete(entity: ScheduleEntity)
 
     @Query("SELECT * FROM schedule")
     protected abstract fun getAll(): List<ScheduleEntity>
@@ -59,17 +58,12 @@ abstract class ScheduleDAO {
     @Query("SELECT * FROM schedule WHERE schedule_id IN (:scheduleIds)")
     protected abstract suspend fun findByIdsInternal(scheduleIds: Set<Long>): List<ScheduleEntity>
 
-    private suspend fun findByIds(scheduleIds: Set<Long>): List<ScheduleEntity> =
+    internal suspend fun findByIds(scheduleIds: Set<Long>): List<ScheduleEntity> =
         if (scheduleIds.isEmpty()) emptyList()
         else findByIdsInternal(scheduleIds)
 
     @Query("SELECT MAX(visible_priority) FROM schedule WHERE is_complete = :isComplete")
-    protected abstract suspend fun findMaxVisiblePriorityByComplete(isComplete: Boolean): Long?
-
-    private suspend inline fun findMaxVisiblePriorityByCompleteOrElse(
-        isComplete: Boolean,
-        defaultValue: () -> Long
-    ): Long = findMaxVisiblePriorityByComplete(isComplete) ?: defaultValue()
+    internal abstract suspend fun findMaxVisiblePriorityByComplete(isComplete: Boolean): Long?
 
     @Query("UPDATE schedule SET visible_priority = :visiblePriority WHERE schedule_id = :scheduleId")
     protected abstract suspend fun updateVisiblePriority(scheduleId: Long, visiblePriority: Long)
@@ -90,10 +84,7 @@ abstract class ScheduleDAO {
         headline: ScheduleHeadlineSaveInput,
         timing: ScheduleTimingSaveInput?
     ): ScheduleEntity {
-        val currentMaxVisiblePriority = findMaxVisiblePriorityByCompleteOrElse(
-            isComplete = false,
-            defaultValue = { -1 }
-        )
+        val currentMaxVisiblePriority = findMaxVisiblePriorityByComplete(isComplete = false) ?: -1
         val entity = ScheduleEntity(
             title = headline.title.value,
             description = headline.description?.value,
@@ -177,41 +168,6 @@ abstract class ScheduleDAO {
                 updateVisiblePriority(scheduleId = id, visiblePriority = entity.visiblePriority)
             }
         }
-    }
-
-    @Transaction
-    open suspend fun updateByCompletes(idToCompleteTable: Map<Long, Boolean>) {
-        findByIds(scheduleIds = idToCompleteTable.keys)
-            .filter { it.isComplete != idToCompleteTable.getValue(it.scheduleId) }
-            .groupBy { it.isComplete }
-            .forEach { (isComplete, entities) ->
-                val maxVisiblePriority = findMaxVisiblePriorityByCompleteOrElse(
-                    isComplete = isComplete.not(), // targetComplete
-                    defaultValue = { -1 }
-                )
-                entities.sortedBy { it.visiblePriority }.forEachIndexed { index, entity ->
-                    if (entity.repeatType == null) {
-                        // If no repeatTypes exist, only the completion flag is changed.
-                        update(
-                            entity.copy(
-                                isComplete = isComplete.not(),
-                                visiblePriority = maxVisiblePriority + index + 1
-                            )
-                        )
-                    } else {
-                        // If an repeatType exists, create a completion item and update it.
-                        insert(
-                            entity.copy(
-                                scheduleId = EMPTY_GENERATED_ID,
-                                isComplete = isComplete,
-                                visiblePriority = maxVisiblePriority + index + 1,
-                                repeatType = null,
-                                repeatInterval = null
-                            )
-                        )
-                    }
-                }
-            }
     }
 
     @Transaction

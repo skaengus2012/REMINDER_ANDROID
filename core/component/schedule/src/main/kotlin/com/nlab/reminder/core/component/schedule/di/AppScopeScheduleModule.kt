@@ -33,7 +33,7 @@ import com.nlab.reminder.core.data.model.ScheduleCompletionBacklog
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.repository.ScheduleCompletionBacklogRepository
 import com.nlab.reminder.core.data.repository.ScheduleDeletionBacklogRepository
-import com.nlab.reminder.core.inject.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.AppScope
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

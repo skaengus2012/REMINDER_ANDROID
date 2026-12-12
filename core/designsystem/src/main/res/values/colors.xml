@@ -31,7 +31,6 @@
 
     <!-- point -->
     <color name="point_1">#1CCF98</color>
-    <color name="point_1_sub">#7FD4AE</color>
     <color name="point_2">#BE94F3</color>
     <color name="point_3">#FFB631</color>
 
@@ -50,6 +49,7 @@
     <color name="content_2_hint_light">#998A8A8D</color>
     <color name="content_3_light">@color/gray_500</color>
     <color name="content_3_hint_light">@color/gray_500_op_70</color>
+    <color name="point_1_sub_light">#4FC498</color>
 
     <!-- dark -->
     <color name="bg_1_dark">@android:color/black</color>
@@ -66,4 +66,5 @@
     <color name="content_2_hint_dark">#99B7B7B7</color>
     <color name="content_3_dark">@color/gray_500</color>
     <color name="content_3_hint_dark">@color/gray_500_op_70</color>
+    <color name="point_1_sub_dark">#60B190</color>
 </resources>

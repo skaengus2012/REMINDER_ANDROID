@@ -20,9 +20,9 @@ import android.content.Context
 import androidx.startup.Initializer
 import com.nlab.reminder.apps.startup.dependenciesOf
 import com.nlab.reminder.core.component.schedule.CleanUpScheduleBacklogsUseCase
-import com.nlab.reminder.core.inject.qualifiers.coroutine.AppScope
-import com.nlab.reminder.core.inject.qualifiers.coroutine.Dispatcher
-import com.nlab.reminder.core.inject.qualifiers.coroutine.DispatcherOption.IO
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.AppScope
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.Dispatcher
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.DispatcherOption.IO
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors

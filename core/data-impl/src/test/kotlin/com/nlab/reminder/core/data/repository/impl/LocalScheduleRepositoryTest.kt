@@ -33,6 +33,7 @@ import com.nlab.reminder.core.local.database.entity.ScheduleCompositeEntity
 import com.nlab.reminder.core.local.database.transaction.InsertAndGetScheduleContentAggregateTransaction
 import com.nlab.reminder.core.local.database.transaction.ScheduleContentAggregateSavedSnapshot
 import com.nlab.reminder.core.local.database.transaction.UpdateAndGetScheduleContentAggregateTransaction
+import com.nlab.reminder.core.local.database.transaction.UpdateScheduleCompletesTransaction
 import com.nlab.testkit.faker.genBoolean
 import com.nlab.testkit.faker.genInt
 import io.mockk.coEvery
@@ -109,21 +110,21 @@ internal class LocalScheduleRepositoryTest {
     }
 
     @Test
-    fun `Given id-complete, When update completes, Then dao called update and return success`() = runTest {
+    fun `Given id-complete, When update completes, Then call transaction and succeed`() = runTest {
         // given
         val sampleSize = genInt(min = 5, max = 10)
         val ids = List(sampleSize) { ScheduleId(it.toLong()) }
         val completes = List(sampleSize) { genBoolean() }
         val idToComplete = ids.zip(completes).toMap()
-        val scheduleDAO: ScheduleDAO = mockk(relaxed = true)
-        val repository = genLocalScheduleRepository(scheduleDAO = scheduleDAO)
+        val updateScheduleCompletes: UpdateScheduleCompletesTransaction = mockk(relaxed = true)
+        val repository = genLocalScheduleRepository(updateScheduleCompletes = updateScheduleCompletes)
 
         // when
         val result = repository.updateAll(UpdateAllScheduleQuery.Completes(idToComplete))
 
         // then
         coVerify(exactly = 1) {
-            scheduleDAO.updateByCompletes(
+            updateScheduleCompletes(
                 idToCompleteTable = ids.map { it.rawId }.zip(completes).toMap()
             )
         }
@@ -296,10 +297,12 @@ private fun genLocalScheduleRepository(
     insertAndGetScheduleContentAggregate:
         InsertAndGetScheduleContentAggregateTransaction = mockk(),
     updateAndGetScheduleContentAggregate:
-        UpdateAndGetScheduleContentAggregateTransaction = mockk()
+        UpdateAndGetScheduleContentAggregateTransaction = mockk(),
+    updateScheduleCompletes: UpdateScheduleCompletesTransaction = mockk()
 ) = LocalScheduleRepository(
     scheduleDAO = scheduleDAO,
     scheduleCompositeDAO = scheduleCompositeDAO,
     insertAndGetScheduleContentAggregate = insertAndGetScheduleContentAggregate,
-    updateAndGetScheduleContentAggregate = updateAndGetScheduleContentAggregate
+    updateAndGetScheduleContentAggregate = updateAndGetScheduleContentAggregate,
+    updateScheduleCompletes = updateScheduleCompletes
 )

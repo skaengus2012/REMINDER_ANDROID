@@ -30,12 +30,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbar
 import com.nlab.reminder.core.component.bottomappbar.ui.NewPlanButton
 import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.translation.StringIds
 
 /**
  * @author Thalys
@@ -62,28 +65,28 @@ fun ScheduleListBottomAppbar(
                 else PlaneatTheme.colors.content2Hint
             SelectionActionItem(
                 iconRes = DrawableIds.ic_calendar_clock_24,
-                contentDescription = null,
+                contentDescription = stringResource(StringIds.schedule_selection_timing_contentDescription),
                 enabled = isMultiSelectionContentEnabled,
                 tint = tint,
                 onClick = onTimingConfigClicked,
             )
             SelectionActionItem(
-                iconRes = DrawableIds.ic_done_all_24,
-                contentDescription = null,
+                iconRes = DrawableIds.ic_check_circle_24,
+                contentDescription = stringResource(StringIds.schedule_selection_complete_contentDescription),
                 enabled = isMultiSelectionContentEnabled,
                 tint = tint,
                 onClick = onCompleteClicked,
             )
             SelectionActionItem(
                 iconRes = DrawableIds.ic_hash_tag_24,
-                contentDescription = null,
+                contentDescription = stringResource(StringIds.schedule_selection_tag_contentDescription),
                 enabled = isMultiSelectionContentEnabled,
                 tint = tint,
                 onClick = onTagConfigClicked,
             )
             SelectionActionItem(
                 iconRes = DrawableIds.ic_trash_24,
-                contentDescription = null,
+                contentDescription = stringResource(StringIds.schedule_selection_delete_contentDescription),
                 enabled = isMultiSelectionContentEnabled,
                 tint = tint,
                 onClick = onDeleteClicked,
@@ -113,6 +116,7 @@ private fun RowScope.SelectionActionItem(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = false, radius = 24.dp),
                 enabled = enabled,
+                role = Role.Button,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center

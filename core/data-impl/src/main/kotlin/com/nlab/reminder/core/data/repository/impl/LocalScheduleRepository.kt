@@ -35,6 +35,7 @@ import com.nlab.reminder.core.local.database.dao.ScheduleDAO
 import com.nlab.reminder.core.local.database.dao.ScheduleCompositeDAO
 import com.nlab.reminder.core.local.database.transaction.InsertAndGetScheduleContentAggregateTransaction
 import com.nlab.reminder.core.local.database.transaction.UpdateAndGetScheduleContentAggregateTransaction
+import com.nlab.reminder.core.local.database.transaction.UpdateScheduleCompletesTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -45,7 +46,8 @@ class LocalScheduleRepository(
     private val scheduleDAO: ScheduleDAO,
     private val scheduleCompositeDAO: ScheduleCompositeDAO,
     private val insertAndGetScheduleContentAggregate: InsertAndGetScheduleContentAggregateTransaction,
-    private val updateAndGetScheduleContentAggregate: UpdateAndGetScheduleContentAggregateTransaction
+    private val updateAndGetScheduleContentAggregate: UpdateAndGetScheduleContentAggregateTransaction,
+    private val updateScheduleCompletes: UpdateScheduleCompletesTransaction
 ) : ScheduleRepository {
     override suspend fun save(query: SaveScheduleQuery): Result<Schedule> = suspendRunCatching {
         when (query) {
@@ -77,7 +79,7 @@ class LocalScheduleRepository(
     override suspend fun updateAll(query: UpdateAllScheduleQuery): Result<Unit> = suspendRunCatching {
         when (query) {
             is UpdateAllScheduleQuery.Completes -> {
-                scheduleDAO.updateByCompletes(
+                updateScheduleCompletes(
                     idToCompleteTable = query.idToCompleteTable.mapKeys { (key) -> key.rawId }
                 )
             }

@@ -14,24 +14,16 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.inject.qualifiers.coroutine
+package com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine
 
 import javax.inject.Qualifier
 import kotlin.annotation.AnnotationRetention.BINARY
 
 /**
- * Annotations for CoroutineDispatcher injection.
- * Using [option], you can define the Dispatcher to be injected.
+ * Annotation for configuring CoroutineScope with Application lifecycle
  *
- * @see [com.nlab.reminder.core.inject.qualifiers.coroutine.DispatcherOption]
  * @author Doohyun
  */
 @Qualifier
 @Retention(BINARY)
-annotation class Dispatcher(val option: DispatcherOption)
-
-enum class DispatcherOption {
-    Default,
-    IO,
-    Main
-}
+annotation class AppScope
