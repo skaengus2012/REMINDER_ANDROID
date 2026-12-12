@@ -41,6 +41,13 @@ abstract class ScheduleTagListDAO {
     abstract suspend fun findScheduleIdsByTagId(tagId: Long): List<Long>
 
     @Query("SELECT * FROM schedule_tag_list WHERE schedule_id IN (:scheduleIds)")
+    protected abstract suspend fun findByScheduleIdsInternal(scheduleIds: Set<Long>): List<ScheduleTagListEntity>
+
+    suspend fun findByScheduleIds(scheduleIds: Set<Long>): List<ScheduleTagListEntity> =
+        if (scheduleIds.isEmpty()) emptyList()
+        else findByScheduleIdsInternal(scheduleIds)
+
+    @Query("SELECT * FROM schedule_tag_list WHERE schedule_id IN (:scheduleIds)")
     protected abstract fun findByScheduleIdsAsStreamInternal(scheduleIds: Set<Long>): Flow<List<ScheduleTagListEntity>>
 
     fun findByScheduleIdsAsStream(scheduleIds: Set<Long>): Flow<List<ScheduleTagListEntity>> =

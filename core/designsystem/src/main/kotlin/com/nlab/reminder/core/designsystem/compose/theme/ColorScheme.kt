@@ -43,6 +43,7 @@ data class PlaneatColorScheme(
     val content3: Color,
     val content3Hint: Color,
     val darkGray1: Color,
+    val point1Sub: Color,
 
     // Compose Only
     val bgDialogSurface: Color,
@@ -54,7 +55,6 @@ data class PlaneatColorScheme(
     // Colors that do not change depending on the theme.
     val contentTextSelection: Color = Point1,
     val point1: Color = Point1,
-    val point1Sub: Color = Point1Sub,
     val point2: Color = Point2,
     val point3: Color = Point3,
     val point4: Color = Point4,
@@ -88,6 +88,7 @@ internal val LocalPlaneatColorScheme = staticCompositionLocalOf {
         bgTagRipple = Color.Unspecified,
         contentTag = Color.Unspecified,
         darkGray1 = Color.Unspecified,
+        point1Sub = Color.Unspecified,
     )
 }
 
@@ -115,6 +116,7 @@ internal val LightPlaneatColorScheme = PlaneatColorScheme(
     bgTagRipple = BgTagRippleLight,
     contentTag = ContentTagLight,
     darkGray1 = Gray400,
+    point1Sub = Point1SubLight,
 )
 
 internal val DarkPlaneatColorScheme = PlaneatColorScheme(
@@ -141,4 +143,5 @@ internal val DarkPlaneatColorScheme = PlaneatColorScheme(
     bgTagRipple = BgTagRippleDark,
     contentTag = ContentTagDark,
     darkGray1 = Gray600,
+    point1Sub = Point1SubDark,
 )

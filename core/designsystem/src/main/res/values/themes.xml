@@ -27,7 +27,6 @@
 
         <item name="content_text_selection">@color/point_1</item>
         <item name="point_1">@color/point_1</item>
-        <item name="point_1_sub">@color/point_1_sub</item>
         <item name="point_2">@color/point_2</item>
         <item name="point_3">@color/point_3</item>
         <item name="white">@android:color/white</item>
@@ -55,6 +54,7 @@
         <item name="content_3">@color/content_3_light</item>
         <item name="content_3_hint">@color/content_3_hint_light</item>
         <item name="dark_gray1">@color/gray_400</item>
+        <item name="point_1_sub">@color/point_1_sub_light</item>
     </style>
 
 </resources>
