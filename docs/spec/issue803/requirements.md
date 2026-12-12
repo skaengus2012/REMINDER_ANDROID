@@ -39,7 +39,7 @@ Adopted design (2026-12-13): [mockup/selection-bottom-bar.html](mockup/selection
 | FR-4 | The delete icon in the selection mode bottom app bar is verified, and fixed if it looks incorrect. | Body (Needs) |
 | FR-5 | The selected mark on a schedule row is a filled `point1` circle with the check cut out (the background shows through), replacing the blue image. It stays `point1` for every list theme. | User decision (2026-12-10) |
 | FR-6 | The four buttons in the selection mode bottom app bar each have a `contentDescription`, using the texts proposed in the mockup. | User decision (2026-12-11) |
-| FR-7 | The "complete all" icon is two items, each a ring with an inner dot (the row completion mark) followed by two text bars (title and subtitle). It has no check mark and no filled circle. | User decision (2026-12-13) after comparing mockups |
+| FR-7 | The "complete all" icon is two items, each a ring with an inner dot (the row completion mark) followed by text bars: one bar for the first item, two bars (title and subtitle) for the second. It has no check mark and no filled circle. | User decision (2026-12-13) after comparing mockups |
 | FR-8 | The calendar settings icon is redrawn: same calendar with a clock badge, centered in the keyline (visible area 2 to 22dp), stroke 1.5dp. | User decision (2026-12-13) |
 
 ## Non-Functional Requirements
@@ -50,7 +50,7 @@ Adopted design (2026-12-13): [mockup/selection-bottom-bar.html](mockup/selection
 | NFR-3 | The four bottom bar icons share one rule: a 24dp canvas, visible area inside the 2dp padding (the 20x20 Material keyline), stroke weight 1.5dp. The tag and delete icons already meet it. | User decision (2026-12-13); measurement of the existing icons |
 
 ## Acceptance Criteria
-- [ ] The "complete all" button shows two ring + dot items with two text bars each (no check mark), tinted `point1` when enabled and `content2Hint` when disabled.
+- [ ] The "complete all" button shows two ring + dot items, with one text bar beside the first and two beside the second (no check mark), tinted `point1` when enabled and `content2Hint` when disabled.
 - [ ] The calendar settings icon is centered in the keyline and its stroke is as heavy as the other bottom bar icons.
 - [ ] A selected row shows a filled `point1` circle with a cut-out check; an unselected row keeps the grey ring.
 - [ ] The tag and delete icons are unchanged.
@@ -97,3 +97,4 @@ Confirmed from the code:
 | 2026-12-10 | Added NFR-1 (tint only). FR-5: the check is now cut out instead of white, so it is white-looking in light theme and black-looking in dark theme | User decision (tint) and its consequence in the mockup |
 | 2026-12-11 | Added FR-6 (button descriptions) and NFR-2 (keep webp). Both open questions resolved | User decision |
 | 2026-12-13 | After the issue author's comment (2026-12-12) that the check on the bottom bar reads as "select all": FR-1 dropped and replaced by FR-7 (two ring + dot items with text bars); FR-8 added (redraw the calendar icon, off-center by measurement); NFR-3 added (keyline and stroke rule); scope narrowed so the row marks are explicitly unchanged; two open questions recorded | Comment on #803 (2026-12-12); user decisions in the mockup review (2026-12-13) |
+| 2026-12-13 | FR-7 text bars changed from two bars on each item to one bar on the first item and two on the second (the symmetric version looked too busy) | User decision (2026-12-13) |
