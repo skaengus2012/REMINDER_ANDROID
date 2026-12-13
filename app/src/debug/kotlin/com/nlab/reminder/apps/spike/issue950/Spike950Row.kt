@@ -160,6 +160,9 @@ internal fun Spike950Row(
 
     Column(
         modifier = modifier
+            // The drag detector sits outside graphicsLayer, so the finger's movement is measured in the row's
+            // resting coordinates and not cancelled out by the translation that makes the row follow it.
+            .then(dragModifier)
             .zIndex(if (isDragging) 1f else 0f)
             .graphicsLayer {
                 translationY = if (isDragging) state.dragOffsetY else 0f
@@ -179,7 +182,6 @@ internal fun Spike950Row(
                 }
                 rowHadFocus = hasFocus
             }
-            .then(dragModifier)
     ) {
         Column(
             modifier = Modifier
