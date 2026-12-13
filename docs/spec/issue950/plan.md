@@ -291,7 +291,96 @@ Fill one row per run; it feeds the #950 results comment.
 | C1 | R-F | Main | – | – | – | | | |
 
 ### Result comment templates
-Written in Task 9.
+Fill the `<...>` parts from the results grid; post only after the user approves the text (Task 12).
+
+#### #950 results comment
+````markdown
+## Spike results
+
+Spike code: draft PR #<number> from `feature/issue950` @ `<sha>` (closed without merging). Procedure and pass criteria: `docs/spec/issue950/plan.md`, written before the device run.
+
+### Environment
+| Item | Value |
+|------|-------|
+| Device | <model> |
+| Android | <version> (API <sdk>) |
+| `long_press_timeout` | <ms> |
+| Gboard (K-G) | `<package>` <versionName> |
+| Default keyboard (K-D) | `<package>` <versionName> |
+
+### Results per check
+P = pass, F = fail, – = not part of the check. A cell passes when at least one of its detector and Disable combinations passes; the combinations are in the table below.
+
+| ID | FR | R-F / K-G | R-F / K-D | R-S / K-G | R-S / K-D | View | Notes |
+|----|----|-----------|-----------|-----------|-----------|------|-------|
+| C1 | FR-1 | <P/F> | – | <P/F> | – | – | <focus shown in the readout> |
+| C2 | FR-1 | <P/F> | – | <P/F> | – | – | |
+| C3 | FR-2, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <keyboard and focus per Disable mode> |
+| C4 | FR-2, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <focus and keyboard> |
+| C5 | FR-3 | <P/F> | – | <P/F> | – | – | <what the field did> |
+| C6 | FR-4, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <does typing scroll the row back> |
+| C7 | FR-5 | <P/F> | <P/F> | <P/F> | <P/F> | <P/F> | <BIV Off vs On> |
+| C8 | FR-5 | <P/F> | – | <P/F> | – | <P/F> | <BIV Off vs On> |
+| C9 | FR-5 | <P/F> | – | <P/F> | – | <P/F> | |
+| C10 | FR-5, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | |
+| C11 | FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <where the keyboard went down> |
+| C12 | FR-7 | – | – | <P/F> | <P/F> | – | <height, line breaks, cursor> |
+| C13 | FR-7 | <janky %, p50/p90/p99> | – | <janky %, p50/p90/p99> | – | – | Reference only (D25) |
+
+### Long press: detector and Disable combinations (C1–C5)
+| ID | Detector | Disable | R-F / K-G | R-F / K-D | R-S / K-G | R-S / K-D |
+|----|----------|---------|-----------|-----------|-----------|-----------|
+| C1 | Main | – | <P/F> | – | <P/F> | – |
+| C1 | Initial | – | <P/F> | – | <P/F> | – |
+| C2 | Main | – | <P/F> | – | <P/F> | – |
+| C2 | Initial | – | <P/F> | – | <P/F> | – |
+| C3 | Main | enabled=false | <P/F> | <P/F> | <P/F> | <P/F> |
+| C3 | Main | readOnly | <P/F> | <P/F> | <P/F> | <P/F> |
+| C3 | Initial | enabled=false | <P/F> | <P/F> | <P/F> | <P/F> |
+| C3 | Initial | readOnly | <P/F> | <P/F> | <P/F> | <P/F> |
+| C4 | Main | enabled=false | <P/F> | <P/F> | <P/F> | <P/F> |
+| C4 | Main | readOnly | <P/F> | <P/F> | <P/F> | <P/F> |
+| C4 | Initial | enabled=false | <P/F> | <P/F> | <P/F> | <P/F> |
+| C4 | Initial | readOnly | <P/F> | <P/F> | <P/F> | <P/F> |
+| C5 | Main | – | <P/F> | – | <P/F> | – |
+| C5 | Initial | – | <P/F> | – | <P/F> | – |
+
+### Focus scroll compared with the View list (C7–C9, Gboard)
+| Check | List | Render | Row bringIntoView | segments | reversals | totalDy | gapBottom | gapTop |
+|-------|------|--------|-------------------|----------|-----------|---------|-----------|--------|
+| C7 | Compose | <R-F/R-S> | <Off/On> | <n> | <n> | <px> | <px/dp> | <px/dp> |
+| C7 | View | – | – | <n> | <n> | <px> | <px/dp> | <px/dp> |
+| C8 | … | | | | | | | |
+| C9 | … | | | | | | | |
+
+### FR-7 decision: how non-focused rows render text
+- **Decision**: <always `BasicTextField` | `Text` swapped to `BasicTextField` on tap>
+- **Eligible variants**: <R-F: passes C1–C11 with …> / <R-S: passes C1–C12 with …>
+- **Reasons**: <the checks that decided it; if both were eligible, Q-4: always `BasicTextField` (simpler), with the swap variant as the measured fallback if #968's release performance check fails>
+- **For #954, #956, #961**: detector <Main/Initial>, Disable mode <enabled=false/readOnly>, row bringIntoView <Off/On>
+
+### New intended differences for #932
+- <difference, the check that found it, and why it is intended> (or "None")
+
+### Artifacts
+Logs (`adb logcat -s Spike950`), screen recordings and `gfxinfo` dumps: <where they are>
+````
+
+#### #932 pointer ownership table draft
+````markdown
+## Pointer ownership table (draft from #950)
+
+Drafted in #950; finalized in #956 and updated by #959 and #960. "Verified by #950" rows were checked on <device>, Android <version>; the other rows come from the View code on `epic/issue932` and the interaction contract and are verified in the issue named.
+
+| Gesture | Owner | When it owns the gesture | Blocked by | Source | Verification |
+|---------|-------|--------------------------|------------|--------|--------------|
+| Scroll | The list (`LazyColumn`) | A vertical drag past touch slop that no row has claimed; also the focus scroll that brings a focused row fully into view | A started row drag (it consumes the pointer); drag-to-select's own auto scroll (#959) | View: `RecyclerView` scrolling, focus scroll `ScheduleListFragment.kt:460-471`; contract (minimal scroll to fully visible) | Verified by #950: C6–C10 (<result>) |
+| Swipe | The row | A horizontal drag on a row | A range selection in title or note (`ContentViewHolder.kt:514-520`, `userSwipeable()` line 476); selection mode (`ScheduleListFragment.kt:447-458`); a drag in progress | View: `ScheduleListItemTouchCallback`, `ContentViewHolder`; contract | From View code / contract, verify in #960 |
+| Long press | The row (drag) | A long press anywhere on the row, title and note text included, while neither field has a range selection; the row's fields are disabled once it starts | A range selection (`isInteractable()`, `ContentViewHolder.kt:514-520`); selection mode (`ScheduleListFragment.kt:447-458`); a swipe in progress (`getDragDirs`, `ScheduleListItemTouchCallback.kt:138-153`) | View: `isLongPressDragEnabled()` (`ScheduleListItemTouchCallback.kt:98`), fields disabled while dragging (`ContentViewHolder.kt:247-257`); contract | Verified by #950: C1–C5 with the <Main/Initial> detector and <enabled=false/readOnly> (<result>) |
+| Drag handle | The row (drag) | `ACTION_DOWN` on the handle starts the drag at once, without a long press | A range selection (`userDraggable()`, `ContentViewHolder.kt:395`) | View: `ContentViewHolder.kt:260-263`, `ScheduleListFragment.kt:520` (`itemTouchHelper.startDrag`) | From View code / contract, verify in #956 |
+| Selection button | Drag-to-select | `ACTION_DOWN` on the selection button in selection mode starts drag-to-select, which runs its own auto scroll | Not in selection mode | View: `ContentViewHolder.kt:266-269`, `ScheduleListFragment.kt:524`, `ScheduleListSelectionHelper.kt`, `MultiSelectTouchListener.kt` | From View code / contract, verify in #959 |
+| Text field (title, note) | The focused `BasicTextField` | A tap (focus and cursor); a double tap, or a long press while a range selection exists (selection, handles, toolbar); typing | A started row drag (fields disabled); selection mode, dragging or swiping (`ContentViewHolder.kt:247-257`). The detail field follows the contract and is checked in #962 | Contract; #950 | Verified by #950: C3–C5, C12 (<result>) |
+````
 
 ---
 
@@ -301,3 +390,4 @@ Written in Task 9.
 | 2026-12-13 | Initial draft | requirements.md (Gate 1 approved) |
 | 2026-12-13 | Resolved Q-1 to Q-5 with the recommended answers | User (Gate 2) |
 | 2026-12-13 | Completed the device test procedure: FR coverage, setup and environment commands, exact dummy items, per-run setup (adb am start, logcat, screenrecord, keyboard switch), how to read the readout and log, steps for C1–C13, results grid | Task 8 |
+| 2026-12-13 | Wrote the result comment templates: the #950 results comment and the #932 pointer ownership table draft | Task 9 |
