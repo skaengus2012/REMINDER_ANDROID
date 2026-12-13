@@ -94,6 +94,8 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.timber)
 
+    debugImplementation(libs.androidx.compose.foundation)
+    debugImplementation(libs.androidx.recyclerview)
     debugImplementation(libs.flocon)
     debugImplementation(libs.flocon.network.core)
     debugImplementation(libs.flocon.okhttp)
