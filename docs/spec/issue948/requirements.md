@@ -57,9 +57,10 @@ Confirmed in the code on `epic/issue932` @ `67196cd`:
 - The schedule list appears only in the All screen: `feature/all/impl/.../ui/AllScreen.kt:377` calls `ScheduleListContent(...)`. Selection mode starts from the menu dropdown (`MenuDropdown`, `onSelectionStartClicked`) and ends with the toolbar's complete button; the bottom app bar holds the selected-items actions.
 - View ids in `core/component/schedulelist/src/main/res/layout/`:
   - `fragment_schedule_list.xml`: `recyclerview_schedule`
-  - content item (and mirror): `layout_clamp`, `layout_content`, `button_complete`, `button_selection`, `view_complete_overlay`, `button_info`, `edittext_title`, `edittext_note`, `edittext_detail`, `card_link`, `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link`, `imageview_browser`, `view_line`
+  - `fragment_schedule_list.xml` also has `container_stickyHeader`
+  - content item: `layout_clamp`, `layout_content`, `button_complete`, `button_selection`, `view_complete_overlay`, `button_info`, `button_guideTitle`, `edittext_title`, `edittext_note`, `edittext_detail`, `card_link`, `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link`, `imageview_browser`, `button_dragHandle`, `view_line`; the drag mirror has the same ids except `layout_clamp`
   - clamp: `space_pivot`, `view_btn_details_bg`, `button_details`, `view_btn_delete_bg`, `button_delete`, `layout_dim`
-  - forms: `layout_form` (footer), `edittext_title`, `edittext_note`, `button_info`, `view_line1`, `view_line2` (inline form)
+  - forms: `layout_form` and `view_bottomPadding` (footer), `image_completeDeco`, `textview_guideTitle`, `edittext_title`, `edittext_note`, `button_info`, `view_line1`, `view_line2` (form layout)
   - headline and headers: `textview_title`, `textview_title_sub`; Compose-hosted items: `compose_view`
   - Ids repeat across item types (for example `textview_title`), so flows need the parent or index to tell them apart.
 - Undo replay: dropping an uncompleted item below a completed one makes `AllReduce` dispatch `ScheduleRestoreRequested`, which bumps `replayStamp` and restores the order (`feature/all/impl/.../AllReduce.kt:63-68, 146-158`). Testing it needs a drag, so area A uses the gesture scripts.
@@ -86,3 +87,4 @@ No conflicts, since the issue has no comments. "Usable from flows" for the gestu
 |------|--------|--------|
 | 2026-12-13 | Initial draft | Body, parent issue #932 |
 | 2026-12-13 | Resolved OQ-1 to OQ-7 with the recommended answers | User (Gate 1) |
+| 2026-12-13 | Corrected the View id list in Impact | Review round 1 |

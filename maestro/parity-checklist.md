@@ -18,7 +18,7 @@ Areas A, B and I are detailed here and covered by #948. The rest are outlined so
 | ID | Behavior | Method | Source | Status |
 |----|----------|--------|--------|--------|
 | A1 | Plans added through the footer form appear at the end of the list, in the order they were added. | M | `flows/a/a1_add_items.yaml` | flow |
-| A2 | Dropping an uncompleted plan below a completed one is undone, and the original order comes back. | M + R | `flows/a/a2_undo_replay/` | flow |
+| A2 | Dropping an uncompleted plan below a completed one is undone, and the original order comes back. | M | `flows/a/a2_undo_replay/` (the gesture checks the drop happened) | flow |
 | A3 | The undo in A2 animates the plan back to its place without a flash or a jump of other rows. | R | recording of A2 | planned (#951) |
 | A4 | A plan added while the list is scrolled keeps the scroll position steady. | R | - | planned (#951) |
 

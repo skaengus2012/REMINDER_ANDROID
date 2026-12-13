@@ -52,6 +52,7 @@ One gesture scenario (setup flow, then the gesture, then the assertion flow):
 ```bash
 bash maestro/scripts/run-scenario.sh maestro/flows/a/a2_undo_replay
 ```
+The scenario halves have no tags and are not meant to run on their own.
 
 Running `maestro test` on a whole folder also runs the subflows and the scenario halves on their
 own, so use `run-baseline.sh` or name the files.
@@ -60,8 +61,10 @@ Once #953 adds the list toggle, the same flows run against the Compose list with
 ```bash
 maestro test -e SCHEDULE_LIST_IMPL=compose maestro/flows/a/a1_add_items.yaml
 ```
-`run-baseline.sh` and `run-scenario.sh` pass extra `maestro test` options through, so this can be
-added there too once the toggle exists.
+`run-baseline.sh` and `run-scenario.sh` pass extra `maestro test` options through:
+```bash
+bash maestro/scripts/run-baseline.sh maestro/results/compose-1 -e SCHEDULE_LIST_IMPL=compose
+```
 
 ## Gesture scripts
 Maestro flows cannot hold, move slowly, pause or cancel a touch, so gesture scenarios send raw
@@ -76,13 +79,21 @@ bash maestro/scripts/bounds.sh --id layout_content --near-text A2-1 --edges
 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800 --steps 20 --step-ms 30
 bash maestro/scripts/gesture.sh cancel 120 900 120 1300 --hold-ms 800
 
+# The same in parts, to look at the screen while the finger is still down.
+bash maestro/scripts/gesture.sh down 120 900 --hold-ms 800
+bash maestro/scripts/gesture.sh move 120 900 120 1300 --steps 20
+bash maestro/scripts/bounds.sh --text A2-2 --all
+bash maestro/scripts/gesture.sh up 120 1300
+
 # Print the events without sending them.
 DRY_RUN=1 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800
 ```
 
 Coordinates always come from `bounds.sh` at run time, never from fixed numbers, so the
-scenarios work on any screen size. Each `adb shell` call adds some delay of its own, so
-`--step-ms` is a minimum, not an exact interval.
+scenarios work on any screen size. Each event is its own `adb shell` call, which takes a few
+hundred milliseconds on most devices, so a 20-step move lasts several seconds; the pauses
+given are extra on top of that. Long presses hold longer than the device's touch-and-hold
+delay (`long_press_timeout`, recorded by `env-record.sh`).
 
 Script tests (no device needed):
 ```bash
@@ -94,9 +105,10 @@ bash maestro/scripts/test/gesture_test.sh
 These were written without a device, so the first run (#948, task 8) confirms them:
 - Maestro matches View ids written as `"(.*:id/)?<name>"` and Compose tags written as the bare tag.
 - `childOf` with `containsDescendants` picks the right list row by its title.
-- Tapping the footer form's guide text focuses its title field, and the toolbar's edit complete
-  button saves the plan.
-- The 800 ms hold in A2 starts a drag, and the drop point lands A2-2 below A2-1.
+- Tapping the footer form's title field focuses it, and the toolbar's edit complete button
+  saves the plan.
+- The long press in A2 starts a drag, and the screen can be read while the finger is down
+  (the script fails if A2-2 never got below A2-1, and warns if it could not read the screen).
 - Pressing a selection button and moving starts drag-to-select in I3.
 
 If a selector or timing needs changing, update the flow, `id-contract.md` if an id changed, and

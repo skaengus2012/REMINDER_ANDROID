@@ -52,7 +52,7 @@ Notes:
 ## Ids the baseline flows use
 `home_category_all`, `schedule_list_toolbar_menu`, `schedule_list_toolbar_selection_complete`,
 `schedule_list_toolbar_edit_complete`, `all_menu_select`, `all_menu_completed_visibility`,
-`recyclerview_schedule`, `layout_form`, `textview_guideTitle`, `layout_content`, `edittext_title`,
+`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
 `button_complete`, `button_selection`.
 
 ## Launch arguments
@@ -60,8 +60,8 @@ Notes:
 |----------|--------|---------|---------|
 | `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953. Until then the app ignores it and always shows the View list. |
 
-`flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value (`view` unless
-`maestro test -e SCHEDULE_LIST_IMPL=compose` overrides it).
+`flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value
+(`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given.
 
 ## State the flows rely on
 - `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.

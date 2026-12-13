@@ -50,7 +50,7 @@ FR-1 to FR-8 and NFR-1 to NFR-2 of [requirements.md](requirements.md), with the 
 3. Write `scripts/bounds.sh` (id, text, row text and index -> center `x y` or edges from a `uiautomator dump` XML; parsing in `bounds.py`) with a fixture-based test in `scripts/test/`.
    - **Verify**: `bash maestro/scripts/test/bounds_test.sh` passes; `bash -n` passes on all scripts.
 4. Write `scripts/gesture.sh` with `hold`, `move`, `pause` and `cancel` built on `adb shell input motionevent`, and `scripts/env-record.sh`.
-   - **Verify**: `bash -n` passes; `scripts/test/gesture_test.sh` checks the dry-run output for drag, hold and cancel and rejects bad arguments.
+   - **Verify**: `bash -n` passes; `scripts/test/gesture_test.sh` checks the dry-run output for drag, hold, cancel and the down, move and up parts and rejects bad arguments.
 5. Write `scripts/run-scenario.sh`, which runs a scenario folder's `setup.yaml`, `gesture.sh`, then `assert.yaml`, and stops on the first failure; and `scripts/run-baseline.sh`, which runs all six and prints a summary.
    - **Verify**: `bash -n` passes; dry-run prints the three steps in order.
 6. Write the common subflows and the A1, A2, B1, I1, I2 and I3 flows.
@@ -73,3 +73,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-13 | Initial draft | requirements.md (Gate 1 approved) |
 | 2026-12-13 | Added the edit-complete and completed-visibility tags, scenario folders, `bounds.py`, `run-baseline.sh` and the gesture test | Implementation |
+| 2026-12-13 | Added `down`/`move`/`up` gesture parts and a mid-drag check to A2, dump retries in `bounds.sh`, long-press delay and locale in the environment record | Review round 1 |
