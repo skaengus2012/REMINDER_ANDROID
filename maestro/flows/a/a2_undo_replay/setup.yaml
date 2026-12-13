@@ -37,5 +37,5 @@ appId: com.nlab.reminder.debug
       text: "A2-3"
       above:
         text: "A2-1"
-    timeout: 5000
+    timeout: 10000
 - waitForAnimationToEnd

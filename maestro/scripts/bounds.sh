@@ -35,7 +35,7 @@ for attempt in 1 2 3; do
   "$ADB" shell rm -f "$DEVICE_FILE" >/dev/null 2>&1 || true
   message="$("$ADB" shell uiautomator dump "$DEVICE_FILE" 2>&1 || true)"
   if [[ "$message" == *"dumped to"* ]]; then
-    "$ADB" exec-out cat "$DEVICE_FILE" >"$dump_file"
+    "$ADB" exec-out cat "$DEVICE_FILE" >"$dump_file" || true
     if [[ -s "$dump_file" ]]; then
       dumped=true
       break

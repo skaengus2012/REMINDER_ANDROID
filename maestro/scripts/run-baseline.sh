@@ -3,15 +3,18 @@
 # settings, and prints a pass/fail summary. Keeps going after a failure.
 #
 # Usage: run-baseline.sh [OUTPUT_DIR [maestro test options...]]
-#   OUTPUT_DIR defaults to maestro/results/<timestamp>. Options after it, such as
+#   OUTPUT_DIR defaults to maestro/results/<timestamp>. Options, such as
 #   -e SCHEDULE_LIST_IMPL=compose, go to every `maestro test` call.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 MAESTRO_DIR="$(dirname "$SCRIPT_DIR")"
 FLOWS="$MAESTRO_DIR/flows"
-out_dir="${1:-$MAESTRO_DIR/results/$(date +%Y%m%d-%H%M%S)}"
-[[ $# -gt 0 ]] && shift
+out_dir="$MAESTRO_DIR/results/$(date +%Y%m%d-%H%M%S)"
+if [[ $# -gt 0 && "$1" != -* ]]; then
+  out_dir="$1"
+  shift
+fi
 mkdir -p "$out_dir"
 
 bash "$SCRIPT_DIR/env-record.sh" | tee "$out_dir/environment.txt"

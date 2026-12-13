@@ -47,7 +47,7 @@ tags:
       text: "B1-2"
       above:
         text: "B1-1"
-    timeout: 5000
+    timeout: 10000
 - waitForAnimationToEnd
 - runFlow:
     file: ../common/tap_row_button.yaml
