@@ -107,8 +107,11 @@ These were written without a device, so the first run (#948, task 8) confirms th
 - `childOf` with `containsDescendants` picks the right list row by its title.
 - Tapping the footer form's title field focuses it, and the toolbar's edit complete button
   saves the plan.
-- The long press in A2 starts a drag, and the screen can be read while the finger is down
-  (the script fails if A2-2 never got below A2-1, and warns if it could not read the screen).
+- The long press in A2 starts a drag, and the screen can be read while the finger is down.
+  A2's gesture fails (exit 1) if the list did not reorder, and exits 3 if it could not read the
+  screen mid-drag; `run-baseline.sh` counts both as a failure.
+- Maestro fills in `scheduleListImpl` in `launch.yaml`: the command list in the debug output
+  should show `scheduleListImpl: view`.
 - Pressing a selection button and moving starts drag-to-select in I3.
 
 If a selector or timing needs changing, update the flow, `id-contract.md` if an id changed, and

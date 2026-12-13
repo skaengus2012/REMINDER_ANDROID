@@ -27,7 +27,7 @@ Areas A, B and I are detailed here and covered by #948. The rest are outlined so
 |----|----------|--------|--------|--------|
 | B1 | Tapping the complete button marks the plan complete, and tapping it again marks it not complete; other plans do not change. | M | `flows/b/b1_completion_toggle.yaml` | flow |
 | B2 | With completed plans hidden, a plan completed by a tap leaves the list after the short delay, not at once. | M + R | - | planned (#951) |
-| B3 | With completed plans shown, a completed plan moves below the uncompleted ones. | M + R | - | planned (#951) |
+| B3 | With completed plans shown, a completed plan moves below the uncompleted ones. | M | `flows/b/b1_completion_toggle.yaml` (waits for the move) | flow |
 | B4 | The complete button and the completed overlay animate the same way (timing and look). | R | - | planned (#951) |
 
 ## C. Headline and clearable completed section

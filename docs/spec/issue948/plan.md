@@ -22,7 +22,7 @@ FR-1 to FR-8 and NFR-1 to NFR-2 of [requirements.md](requirements.md), with the 
   │   ├── common/             # subflows: launch, open All, add items, show completed
   │   ├── a/ b/ i/            # area flows; a gesture scenario is a folder with setup.yaml, gesture.sh, assert.yaml
   └── scripts/
-      ├── env-record.sh       # prints model, OS, density, font scale, animator scales
+      ├── env-record.sh       # prints model, OS, size, density, locale, font scale, animation scales, long-press delay
       ├── bounds.sh, bounds.py # element center or edges from `uiautomator dump` by id, text, row text, index
       ├── gesture.sh          # motionevent DOWN/MOVE/pause/UP/CANCEL primitives
       ├── run-scenario.sh     # runner: setup flow -> gesture -> assert flow (OQ-2)
@@ -31,7 +31,7 @@ FR-1 to FR-8 and NFR-1 to NFR-2 of [requirements.md](requirements.md), with the 
   ```
 - **App ids**: set `testTagsAsResourceId = true` once on the `NavDisplay` modifier in `PlaneatApp` (no extra layout node, all builds, OQ-3). A Popup or Dialog is a separate window, so the semantics flag is also set inside the content of any popup the flows touch (the All menu dropdown).
 - **Compose controls the flows need**: the list itself keeps its View ids. Outside the list, flows need stable selectors that do not depend on the device language, so add `testTag`s to only these controls: the Home "All" category, the schedule list toolbar menu, selection-complete and edit-complete buttons, and the All menu's "Select plans" and completed-visibility items. Edit complete saves a plan from the footer form, and the completed-visibility item shows completed plans, which start hidden after `clearState`. Tag names follow the View style (`snake_case`) and are listed in `id-contract.md`.
-- **Data**: every flow starts with `launchApp: clearState: true` and `arguments: { scheduleListImpl: view }`, opens All, and adds its items through the footer form (OQ-4, OQ-6). Item titles are fixed strings (`A1-1`, …) so flows can find rows by text.
+- **Data**: every flow starts with `launchApp: clearState: true` and `arguments: { scheduleListImpl: ${SCHEDULE_LIST_IMPL} or view }`, opens All, and adds its items through the footer form (OQ-4, OQ-6). Item titles are fixed strings (`A1-1`, …) so flows can find rows by text.
 - **Device independence**: flows use ids and the fixed titles only; gesture coordinates come from `bounds.sh` at run time, never from constants (NFR-1).
 - **Flows in this PR** (area IDs from the checklist):
   - A1 adding items through the footer form updates the list in order.
