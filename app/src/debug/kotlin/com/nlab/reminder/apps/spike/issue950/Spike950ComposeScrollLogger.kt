@@ -64,12 +64,13 @@ internal fun Spike950ComposeScrollLogger(
             val counter = Spike950ScrollSegmentCounter()
             handledFocusGeneration = state.focusGeneration
             lastIme = imeInsets.getBottom(density)
+            // Seeded when the trigger fires, so frame 0's dy includes movement applied before the first frame.
+            var previousTop: Int? = focusedItemTop(listState, state.focusedRowId)
 
             val startNanos = withFrameNanos { it }
             var frameNanos = startNanos
             var deadlineNanos = startNanos + Spike950ScrollLog.RUN_DURATION_MILLIS * NANOS_PER_MILLI
             var frame = 0
-            var previousTop: Int? = null
             var lastTop: Int? = null
             var lastBottom: Int? = null
             var lastViewportBottom = 0
@@ -117,6 +118,13 @@ internal fun Spike950ComposeScrollLogger(
             )
         }
     }
+}
+
+/** The focused item's top in list viewport coordinates, or null when it is not laid out. */
+private fun focusedItemTop(listState: LazyListState, rowId: Int?): Int? {
+    val layoutInfo = listState.layoutInfo
+    val itemInfo = rowId?.let { id -> layoutInfo.visibleItemsInfo.firstOrNull { it.key == id } }
+    return itemInfo?.let { it.offset - layoutInfo.viewportStartOffset }
 }
 
 private data class ComposeScrollLogTrigger(
