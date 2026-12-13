@@ -113,7 +113,8 @@ private class ViewFocusScrollLogger {
  *
  * `dy` is the focused row's movement since the previous frame (previous top minus top), as in the Compose logger.
  * It is not taken from [RecyclerView.OnScrollListener], because the focus scroll can come from `scrollToPosition`
- * or from the relayout on a keyboard resize, which report `onScrolled(0, 0)`.
+ * or from the relayout on a keyboard resize, which report no `dy` to the listener (at most `onScrolled(0, 0)`
+ * after the layout).
  */
 private class ViewScrollLogRun(
     private val run: Int,
@@ -176,7 +177,8 @@ private class ViewScrollLogRun(
             lastIme = ime
             deadlineNanos = frameTimeNanos + Spike950ScrollLog.RUN_DURATION_MILLIS * NANOS_PER_MILLI
         }
-        // No dy when the row was detached, reattached or rebound to another position since the previous frame.
+        // No dy when the row was detached or reattached since the previous frame. A position change only skips one
+        // frame: the shift is counted on the next frame, when the relayout moves the row (as in Compose).
         val rowContinuous = rowAttachChanged.not() && position == previousPosition
         rowAttachChanged = false
         val topBefore = previousTop
