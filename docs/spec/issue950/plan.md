@@ -69,9 +69,9 @@ app/
   scroll impl=<compose|view> run=<n> cfg=<render,detector,disable,biv> f=<frame> t=<ms> row=<id> top=<px> bottom=<px> vpBottom=<px> ime=<px> dy=<px>
   summary impl=<compose|view> run=<n> segments=<n> reversals=<n> totalDy=<px> gapBottom=<px>/<dp> gapTop=<px>/<dp>
   ```
-  `top`/`bottom` are the focused row's edges in list viewport coordinates, `vpBottom` the visible list bottom, `dy` the scroll this frame. A segment is a run of frames with scroll movement; a new segment starts after 3 frames without movement or on a direction change (counted as a reversal). The counter is one plain Kotlin class shared by both loggers.
-- Compose: on each focus gain and each IME inset change while focused, log every frame for 2 s (`withFrameNanos`), reading `LazyListState.layoutInfo` for the focused item and `WindowInsets.ime` for the inset; `dy` is the change of the focused item's offset.
-- View (debug hook, no release code): `Spike950ViewScrollLogInitializer`, an `androidx.startup` initializer registered only in the debug manifest, registers `ActivityLifecycleCallbacks`; on each created activity it adds a global focus change listener to the decor view. When focus enters a view inside a `RecyclerView`, it finds that `RecyclerView` and the row (its direct child), adds a scroll listener for `dy`, and logs every frame for 2 s with `Choreographer` frame callbacks: row edges relative to the `RecyclerView`, `height - paddingBottom` as `vpBottom`, and the IME inset from `ViewCompat.getRootWindowInsets`. It touches no class of `core:component:schedulelist` and does nothing until a `RecyclerView` child gets focus. Because it only exists in this unmerged branch, it never reaches the epic.
+  `top`/`bottom` are the focused row's edges in list viewport coordinates, `vpBottom` the visible list bottom, `dy` the focused row's movement this frame (previous top minus top, positive when the content moves up; 0 when the row is not laid out in this frame or the previous one). A segment is a run of frames with scroll movement; a new segment starts after 3 frames without movement or on a direction change (counted as a reversal). The counter is one plain Kotlin class shared by both loggers.
+- Compose: on each focus gain and each IME inset change while focused, log every frame for 2 s (`withFrameNanos`), reading `LazyListState.layoutInfo` for the focused item and `WindowInsets.ime` for the inset; `dy` is the change of the focused item's offset, with the previous top seeded when the run starts so frame 0 counts movement before the first frame.
+- View (debug hook, no release code): `Spike950ViewScrollLogInitializer`, an `androidx.startup` initializer registered only in the debug manifest, registers `ActivityLifecycleCallbacks`; on each created activity it adds a global focus change listener to the decor view. When focus enters a view inside a `RecyclerView`, it finds that `RecyclerView` and the row (its direct child), and logs every frame for 2 s with `Choreographer` frame callbacks: row edges relative to the `RecyclerView`, `dy` as the row's movement since the previous frame (not from a scroll listener, because `scrollToPosition` and the relayout on a keyboard resize report `onScrolled(0, 0)`), `height - paddingBottom` as `vpBottom`, and the IME inset from `ViewCompat.getRootWindowInsets`. A finished run removes its listener and is dropped, so the hook keeps no `RecyclerView` or row after a run. It touches no class of `core:component:schedulelist` and does nothing until a `RecyclerView` child gets focus. Because it only exists in this unmerged branch, it never reaches the epic.
 - Screen recordings (`adb shell screenrecord`) are taken for the focus and keyboard checks, stepped frame by frame where the log is unclear.
 
 ### Pointer ownership table (FR-8, OQ-6)
@@ -204,11 +204,12 @@ In the spike list an empty note shows the hint `Add note` in both rendering vari
 
 #### 4. Reading the screen and the log
 - The readout under the header: `focus=<item>/<field> sel=<cursor|range> drag=<item|none> first=<index>/<offset> ime=<px>`, then `cfg=<Render,Detect,Disable,BIV>` (for example `cfg=Field,Main,enabledFalse,bivOff`), then `last:` with the summary of the last focus scroll.
-- Each focus gain of a title or note (and each keyboard inset change while focused) starts a logging run of at least 2 s. The log has one `scroll` line per frame and ends with one `summary` line:
+- Each focus gain of a title or note starts a logging run of at least 2 s. In the spike list (Compose), a keyboard inset change while a field is focused also starts a new run when no run is going, and extends a running one. The View hook starts runs only on focus gain; an inset change only extends a running run. The log has one `scroll` line per frame and ends with one `summary` line:
   ```
   scroll impl=compose run=3 cfg=Field,Main,enabledFalse,bivOff f=12 t=200 row=14 top=812 bottom=1004 vpBottom=1240 ime=0 dy=0
   summary impl=compose run=3 segments=1 reversals=0 totalDy=436 gapBottom=0/0.0 gapTop=740/281.9
   ```
+  - `dy` is the focused row's movement this frame (previous top minus top, positive when the content moves up), computed the same way in both lists, so the View list's `dy` also counts the scroll from `scrollToPosition` and from the relayout on a keyboard resize. It is 0 when the row is not laid out in this frame or the previous one (in the View list, also when the row was recycled or rebound since the previous frame).
   - `row` is the item number in the spike list and the adapter position in the View list (`-1` when nothing is focused); `top`/`bottom` are `na` when the row is not laid out.
   - `segments`: runs of frames with scroll movement; a new one starts after 3 still frames or on a direction change. `reversals`: direction changes. `totalDy`: the sum of the absolute scroll of every frame, so a scroll that goes and comes back is not 0.
   - `gapBottom`/`gapTop`: distance from the row's bottom to the visible list bottom and from the row's top to the list top at the last frame, in px and dp.
@@ -253,11 +254,13 @@ Record every run in the results grid (step 6). Unless a step says otherwise, sta
 2. Tap its title text once. Wait 3 s, then read the `last:` summary (or the log's `summary` line).
 3. Pass: `segments=1`, `reversals=0`, `gapBottom` within 1 dp of 0 (for example `gapBottom=2/0.8`), and the whole row is visible above the keyboard.
 4. View run: in the All screen, with the list at the top (or, with older items, scrolled so the 20 dummy items fill it) and the keyboard down, tap the title of the lowest fully visible row, read the `summary impl=view` line, and check that it shows the same relation (one segment, no reversal, row fully visible, gap near 0). Record both summary lines.
+5. Note on `Row BIV: On`: the row asks for its whole bounds once, at focus gain, before the keyboard resizes the list. If On fails C7 (for example the row ends under the keyboard, or a second segment follows the resize), record it as a fail with the summary line, and note in the results that a follow-up variant (ask for the row again once the keyboard inset settles) is left for #954/#961 to decide. It is not built in this spike.
 
 **C8 — focus on a row partly above the list top (FR-5).** Run with R-F and R-S × Gboard × `Row BIV: Off` and `On`, then the View list.
 1. With the keyboard down, scroll slowly so a row is cut by the list top (under the header) with about its top third hidden and part of its title still visible.
 2. Tap the visible part of its title text. Wait 3 s, read the summary.
 3. Pass: `segments=1`, the row is fully visible, `gapTop` within 1 dp of 0; the View run (same procedure in the All screen) shows the same relation.
+4. View run: record the screen as well. The All screen's sticky header overlays the top of the `RecyclerView`, while the View `gapTop` is measured from the `RecyclerView` top plus `paddingTop`, so `gapTop` near 0 can still mean the row is under the header. In the recording, check that the row ends up fully below any sticky header, and record whether a sticky header was showing.
 
 **C9 — focus on a row that stays visible (FR-5).** Run with R-F and R-S × Gboard × `Row BIV: Off` and `On`, then the View list.
 1. With the keyboard down and `first=0/0`, tap the title text of Item 02 (in the View list, the second row).
@@ -319,8 +322,8 @@ P = pass, F = fail, – = not part of the check. A cell passes when at least one
 | C4 | FR-2, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <focus and keyboard> |
 | C5 | FR-3 | <P/F> | – | <P/F> | – | – | <what the field did> |
 | C6 | FR-4, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <does typing scroll the row back> |
-| C7 | FR-5 | <P/F> | <P/F> | <P/F> | <P/F> | <P/F> | <BIV Off vs On> |
-| C8 | FR-5 | <P/F> | – | <P/F> | – | <P/F> | <BIV Off vs On> |
+| C7 | FR-5 | <P/F> | <P/F> | <P/F> | <P/F> | <P/F> | <BIV Off vs On; if On failed: what happened, and a follow-up variant (ask for the row again once the keyboard inset settles) for #954/#961 to decide> |
+| C8 | FR-5 | <P/F> | – | <P/F> | – | <P/F> | <BIV Off vs On; View: row below the sticky header in the recording (yes/no), header showing (yes/no)> |
 | C9 | FR-5 | <P/F> | – | <P/F> | – | <P/F> | |
 | C10 | FR-5, FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | |
 | C11 | FR-6 | <P/F> | <P/F> | <P/F> | <P/F> | – | <where the keyboard went down> |
@@ -391,3 +394,4 @@ Drafted in #950; finalized in #956 and updated by #959 and #960. "Verified by #9
 | 2026-12-13 | Resolved Q-1 to Q-5 with the recommended answers | User (Gate 2) |
 | 2026-12-13 | Completed the device test procedure: FR coverage, setup and environment commands, exact dummy items, per-run setup (adb am start, logcat, screenrecord, keyboard switch), how to read the readout and log, steps for C1–C13, results grid | Task 8 |
 | 2026-12-13 | Wrote the result comment templates: the #950 results comment and the #932 pointer ownership table draft | Task 9 |
+| 2026-12-13 | Review round 1 fixes: View `dy` is the focused row's movement per frame, as in Compose; run triggers per list in Reading the log; C7 note and template line on `Row BIV: On` failing (follow-up variant for #954/#961); C8 View step checks the row ends below the sticky header | Review round 1 |
