@@ -86,8 +86,21 @@ private class ViewFocusScrollLogger {
         val row = focused.findDirectChildOf(recyclerView) ?: return
         activeRun?.finish()
         viewScrollRunCount++
-        activeRun = ViewScrollLogRun(run = viewScrollRunCount, recyclerView = recyclerView, row = row)
-            .also { it.start() }
+        val newRun = ViewScrollLogRun(
+            run = viewScrollRunCount,
+            recyclerView = recyclerView,
+            row = row,
+            onFinished = { finishedRun -> onRunFinished(finishedRun) },
+        )
+        activeRun = newRun
+        newRun.start()
+    }
+
+    /** Drops the finished run, so nothing keeps its [RecyclerView] and row after the run (LeakCanary). */
+    private fun onRunFinished(finishedRun: ViewScrollLogRun) {
+        if (activeRun === finishedRun) {
+            activeRun = null
+        }
     }
 
     private companion object {
@@ -95,36 +108,59 @@ private class ViewFocusScrollLogger {
     }
 }
 
-/** One logging run for the focused row of a [RecyclerView]. Runs on the main thread. */
+/**
+ * One logging run for the focused row of a [RecyclerView]. Runs on the main thread.
+ *
+ * `dy` is the focused row's movement since the previous frame (previous top minus top), as in the Compose logger.
+ * It is not taken from [RecyclerView.OnScrollListener], because the focus scroll can come from `scrollToPosition`
+ * or from the relayout on a keyboard resize, which report `onScrolled(0, 0)`.
+ */
 private class ViewScrollLogRun(
     private val run: Int,
     private val recyclerView: RecyclerView,
     private val row: View,
+    private val onFinished: (ViewScrollLogRun) -> Unit,
 ) : Choreographer.FrameCallback {
     private val counter = Spike950ScrollSegmentCounter()
-    private var pendingDy: Int = 0
-    private val scrollListener = object : RecyclerView.OnScrollListener() {
-        override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-            pendingDy += dy
+    private var rowAttachChanged: Boolean = false
+    private val rowAttachListener = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) {
+            rowAttachChanged = true
+        }
+
+        override fun onViewDetachedFromWindow(v: View) {
+            rowAttachChanged = true
         }
     }
     private var startNanos: Long = -1L
     private var deadlineNanos: Long = 0L
     private var frame: Int = 0
     private var lastIme: Int = 0
+    private var previousTop: Int? = null
+    private var previousPosition: Int = RecyclerView.NO_POSITION
     private var lastTop: Int? = null
     private var lastBottom: Int? = null
     private var lastViewportBottom: Int = 0
     private var finished: Boolean = false
 
     fun start() {
-        recyclerView.addOnScrollListener(scrollListener)
+        row.addOnAttachStateChangeListener(rowAttachListener)
         lastIme = currentImeBottom()
+        // Seeded at the focus change, so frame 0's dy includes movement applied before the first frame.
+        if (row.parent === recyclerView) {
+            previousTop = row.top
+            previousPosition = recyclerView.getChildAdapterPosition(row)
+        }
         Choreographer.getInstance().postFrameCallback(this)
     }
 
     override fun doFrame(frameTimeNanos: Long) {
         if (finished) return
+        if (recyclerView.isAttachedToWindow.not()) {
+            // The screen is gone; end now rather than keep the RecyclerView until the deadline.
+            finish()
+            return
+        }
         if (startNanos < 0L) {
             startNanos = frameTimeNanos
             deadlineNanos = frameTimeNanos + Spike950ScrollLog.RUN_DURATION_MILLIS * NANOS_PER_MILLI
@@ -140,8 +176,13 @@ private class ViewScrollLogRun(
             lastIme = ime
             deadlineNanos = frameTimeNanos + Spike950ScrollLog.RUN_DURATION_MILLIS * NANOS_PER_MILLI
         }
-        val dy = pendingDy
-        pendingDy = 0
+        // No dy when the row was detached, reattached or rebound to another position since the previous frame.
+        val rowContinuous = rowAttachChanged.not() && position == previousPosition
+        rowAttachChanged = false
+        val topBefore = previousTop
+        val dy = if (top != null && topBefore != null && rowContinuous) topBefore - top else 0
+        previousTop = top
+        previousPosition = position
         counter.onFrame(dy)
         Spike950ScrollLog.logFrame(
             impl = Spike950ScrollLog.IMPL_VIEW,
@@ -167,11 +208,12 @@ private class ViewScrollLogRun(
         }
     }
 
+    /** Ends the run: logs the summary, removes its callbacks and listener, and tells the logger to drop it. */
     fun finish() {
         if (finished) return
         finished = true
         Choreographer.getInstance().removeFrameCallback(this)
-        recyclerView.removeOnScrollListener(scrollListener)
+        row.removeOnAttachStateChangeListener(rowAttachListener)
         Spike950ScrollLog.logSummary(
             impl = Spike950ScrollLog.IMPL_VIEW,
             run = run,
@@ -180,6 +222,7 @@ private class ViewScrollLogRun(
             gapTopPx = lastTop?.let { it - recyclerView.paddingTop },
             density = recyclerView.resources.displayMetrics.density,
         )
+        onFinished(this)
     }
 
     private fun currentImeBottom(): Int =

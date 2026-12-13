@@ -28,7 +28,9 @@ import kotlin.math.abs
  * summary impl=<compose|view> run=<n> segments=<n> reversals=<n> totalDy=<px> gapBottom=<px>/<dp> gapTop=<px>/<dp>
  * ```
  * `top`/`bottom` are the focused row's edges in list viewport coordinates (`na` when the row is not laid out),
- * `vpBottom` the visible list bottom, `dy` the scroll this frame (positive when the content moves up).
+ * `vpBottom` the visible list bottom, `dy` the focused row's movement this frame, previous top minus top (positive
+ * when the content moves up; 0 when the row is not laid out in this frame or the previous one). Both loggers
+ * compute `dy` this way, so it also covers scrolls a scroll listener would not report.
  *
  * @author Thalys
  */
