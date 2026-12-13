@@ -8,7 +8,7 @@
 - Analysis Baseline: 2026-12-08T22:48:27Z (issue `updatedAt`; no comments)
 
 ## Background and Problem
-The `app` module still contains the old View-based All-schedule screen. Its bodies are commented out and nothing references it, but it keeps `RecyclerView`, `Fragment`, ConstraintLayout and CardView dependencies alive in `app`.
+The `app` module still contains the old View-based All-schedule screen. Most of its bodies are commented out, and nothing references the rest, but it keeps `RecyclerView`, `Fragment`, ConstraintLayout and CardView dependencies alive in `app`.
 
 ## Goals
 Remove the dead View-based All-schedule code and the resources and dependencies that only it used, so `app` no longer depends on the View list stack.
@@ -60,7 +60,7 @@ Confirmed in the code on `epic/issue932` @ `67196cd`:
 ### Behavior-equivalence check
 Removal under the recommended answers (keep the three overriding dimens and the two overriding PNGs) leaves runtime behavior and visuals unchanged:
 - Entry points: `app/src/main/AndroidManifest.xml` declares only `.apps.ui.MainActivity`, `.PlaneatApplication` and startup initializers; `app/src/debug/AndroidManifest.xml` only debug initializers. `app` has no navigation resources. No file outside the deleted paths names any deleted class or layout, as code or as a string (only prose in `docs/spec/issue679/*.md`). No ProGuard rule names them.
-- Hilt: `AllScheduleViewModel` (`@HiltViewModel`), `AllScheduleFragment` (`@AndroidEntryPoint`) and the `@Inject` constructors of `AllScheduleEpic`, `AllScheduleReducer` and `AllScheduleInterceptor` are live, so their generated code disappears too. Nothing injects or requests them, so the remaining graph is unaffected.
+- Hilt: only `AllScheduleFragment` (`@AndroidEntryPoint`) generates Hilt code today; `AllScheduleViewModel`, `AllScheduleEpic`, `AllScheduleReducer` and `AllScheduleInterceptor` are inside block comments. Nothing references the fragment, so removing its generated code leaves the remaining graph unchanged.
 - Resource names: the deleted layout, drawable, id and dimen names exist only in `app`. The `schedulelist` ids (`tag_schedule_item_touch_callback_{user_swiping_dx,swiping_pivot_x,clamp_animator,scale_on_dragging}`) and drawables (`checkbox_schedule_{check_*,off,add,select_selector}`) have different names, so no library resource is currently overridden by a deleted one. The only overrides are the three dimens and two PNGs above.
 - Themes: `values*/themes.xml` use no CardView or ConstraintLayout attributes.
 - Dependencies: after removal, no `app` source (main, debug, androidTest) imports `androidx.fragment`, `androidx.recyclerview`, ConstraintLayout, CardView or the `core:androidx:fragment` / `core:androidx:recyclerview` modules. `MainActivity` uses only `ScheduleListHolderActivity` (a `FrameLayout` API) from `schedulelist`. `core:component:schedulelist` still declares all four as `implementation`, so they remain in the APK at runtime.
@@ -85,3 +85,4 @@ No conflicts, since the issue has no comments. The body says the dimens entries 
 | 2026-12-13 | Initial draft | Body |
 | 2026-12-13 | Added behavior-equivalence check | Code review |
 | 2026-12-13 | Resolved OQ-1 to OQ-4 with the recommended answers | User (Gate 1) |
+| 2026-12-13 | Corrected the Hilt and background notes (only the fragment is live) | Review round 1 |
