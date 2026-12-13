@@ -1,0 +1,117 @@
+# Maestro baseline for the schedule list
+
+Flows and scripts that record how the View schedule list behaves on one physical device,
+so the Compose list (#932, #953 onward) can be compared against it.
+
+- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `i/` hold the area flows.
+  A directory such as `a/a2_undo_replay/` is a gesture scenario: `setup.yaml`, `gesture.sh`, `assert.yaml`.
+- `scripts/`: gesture, element-position and environment scripts, plus their tests in `scripts/test/`.
+- [`id-contract.md`](id-contract.md): the ids the flows use and the list-implementation launch argument.
+- [`parity-checklist.md`](parity-checklist.md): areas A–Q with item IDs and how each is checked.
+
+## What you need
+- One physical Android device with Android 10 or later (`input motionevent` needs it). No emulator.
+- USB debugging on, and the device as the only one listed by `adb devices`
+  (or set `ANDROID_SERIAL=<serial>` for every command below).
+- Android platform tools (`adb`), Java 17 or later, `python3` and `bash`.
+- Maestro CLI:
+  ```bash
+  curl -fsSL "https://get.maestro.mobile.dev" | bash
+  maestro --version
+  ```
+- The debug build installed. The flows target `com.nlab.reminder.debug`.
+  ```bash
+  ./gradlew installDebug
+  ```
+
+## Before a baseline run
+1. Keep the device settings the same for the View baseline and every later comparison:
+   language, theme, font size, display size and the three animation scales.
+2. Record them with the run (`run-baseline.sh` does this for you):
+   ```bash
+   bash maestro/scripts/env-record.sh
+   ```
+3. Unlock the screen and keep it awake (Developer options > Stay awake while charging helps).
+4. Start a screen recording when an item's method includes **R**
+   (`adb shell screenrecord /sdcard/<name>.mp4`, stop with Ctrl+C, then `adb pull`).
+
+## Running
+All commands run from the repository root.
+
+Everything, with the environment record and a pass/fail summary:
+```bash
+bash maestro/scripts/run-baseline.sh            # results in maestro/results/<timestamp>/
+```
+
+One flow:
+```bash
+maestro test maestro/flows/a/a1_add_items.yaml
+```
+
+One gesture scenario (setup flow, then the gesture, then the assertion flow):
+```bash
+bash maestro/scripts/run-scenario.sh maestro/flows/a/a2_undo_replay
+```
+
+Running `maestro test` on a whole folder also runs the subflows and the scenario halves on their
+own, so use `run-baseline.sh` or name the files.
+
+Once #953 adds the list toggle, the same flows run against the Compose list with:
+```bash
+maestro test -e SCHEDULE_LIST_IMPL=compose maestro/flows/a/a1_add_items.yaml
+```
+`run-baseline.sh` and `run-scenario.sh` pass extra `maestro test` options through, so this can be
+added there too once the toggle exists.
+
+## Gesture scripts
+Maestro flows cannot hold, move slowly, pause or cancel a touch, so gesture scenarios send raw
+touch events with `adb shell input motionevent`.
+
+```bash
+# Where an element is: center "x y", or "left top right bottom" with --edges.
+bash maestro/scripts/bounds.sh --id button_complete --near-text A2-2
+bash maestro/scripts/bounds.sh --id layout_content --near-text A2-1 --edges
+
+# Long-press, move in 20 steps, pause, release. hold and cancel work the same way.
+bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800 --steps 20 --step-ms 30
+bash maestro/scripts/gesture.sh cancel 120 900 120 1300 --hold-ms 800
+
+# Print the events without sending them.
+DRY_RUN=1 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800
+```
+
+Coordinates always come from `bounds.sh` at run time, never from fixed numbers, so the
+scenarios work on any screen size. Each `adb shell` call adds some delay of its own, so
+`--step-ms` is a minimum, not an exact interval.
+
+Script tests (no device needed):
+```bash
+bash maestro/scripts/test/bounds_test.sh
+bash maestro/scripts/test/gesture_test.sh
+```
+
+## Checks for the first device run
+These were written without a device, so the first run (#948, task 8) confirms them:
+- Maestro matches View ids written as `"(.*:id/)?<name>"` and Compose tags written as the bare tag.
+- `childOf` with `containsDescendants` picks the right list row by its title.
+- Tapping the footer form's guide text focuses its title field, and the toolbar's edit complete
+  button saves the plan.
+- The 800 ms hold in A2 starts a drag, and the drop point lands A2-2 below A2-1.
+- Pressing a selection button and moving starts drag-to-select in I3.
+
+If a selector or timing needs changing, update the flow, `id-contract.md` if an id changed, and
+the environment record below.
+
+## Troubleshooting
+- `ERROR: could not get idle state` from `uiautomator dump`: an animation was still running.
+  Wait a moment and run the scenario again.
+- `more than one device/emulator`: set `ANDROID_SERIAL`.
+- A flow cannot find a tag inside a popup or dialog: that window needs its own
+  `testTagsAsResourceId` (see `id-contract.md`).
+
+## Baseline environment
+Fill in from `env-record.sh` after the first passing View run, and keep it for later comparisons.
+
+```
+(not recorded yet)
+```

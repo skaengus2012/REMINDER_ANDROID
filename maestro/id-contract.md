@@ -1,0 +1,68 @@
+# Schedule list id contract
+
+The Maestro flows find elements by id. This file lists every id they may use, so the
+View list and the Compose list (#953 onward) can be driven by the same flows.
+
+## Rules
+- A Compose element that replaces a View element uses the View's `resource-id` name as its
+  `testTag` (for example the Compose complete button is tagged `button_complete`).
+- `testTagsAsResourceId` is on for the whole app (`PlaneatApp`, all builds). A popup or dialog
+  is a separate window and does not inherit it, so each popup the flows touch sets it again
+  (the All menu does).
+- On the device a View id is reported as `<package>:id/<name>` and a Compose tag as the bare
+  tag. Flows match View ids with `"(.*:id/)?<name>"` so the same selector keeps matching
+  after an element moves to Compose. `scripts/bounds.sh --id <name>` accepts both forms.
+- An id that repeats across item types (`textview_title`, `edittext_title`, `button_info`)
+  is told apart by its parent (`childOf`) or the row's text, never by screen position.
+- Changing or removing an id listed here needs the flows and this file updated in the same change.
+
+## Compose test tags (outside the list)
+| Tag | Element | Defined in |
+|-----|---------|------------|
+| `home_category_all` | Home, "All" category card | `feature/home/impl/.../ui/HomeTestTags.kt` |
+| `schedule_list_toolbar_menu` | Schedule list toolbar, menu (more) button | `core/component/schedulelist/.../ui/toolbar/ScheduleListToolbarTestTags.kt` |
+| `schedule_list_toolbar_selection_complete` | Toolbar complete button shown in selection mode | same |
+| `schedule_list_toolbar_edit_complete` | Toolbar complete button shown while a list field has focus | same |
+| `all_menu_select` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllTestTags.kt` |
+| `all_menu_completed_visibility` | All menu, show or hide completed item (popup) | same |
+
+## View ids in the schedule list
+From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
+
+| Layout | Ids |
+|--------|-----|
+| `fragment_schedule_list` | `recyclerview_schedule`, `container_stickyHeader` |
+| `layout_schedule_adapter_item_compose_view` | `compose_view` |
+| `layout_schedule_adapter_item_content` | `layout_clamp`, `layout_content`, `button_complete`, `button_selection`, `view_complete_overlay`, `button_info`, `button_guideTitle`, `edittext_title`, `edittext_note`, `edittext_detail`, `card_link`, `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link`, `imageview_browser`, `button_dragHandle`, `view_line` |
+| `layout_schedule_adapter_item_content_clamp` | `space_pivot`, `view_btn_details_bg`, `button_details`, `view_btn_delete_bg`, `button_delete`, `layout_dim` |
+| `layout_schedule_adapter_item_content_mirror` | `layout_content`, `button_complete`, `button_selection`, `view_complete_overlay`, `button_info`, `button_guideTitle`, `edittext_title`, `edittext_note`, `edittext_detail`, `card_link`, `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link`, `imageview_browser`, `button_dragHandle`, `view_line` |
+| `layout_schedule_adapter_item_footer_form` | `layout_form`, `view_bottomPadding` |
+| `layout_schedule_adapter_item_form` | `image_completeDeco`, `textview_guideTitle`, `edittext_title`, `edittext_note`, `button_info`, `view_line1`, `view_line2` |
+| `layout_schedule_adapter_item_headline` | `textview_title` |
+| `layout_schedule_adapter_list_group_header_default` | `textview_title`, `textview_title_sub` |
+| `layout_schedule_adapter_list_group_header_sub_default` | `textview_title` |
+
+Notes:
+- The content mirror layout only exists while a plan is being dragged.
+- `layout_form` is the footer form at the end of the list; its children use the form layout ids.
+- Items drawn by `compose_view` live in their own composition inside the RecyclerView, so the
+  root `testTagsAsResourceId` does not reach them. Set it inside that content before a flow
+  needs one of its tags.
+
+## Ids the baseline flows use
+`home_category_all`, `schedule_list_toolbar_menu`, `schedule_list_toolbar_selection_complete`,
+`schedule_list_toolbar_edit_complete`, `all_menu_select`, `all_menu_completed_visibility`,
+`recyclerview_schedule`, `layout_form`, `textview_guideTitle`, `layout_content`, `edittext_title`,
+`button_complete`, `button_selection`.
+
+## Launch arguments
+| Argument | Values | Default | Read by |
+|----------|--------|---------|---------|
+| `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953. Until then the app ignores it and always shows the View list. |
+
+`flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value (`view` unless
+`maestro test -e SCHEDULE_LIST_IMPL=compose` overrides it).
+
+## State the flows rely on
+- `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.
+- Plan titles are fixed strings per flow (`A1-1`, `B1-2`, ...), and rows are found by them.

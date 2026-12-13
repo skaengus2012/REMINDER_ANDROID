@@ -20,16 +20,17 @@ FR-1 to FR-8 and NFR-1 to NFR-2 of [requirements.md](requirements.md), with the 
   ├── parity-checklist.md     # areas A–Q, item IDs, verification method per item
   ├── flows/
   │   ├── common/             # subflows: launch, open All, add items, show completed
-  │   ├── a/ b/ i/            # area flows; gesture scenarios split into *_setup / *_assert
+  │   ├── a/ b/ i/            # area flows; a gesture scenario is a folder with setup.yaml, gesture.sh, assert.yaml
   └── scripts/
       ├── env-record.sh       # prints model, OS, density, font scale, animator scales
-      ├── bounds.sh           # element center from `uiautomator dump` by resource-id (+ index)
+      ├── bounds.sh, bounds.py # element center or edges from `uiautomator dump` by id, text, row text, index
       ├── gesture.sh          # motionevent DOWN/MOVE/pause/UP/CANCEL primitives
       ├── run-scenario.sh     # runner: setup flow -> gesture -> assert flow (OQ-2)
-      └── test/               # bounds parser test on a saved hierarchy fixture
+      ├── run-baseline.sh     # runs every flow and scenario, records the environment, prints a summary
+      └── test/               # bounds test on a saved hierarchy fixture, gesture dry-run test
   ```
 - **App ids**: set `testTagsAsResourceId = true` once on the `NavDisplay` modifier in `PlaneatApp` (no extra layout node, all builds, OQ-3). A Popup or Dialog is a separate window, so the semantics flag is also set inside the content of any popup the flows touch (the All menu dropdown).
-- **Compose controls the flows need**: the list itself keeps its View ids. Outside the list, flows need stable selectors that do not depend on the device language, so add `testTag`s to only these controls: the Home "All" category, the schedule list toolbar menu and selection-complete buttons, and the "Select plans" menu item. Tag names follow the View style (`snake_case`) and are listed in `id-contract.md`.
+- **Compose controls the flows need**: the list itself keeps its View ids. Outside the list, flows need stable selectors that do not depend on the device language, so add `testTag`s to only these controls: the Home "All" category, the schedule list toolbar menu, selection-complete and edit-complete buttons, and the All menu's "Select plans" and completed-visibility items. Edit complete saves a plan from the footer form, and the completed-visibility item shows completed plans, which start hidden after `clearState`. Tag names follow the View style (`snake_case`) and are listed in `id-contract.md`.
 - **Data**: every flow starts with `launchApp: clearState: true` and `arguments: { scheduleListImpl: view }`, opens All, and adds its items through the footer form (OQ-4, OQ-6). Item titles are fixed strings (`A1-1`, …) so flows can find rows by text.
 - **Device independence**: flows use ids and the fixed titles only; gesture coordinates come from `bounds.sh` at run time, never from constants (NFR-1).
 - **Flows in this PR** (area IDs from the checklist):
@@ -44,13 +45,13 @@ FR-1 to FR-8 and NFR-1 to NFR-2 of [requirements.md](requirements.md), with the 
 ## Tasks
 1. Add `testTagsAsResourceId` to the `NavDisplay` modifier in `PlaneatApp`.
    - **Verify**: CI "Build check (debug)" and "Build check (release)" pass.
-2. Add `testTag`s to the Home "All" category, the toolbar menu and selection-complete buttons, and the "Select plans" menu item; enable `testTagsAsResourceId` inside the dropdown popup content.
+2. Add `testTag`s to the Home "All" category, the toolbar menu, selection-complete and edit-complete buttons, and the "Select plans" and completed-visibility menu items; enable `testTagsAsResourceId` inside the dropdown popup content.
    - **Verify**: CI build checks pass; the tag strings in code match `id-contract.md`.
-3. Write `scripts/bounds.sh` (resource-id + optional index -> center `x y` from a `uiautomator dump` XML) with a fixture-based test in `scripts/test/`.
+3. Write `scripts/bounds.sh` (id, text, row text and index -> center `x y` or edges from a `uiautomator dump` XML; parsing in `bounds.py`) with a fixture-based test in `scripts/test/`.
    - **Verify**: `bash maestro/scripts/test/bounds_test.sh` passes; `bash -n` passes on all scripts.
 4. Write `scripts/gesture.sh` with `hold`, `move`, `pause` and `cancel` built on `adb shell input motionevent`, and `scripts/env-record.sh`.
-   - **Verify**: `bash -n` passes; a dry-run mode prints the adb commands it would send for a sample hold-move-release.
-5. Write `scripts/run-scenario.sh`, which runs `<scenario>_setup.yaml`, a named gesture, then `<scenario>_assert.yaml`, and stops on the first failure.
+   - **Verify**: `bash -n` passes; `scripts/test/gesture_test.sh` checks the dry-run output for drag, hold and cancel and rejects bad arguments.
+5. Write `scripts/run-scenario.sh`, which runs a scenario folder's `setup.yaml`, `gesture.sh`, then `assert.yaml`, and stops on the first failure; and `scripts/run-baseline.sh`, which runs all six and prints a summary.
    - **Verify**: `bash -n` passes; dry-run prints the three steps in order.
 6. Write the common subflows and the A1, A2, B1, I1, I2 and I3 flows.
    - **Verify**: every YAML file parses (`python3 -c 'import yaml…'`), and every id and tag used in flows appears in `id-contract.md`.
@@ -71,3 +72,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-13 | Initial draft | requirements.md (Gate 1 approved) |
+| 2026-12-13 | Added the edit-complete and completed-visibility tags, scenario folders, `bounds.py`, `run-baseline.sh` and the gesture test | Implementation |
