@@ -71,6 +71,7 @@ internal fun Spike950Screen(
             },
         )
         Spike950Readout(state = state, listState = listState)
+        Spike950ComposeScrollLogger(state = state, listState = listState)
         Box(
             // Same inset handling as ScheduleListContent: imePadding on the list container.
             modifier = Modifier
