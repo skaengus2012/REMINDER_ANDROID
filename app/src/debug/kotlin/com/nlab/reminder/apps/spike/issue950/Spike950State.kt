@@ -39,9 +39,9 @@ internal class Spike950State {
     var disableMode: Spike950DisableMode by mutableStateOf(Spike950DisableMode.DISABLED)
     var rowBringIntoView: Boolean by mutableStateOf(false)
 
-    var focusedRowId: Int? by mutableStateOf(null)
+    var focusedRowId: Int? by mutableStateOf<Int?>(null)
         private set
-    var focusedField: Spike950Field? by mutableStateOf(null)
+    var focusedField: Spike950Field? by mutableStateOf<Spike950Field?>(null)
         private set
 
     /**
@@ -51,7 +51,7 @@ internal class Spike950State {
     var focusGeneration: Int by mutableIntStateOf(0)
         private set
 
-    var draggingRowId: Int? by mutableStateOf(null)
+    var draggingRowId: Int? by mutableStateOf<Int?>(null)
         private set
     var dragOffsetY: Float by mutableFloatStateOf(0f)
         private set
