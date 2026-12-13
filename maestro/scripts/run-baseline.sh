@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Runs every baseline flow and gesture scenario in order, records the device
+# settings, and prints a pass/fail summary. Keeps going after a failure.
+#
+# Usage: run-baseline.sh [OUTPUT_DIR]   (default: maestro/results/<timestamp>)
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+MAESTRO_DIR="$(dirname "$SCRIPT_DIR")"
+FLOWS="$MAESTRO_DIR/flows"
+out_dir="${1:-$MAESTRO_DIR/results/$(date +%Y%m%d-%H%M%S)}"
+mkdir -p "$out_dir"
+
+bash "$SCRIPT_DIR/env-record.sh" | tee "$out_dir/environment.txt"
+
+# Flow files run with `maestro test`; directories are gesture scenarios.
+targets=(
+  "a/a1_add_items.yaml"
+  "a/a2_undo_replay"
+  "b/b1_completion_toggle.yaml"
+  "i/i1_selection_mode.yaml"
+  "i/i2_tap_select.yaml"
+  "i/i3_drag_select"
+)
+
+passed=()
+failed=()
+for target in "${targets[@]}"; do
+  name="$(basename "${target%.yaml}")"
+  echo
+  echo "### $name"
+  if [[ -d "$FLOWS/$target" ]]; then
+    bash "$SCRIPT_DIR/run-scenario.sh" "$FLOWS/$target" --debug-output "$out_dir/$name" >"$out_dir/$name.log" 2>&1
+  else
+    maestro test --debug-output "$out_dir/$name" "$FLOWS/$target" >"$out_dir/$name.log" 2>&1
+  fi
+  if [[ $? -eq 0 ]]; then
+    passed+=("$name")
+    echo "pass"
+  else
+    failed+=("$name")
+    echo "FAIL (see $out_dir/$name.log)"
+  fi
+done
+
+echo
+echo "passed: ${#passed[@]}  failed: ${#failed[@]}"
+for name in "${failed[@]}"; do echo "  failed: $name"; done
+[[ ${#failed[@]} -eq 0 ]]
