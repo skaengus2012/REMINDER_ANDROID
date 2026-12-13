@@ -8,7 +8,7 @@
 - Analysis Baseline: 2026-12-08T22:48:27Z (issue `updatedAt`; no comments)
 
 ## Background and Problem
-The `app` module still contains the old View-based All-schedule screen. Most of its bodies are commented out, and nothing references the rest, but it keeps `RecyclerView`, `Fragment`, ConstraintLayout and CardView dependencies alive in `app`.
+The `app` module still contains the old View-based All-schedule screen. Most of its bodies are commented out, and nothing references the rest, but it keeps `RecyclerView`, `Fragment` and ConstraintLayout dependencies alive in `app`; the CardView dependency is already unused.
 
 ## Goals
 Remove the dead View-based All-schedule code and the resources and dependencies that only it used, so `app` no longer depends on the View list stack.
@@ -48,7 +48,7 @@ Confirmed in the code on `epic/issue932` @ `67196cd`:
 - FR-3: the five `drawable/checkbox_schedule*.xml` files reference only each other; nothing else references them.
 - FR-4, `values/ids.xml`: all four `tag_schedule_item_touch_callback_*` ids are unreferenced.
 - FR-4, `values/dimens.xml` and `values-land/dimens.xml`: every entry is unreferenced or referenced only by deleted files, **except** three that the `core:component:schedulelist` module also defines, so the `app` value overrides the library value at resource merge time:
-  - `schedule_checkbox_touchable_size`: `app` 52dp, `schedulelist` 50dp (used by the schedule list content, form and mirror layouts and `ContentSelectionAnimDelegate`). **Different value.**
+  - `schedule_checkbox_touchable_size`: `app` 52dp, `schedulelist` 50dp (used by the schedule list content, form, footer form and mirror layouts and `ContentSelectionAnimDelegate`). **Different value.**
   - `schedule_check_size`: 22dp in both.
   - `schedule_check_external_dither`: 1.5dp in both.
 - FR-5: no other source or resource in `app/src/main` uses `RecyclerView`, `Fragment`, ConstraintLayout or CardView.
@@ -86,3 +86,4 @@ No conflicts, since the issue has no comments. The body says the dimens entries 
 | 2026-12-13 | Added behavior-equivalence check | Code review |
 | 2026-12-13 | Resolved OQ-1 to OQ-4 with the recommended answers | User (Gate 1) |
 | 2026-12-13 | Corrected the Hilt and background notes (only the fragment is live) | Review round 1 |
+| 2026-12-13 | Corrected CardView note and usage list of `schedule_checkbox_touchable_size` | Review round 2 |

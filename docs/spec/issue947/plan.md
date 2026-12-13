@@ -6,7 +6,7 @@
 - Last Updated: 2026-12-13
 
 ## Context/Goals
-The `app` module still holds the old View-based All-schedule screen. Nothing reaches it, but it keeps the View list stack (`RecyclerView`, `Fragment`, ConstraintLayout, CardView) as `app` dependencies. Remove it and everything only it used, with no change to runtime behavior or visuals.
+The `app` module still holds the old View-based All-schedule screen. Nothing reaches it, but it keeps the View list stack (`RecyclerView`, `Fragment`, ConstraintLayout) as `app` dependencies, and the CardView dependency is already unused. Remove it and everything only it used, with no change to runtime behavior or visuals.
 
 ## Requirements
 FR-1 to FR-5 and NFR-1 of [requirements.md](requirements.md), with the Gate 1 answers to OQ-1 to OQ-4.
