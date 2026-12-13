@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.apps.spike.issue950
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nlab.reminder.core.designsystem.compose.component.PlaneatTextField
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import kotlinx.coroutines.launch
 
 private const val NOTE_HINT = "Add note"
 
@@ -72,6 +77,7 @@ private const val NOTE_HINT = "Add note"
  *
  * @author Thalys
  */
+@OptIn(ExperimentalFoundationApi::class) // BringIntoViewRequester, in case this Compose version still marks it experimental.
 @Composable
 internal fun Spike950Row(
     row: Spike950RowState,
@@ -84,6 +90,8 @@ internal fun Spike950Row(
     val noteLayout = remember { TextLayoutHolder() }
     var rowHadFocus by remember { mutableStateOf(false) }
     var pendingFocus by remember { mutableStateOf<Spike950Field?>(null) }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val coroutineScope = rememberCoroutineScope()
 
     val showFields = state.rendering == Spike950Rendering.FIELD || row.editing
     val isDragging = state.draggingRowId == row.id
@@ -159,8 +167,13 @@ internal fun Spike950Row(
             }
             .fillMaxWidth()
             .background(PlaneatTheme.colors.bg1)
+            .bringIntoViewRequester(bringIntoViewRequester)
             .onFocusChanged { focusState ->
                 val hasFocus = focusState.hasFocus
+                if (hasFocus && rowHadFocus.not() && state.rowBringIntoView) {
+                    // Row bringIntoView On: ask for the whole row, not only the cursor, on focus gain.
+                    coroutineScope.launch { bringIntoViewRequester.bringIntoView() }
+                }
                 if (hasFocus.not() && rowHadFocus) {
                     row.editing = false
                 }

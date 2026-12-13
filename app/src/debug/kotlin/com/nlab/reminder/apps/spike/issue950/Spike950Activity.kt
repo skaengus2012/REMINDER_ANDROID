@@ -20,7 +20,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.remember
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 
 /**
@@ -37,7 +37,8 @@ class Spike950Activity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PlaneatTheme {
-                BasicText(text = "Spike #950")
+                val state = remember { Spike950State() }
+                Spike950Screen(state = state)
             }
         }
     }
