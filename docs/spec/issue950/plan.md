@@ -137,6 +137,159 @@ Environment record per run: device model, Android version and API level, `long_p
 
 FR-7 decision (OQ-9, Q-4): a variant is eligible when it passes C1–C11 with at least one detector and Disable mode; the swap variant must also pass C12. If only one variant is eligible, it is chosen. If both are, the Q-4 answer decides. If neither is, the failing checks and combinations are reported to the user, who decides. The chosen detector, Disable mode and bringIntoView mode are reported with it for #954, #956 and #961.
 
+FR coverage: FR-1 → C1, C2; FR-2 → C3, C4; FR-3 → C5; FR-4 → C6; FR-5 → C7–C10; FR-6 → C3, C4, C6, C10, C11.
+
+#### 1. One-time setup (computer and phone)
+1. Build and install the debug APK from `feature/issue950` on your machine (CI publishes no APK):
+   ```
+   ./gradlew :app:installDebug
+   ```
+2. Record the environment once (paste the outputs into the results comment):
+   ```
+   adb shell getprop ro.product.model
+   adb shell getprop ro.build.version.release
+   adb shell getprop ro.build.version.sdk
+   adb shell settings get secure long_press_timeout   # "null" means the default, 400 ms
+   adb shell ime list -s                               # keyboard IDs, one per line
+   adb shell settings get secure default_input_method  # the keyboard in use now
+   ```
+   For each of the two keyboards, take the package (the part of the ID before `/`) and record its version:
+   ```
+   adb shell dumpsys package <package> | grep versionName
+   ```
+   Gboard's package is `com.google.android.inputmethod.latin`; the device default keyboard is the other ID in the list (for example `com.samsung.android.honeyboard` on Samsung phones).
+3. Optional, helps the recordings: show touches with `adb shell settings put system show_touches 1` (turn it off afterwards with `0`).
+4. Enter the dummy items in the All screen for the View runs (Q-3), exactly as listed in step 2 below, in order from `Item 01` to `Item 20`. If the All screen already has items, either clear the debug app's data first (`adb shell pm clear com.nlab.reminder.debug`, which deletes everything in the debug app) or add the 20 items after the existing ones and, in each View run, use rows from these 20 items.
+
+#### 2. Dummy items (the spike list holds exactly these)
+Every item has a title only, except the four below. `⏎` is a line break (Enter in the note).
+
+| Item | Title | Note |
+|------|-------|------|
+| Item 01 to Item 20 | `Item 01`, `Item 02`, … `Item 20` (two digits) | (empty) |
+| Item 04 | `Item 04` | `A one-line note` |
+| Item 07 | `Item 07` | `Line one⏎Line two⏎Line three` |
+| Item 10 | `Item 10 has a long title that wraps onto a second line` | (empty) |
+| Item 14 | `Item 14` | `First line⏎Second line` |
+
+In the spike list an empty note shows the hint `Add note` in both rendering variants, so the row height does not depend on the variant.
+
+#### 3. Before every run
+1. Start the spike screen:
+   ```
+   adb shell am start -n com.nlab.reminder.debug/com.nlab.reminder.apps.spike.issue950.Spike950Activity
+   ```
+   For a View run, start the app normally instead and open the All screen:
+   ```
+   adb shell am start -n com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity
+   ```
+2. In a second terminal, clear the log and start saving it; name the file after the check and combination (for example `c07-rf-main-enabledfalse-kg-bivoff.log`):
+   ```
+   adb logcat -c
+   adb logcat -s Spike950 | tee <file>.log
+   ```
+3. For C3, C4, C6, C7–C10 and C12, start a screen recording before the check and stop it with Ctrl+C right after (the limit is 3 minutes), then pull it:
+   ```
+   adb shell screenrecord --bit-rate 8000000 /sdcard/<file>.mp4
+   adb pull /sdcard/<file>.mp4
+   ```
+   Step through it frame by frame (for example VLC's `e` key) where the log is unclear.
+4. Set the header chips of the spike screen (tap a chip to switch it):
+   - `Render: Field` = R-F, `Render: Swap` = R-S.
+   - `Detect: Main` or `Detect: Initial`.
+   - `Disable: enabledFalse` (the fields get `enabled=false` while dragging) or `Disable: readOnly`.
+   - `Row BIV: Off` (only the text field's own bringIntoView) or `Row BIV: On` (the row also asks for its whole bounds).
+5. Switch the keyboard when the check asks for the other one: `adb shell ime set <keyboard ID>` (IDs from `adb shell ime list -s`), or the keyboard switch key on the keyboard itself. Check the readout and the keyboard on screen before you start.
+6. Reset the screen: tap `Clear focus` (the keyboard goes down), `Reset data` if you typed anything, and fling the list to the top so the readout shows `first=0/0`.
+
+#### 4. Reading the screen and the log
+- The readout under the header: `focus=<item>/<field> sel=<cursor|range> drag=<item|none> first=<index>/<offset> ime=<px>`, then `cfg=<Render,Detect,Disable,BIV>` (for example `cfg=Field,Main,enabledFalse,bivOff`), then `last:` with the summary of the last focus scroll.
+- Each focus gain of a title or note (and each keyboard inset change while focused) starts a logging run of at least 2 s. The log has one `scroll` line per frame and ends with one `summary` line:
+  ```
+  scroll impl=compose run=3 cfg=Field,Main,enabledFalse,bivOff f=12 t=200 row=14 top=812 bottom=1004 vpBottom=1240 ime=0 dy=0
+  summary impl=compose run=3 segments=1 reversals=0 totalDy=436 gapBottom=0/0.0 gapTop=740/281.9
+  ```
+  - `row` is the item number in the spike list and the adapter position in the View list (`-1` when nothing is focused); `top`/`bottom` are `na` when the row is not laid out.
+  - `segments`: runs of frames with scroll movement; a new one starts after 3 still frames or on a direction change. `reversals`: direction changes. `totalDy`: the sum of the absolute scroll of every frame, so a scroll that goes and comes back is not 0.
+  - `gapBottom`/`gapTop`: distance from the row's bottom to the visible list bottom and from the row's top to the list top at the last frame, in px and dp.
+- View runs (`impl=view`) have `cfg=view` and only one combination; run them with Gboard.
+
+#### 5. Checks
+Record every run in the results grid (step 6). Unless a step says otherwise, start from the state in step 3.6.
+
+**C1 — long press on an unfocused title (FR-1).** Run with R-F and R-S, each with `Detect: Main` and `Detect: Initial`; keyboard down.
+1. Press and hold on the text `Item 05` (the title of Item 05) for about 1 s without moving.
+2. Without lifting, move the finger down about two rows, then release.
+3. Pass: the row lifts (shadow, `drag=05` in the readout) and follows the finger, then returns to its place on release; no selection handles or text toolbar appear; the keyboard does not appear. Also record what the readout shows for `focus`.
+
+**C2 — long press on an unfocused note (FR-1).** Same runs as C1. Repeat C1 on the note text `Line two` of Item 07. Pass: same as C1.
+
+**C3 — long press on the focused title with only a cursor (FR-2, FR-6).** Run with R-F and R-S × Gboard and the default keyboard × `Detect: Main` and `Initial` × `Disable: enabledFalse` and `readOnly` (16 runs).
+1. Tap at the end of the title `Item 03`; the keyboard opens and the readout shows `focus=03/title sel=cursor`. Type `x`.
+2. Press and hold on the text `Item 03x` for about 1 s, then move down about two rows and keep holding.
+3. While holding, tap a letter on the keyboard with another finger, then release the drag.
+4. Pass: the drag starts (`drag=03`, the row follows the finger); the letter from step 3 does not appear in the title; `Item 03x` stays visible. Record whether the keyboard stays up and whether `focus=03/title` stays, per Disable mode.
+
+**C4 — long press on another row while one row is focused (FR-2, FR-6).** Same 16 runs as C3.
+1. Tap at the end of the title `Item 02`; the keyboard opens (`focus=02/title sel=cursor`).
+2. Press and hold on the text `Item 03` for about 1 s, move down about two rows, release.
+3. Pass: the drag starts for Item 03 (`drag=03`). Record what happens to `focus` (stays on 02, moves, or `none`) and to the keyboard.
+
+**C5 — range selection blocks the drag (FR-3).** Run with R-F and R-S, each with `Detect: Main` and `Initial`.
+1. Tap the title of Item 10, then double-tap the word `long` so it is selected; the readout shows `focus=10/title sel=range`.
+2. Press and hold on the selected title text for about 1 s, move down about two rows, release.
+3. Select `long` again if the selection was lost. Press and hold on the same row outside the text (the empty area left of the title), move down, release.
+4. Pass: no drag starts in either place (`drag=none`, the row does not move); in step 2 the text field keeps its own behavior (the selection, its handles or toolbar, or a selection change). Record what the field did.
+
+**C6 — a focused row scrolled out keeps editing (FR-4, FR-6).** Run with R-F and R-S × Gboard and the default keyboard.
+1. Tap at the end of the title `Item 09`, type `a`.
+2. Fling the list up until Item 09 is off the top of the screen; type `b`.
+3. Fling the list back to the top until Item 09 is visible, then fling down until it is off the bottom; type `c`.
+4. Scroll back to Item 09.
+5. Pass: the keyboard stays up throughout; the readout keeps `focus=09/title`; the title reads `Item 09abc`. Record whether typing in steps 2 and 3 scrolled Item 09 back into view.
+
+**C7 — focus on a row the keyboard will cover (FR-5).** Run with R-F and R-S × Gboard and the default keyboard × `Row BIV: Off` and `On` (8 runs), then the View list with Gboard.
+1. With the keyboard down and `first=0/0`, pick the lowest row that is fully visible.
+2. Tap its title text once. Wait 3 s, then read the `last:` summary (or the log's `summary` line).
+3. Pass: `segments=1`, `reversals=0`, `gapBottom` within 1 dp of 0 (for example `gapBottom=2/0.8`), and the whole row is visible above the keyboard.
+4. View run: in the All screen, with the list at the top (or, with older items, scrolled so the 20 dummy items fill it) and the keyboard down, tap the title of the lowest fully visible row, read the `summary impl=view` line, and check that it shows the same relation (one segment, no reversal, row fully visible, gap near 0). Record both summary lines.
+
+**C8 — focus on a row partly above the list top (FR-5).** Run with R-F and R-S × Gboard × `Row BIV: Off` and `On`, then the View list.
+1. With the keyboard down, scroll slowly so a row is cut by the list top (under the header) with about its top third hidden and part of its title still visible.
+2. Tap the visible part of its title text. Wait 3 s, read the summary.
+3. Pass: `segments=1`, the row is fully visible, `gapTop` within 1 dp of 0; the View run (same procedure in the All screen) shows the same relation.
+
+**C9 — focus on a row that stays visible (FR-5).** Run with R-F and R-S × Gboard × `Row BIV: Off` and `On`, then the View list.
+1. With the keyboard down and `first=0/0`, tap the title text of Item 02 (in the View list, the second row).
+2. Wait 3 s, read the summary.
+3. Pass: `totalDy=0` in Compose and in View.
+
+**C10 — move focus without the keyboard dropping (FR-5, FR-6).** Run with R-F and R-S × Gboard and the default keyboard.
+1. Tap at the end of the title `Item 01` (keyboard opens). Wait 3 s.
+2. Press the keyboard's action key (Next arrow or Enter); the readout shows `focus=01/note`. Wait 3 s.
+3. Tap the title text of Item 02 (visible above the keyboard). Wait 3 s.
+4. Pass: the runs started by steps 2 and 3 have `totalDy=0`; no `scroll` line of those runs has `ime=0`, and the recording shows the keyboard does not go down and come back.
+
+**C11 — the keyboard stays up (FR-6).** No separate steps: review C3, C4, C6 and C7–C10. Pass: the keyboard never went down except where C3 or C4 records it as the outcome.
+
+**C12 — swap keeps the layout and the cursor (FR-7).** Swap only: run with R-S × Gboard and the default keyboard.
+1. Keyboard down, Item 10 in the top half of the list. Start the recording.
+2. Tap the middle of the word `second` on the second line of Item 10's title.
+3. Pass: in the recording, the row's height and the title's line breaks are the same before and after the swap; the cursor is inside `second` where you tapped; the keyboard opens and stays up.
+
+**C13 — frame stats while flinging (reference only, D25).** Run with R-F and R-S, keyboard down.
+1. Reset the stats: `adb shell dumpsys gfxinfo com.nlab.reminder.debug reset`
+2. Fling the list up and down for 10 s.
+3. Save the stats: `adb shell dumpsys gfxinfo com.nlab.reminder.debug > c13-<rf|rs>.txt`
+4. Record `Janky frames` and the 50th, 90th and 99th percentiles. Not a pass criterion.
+
+#### 6. Results grid
+Fill one row per run; it feeds the #950 results comment.
+
+| Check | Render | Detect | Disable | BIV | Keyboard | Result (P/F) | Summary line or observation | Files |
+|-------|--------|--------|---------|-----|----------|--------------|-----------------------------|-------|
+| C1 | R-F | Main | – | – | – | | | |
+
 ### Result comment templates
 Written in Task 9.
 
@@ -147,3 +300,4 @@ Written in Task 9.
 |------|--------|--------|
 | 2026-12-13 | Initial draft | requirements.md (Gate 1 approved) |
 | 2026-12-13 | Resolved Q-1 to Q-5 with the recommended answers | User (Gate 2) |
+| 2026-12-13 | Completed the device test procedure: FR coverage, setup and environment commands, exact dummy items, per-run setup (adb am start, logcat, screenrecord, keyboard switch), how to read the readout and log, steps for C1–C13, results grid | Task 8 |
