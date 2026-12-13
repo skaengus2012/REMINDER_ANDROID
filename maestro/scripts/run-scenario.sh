@@ -5,12 +5,14 @@
 # Usage: run-scenario.sh SCENARIO_DIR [maestro test options...]
 #
 # SCENARIO_DIR holds setup.yaml, gesture.sh and assert.yaml.
-# Extra options (for example --format junit --output out.xml) go to both
-# `maestro test` calls. Set DRY_RUN=1 to print the steps without running them.
+# Extra options (for example -e SCHEDULE_LIST_IMPL=compose) go to both `maestro test` calls.
+# Environment:
+#   DEBUG_DIR=path  keep Maestro's debug output in path/setup and path/assert.
+#   DRY_RUN=1       print the steps without running them.
 set -euo pipefail
 
 DRY_RUN="${DRY_RUN:-0}"
-[[ $# -ge 1 ]] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 1 ]] || { sed -n '/^set -euo pipefail/q;2,$p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 scenario_dir="${1%/}"
 shift
 
@@ -23,6 +25,16 @@ run() {
   [[ "$DRY_RUN" == "1" ]] || "$@"
 }
 
-run maestro test "$@" "$scenario_dir/setup.yaml"
+maestro_test() { # PART FLOW [options...]
+  local part="$1" flow="$2"
+  shift 2
+  if [[ -n "${DEBUG_DIR:-}" ]]; then
+    run maestro test --debug-output "$DEBUG_DIR/$part" "$@" "$flow"
+  else
+    run maestro test "$@" "$flow"
+  fi
+}
+
+maestro_test setup "$scenario_dir/setup.yaml" "$@"
 run bash "$scenario_dir/gesture.sh"
-run maestro test "$@" "$scenario_dir/assert.yaml"
+maestro_test assert "$scenario_dir/assert.yaml" "$@"

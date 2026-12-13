@@ -2,13 +2,16 @@
 # Runs every baseline flow and gesture scenario in order, records the device
 # settings, and prints a pass/fail summary. Keeps going after a failure.
 #
-# Usage: run-baseline.sh [OUTPUT_DIR]   (default: maestro/results/<timestamp>)
+# Usage: run-baseline.sh [OUTPUT_DIR [maestro test options...]]
+#   OUTPUT_DIR defaults to maestro/results/<timestamp>. Options after it, such as
+#   -e SCHEDULE_LIST_IMPL=compose, go to every `maestro test` call.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 MAESTRO_DIR="$(dirname "$SCRIPT_DIR")"
 FLOWS="$MAESTRO_DIR/flows"
 out_dir="${1:-$MAESTRO_DIR/results/$(date +%Y%m%d-%H%M%S)}"
+[[ $# -gt 0 ]] && shift
 mkdir -p "$out_dir"
 
 bash "$SCRIPT_DIR/env-record.sh" | tee "$out_dir/environment.txt"
@@ -30,9 +33,9 @@ for target in "${targets[@]}"; do
   echo
   echo "### $name"
   if [[ -d "$FLOWS/$target" ]]; then
-    bash "$SCRIPT_DIR/run-scenario.sh" "$FLOWS/$target" --debug-output "$out_dir/$name" >"$out_dir/$name.log" 2>&1
+    DEBUG_DIR="$out_dir/$name" bash "$SCRIPT_DIR/run-scenario.sh" "$FLOWS/$target" "$@" >"$out_dir/$name.log" 2>&1
   else
-    maestro test --debug-output "$out_dir/$name" "$FLOWS/$target" >"$out_dir/$name.log" 2>&1
+    maestro test --debug-output "$out_dir/$name" "$@" "$FLOWS/$target" >"$out_dir/$name.log" 2>&1
   fi
   if [[ $? -eq 0 ]]; then
     passed+=("$name")
@@ -45,5 +48,9 @@ done
 
 echo
 echo "passed: ${#passed[@]}  failed: ${#failed[@]}"
+# Empty arrays are not expanded under `set -u` in bash 3.2 (macOS), so check the count first.
+if [[ ${#failed[@]} -eq 0 ]]; then
+  exit 0
+fi
 for name in "${failed[@]}"; do echo "  failed: $name"; done
-[[ ${#failed[@]} -eq 0 ]]
+exit 1

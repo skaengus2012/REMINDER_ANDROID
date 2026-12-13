@@ -51,6 +51,15 @@ expect_output "hold presses and releases at the same point" "adb shell input mot
 pause 900ms
 adb shell input motionevent UP 5 6" hold 5 6 --hold-ms 900
 
+expect_output "down holds without releasing" "adb shell input motionevent DOWN 7 8
+pause 1200ms" down 7 8 --hold-ms 1200
+
+expect_output "move only sends MOVE events" "adb shell input motionevent MOVE 10 20
+adb shell input motionevent MOVE 20 40" move 0 0 20 40 --steps 2 --step-ms 0 --end-pause-ms 0
+
+expect_output "up and lift-cancel end the touch" "adb shell input motionevent UP 3 4" up 3 4
+expect_output "lift-cancel sends CANCEL" "adb shell input motionevent CANCEL 3 4" lift-cancel 3 4
+
 expect_exit "unknown command is rejected" 2 swipe 1 2 3 4
 expect_exit "missing coordinates are rejected" 2 drag 1 2 3
 expect_exit "non-numeric coordinates are rejected" 2 drag 1 2 3 x
