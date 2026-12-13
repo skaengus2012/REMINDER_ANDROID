@@ -1,14 +1,13 @@
 # Starts the app from a clean state on the Home screen.
-# SCHEDULE_LIST_IMPL picks the list implementation (view or compose). The app
-# ignores the argument until #953 adds the debug toggle, so today it is always view.
+# SCHEDULE_LIST_IMPL (maestro test -e SCHEDULE_LIST_IMPL=compose) picks the list
+# implementation; it is view when not given. The app ignores the argument until
+# #953 adds the debug toggle, so today it is always the View list.
 appId: com.nlab.reminder.debug
-env:
-  SCHEDULE_LIST_IMPL: view
 ---
 - launchApp:
     clearState: true
     arguments:
-      scheduleListImpl: ${SCHEDULE_LIST_IMPL}
+      scheduleListImpl: "${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
 - extendedWaitUntil:
     visible:
       id: home_category_all

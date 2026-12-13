@@ -2,8 +2,9 @@
 # env: TITLE (required) is the plan title; keep it unique within a flow.
 appId: com.nlab.reminder.debug
 ---
+# The footer form's title field (layout_form is the footer's include id).
 - tapOn:
-    id: "(.*:id/)?textview_guideTitle"
+    id: "(.*:id/)?edittext_title"
     childOf:
       id: "(.*:id/)?layout_form"
 - inputText: ${TITLE}

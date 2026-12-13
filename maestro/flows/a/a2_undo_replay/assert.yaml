@@ -1,11 +1,9 @@
 # A2 assert: dropping an uncompleted plan below a completed one is undone, so the
 # original order comes back: uncompleted plans first, then the completed plan.
-# The flow cannot tell "restored" from "never moved"; the screen recording of the
-# run is the evidence that the drop happened (see parity-checklist.md, A2).
+# This flow alone cannot tell "restored" from "never moved", so gesture.sh checks
+# that A2-2 was below A2-1 before it released the touch.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
-tags:
-  - baseline
-  - area-a
 ---
 - waitForAnimationToEnd
 - assertVisible:

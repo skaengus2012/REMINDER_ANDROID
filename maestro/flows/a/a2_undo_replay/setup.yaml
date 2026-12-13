@@ -1,9 +1,7 @@
 # A2 setup: three plans with the first one completed, so the completed plan
 # sits at the end of the list. gesture.sh then drags A2-2 below it.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
-tags:
-  - baseline
-  - area-a
 ---
 - runFlow: ../../common/launch.yaml
 - runFlow: ../../common/open_all.yaml

@@ -1,9 +1,7 @@
 # I3 assert: dragging from I3-1's selection button down to I3-3's selects the
 # plans passed over (I3-1 to I3-3) and leaves I3-4 unselected.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
-tags:
-  - baseline
-  - area-i
 ---
 - waitForAnimationToEnd
 - extendedWaitUntil:

@@ -1,5 +1,6 @@
 # B1: tapping the complete button marks a plan complete, and tapping it again
-# marks it not complete. Completed plans are shown so the plan stays on screen.
+# marks it not complete. Completed plans are shown so the plan stays on screen,
+# and the completed plan moves below the uncompleted one.
 appId: com.nlab.reminder.debug
 tags:
   - baseline
@@ -39,6 +40,15 @@ tags:
         containsDescendants:
           - text: "B1-2"
     timeout: 5000
+# With completed plans shown, B1-1 moves below B1-2 once the completion is saved.
+# Wait for the move so the next tap finds B1-1 where it ends up.
+- extendedWaitUntil:
+    visible:
+      text: "B1-2"
+      above:
+        text: "B1-1"
+    timeout: 5000
+- waitForAnimationToEnd
 - runFlow:
     file: ../common/tap_row_button.yaml
     env:
