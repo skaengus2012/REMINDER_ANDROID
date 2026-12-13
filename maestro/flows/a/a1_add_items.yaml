@@ -1,0 +1,28 @@
+# A1: adding plans through the footer form updates the list in the order they were added.
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-a
+---
+- runFlow: ../common/launch.yaml
+- runFlow: ../common/open_all.yaml
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "A1-1"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "A1-2"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "A1-3"
+- assertVisible:
+    text: "A1-1"
+    above:
+      text: "A1-2"
+- assertVisible:
+    text: "A1-2"
+    above:
+      text: "A1-3"

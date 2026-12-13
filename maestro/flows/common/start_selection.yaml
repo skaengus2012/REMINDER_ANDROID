@@ -1,0 +1,12 @@
+# Enters selection mode from the All menu.
+appId: com.nlab.reminder.debug
+---
+- tapOn:
+    id: schedule_list_toolbar_menu
+- tapOn:
+    id: all_menu_select
+- extendedWaitUntil:
+    visible:
+      id: schedule_list_toolbar_selection_complete
+    timeout: 5000
+- waitForAnimationToEnd

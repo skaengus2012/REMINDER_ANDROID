@@ -1,0 +1,55 @@
+# B1: tapping the complete button marks a plan complete, and tapping it again
+# marks it not complete. Completed plans are shown so the plan stays on screen.
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-b
+---
+- runFlow: ../common/launch.yaml
+- runFlow: ../common/open_all.yaml
+- runFlow: ../common/show_completed.yaml
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "B1-1"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "B1-2"
+- runFlow:
+    file: ../common/tap_row_button.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "B1-1"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "B1-1"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: false
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "B1-2"
+    timeout: 5000
+- runFlow:
+    file: ../common/tap_row_button.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "B1-1"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: false
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "B1-1"
+    timeout: 5000

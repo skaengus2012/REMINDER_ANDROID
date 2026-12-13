@@ -1,0 +1,36 @@
+# A2 assert: dropping an uncompleted plan below a completed one is undone, so the
+# original order comes back: uncompleted plans first, then the completed plan.
+# The flow cannot tell "restored" from "never moved"; the screen recording of the
+# run is the evidence that the drop happened (see parity-checklist.md, A2).
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-a
+---
+- waitForAnimationToEnd
+- assertVisible:
+    text: "A2-2"
+    above:
+      text: "A2-3"
+- assertVisible:
+    text: "A2-3"
+    above:
+      text: "A2-1"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "A2-1"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: false
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "A2-2"
+    timeout: 5000

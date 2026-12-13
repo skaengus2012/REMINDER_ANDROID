@@ -1,0 +1,44 @@
+# I3 assert: dragging from I3-1's selection button down to I3-3's selects the
+# plans passed over (I3-1 to I3-3) and leaves I3-4 unselected.
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-i
+---
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_selection"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "I3-1"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_selection"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "I3-2"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_selection"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "I3-3"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_selection"
+      selected: false
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "I3-4"
+    timeout: 5000

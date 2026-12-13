@@ -1,0 +1,43 @@
+# A2 setup: three plans with the first one completed, so the completed plan
+# sits at the end of the list. gesture.sh then drags A2-2 below it.
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-a
+---
+- runFlow: ../../common/launch.yaml
+- runFlow: ../../common/open_all.yaml
+- runFlow: ../../common/show_completed.yaml
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "A2-1"
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "A2-2"
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "A2-3"
+- runFlow:
+    file: ../../common/tap_row_button.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "A2-1"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "A2-1"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "A2-3"
+      above:
+        text: "A2-1"
+    timeout: 5000
+- waitForAnimationToEnd

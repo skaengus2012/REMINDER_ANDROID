@@ -1,0 +1,36 @@
+# I1: the menu enters selection mode and the toolbar complete button leaves it.
+# In selection mode the selection buttons take touches and the complete buttons do not.
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-i
+---
+- runFlow: ../common/launch.yaml
+- runFlow: ../common/open_all.yaml
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "I1-1"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "I1-2"
+- runFlow: ../common/start_selection.yaml
+- assertVisible:
+    id: "(.*:id/)?button_selection"
+    enabled: true
+- assertNotVisible:
+    id: "(.*:id/)?button_complete"
+    enabled: true
+- tapOn:
+    id: schedule_list_toolbar_selection_complete
+- extendedWaitUntil:
+    notVisible:
+      id: schedule_list_toolbar_selection_complete
+    timeout: 5000
+- assertVisible:
+    id: "(.*:id/)?button_complete"
+    enabled: true
+- assertNotVisible:
+    id: "(.*:id/)?button_selection"
+    enabled: true
