@@ -19,6 +19,7 @@ package com.nlab.reminder.apps.spike.issue950
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,14 +41,21 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.nlab.reminder.core.designsystem.compose.component.PlaneatTextField
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 
@@ -78,6 +86,36 @@ internal fun Spike950Row(
     var pendingFocus by remember { mutableStateOf<Spike950Field?>(null) }
 
     val showFields = state.rendering == Spike950Rendering.FIELD || row.editing
+    val isDragging = state.draggingRowId == row.id
+    val fieldsEnabled = (isDragging && state.disableMode == Spike950DisableMode.DISABLED).not()
+    val fieldsReadOnly = isDragging && state.disableMode == Spike950DisableMode.READ_ONLY
+    val haptic = LocalHapticFeedback.current
+    val currentRow by rememberUpdatedState(row)
+    val dragModifier = when (state.detector) {
+        Spike950Detector.MAIN -> Modifier.pointerInput(Spike950Detector.MAIN) {
+            detectMainPassLongPressDrag(
+                canStart = { currentRow.hasRangeSelection.not() },
+                onStart = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    state.startDrag(rowId = currentRow.id)
+                },
+                onDrag = { deltaY -> state.dragBy(deltaY) },
+                onEnd = { state.endDrag() },
+            )
+        }
+
+        Spike950Detector.INITIAL -> Modifier.pointerInput(Spike950Detector.INITIAL) {
+            detectInitialPassLongPressDrag(
+                canStart = { currentRow.hasRangeSelection.not() },
+                onStart = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    state.startDrag(rowId = currentRow.id)
+                },
+                onDrag = { deltaY -> state.dragBy(deltaY) },
+                onEnd = { state.endDrag() },
+            )
+        }
+    }
     val titleStyle = PlaneatTheme.typography.bodyLarge.copy(color = PlaneatTheme.colors.content1)
     val noteStyle = PlaneatTheme.typography.bodyMedium.copy(color = PlaneatTheme.colors.content2)
     val noteHintStyle = PlaneatTheme.typography.bodyMedium.copy(color = PlaneatTheme.colors.content2Hint)
@@ -114,6 +152,11 @@ internal fun Spike950Row(
 
     Column(
         modifier = modifier
+            .zIndex(if (isDragging) 1f else 0f)
+            .graphicsLayer {
+                translationY = if (isDragging) state.dragOffsetY else 0f
+                shadowElevation = if (isDragging) 8.dp.toPx() else 0f
+            }
             .fillMaxWidth()
             .background(PlaneatTheme.colors.bg1)
             .onFocusChanged { focusState ->
@@ -123,6 +166,7 @@ internal fun Spike950Row(
                 }
                 rowHadFocus = hasFocus
             }
+            .then(dragModifier)
     ) {
         Column(
             modifier = Modifier
@@ -152,6 +196,8 @@ internal fun Spike950Row(
                                 isFocused = focusState.isFocused
                             )
                         },
+                    enabled = fieldsEnabled,
+                    readOnly = fieldsReadOnly,
                     textStyle = titleStyle,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { noteFocusRequester.requestFocus() }),
@@ -170,6 +216,8 @@ internal fun Spike950Row(
                                 isFocused = focusState.isFocused
                             )
                         },
+                    enabled = fieldsEnabled,
+                    readOnly = fieldsReadOnly,
                     textStyle = noteStyle,
                     decorationBox = { innerTextField ->
                         Box {
@@ -252,6 +300,87 @@ private suspend fun PointerInputScope.detectSwapTap(
         if (up != null && isDragActive().not()) {
             up.consume()
             onTap(up.position)
+        }
+    }
+}
+
+/**
+ * `Main` detector: the standard long-press drag on the row. The row is the text fields' parent, so it sees
+ * each event in the Main pass after the text fields; this shows whether their own long-press handling blocks it.
+ * A long press while [canStart] is false (range selection) is ignored and no drag starts.
+ */
+private suspend fun PointerInputScope.detectMainPassLongPressDrag(
+    canStart: () -> Boolean,
+    onStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onEnd: () -> Unit,
+) {
+    var accepted = false
+    detectDragGesturesAfterLongPress(
+        onDragStart = { _: Offset ->
+            accepted = canStart()
+            if (accepted) onStart()
+        },
+        onDragEnd = {
+            if (accepted) onEnd()
+            accepted = false
+        },
+        onDragCancel = {
+            if (accepted) onEnd()
+            accepted = false
+        },
+        onDrag = { change: PointerInputChange, dragAmount: Offset ->
+            if (accepted) {
+                change.consume()
+                onDrag(dragAmount.y)
+            }
+        },
+    )
+}
+
+/**
+ * `Initial` detector: reads the Initial pass, before the text fields. If the pointer stays within touch slop
+ * for the long-press timeout and [canStart] is true, it claims the gesture and consumes every later change in
+ * the Initial pass, so the text fields and the list scroll only see consumed events. Nothing is consumed before
+ * the claim.
+ */
+private suspend fun PointerInputScope.detectInitialPassLongPressDrag(
+    canStart: () -> Boolean,
+    onStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onEnd: () -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val touchSlop = viewConfiguration.touchSlop
+        // Non-null when the pointer was released or moved beyond touch slop before the timeout.
+        val endedBeforeLongPress = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            var stillDown = true
+            while (stillDown) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id }
+                stillDown = change != null &&
+                    change.pressed &&
+                    (change.position - down.position).getDistance() <= touchSlop
+            }
+        }
+        if (endedBeforeLongPress != null || canStart().not()) return@awaitEachGesture
+
+        onStart()
+        try {
+            var dragging = true
+            while (dragging) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change == null || change.pressed.not()) {
+                    dragging = false
+                } else {
+                    onDrag(change.positionChange().y)
+                }
+                event.changes.forEach { it.consume() }
+            }
+        } finally {
+            onEnd()
         }
     }
 }
