@@ -28,8 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -415,11 +418,15 @@ private fun MenuDropdown(
     modifier: Modifier = Modifier,
 ) {
     PlaneatDropdownMenu(
-        modifier = modifier.width(250.dp),
+        // The dropdown is shown in a separate popup window, so the root semantics flag does not reach it.
+        modifier = modifier
+            .width(250.dp)
+            .semantics { testTagsAsResourceId = true },
         onDismissRequest = onDismissed,
         expanded = true
     ) {
         PlaneatDropdownMenuItem(
+            modifier = Modifier.testTag(AllTestTags.MENU_SELECT),
             text = {
                 PlaneatDropdownText(text = stringResource(StringIds.content_select_plans))
             },
@@ -437,6 +444,7 @@ private fun MenuDropdown(
         PlaneatDropdownDivider()
 
         PlaneatDropdownMenuItem(
+            modifier = Modifier.testTag(AllTestTags.MENU_COMPLETED_VISIBILITY),
             text = {
                 PlaneatDropdownText(
                     text = stringResource(
