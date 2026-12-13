@@ -40,6 +40,10 @@
             <meta-data
                 android:name="com.nlab.reminder.apps.startup.init.FloconInitializer"
                 android:value="androidx.startup" />
+            <!-- Spike #950: View list focus scroll log for the OQ-10 comparison. Never merged. -->
+            <meta-data
+                android:name="com.nlab.reminder.apps.spike.issue950.Spike950ViewScrollLogInitializer"
+                android:value="androidx.startup" />
         </provider>
 
     </application>
