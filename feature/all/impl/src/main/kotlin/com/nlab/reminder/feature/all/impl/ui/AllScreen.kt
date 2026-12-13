@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -409,6 +410,7 @@ private fun AllScheduleListContent(
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class) // testTagsAsResourceId
 @Composable
 private fun MenuDropdown(
     isCompletedScheduleShown: Boolean,
