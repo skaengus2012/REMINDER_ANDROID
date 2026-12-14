@@ -49,7 +49,7 @@ Both images are single-color (black) lossless webp with alpha, rasterized from t
 Visible area of both: 2 to 22 in viewBox units (alpha bounding box `(8, 8, 88, 88)` at 96px, `(6, 6, 66, 66)` at 72px, `(4, 4, 44, 44)` at 48px, within 1px).
 
 Design values (viewBox units):
-- Complete all: ring centers `(6.35, 6.35)` and `(6.35, 17.65)`, ring radius 3.6 with 1.5 stroke, inner dot radius 2.1. Bars have height 1.5 and start at x 12.9. The first ring has one bar, 9.1 long (ends at x 22), centered on the ring. The second ring has two bars: the upper 9.1 long and the lower 5.8 long, centered 1.3 above and below the ring center.
+- Complete all: ring centers `(6.6, 6.6)` and `(6.6, 17.4)`, ring radius 3.85 (stroke center) with 1.5 stroke, so each ring spans 4.6 units around its center and the pair fills 2 to 22 with a 1.6 gap between rings. Inner dot radius 2.1 (ring-to-dot padding 1.0). Bars have height 1.5 and start at x 12.9. The first ring has one bar, 9.1 long (ends at x 22), centered on the ring. The second ring has two bars: the upper 9.1 long and the lower 5.8 long, centered 1.3 above and below the ring center.
 - Calendar: body outline x 2 to 20, y 3.5 to 21.5, 1.5 stroke, corner radius 1.6; header line at y 8.5; two tabs at x 5.2 and 15.1, y 2 to 5.2. The clock badge is a filled circle at `(17.4, 17.4)` with radius 4.6, hands cut out; the body is cut away around the badge with a circle of radius 5.9.
 
 The tag and delete icons already measure 18x16 and 16x18 inside the keyline with 1.5dp strokes (measured on xxxhdpi), so they stay.
@@ -60,15 +60,15 @@ Complete all:
 ```xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
   <g fill="none" stroke="#000" stroke-width="1.5">
-    <circle cx="6.35" cy="6.35" r="3.6"/>
-    <circle cx="6.35" cy="17.65" r="3.6"/>
+    <circle cx="6.6" cy="6.6" r="3.85"/>
+    <circle cx="6.6" cy="17.4" r="3.85"/>
   </g>
   <g fill="#000">
-    <circle cx="6.35" cy="6.35" r="2.1"/>
-    <circle cx="6.35" cy="17.65" r="2.1"/>
-    <rect x="12.9" y="5.6" width="9.1" height="1.5" rx=".75"/>
-    <rect x="12.9" y="15.6" width="9.1" height="1.5" rx=".75"/>
-    <rect x="12.9" y="18.2" width="5.8" height="1.5" rx=".75"/>
+    <circle cx="6.6" cy="6.6" r="2.1"/>
+    <circle cx="6.6" cy="17.4" r="2.1"/>
+    <rect x="12.9" y="5.85" width="9.1" height="1.5" rx=".75"/>
+    <rect x="12.9" y="15.35" width="9.1" height="1.5" rx=".75"/>
+    <rect x="12.9" y="17.95" width="5.8" height="1.5" rx=".75"/>
   </g>
 </svg>
 ```
@@ -188,3 +188,4 @@ The change is images and one resource reference, so there is no logic to unit te
 | 2026-12-13 | Revised after the issue author's comment (2026-12-12): the bottom bar icon becomes two ring + dot items with text bars (FR-7), the calendar icon is redrawn (FR-8), the row marks stay (D-6); tasks 1 to 4 of the first plan are done in #982, new tasks 1 to 5; D-4 (name `ic_complete_all_24`) is proposed | Comment on #803; user decisions in the mockup review (2026-12-13) |
 | 2026-12-13 | FR-7 bars changed: one bar beside the first item, two beside the second; the SVG source and design values are updated. Assets generated from the earlier two-bars-each version must be regenerated | User decision (2026-12-13) |
 | 2026-12-13 | Tasks 1 to 4 implemented with the one-bar/two-bar SVG (assets regenerated, Pillow check, build and tests passed); Task 5 UI QA passed on a physical device in light and dark. The code uses `ic_complete_all_24`, so D-4 still needs confirmation | Implementation commit; device QA |
+| 2026-12-14 | Review comment: the gap between the two items of the "complete all" icon is reduced from 2.6 to 1.6, and the rings grow (radius 3.6 -> 3.85) so the icon still fills the 2 to 22 keyline; the dot stays, so the ring-to-dot padding grows from 0.75 to 1.0. SVG source and design values updated; the three `ic_complete_all_24.webp` files regenerated (Pillow bbox 4/6/8 to 44/66/88, black only). The resource name and the code are unchanged. | User decision (2026-12-14) after mockup review |
