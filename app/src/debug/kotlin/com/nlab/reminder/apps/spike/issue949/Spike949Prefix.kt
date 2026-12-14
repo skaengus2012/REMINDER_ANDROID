@@ -68,7 +68,17 @@ internal data class Spike949Timing(
 )
 
 internal const val SPIKE949_REPEAT_DAILY = "Daily"
-internal const val SPIKE949_REPEAT_LONG = "Every 2 weeks on Mon, Wed, Fri, Sun"
+/**
+ * The View's text for the seeder's V4 repeat (every 2 weeks, every day of the week; `contentEveryWeeks`, Sunday first),
+ * in English under an English locale and in Korean otherwise, as the app's resources resolve. Long enough for F4's
+ * prefix to wrap to a second line at 12sp on a phone (C9).
+ */
+internal val SPIKE949_REPEAT_LONG: String =
+    if (Locale.getDefault().language == "en") {
+        "Every 2 weeks on Sunday, Monday, Tuesday, Wednesday, Thursday, Friday and Saturday"
+    } else {
+        "2주마다 일요일, 월요일, 화요일, 수요일, 목요일, 금요일 및 토요일"
+    }
 
 /**
  * Fixed trigger instants per field, computed once from [now] in the device's zone, so the time zone switch

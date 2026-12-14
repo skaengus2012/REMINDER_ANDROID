@@ -110,7 +110,15 @@ private val SEED_ITEMS: List<Spike949SeedItem> = listOf(
         fieldId = Spike949FieldId.F4,
         repeat = WeeklyRepeat(
             interval = 2.toPositiveInt(),
-            daysOfWeeks = NonEmptySet(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SUNDAY),
+            daysOfWeeks = NonEmptySet(
+                DayOfWeek.SUNDAY,
+                DayOfWeek.MONDAY,
+                DayOfWeek.TUESDAY,
+                DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY,
+                DayOfWeek.FRIDAY,
+                DayOfWeek.SATURDAY,
+            ),
         ),
     ),
 )
