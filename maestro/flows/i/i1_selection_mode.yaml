@@ -23,10 +23,10 @@ tags:
     id: "(.*:id/)?button_complete"
     enabled: true
 - tapOn:
-    id: schedule_list_toolbar_selection_complete
+    id: "scheduleList:toolbarSelectionComplete"
 - extendedWaitUntil:
     notVisible:
-      id: schedule_list_toolbar_selection_complete
+      id: "scheduleList:toolbarSelectionComplete"
     timeout: 5000
 - assertVisible:
     id: "(.*:id/)?button_complete"

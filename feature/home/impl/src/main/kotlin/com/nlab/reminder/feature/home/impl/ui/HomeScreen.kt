@@ -357,7 +357,7 @@ internal fun CategoryCardsRow(
         AllCategoryCard(
             modifier = Modifier
                 .weight(1f)
-                .testTag("home_category_all"),
+                .testTag("home:categoryAll"),
             remainCount = allCount,
             onClick = onAllCategoryClicked
         )

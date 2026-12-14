@@ -143,7 +143,7 @@ private fun ScheduleListToolbarContent(
         ) {
             if (isMenuVisible) {
                 MenuButton(
-                    modifier = Modifier.testTag("schedule_list_toolbar_menu"),
+                    modifier = Modifier.testTag("scheduleList:toolbarMenu"),
                     onClick = onMenuClicked,
                     menuDropdown = menuDropdown,
                 )
@@ -151,14 +151,14 @@ private fun ScheduleListToolbarContent(
 
             if (selectionCompleteVisible) {
                 CompleteButton(
-                    modifier = Modifier.testTag("schedule_list_toolbar_selection_complete"),
+                    modifier = Modifier.testTag("scheduleList:toolbarSelectionComplete"),
                     onClick = onSelectionCompleteClicked
                 )
             }
 
             if (editCompleteVisible) {
                 CompleteButton(
-                    modifier = Modifier.testTag("schedule_list_toolbar_edit_complete"),
+                    modifier = Modifier.testTag("scheduleList:toolbarEditComplete"),
                     onClick = onEditCompleteClicked
                 )
             }

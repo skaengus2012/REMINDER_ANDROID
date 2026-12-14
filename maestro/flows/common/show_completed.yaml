@@ -3,7 +3,7 @@
 appId: com.nlab.reminder.debug
 ---
 - tapOn:
-    id: schedule_list_toolbar_menu
+    id: "scheduleList:toolbarMenu"
 - tapOn:
-    id: all_menu_completed_visibility
+    id: "all:menuCompletedVisibility"
 - waitForAnimationToEnd

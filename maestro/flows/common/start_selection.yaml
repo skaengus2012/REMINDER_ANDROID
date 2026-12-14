@@ -2,11 +2,11 @@
 appId: com.nlab.reminder.debug
 ---
 - tapOn:
-    id: schedule_list_toolbar_menu
+    id: "scheduleList:toolbarMenu"
 - tapOn:
-    id: all_menu_select
+    id: "all:menuSelect"
 - extendedWaitUntil:
     visible:
-      id: schedule_list_toolbar_selection_complete
+      id: "scheduleList:toolbarSelectionComplete"
     timeout: 5000
 - waitForAnimationToEnd

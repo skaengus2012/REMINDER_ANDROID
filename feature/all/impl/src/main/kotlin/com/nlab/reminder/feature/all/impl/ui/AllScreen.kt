@@ -427,7 +427,7 @@ private fun MenuDropdown(
         expanded = true
     ) {
         PlaneatDropdownMenuItem(
-            modifier = Modifier.testTag("all_menu_select"),
+            modifier = Modifier.testTag("all:menuSelect"),
             text = {
                 PlaneatDropdownText(text = stringResource(StringIds.content_select_plans))
             },
@@ -445,7 +445,7 @@ private fun MenuDropdown(
         PlaneatDropdownDivider()
 
         PlaneatDropdownMenuItem(
-            modifier = Modifier.testTag("all_menu_completed_visibility"),
+            modifier = Modifier.testTag("all:menuCompletedVisibility"),
             text = {
                 PlaneatDropdownText(
                     text = stringResource(

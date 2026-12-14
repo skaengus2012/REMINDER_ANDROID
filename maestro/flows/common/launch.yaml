@@ -10,5 +10,5 @@ appId: com.nlab.reminder.debug
       scheduleListImpl: "${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
 - extendedWaitUntil:
     visible:
-      id: home_category_all
+      id: "home:categoryAll"
     timeout: 10000

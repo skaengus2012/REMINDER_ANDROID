@@ -10,7 +10,7 @@ appId: com.nlab.reminder.debug
 - inputText: ${TITLE}
 # Leaving the form saves the plan; the toolbar shows this button while a form has focus.
 - tapOn:
-    id: schedule_list_toolbar_edit_complete
+    id: "scheduleList:toolbarEditComplete"
 - extendedWaitUntil:
     visible:
       id: "(.*:id/)?edittext_title"

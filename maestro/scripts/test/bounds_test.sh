@@ -28,7 +28,7 @@ expect() {
 
 expect "plain id matches package-qualified View id" "60 370" --id button_complete
 expect "index picks the nth match in document order" "60 521" --id button_complete --index 1
-expect "compose test tag matches the bare resource id" "1010 150" --id schedule_list_toolbar_menu
+expect "compose test tag matches the bare resource id" "1010 150" --id scheduleList:toolbarMenu
 expect "near-text picks the match in the row holding the text" "60 521" --id button_complete --near-text A2-2
 expect "edges prints left top right bottom" "0 450 1080 601" --id layout_content --near-text A2-2 --edges
 expect "text alone finds the node with that text" "510 360" --text A2-1

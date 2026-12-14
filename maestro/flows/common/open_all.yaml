@@ -2,7 +2,7 @@
 appId: com.nlab.reminder.debug
 ---
 - tapOn:
-    id: home_category_all
+    id: "home:categoryAll"
 - extendedWaitUntil:
     visible:
       id: "(.*:id/)?recyclerview_schedule"

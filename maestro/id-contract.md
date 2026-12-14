@@ -6,6 +6,9 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 ## Rules
 - A Compose element that replaces a View element uses the View's `resource-id` name as its
   `testTag` (for example the Compose complete button is tagged `button_complete`).
+- Any other Compose test tag is `<namespace>:<camelCaseName>`, where the namespace names the
+  screen or component (for example `home:categoryAll`, `scheduleList:toolbarMenu`). The tag is
+  written inline in `Modifier.testTag("...")`; there are no tag constants.
 - `testTagsAsResourceId` is on for the whole app (`PlaneatApp`, all builds). A popup or dialog
   is a separate window and does not inherit it, so each popup the flows touch sets it again
   (the All menu does).
@@ -19,12 +22,12 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 ## Compose test tags (outside the list)
 | Tag | Element | Set in |
 |-----|---------|------------|
-| `home_category_all` | Home, "All" category card | `feature/home/impl/.../ui/HomeScreen.kt` |
-| `schedule_list_toolbar_menu` | Schedule list toolbar, menu (more) button | `core/component/schedulelist/.../ui/toolbar/ScheduleListToolbar.kt` |
-| `schedule_list_toolbar_selection_complete` | Toolbar complete button shown in selection mode | same |
-| `schedule_list_toolbar_edit_complete` | Toolbar complete button shown while a list field has focus | same |
-| `all_menu_select` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllScreen.kt` |
-| `all_menu_completed_visibility` | All menu, show or hide completed item (popup) | same |
+| `home:categoryAll` | Home, "All" category card | `feature/home/impl/.../ui/HomeScreen.kt` |
+| `scheduleList:toolbarMenu` | Schedule list toolbar, menu (more) button | `core/component/schedulelist/.../ui/toolbar/ScheduleListToolbar.kt` |
+| `scheduleList:toolbarSelectionComplete` | Toolbar complete button shown in selection mode | same |
+| `scheduleList:toolbarEditComplete` | Toolbar complete button shown while a list field has focus | same |
+| `all:menuSelect` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllScreen.kt` |
+| `all:menuCompletedVisibility` | All menu, show or hide completed item (popup) | same |
 
 ## View ids in the schedule list
 From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
@@ -50,8 +53,8 @@ Notes:
   needs one of its tags.
 
 ## Ids the baseline flows use
-`home_category_all`, `schedule_list_toolbar_menu`, `schedule_list_toolbar_selection_complete`,
-`schedule_list_toolbar_edit_complete`, `all_menu_select`, `all_menu_completed_visibility`,
+`home:categoryAll`, `scheduleList:toolbarMenu`, `scheduleList:toolbarSelectionComplete`,
+`scheduleList:toolbarEditComplete`, `all:menuSelect`, `all:menuCompletedVisibility`,
 `recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
 `button_complete`, `button_selection`.
 
