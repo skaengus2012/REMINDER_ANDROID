@@ -61,6 +61,9 @@ capture (OQ-5), and a profileable non-debuggable build type (OQ-3 C).
 4. Run the full CI on the PR.
    - **Verify**: `Build check (debug)` and `Build check (release)` (`jacocoTestReportJvm`, `jacocoTestReportRelease`)
      pass, and codecov reports no coverage change (no source changes).
+   - CI does not build the release APK, so it cannot show that `releaseRuntimeClasspath` leaves the library out; that
+     rests on Gradle's `debugImplementation` scope. The Task 5 checklist adds an optional local check:
+     `./gradlew :app:dependencies --configuration releaseRuntimeClasspath | grep runtime-tracing` prints nothing.
 5. Post a device checklist comment on #856 for FR-3: install the debug build on an API 30+ device or emulator, record
    a System Trace in Android Studio (Profiler > CPU > System Trace > Record) while opening Home and the All screen, and
    confirm Planeat composables (for example `HomeScreen`, `AllScreen`) appear in the trace.
@@ -81,3 +84,4 @@ testStrategy: unit
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-14 | Initial draft | requirements.md with the Gate 1 decisions |
+| 2026-12-14 | Task 4 notes that CI does not check the release classpath; optional local check added to the Task 5 checklist | Code review round 1 |

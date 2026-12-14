@@ -39,7 +39,7 @@ Not named in the issue. Each item is listed as an open question rather than deci
 
 ## Acceptance Criteria
 - [ ] `gradle/libs.versions.toml` has a `runtime-tracing` library entry, placed in alphabetical order as the file header requires (`gradle/libs.versions.toml:1-2`).
-- [ ] The modules and variants chosen in OQ-2 and OQ-3 resolve `androidx.compose.runtime:runtime-tracing`, and no other module or variant does.
+- [ ] The modules and variants chosen in OQ-2 and OQ-3 resolve `androidx.compose.runtime:runtime-tracing`; no other module, and no release-variant classpath, resolves it (`:app`'s debug test classpaths inherit `debugImplementation` and do).
 - [ ] CI passes for both matrix entries: `assembleDebug` (debug) and `jacocoTestReportJvm` + `jacocoTestReportRelease` (release) (`.github/workflows/ci.yml:17-38`).
 - [ ] A system trace captured on a device or emulator at API level 30 or higher shows Planeat composable functions (per the referenced guide), done in the way chosen in OQ-6.
 
@@ -143,3 +143,4 @@ Not confirmed: whether the BOM 2026.12.00 POM itself constrains `runtime-tracing
 |------|--------|--------|
 | 2026-12-14 | Initial draft | Body, code, Google docs |
 | 2026-12-14 | Recorded the Gate 1 decisions: every open question takes its recommended option A | User approval at Gate 1 |
+| 2026-12-14 | Clarified the variant acceptance criterion: debug test classpaths also inherit the dependency | Code review round 1 |
