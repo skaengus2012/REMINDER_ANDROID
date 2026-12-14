@@ -52,14 +52,14 @@ app/
 - **Overlap with #950** (`feature/issue950`, not merged into the epic): both branches add the same `debugImplementation(libs.androidx.compose.foundation)` line at the same place in `app/build.gradle.kts` and an `<activity>` block at the start of `<application>` in the debug manifest. Neither spike branch is merged, so the epic never sees the conflict, and the docs PRs touch only `docs/spec/issue949/` and `docs/spec/issue950/`. If the two branches are ever combined (for example to install both spikes at once), keep one copy of the identical `foundation` line, keep #950's `recyclerview` line, and keep both `<activity>` blocks and #950's `<meta-data>`.
 
 ### Spike screen
-- **Fields** (in a `Column` with `verticalScroll` and `imePadding`, no `LazyColumn`; each its own `TextFieldState` and tag model). Text style `PlaneatTheme.typography.bodySmall` (12sp, as `layout_schedule_adapter_item_content.xml:160-172`), color `content2`, tags bold `point1Sub` (`TagsStyles.kt:45-53`), `lineLimits = MultiLine`, `imeAction = Done` (the View's raw `TYPE_CLASS_TEXT` + `actionDone`, `ContentViewHolder.kt:112`):
+- **Fields** (in a `Column` with `verticalScroll` and `imePadding`, no `LazyColumn`; each its own `TextFieldState` and tag model). Text style `PlaneatTheme.typography.bodySmall` (12sp, as `layout_schedule_adapter_item_content.xml:160-172`), color `content2`, tags bold `point1Sub` (`TagsStyles.kt:45-53`), `lineLimits = MultiLine`, `KeyboardOptions(capitalization = None, autoCorrectEnabled = false, keyboardType = Text, imeAction = Done)` (the View's raw `TYPE_CLASS_TEXT` + `actionDone`, `ContentViewHolder.kt:112`; Compose still adds `TYPE_TEXT_FLAG_MULTI_LINE` for a multi-line field, which the View's raw type drops):
 
   | Field | Prefix (case) | Initial tags |
   |-------|---------------|--------------|
   | F1 | Date and time, tomorrow 09:00 | `#work #회의 ` |
   | F2 | Date and time, yesterday 09:00 (overdue, red unless done) | `#a#b #c ` (`#a` and `#b` two adjacent confirmed tags) |
   | F3 | Tomorrow 09:00 with repeat `↩ Daily` | `#여행 #plan ` |
-  | F4 | Long prefix that wraps to a second line (date, time, `↩ Every 2 weeks on Mon, Wed, Fri, Sun`) | `#long ` |
+  | F4 | Long prefix that wraps to a second line at 12sp on a phone (date, time, `↩` and the View's text for every 2 weeks on every day of the week: `2주마다 일요일, 월요일, 화요일, 수요일, 목요일, 금요일 및 토요일`, or the English text under an English locale) | `#long ` |
   | F5 | No prefix (control; insertion mode only) | `#x ` |
 - **Prefix builder** (`Spike949Prefix.kt`): fixed trigger instants per field, formatted with `java.time` in the selected zone; red whole prefix when not done and trigger < entryAt (`ScheduleTimingDisplayFormatter.kt:178-199`); for a repeat, `" ↩ <repeat>  "` with bold and a baseline shift on `↩` only (`:201-213`). Baseline shift: the View adds `getDimensionPixelSize(-0.5sp)` to `TextPaint.baselineShift` (negative = up, `:238-247`, `dimens.xml:25`); Compose `BaselineShift(m)` is a fraction of the ascent with positive = up. The builder computes the View's pixel value the way `getDimensionPixelSize` rounds it and the ascent of a 12sp `Paint`, and sets `m = (|shiftPx| + 0.5) / |ascent|` so that integer truncation lands on the same pixel count. A header switch `Shift: Compose | Raw` uses `m = shiftPx / |ascent|` (the Android sign copied as is) to show the sign difference (FR-6). The readout shows `shiftPx`, `ascent` and `m`.
 - **Header switches** (one build covers every combination; current values are in every log line):
@@ -77,13 +77,14 @@ app/
 `base` = 0 (Insert) or 1 (Sentinel). "Tag" = a range in the field's tag model, `#name` without the trailing space.
 - **OutputTransformation**: Insert mode `insert(0, prefix.text)`; Sentinel mode `replace(0, 1, prefix.text)`. Then `addStyle(SpanStyle, start, end)` for each span of the prefix `AnnotatedString` and each tag range shifted by the prefix offset. Styles are added after the text is final, because in an `OutputTransformation` they are not tracked across later edits (`TextFieldBuffer.addStyle` docs).
 - **InputTransformation** (mirrors the View `TextWatcher`, `ScheduleDetailsEditText.kt:102-201`), in this order:
+  0. Sentinel mode, no change (a selection-only call): a selection start below 1 → `selection = TextRange(1, max(1, selection.max))` in the same edit, action `clamp` (`:263-268`).
   1. Sentinel mode: a change that touches `[0, 1)` → `revertAllChanges()` and cursor at 1 (`:111-116`).
   2. Partial tag deletion (FR-2): a change that removes characters of a tag without removing the whole tag → `revertAllChanges()` and select the whole tag (`:118-124, 141-147`; `PartialTagDeletionCapture`, `TagsStyles.kt:163-201`).
-  3. Typing over a tag (FR-3, #556): an insertion strictly inside a tag → delete the whole tag, insert the typed text in its place without tag style, cursor after one character or the inserted range selected for more (`:176-200`; `TagStyleRemover`, `TagsStyles.kt:203-233`).
+  3. Typing over a tag (FR-3, #556), skipped when the insertion types a space after a non-space character (rule 4 handles it, as the View checks the space at `:149-174` before the tag style at `:176-200`): an insertion strictly inside a tag → delete the whole tag, insert the typed text in its place without tag style, cursor after one character or the inserted range selected for more (`:176-200`; `TagStyleRemover`, `TagsStyles.kt:203-233`).
   4. Space to confirm (FR-4): an insertion that adds a space after a non-space character → parse the text after `base` into tag names the way `TagsDisplayParser.parse` does (each tag range and each unstyled gap is one name, leading `#` trimmed, `TagsStyles.kt:121-152`, `TagDisplayText.kt:24-25`), rewrite it as `#name ` per tag (`TagsStyles.kt:103-111`), rebuild the ranges, cursor at the next space after the typed position (`:149-174`). A Korean commit plus space can arrive as one change replacing the composing range, so the rule looks for a new space anywhere in the inserted text, not only a one-character insertion.
   5. Otherwise remap the tag ranges through `changes`: ranges before a change stay, ranges after shift, an insertion at a tag edge stays outside the tag (the View's exclusive spans).
 - **Programmatic edits** (`state.edit`, which skips the `InputTransformation`): the 500 ms expansion and the Sentinel selection clamp update the selection only. Prefix refreshes and Save do not touch the state; Reset recreates it and the tag model together.
-- **Selection** (`snapshotFlow { state.selection }`): Sentinel mode clamps a selection start below 1 to 1 (`:263-268`), which also covers Select All (`:287-300`); reversed ranges are read with `min`/`max` (#554, `:233-239`). The 500 ms expansion follows `TagSelectionAdjustHelper` (`TagsStyles.kt:235-260`): after 500 ms of no selection change, a selection end strictly inside a tag grows to the tag bounds; a cursor on the boundary of two adjacent tags is not expanded (`TagsStyles.kt:83-93`).
+- **Selection** (`snapshotFlow { state.selection }`): Sentinel mode clamps a selection start below 1 to 1 (`:263-268`) as a fallback for selection changes that do not reach rule 0, which also covers Select All (`:287-300`); reversed ranges are read with `min`/`max` (#554, `:233-239`). The 500 ms expansion follows `TagSelectionAdjustHelper` (`TagsStyles.kt:235-260`): after 500 ms of no selection change, a selection end strictly inside a tag grows to the tag bounds; a cursor on the boundary of two adjacent tags is not expanded (`TagsStyles.kt:83-93`).
 - **Tap block** (FR-7): a transparent sibling `Box` drawn over the field covers the prefix's line rectangles, computed from the `onTextLayout` result (`getLineForOffset`, `getLineTop`/`getLineBottom`, `getHorizontalPosition` at the prefix end). Compose delivers a down only to the topmost sibling under the pointer (unless `sharePointerInputWithSiblings`), so taps, long presses and double taps that start on the prefix never reach the field (`:216-231`). The overlay consumes them and logs `blocked`.
 - **Save**: like `getCurrentTagTexts` (`:207-214`), parse the text after `base` with the model and show the tag names.
 
@@ -110,6 +111,7 @@ Confirmed from the foundation release notes and androidx-main sources; CI is the
 | R-5 | Overlay rectangles misaligned with the text (decorator padding, scroll) | No decorator padding, field not scrollable (wraps); C9 taps both prefix lines of F4 |
 | R-6 | Compose `BaselineShift` rounding or sign differs from the assumption | Readout shows the numbers; C8 compares screenshots with the View |
 | R-7 | An API above is missing or experimental in 1.13.1 | CI error → opt-in or drop that switch value; record in the results |
+| R-8 | Any text edit an `InputTransformation` makes (`TextFieldBuffer.replace`, as rules 3 and 4 do) commits the composition, so in C3 the first jamo can be committed alone and `ㄱ ㅏ` shows `ㄱㅏ` instead of `가` | A Compose API limit, not a spike bug: record it in C3 and in the results (FR-1, FR-3) |
 
 ## Tasks
 1. Add `debugImplementation(libs.androidx.compose.foundation)` to `app/build.gradle.kts`, and `Spike949Activity` (edge-to-edge, `PlaneatTheme`, placeholder screen) registered only in `app/src/debug/AndroidManifest.xml`.
@@ -207,11 +209,11 @@ Each chip cycles through its values when tapped; its label shows the current val
 | `Reset` | | Clears the focus and restores every field's text and tags; keeps the switches. |
 | `Seed View items` | | Inserts V1–V4 for the View runs. |
 
-Readout lines, from the top: `focus=<F> text="…" sel= comp= prefixLen=` (the focused field's state text: `·` is the sentinel, `[…]` a tag, `|` the cursor, `{…}` a selection; `comp=` is the composition range or `none`); `cfg=` (the switches, as in the log) with `done`, `tz`, `entry`, `auto`; `shift px= ascent= m=`; `action:` (the last input transformation call: `sentinel-revert`, `partial-delete-revert`, `tag-replaced`, `space-confirm` or `remap`); `haptic:` (type, mode, `passed` or `dropped`, reason); `tap:` (`blocked down` or `blocked up`); `save:`; `seed:`. Each of these is also a log line; the log adds `state`, `refresh`, `clamp`, `expand` and `expand-skip` lines (`Spike949Log.kt`).
+Readout lines, from the top: `focus=<F> text="…" sel= comp= prefixLen=` (the focused field's state text: `·` is the sentinel, `[…]` a tag, `|` the cursor, `{…}` a selection; `comp=` is the composition range or `none`); `cfg=` (the switches, as in the log) with `done`, `tz`, `entry`, `auto`; `shift px= ascent= m=`; `action:` (the last input transformation call, its rule first: `clamp`, `sentinel-revert`, `partial-delete-revert`, `tag-replaced`, `space-confirm` or `remap`, then the field and the details; a call with no change and nothing to clamp, `none`, is logged but does not replace this line); `haptic:` (type, mode, `passed` or `dropped`, reason); `tap:` (`blocked down` or `blocked up`); `save:`; `seed:`. Each of these is also a log line; the log line is `input action=<rule> …`, and the log adds `input action=none`, `state`, `refresh`, `clamp` (the fallback clamp), `expand` and `expand-skip` lines (`Spike949Log.kt`).
 
 | ID | Covers | Check | Run with | Pass criterion |
 |----|--------|-------|----------|----------------|
-| C1 | FR-1, FR-4 | In F1 and F3 at the end, type `#회의록` on the Korean layout, then space | P-I, P-S × K-G, K-D; View | While typing, the syllable is shown composing and each jamo lands once (no doubled or lost jamo, no early commit); after space the text is the tag `#회의록` in tag style, followed by one space, cursor after that space; Save lists it |
+| C1 | FR-1, FR-4 | In F1 and F3 at the end, type `#회의록` on the Korean layout, then space | P-I, P-S × K-G, K-D; View | While typing, the syllable is shown composing and each jamo lands once (no doubled or lost jamo, no early commit); after space the text is the tag `#회의록` in tag style, followed by one space, cursor right after the tag, before its trailing space (the View's position); Save lists it |
 | C2 | FR-1, FR-2 | Compose `회의` after the last tag, delete it jamo by jamo with backspace, keep pressing backspace into the confirmed tag before it, then type `가` | P-I, P-S × K-G, K-D; View | Jamo-by-jamo deletion as normal Korean; the first backspace that reaches the tag deletes nothing and selects the whole tag; the next deletes the whole tag; the keyboard stays on the Korean layout and `가` composes normally |
 | C3 | FR-1, FR-3 | Place the cursor inside `#여행` (between `여` and `행`) and within 500 ms type `가` on the Korean layout, then `나`; repeat with `Expand: Off` | P-I, P-S × K-G, K-D; View | The tag is removed and replaced by plain composing text; the syllables compose as typed (`가나`, no duplicate or broken syllable); the result has no tag style; cursor after the typed text |
 | C4 | FR-2 | Backspace with the cursor right after a tag (`#work|`); select `or` inside `#work` and backspace; select from the middle of `#work` to the middle of `#회의` and backspace | P-I, P-S × K-G; View | Each partial deletion leaves the text unchanged and selects the whole tag it touched (first case: `#work`); a second backspace on a whole selected tag deletes it |
@@ -220,11 +222,11 @@ Readout lines, from the top: `focus=<F> text="…" sel= comp= prefixLen=` (the f
 | C7 | FR-5, #554 | In F1, F3 and F4: long press the first tag and drag left and up into the prefix without the handle; drag the start handle into the prefix; Select All from the toolbar; Copy and paste into F5; delete all tags with backspace and look at the cursor; type a misspelled word right after the prefix and accept Gboard's suggestion | P-I, P-S × K-G, K-D; View | No prefix character is ever highlighted, copied, deleted or changed by the IME; the selection start never goes before the first tag position; with no tags the cursor is drawn right after the prefix, never before it |
 | C8 | FR-6 | Screenshot F2 (overdue) and F3 (`↩`) with `Done` off, then on; `Shift: Compose` and `Raw`; same items in the View | P-I; View | `Shift: Compose`: the whole F2 prefix is red only when not done; `↩` is bold and sits higher than the baseline by the same pixel count as in the View (±1 px on a zoomed screenshot); `Raw` shows the opposite direction (records the sign difference) |
 | C9 | FR-7 | Tap, double tap and long press on the prefix (both lines of F4, and F1), with the field unfocused and then focused with a cursor in the tags | P-I, P-S × H-9; View | No focus change, cursor and selection unchanged, no toolbar, no handles, no keyboard change, no haptic; the readout shows `blocked` |
-| C10 | FR-7, OQ-9 | Long press the first tag of F1; drag a selection handle within the tags, then into the prefix | P-I, P-S × H-9, H-V; View | H-9: long press gives the LongPress haptic; handle moves within the tags give TextHandleMove; reaching or pushing into the prefix gives none. H-V: no haptic while the selection starts at the first tag. Record which mode can be told apart (OQ-9 fallback) |
+| C10 | FR-7, OQ-9 | Long press the first tag of F1; drag a selection handle within the tags, then into the prefix | P-I, P-S × H-9, H-V; View | H-9: long press gives the LongPress haptic; handle moves within the tags give TextHandleMove; reaching or pushing into the prefix gives none. H-V: no haptic while the selection starts at the first tag (long press on the `#` of the first tag; a long press on `work` selects without `#` and passes). Record which mode can be told apart (OQ-9 fallback) |
 | C11 | FR-8, OQ-5 | Cursor after `#work ` in F1; switch `TZ`, `Done`, `Entry`; then with `#회의` selected, switch them again | P-I, P-S × R-R, R-C × K-G; View | The cursor and the selection stay on the same characters after every refresh (OQ-5; the View moves to the end, recorded as the intended difference) |
 | C12 | FR-8, OQ-5, FR-1 | `Auto: 3s`; type `회의록 ` slowly at the end of F3 so refreshes happen while composing | P-I, P-S × R-R, R-C × K-G, K-D | No refresh commits, duplicates or breaks the composing syllable; the final text is the tag `#회의록` (or the typed text if no space); keyboard stays Korean |
 | C13 | FR-9 | Type unconfirmed `메모` after the tags of F2, then switch `Done`, `TZ`, `Entry`; Save | P-I, P-S × R-R, R-C; View (done via the checkbox, zone via system settings) | Only the prefix changes (text and red); tags, their styles and `메모` stay; Save lists the same tags before and after |
-| C14 | OQ-7 | Tap inside `#work` and wait 1 s; select from inside `#work` to inside `#회의` and wait; compose `가` right after `#plan` with no space and hold the composition for 1 s; repeat with `Expand: Guard` | P-I, P-S × K-G, K-D; View | A cursor or selection end inside a tag grows to the tag bounds after about 500 ms; the composition is never committed or broken by the expansion (record On vs Guard) |
+| C14 | OQ-7 | Tap inside `#work` and wait 1 s; select from inside `#work` to inside `#회의` and wait; on the Latin layout tap inside `#work` so the keyboard recaptures the word as a composition and wait 1 s; repeat with `Expand: Guard` | P-I, P-S × K-G, K-D; View | A cursor or selection end inside a tag grows to the tag bounds after about 500 ms; the composition is never committed or broken by the expansion and the text is unchanged (record On vs Guard). With `Expand: Guard`, a recaptured composition suppressing the expansion in steps 1–2 (`expand-skip`) is expected, not a fail |
 
 Coverage: FR-1 → C1, C2, C3, C12; FR-2 → C2, C4; FR-3 → C3, C5; FR-4 → C1, C6; FR-5 → C7; FR-6 → C8; FR-7 → C9, C10; FR-8 → C11, C12; FR-9 → C13; OQ-6 → C6; OQ-7 → C14; OQ-9 → C10.
 
@@ -236,7 +238,7 @@ Before every check: set the switches in its "Run with" column (the others at the
 **C1** (F1, F3; View V1, V3)
 1. Tap at the end of F1, after `#회의 `; the readout shows `|` at the end.
 2. Type `#` (symbols page), then on the Korean layout `ㅎ ㅗ ㅣ ㅇ ㅡ ㅣ ㄹ ㅗ ㄱ`, slowly. Watch the composing syllable and `comp=`.
-3. Press space. Read `action: … space-confirm …` and the text: `[#회의록]` and one space. Record where `|` is (N-1).
+3. Press space. Read `action: space-confirm …` and the text: `[#회의록]` and one space, with `|` right after `]` and before the space (`[#회의록]| `), the View's position (N-1).
 4. Tap `Save`: `save:` lists `회의록` for F1.
 5. `Reset`, then steps 1–4 in F3, after `#plan `.
 6. View: the same typing at the end of V1 and V3, then tap another item's title; record the text the View shows (N-2).
@@ -253,7 +255,7 @@ Before every check: set the switches in its "Run with" column (the others at the
 **C3** (F3; View V3)
 1. Set `Expand: Off`, tap inside `#여행` and drag the cursor handle between `여` and `행`; the readout shows `[#여|행]`.
 2. Set `Expand: On` (nothing expands, the selection has not changed since), then type `ㄱ ㅏ ㄴ ㅏ`.
-3. Record `action: … tag-replaced …` on the first jamo, then `가나` composing normally, with no tag brackets around it and `|` after `나`.
+3. Record `action: tag-replaced …` on the first jamo, then `가나` composing normally, with no tag brackets around it and `|` after `나`. If the first jamo is committed alone and the text shows `ㄱㅏ…`, record it as R-8 (N-5).
 4. `Reset`, then steps 1–3, leaving `Expand: Off` in step 2.
 5. View: put the cursor between `여` and `행` of V3 and type within 500 ms of lifting the finger (otherwise the View selects the whole tag first; record which happened).
 
@@ -290,7 +292,7 @@ Before every check: set the switches in its "Run with" column (the others at the
 4. Compare zoomed screenshots: the whole F2 prefix is red only when not done; `↩` is bold and sits above the baseline by the View's pixel count (±1 px); with `Raw` it sits below.
 
 **C9** (F1, F4; View V1, V4)
-1. Tap `Clear focus`. On F1's prefix: tap, double tap, long press. Then the same on both lines of F4's prefix.
+1. Tap `Clear focus`. On F1's prefix: tap, double tap, long press. Then the same on both lines of F4's prefix (F4's prefix ends on the second line; if it fits on one line on this phone, record that and run F4 on its one line).
 2. Tap after the last tag of F1 to focus it, then repeat step 1's gestures on F1's and F4's prefix.
 3. Each time: `tap: blocked down …` then `blocked up …`; `focus=` and `sel=` unchanged; no toolbar, handles, keyboard change or vibration; `haptic:` unchanged.
 4. View: the same on V1 and V4.
@@ -299,9 +301,9 @@ Before every check: set the switches in its "Run with" column (the others at the
 1. `Haptic: OQ9`. Long press `#work`: a vibration and `haptic: … type=LongPress … passed`.
 2. Drag the end handle across `#회의` and back: `TextHandleMove … passed`.
 3. Drag the start handle left into the prefix: when it stops at the first tag, `… dropped moved=<n><=boundary=<n>`.
-4. `Haptic: View`, then steps 1–3: `dropped` while the selection starts at the first tag, the long press included.
+4. `Haptic: View`, then steps 1–3, but in step 1 long press the `#` of `#work`: `dropped` while the selection starts at the first tag, the long press included. Record `sel=` after the long press: a long press on `work` selects `work` without `#`, which starts after the boundary and passes in H-V, so if the long press on `#` does not select from the `#` either, record that H-V's long press case could not be reached.
 5. Record per mode which haptics were felt and the log lines, and whether OQ9 told the cases apart (OQ-9).
-6. View: the same on V1.
+6. View: the same on V1 (long press the `#` of `#work` too).
 
 **C11** (F1; View V1)
 1. Put the cursor after `#work ` (`[#work] |[#회의]`).
@@ -326,14 +328,16 @@ Before every check: set the switches in its "Run with" column (the others at the
 **C14** (F1, F3; View V1, V3)
 1. Tap inside `#work` (between `o` and `r`) and wait 1 s: the selection grows to `#work` (`{[#work]}`, an `expand` line).
 2. Select from inside `#work` to inside `#회의` with the handles and wait 1 s: the selection grows to `#work` through `#회의`.
-3. In F3 put the cursor right after `#plan`, before its space, and type `ㄱ ㅏ` without finishing (`가` composing); keep it for 1 s. Record any `expand` or `expand-skip` line and whether `가` is still composing (`comp=`).
+3. Switch the keyboard to the Latin layout and tap inside `#work` (between `o` and `r`). Check that the readout's `comp=` shows a range (Gboard recaptures the word under the cursor as a composition; if it shows `none`, record that this keyboard does not recapture and skip the rest of this step). Wait 1 s. Record the `expand` or `expand-skip` line, whether `comp=` clears, and that the text is unchanged (no doubled or lost characters).
 4. Steps 1–3 with `Expand: Guard`.
 5. View: steps 1–3 on V1 and V3.
 
 #### Notes from the implementation (read before the run)
-- **N-1 (C1).** After a space confirms a tag, the spike puts the cursor where the View does: at `indexOf(' ', <typed space position>)` in the new text (`ScheduleDetailsEditText.kt:162-170`), which is the new tag's trailing space itself. The cursor therefore sits right after the tag, before its space, while C1's criterion says "cursor after that space". Decide before the run whether C1 judges the cursor position; the View run shows the same position.
+- **N-1 (C1).** After a space confirms a tag, the spike puts the cursor where the View does: at `indexOf(' ', <typed space position>)` in the new text (`ScheduleDetailsEditText.kt:162-170`), which is the new tag's trailing space itself. The cursor therefore sits right after the tag, before its space, and C1's criterion judges that position (the View run shows the same).
 - **N-2 (C1, C6).** The View names a gap `unwrapTagDisplayText(gap).trim()`, which strips `#` before the whitespace, and a typed gap always starts with the previous tag's space. So in the View, typed `#회의록` becomes the name `#회의록` (shown `##회의록`) and typed `#a#b` the name `#a#b` (shown `##a#b`). The spike trims the whitespace first and gives `회의록` and `a#b`, as the criteria expect. If the View run shows `##`, report it as a View defect (OQ-4).
-- **N-3.** A space typed strictly inside a tag replaces the tag, because rule 3 runs before rule 4 (Field behavior); the View would confirm `#wo rk` as one tag. No check depends on it.
+- **N-3.** A space typed strictly inside a tag confirms it as the View does: rule 3 is skipped when the insertion types a space after a non-space character, the remapped tag grows over the space and `#wo rk` becomes one tag `wo rk` (Field behavior). No check depends on it.
+- **N-4 (IME flags).** The Compose field sends `TYPE_CLASS_TEXT | TYPE_TEXT_FLAG_MULTI_LINE` with no auto-correct and no capitalization flag; the View sends the raw `TYPE_CLASS_TEXT` without `MULTI_LINE` (`ContentViewHolder.kt:112`). If a keyboard behaves differently between the two (Enter key, suggestions in C7 step 6), record it in the results' API notes.
+- **N-5 (C3, R-8).** Any text edit an `InputTransformation` makes commits the composition (`TextFieldBuffer.replace`), so rule 3 replacing the tag on the first jamo can commit `ㄱ` and the next jamo then starts a new syllable (`ㄱㅏ`). This is a limit of the Compose API, not a spike bug; record it as a C3 failure with that cause.
 
 ### Results grid
 Fill one row per run; it feeds the #949 results comment.
@@ -383,7 +387,7 @@ P = pass, F = fail, – = not run. Compose cells give the result in the chosen m
 ### Decision for #962
 - **Field**: <pure Compose with Prefix <Insert/Sentinel>, Refresh <Read/Recreate>, Haptic <OQ9/View>, Expand <On/Guard> | View (`ScheduleDetailsEditText` in `AndroidView`) because <failing items>>
 - **Failures and whether each can be split out of the field (OQ-3)**: <item: yes/no, why> (or "None")
-- **API notes**: #962's field uses the `TextFieldState` overload, unlike `PlaneatTextField` (value overload, deprecated in foundation 1.13); tag ranges live in a side model because styled `TextFieldState` needs `ComposeFoundationFlags.isBasicTextFieldStyledTextEnabled`.
+- **API notes**: #962's field uses the `TextFieldState` overload, unlike `PlaneatTextField` (value overload, deprecated in foundation 1.13); tag ranges live in a side model because styled `TextFieldState` needs `ComposeFoundationFlags.isBasicTextFieldStyledTextEnabled`. IME flags: the Compose field sends `TYPE_CLASS_TEXT | TYPE_TEXT_FLAG_MULTI_LINE` (no auto-correct, no capitalization), the View the raw `TYPE_CLASS_TEXT` without `MULTI_LINE` (`ContentViewHolder.kt:112`); <keyboard difference seen, or "no difference seen">. <An InputTransformation text edit commits the composition (R-8), if C3 showed it.>
 
 ### New intended differences for #932
 - Cursor and selection stay on the same characters when the prefix refreshes (the View moves to the end) (OQ-5).
@@ -405,3 +409,4 @@ Logs (`adb logcat -s Spike949`), screenshots and screen recordings: <where they 
 | 2026-12-13 | Initial draft with Q-1 to Q-5 open for Gate 2 | requirements.md (Gate 1 approved), #949, #932, #950 plan (`feature/issue950`) |
 | 2026-12-13 | Resolved Q-1 to Q-5 with the recommended answers | User (Gate 2) |
 | 2026-12-14 | Completed the device test procedure (Task 10): setup, screen controls, steps per check, notes N-1 to N-3 | Spike code (Tasks 1–9) |
+| 2026-12-14 | Review round 1: rule 0 (Sentinel clamp in the same edit) and the space exception to rule 3; keyboard flags; readout `action` first; C1 cursor criterion, C10 step 4 (long press `#`), C14 step 3 (recaptured composition over `#work`) and criterion; F4/V4 long repeat; R-8; notes N-1, N-3 to N-5; IME flags in the results template | Review round 1 |
