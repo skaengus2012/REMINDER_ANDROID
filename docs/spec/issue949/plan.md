@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/949
 - Requirements: docs/spec/issue949/requirements.md
 - Created: 2026-12-13
-- Last Updated: 2026-12-13
+- Last Updated: 2026-12-14
 
 ## Context/Goals
 Find out on the physical device which behaviors of the timing + tag detail field (`ScheduleDetailsEditText`) can be built with the `TextFieldState`-based `BasicTextField`, `InputTransformation` and `OutputTransformation`, with Korean composition in particular, and post the per-item result and the per-item implementation decision for #962 (pure Compose or View, OQ-3). #962 is blocked on this, so the spike stays inside its 1–2 day time box (NFR-1).
@@ -153,6 +153,62 @@ testStrategy: unit+ui
 ### Device test procedure (pass criteria fixed before the run; steps completed in Task 10)
 Environment record: device model, Android version and API level, keyboard package and version for Gboard and the default keyboard (both on the Korean layout; if the default is Gboard, only Gboard is run and that is recorded, OQ-8). Variants: P-I = `Prefix: Insert`, P-S = `Prefix: Sentinel`; R-R / R-C = `Refresh: Read / Recreate`; H-9 / H-V = `Haptic: OQ9 / View`. Keyboards: K-G = Gboard, K-D = device default. Unless a check names them, run with `Refresh: Read`, `Haptic: OQ9`, `Expand: On`, `Shift: Compose`, `Auto: Off`. View = the same steps on the seeded item in the All screen (OQ-4); a Compose result that only matches a View defect is reported as that defect, not a pass.
 
+#### Setup (once, before the first check)
+1. Build and install from `feature/issue949` on a machine with Google Maven access, with the phone connected over adb (CI publishes no APK):
+   ```
+   ./gradlew :app:installDebug
+   ```
+2. Start from an empty debug database, so the View items exist once (this also clears every other piece of data of the debug app):
+   ```
+   adb shell pm clear com.nlab.reminder.debug
+   ```
+3. Start the spike screen:
+   ```
+   adb shell am start -n com.nlab.reminder.debug/com.nlab.reminder.apps.spike.issue949.Spike949Activity
+   ```
+4. Tap `Seed View items` once. The readout line `seed:` shows `seed done items=S949 V1,…` (or `seed failed …`). Each tap adds V1–V4 again; to start over, repeat step 2.
+5. Record the environment:
+   ```
+   adb shell getprop ro.product.model
+   adb shell getprop ro.build.version.release
+   adb shell getprop ro.build.version.sdk
+   adb shell ime list -s
+   adb shell settings get secure default_input_method
+   adb shell dumpsys package com.google.android.inputmethod.latin | grep versionName
+   adb shell dumpsys package <default keyboard package from ime list> | grep versionName
+   ```
+   Switch keyboards with `adb shell ime set <id from ime list -s>` or the keyboard switcher. On each keyboard, switch to the Korean layout before typing (the Latin layout only where a step says so).
+6. Turn on touch feedback in the system sound and vibration settings: the field's haptics go through the View's `performHapticFeedback`, which follows that setting (C9, C10). Optional: `adb shell settings put system show_touches 1`, so recordings show the taps.
+7. Per check and variant, capture the log, and for the composition checks (C1–C3, C12, C14) a screen recording:
+   ```
+   adb logcat -c
+   adb logcat -v time -s Spike949 > c1-PI-KG.log
+   adb shell screenrecord /sdcard/c1-PI-KG.mp4   # Ctrl+C to stop, then: adb pull /sdcard/c1-PI-KG.mp4
+   adb exec-out screencap -p > c8-F2-done-off.png
+   ```
+8. View runs: open the debug app from the launcher (or `adb shell am start -n com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity`), open All and find `S949 V1` to `S949 V4` (V1–V4 = F1–F4; V2 has `#a #b #c`, since the View cannot show adjacent tags). The View field saves its tags when it loses focus: tap another item's title to save. The View writes no `Spike949` log, so record its result from the screen and the recording.
+
+#### Screen controls
+Each chip cycles through its values when tapped; its label shows the current value. Tapping a chip keeps the field's focus and keyboard.
+
+| Chip | Values | Effect |
+|------|--------|--------|
+| `Prefix:` | `Insert`, `Sentinel` | Prefix mapping (Q-1). Clears the focus and recreates the fields (typed text is lost). F5 always uses Insert. |
+| `Refresh:` | `Read`, `Recreate` | How a prefix refresh reaches the field (Q-4). |
+| `Haptic:` | `OQ9`, `View`, `Off` | Haptic filter (Q-5). |
+| `Expand:` | `On`, `Guard`, `Off` | The 500 ms expansion to tag bounds (OQ-7). Its timer starts on a selection change, so switching to `On` does not expand a selection that is already there. |
+| `Shift:` | `Compose`, `Raw` | Baseline shift of `↩` (FR-6). |
+| `Done:` | `Off`, `On` | Completion of every field (an overdue prefix is red only when off). |
+| `TZ:` | `Seoul`, `UTC`, `LA` | The zone the times are printed in; `UTC` makes the time text longer. |
+| `Entry:` | `now`, `+2d` | entryAt; `+2d` makes F1, F3 and F4 overdue too. |
+| `Auto:` | `Off`, `3s` | Cycles `TZ` every 3 s (C12). |
+| `Save` | | Parses every field into tag names; readout `save:`. |
+| `Clear focus` | | Clears the focus and closes the keyboard. |
+| `Reset` | | Clears the focus and restores every field's text and tags; keeps the switches. |
+| `Seed View items` | | Inserts V1–V4 for the View runs. |
+
+Readout lines, from the top: `focus=<F> text="…" sel= comp= prefixLen=` (the focused field's state text: `·` is the sentinel, `[…]` a tag, `|` the cursor, `{…}` a selection; `comp=` is the composition range or `none`); `cfg=` (the switches, as in the log) with `done`, `tz`, `entry`, `auto`; `shift px= ascent= m=`; `action:` (the last input transformation call: `sentinel-revert`, `partial-delete-revert`, `tag-replaced`, `space-confirm` or `remap`); `haptic:` (type, mode, `passed` or `dropped`, reason); `tap:` (`blocked down` or `blocked up`); `save:`; `seed:`. Each of these is also a log line; the log adds `state`, `refresh`, `clamp`, `expand` and `expand-skip` lines (`Spike949Log.kt`).
+
 | ID | Covers | Check | Run with | Pass criterion |
 |----|--------|-------|----------|----------------|
 | C1 | FR-1, FR-4 | In F1 and F3 at the end, type `#회의록` on the Korean layout, then space | P-I, P-S × K-G, K-D; View | While typing, the syllable is shown composing and each jamo lands once (no doubled or lost jamo, no early commit); after space the text is the tag `#회의록` in tag style, followed by one space, cursor after that space; Save lists it |
@@ -173,6 +229,111 @@ Environment record: device model, Android version and API level, keyboard packag
 Coverage: FR-1 → C1, C2, C3, C12; FR-2 → C2, C4; FR-3 → C3, C5; FR-4 → C1, C6; FR-5 → C7; FR-6 → C8; FR-7 → C9, C10; FR-8 → C11, C12; FR-9 → C13; OQ-6 → C6; OQ-7 → C14; OQ-9 → C10.
 
 Per-item decision rule (OQ-3): an editing item (FR-1 to FR-5, FR-7 to FR-9) passes when every one of its checks passes with K-G and K-D in at least one `Prefix` mode (and one `Refresh` mode where it applies), using the same mode for all items. If any editing item fails, #962 keeps the whole field in View (`ScheduleDetailsEditText` in `AndroidView`); a failure is split out only if it can live outside the text field (for example an FR-6 styling shortfall), and the comment says for each failure whether it can be split.
+
+#### Steps per check
+Before every check: set the switches in its "Run with" column (the others at the defaults above), tap `Reset` and start the log (Setup 7). Repeat the steps for each listed variant and keyboard and fill one results grid row per run. "View" means the same steps on the seeded item named in brackets.
+
+**C1** (F1, F3; View V1, V3)
+1. Tap at the end of F1, after `#회의 `; the readout shows `|` at the end.
+2. Type `#` (symbols page), then on the Korean layout `ㅎ ㅗ ㅣ ㅇ ㅡ ㅣ ㄹ ㅗ ㄱ`, slowly. Watch the composing syllable and `comp=`.
+3. Press space. Read `action: … space-confirm …` and the text: `[#회의록]` and one space. Record where `|` is (N-1).
+4. Tap `Save`: `save:` lists `회의록` for F1.
+5. `Reset`, then steps 1–4 in F3, after `#plan `.
+6. View: the same typing at the end of V1 and V3, then tap another item's title; record the text the View shows (N-2).
+
+**C2** (F1; View V1)
+1. Tap at the end of F1. On the Korean layout type `ㅎ ㅗ ㅣ ㅇ ㅡ ㅣ` (`회의`, the last syllable still composing).
+2. Press backspace one key at a time until the typed text is gone; record each state (`의`, `으`, `ㅇ`, `회`, …).
+3. Press backspace once more: the space after `#회의` is deleted (`[#회의]|`).
+4. Press backspace: nothing is deleted and `#회의` is selected (`{[#회의]}`, `action: partial-delete-revert`).
+5. Press backspace: `#회의` is deleted.
+6. Type `ㄱ ㅏ`: `가` composes; the keyboard is still on the Korean layout.
+7. View: the same on V1.
+
+**C3** (F3; View V3)
+1. Set `Expand: Off`, tap inside `#여행` and drag the cursor handle between `여` and `행`; the readout shows `[#여|행]`.
+2. Set `Expand: On` (nothing expands, the selection has not changed since), then type `ㄱ ㅏ ㄴ ㅏ`.
+3. Record `action: … tag-replaced …` on the first jamo, then `가나` composing normally, with no tag brackets around it and `|` after `나`.
+4. `Reset`, then steps 1–3, leaving `Expand: Off` in step 2.
+5. View: put the cursor between `여` and `행` of V3 and type within 500 ms of lifting the finger (otherwise the View selects the whole tag first; record which happened).
+
+**C4** (F1; View V1). Run the Compose steps with `Expand: Off`: the expansion would grow a partial selection to the whole tag before backspace is pressed. In the View, press backspace within 500 ms of lifting the handle.
+1. Put the cursor right after `#work`, before its space (`[#work]|`). Backspace: the text is unchanged and `#work` is selected. Backspace again: `#work` is deleted.
+2. `Reset`. Long press `work` and drag the handles to select only `or`. Backspace: the text is unchanged and `#work` is selected.
+3. `Reset`. Select from the middle of `#work` to the middle of `#회의` with the handles. Backspace: the text is unchanged and the selection becomes `#work` through `#회의` (both tags, the View's combined range). Backspace again: both are deleted.
+4. View: the same on V1.
+
+**C5** (F1, F3; View V1, V3). Compose steps with `Expand: Off`, as in C4.
+1. Put the cursor between `wo` and `rk` of `#work` and type `x` on the Latin layout: `x` replaces `#work`, without tag style, `|` after `x`.
+2. Copy `xyz` (for example type it at the end of F5, select it, Copy), put the cursor inside `#plan` of F3, tap the cursor and choose Paste: `xyz` replaces `#plan` and the three characters are selected.
+3. View: the same on V1 and V3, as fast as possible after placing the cursor.
+
+**C6** (F1, F2; View V1 for a and b)
+1. (a) At the end of F1, on the Latin layout, type `abc` and space: `[#abc] `.
+2. (b) `Reset`. At the end of F1 type `#a#b` and space: one tag `[#a#b]`; `Save` lists `a#b`.
+3. (c) `Reset`. In F2 put the cursor between `#a` and `#b` (`[#a]|[#b]`) and wait 1 s: nothing changes and no `expand` line is logged. Long press `b`: after the expansion only `#b` is selected. `Save`: F2 lists `a`, `b`, `c`.
+4. View: (a) and (b) on V1 (N-2).
+
+**C7** (F1, F3, F4; View V1, V3, V4)
+1. Long press the first tag and, without lifting, drag left and up into the prefix; lift. Record the highlight and `sel=`.
+2. Drag the start handle into the prefix and lift.
+3. Long press a tag and tap Select all in the toolbar. Record the highlight and `sel=`.
+4. Tap Copy, then paste at the end of F5: F5 gains only tag text, no prefix text.
+5. `Reset`. Tap at the end of F1 and press backspace until every tag and space is gone. Record where the cursor is drawn (right after the prefix, never before it) and `sel=`.
+6. `Reset`. Put the cursor before the first tag of F1 by tapping the left edge of `#work` (`|[#work]` in Insert, `·|[#work]` in Sentinel), switch to the Latin layout, type `teh` and tap Gboard's suggestion `the` (K-G only). The prefix is unchanged.
+7. View: steps 1–6 on V1, V3 and V4.
+
+**C8** (F2, F3; View V2, V3)
+1. With `Done: Off` and `Shift: Compose`, take a screenshot; then `Done: On`, screenshot; then `Done: Off` with `Shift: Raw`, screenshot.
+2. Note the `shift` readout line (`px`, `ascent`, `m`).
+3. View: screenshots of V2 and V3, unchecked and checked.
+4. Compare zoomed screenshots: the whole F2 prefix is red only when not done; `↩` is bold and sits above the baseline by the View's pixel count (±1 px); with `Raw` it sits below.
+
+**C9** (F1, F4; View V1, V4)
+1. Tap `Clear focus`. On F1's prefix: tap, double tap, long press. Then the same on both lines of F4's prefix.
+2. Tap after the last tag of F1 to focus it, then repeat step 1's gestures on F1's and F4's prefix.
+3. Each time: `tap: blocked down …` then `blocked up …`; `focus=` and `sel=` unchanged; no toolbar, handles, keyboard change or vibration; `haptic:` unchanged.
+4. View: the same on V1 and V4.
+
+**C10** (F1; View V1)
+1. `Haptic: OQ9`. Long press `#work`: a vibration and `haptic: … type=LongPress … passed`.
+2. Drag the end handle across `#회의` and back: `TextHandleMove … passed`.
+3. Drag the start handle left into the prefix: when it stops at the first tag, `… dropped moved=<n><=boundary=<n>`.
+4. `Haptic: View`, then steps 1–3: `dropped` while the selection starts at the first tag, the long press included.
+5. Record per mode which haptics were felt and the log lines, and whether OQ9 told the cases apart (OQ-9).
+6. View: the same on V1.
+
+**C11** (F1; View V1)
+1. Put the cursor after `#work ` (`[#work] |[#회의]`).
+2. Tap `TZ` (Seoul to UTC makes the prefix longer), then `Done`, then `Entry`. After each, the readout still shows `[#work] |[#회의]` and the drawn cursor is still before `#회의`.
+3. Long press `회의` and wait for the expansion to `#회의`, then step 2 again: the selection stays on `#회의`.
+4. Steps 1–3 with `Refresh: Recreate`.
+5. View: with the cursor in V1's detail field, check V1's checkbox, then change the system time zone (Settings, date and time); record where the cursor goes.
+
+**C12** (F3)
+1. `Auto: 3s`. Put the cursor at the end of F3.
+2. On the Korean layout type `ㅎ ㅗ ㅣ ㅇ ㅡ ㅣ ㄹ ㅗ ㄱ` and space, one key about every 1.5 s, so that `refresh cause=auto` lines fall between keys.
+3. Record: no jamo lost or doubled; no early commit (the `state … comp=` lines keep a composition range until the space); the final text `[#회의록] `; the keyboard still on the Korean layout.
+4. `Auto: Off`, then steps 1–3 with `Refresh: Recreate`.
+
+**C13** (F2; View V2)
+1. At the end of F2 type `메모` without a space. Tap `Save` and note `save:`.
+2. Tap `Done`, `TZ` and `Entry`. After each, only the prefix text and its red change; the tags, their styles and `메모` stay.
+3. `Save`: the same list as in step 1.
+4. Steps 1–3 with `Refresh: Recreate`.
+5. View: on V2 type `메모` at the end, then check the checkbox and change the system time zone; record the text.
+
+**C14** (F1, F3; View V1, V3)
+1. Tap inside `#work` (between `o` and `r`) and wait 1 s: the selection grows to `#work` (`{[#work]}`, an `expand` line).
+2. Select from inside `#work` to inside `#회의` with the handles and wait 1 s: the selection grows to `#work` through `#회의`.
+3. In F3 put the cursor right after `#plan`, before its space, and type `ㄱ ㅏ` without finishing (`가` composing); keep it for 1 s. Record any `expand` or `expand-skip` line and whether `가` is still composing (`comp=`).
+4. Steps 1–3 with `Expand: Guard`.
+5. View: steps 1–3 on V1 and V3.
+
+#### Notes from the implementation (read before the run)
+- **N-1 (C1).** After a space confirms a tag, the spike puts the cursor where the View does: at `indexOf(' ', <typed space position>)` in the new text (`ScheduleDetailsEditText.kt:162-170`), which is the new tag's trailing space itself. The cursor therefore sits right after the tag, before its space, while C1's criterion says "cursor after that space". Decide before the run whether C1 judges the cursor position; the View run shows the same position.
+- **N-2 (C1, C6).** The View names a gap `unwrapTagDisplayText(gap).trim()`, which strips `#` before the whitespace, and a typed gap always starts with the previous tag's space. So in the View, typed `#회의록` becomes the name `#회의록` (shown `##회의록`) and typed `#a#b` the name `#a#b` (shown `##a#b`). The spike trims the whitespace first and gives `회의록` and `a#b`, as the criteria expect. If the View run shows `##`, report it as a View defect (OQ-4).
+- **N-3.** A space typed strictly inside a tag replaces the tag, because rule 3 runs before rule 4 (Field behavior); the View would confirm `#wo rk` as one tag. No check depends on it.
 
 ### Results grid
 Fill one row per run; it feeds the #949 results comment.
@@ -243,3 +404,4 @@ Logs (`adb logcat -s Spike949`), screenshots and screen recordings: <where they 
 |------|--------|--------|
 | 2026-12-13 | Initial draft with Q-1 to Q-5 open for Gate 2 | requirements.md (Gate 1 approved), #949, #932, #950 plan (`feature/issue950`) |
 | 2026-12-13 | Resolved Q-1 to Q-5 with the recommended answers | User (Gate 2) |
+| 2026-12-14 | Completed the device test procedure (Task 10): setup, screen controls, steps per check, notes N-1 to N-3 | Spike code (Tasks 1–9) |
