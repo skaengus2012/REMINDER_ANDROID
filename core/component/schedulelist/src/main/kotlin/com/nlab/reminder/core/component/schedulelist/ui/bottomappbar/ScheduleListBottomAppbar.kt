@@ -71,7 +71,7 @@ fun ScheduleListBottomAppbar(
                 onClick = onTimingConfigClicked,
             )
             SelectionActionItem(
-                iconRes = DrawableIds.ic_check_circle_24,
+                iconRes = DrawableIds.ic_complete_all_24,
                 contentDescription = stringResource(StringIds.schedule_selection_complete_contentDescription),
                 enabled = isMultiSelectionContentEnabled,
                 tint = tint,
