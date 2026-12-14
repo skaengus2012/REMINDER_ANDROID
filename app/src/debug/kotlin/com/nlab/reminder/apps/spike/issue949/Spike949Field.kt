@@ -121,7 +121,7 @@ internal fun Spike949Field(
                 textStyle = PlaneatTheme.typography.bodySmall.copy(color = colors.content2),
                 // The View's raw TYPE_CLASS_TEXT with actionDone (ContentViewHolder.kt:112).
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                lineLimits = TextFieldLineLimits.MultiLine(),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = Int.MAX_VALUE),
                 onTextLayout = { getResult -> field.layoutResult = getResult() },
                 cursorBrush = SolidColor(colors.content1),
                 outputTransformation = outputTransformation,
@@ -161,7 +161,7 @@ private fun Spike949PrefixTapBlocker(
                 )
                 .pointerInput(field, index) {
                     blockGestures { description ->
-                        state.onBlockedTap("field=${field.label} line=$index $description")
+                        state.onBlockedTap("$description field=${field.label} line=$index")
                     }
                 }
         )

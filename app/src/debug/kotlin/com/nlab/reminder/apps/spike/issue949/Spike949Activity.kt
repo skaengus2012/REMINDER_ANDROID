@@ -20,13 +20,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 
 /**
@@ -43,15 +37,11 @@ class Spike949Activity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PlaneatTheme {
-                BasicText(
-                    text = "Spike #949",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(PlaneatTheme.colors.bg1)
-                        .statusBarsPadding()
-                        .padding(12.dp),
-                    style = PlaneatTheme.typography.bodySmall.copy(color = PlaneatTheme.colors.content1),
-                )
+                val red = PlaneatTheme.colors.red1
+                val state = remember {
+                    Spike949State(red = red, baselineShift = Spike949BaselineShift.from(resources))
+                }
+                Spike949Screen(state = state)
             }
         }
     }
