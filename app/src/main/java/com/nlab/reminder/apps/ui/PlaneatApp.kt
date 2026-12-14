@@ -19,7 +19,6 @@ package com.nlab.reminder.apps.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -35,7 +34,6 @@ import com.nlab.reminder.feature.home.impl.ui.homeEntry
 /**
  * @author Thalys
  */
-@OptIn(ExperimentalComposeUiApi::class) // testTagsAsResourceId
 @Composable
 fun PlaneatApp(appState: PlaneatAppState) {
     val navigator = remember(appState.backStack) { Navigator(appState.backStack) }
