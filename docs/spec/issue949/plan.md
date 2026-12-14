@@ -226,7 +226,7 @@ Readout lines, from the top: `focus=<F> text="…" sel= comp= prefixLen=` (the f
 | C11 | FR-8, OQ-5 | Cursor after `#work ` in F1; switch `TZ`, `Done`, `Entry`; then with `#회의` selected, switch them again | P-I, P-S × R-R, R-C × K-G; View | The cursor and the selection stay on the same characters after every refresh (OQ-5; the View moves to the end, recorded as the intended difference) |
 | C12 | FR-8, OQ-5, FR-1 | `Auto: 3s`; type `회의록 ` slowly at the end of F3 so refreshes happen while composing | P-I, P-S × R-R, R-C × K-G, K-D | No refresh commits, duplicates or breaks the composing syllable; the final text is the tag `#회의록` (or the typed text if no space); keyboard stays Korean |
 | C13 | FR-9 | Type unconfirmed `메모` after the tags of F2, then switch `Done`, `TZ`, `Entry`; Save | P-I, P-S × R-R, R-C; View (done via the checkbox, zone via system settings) | Only the prefix changes (text and red); tags, their styles and `메모` stay; Save lists the same tags before and after |
-| C14 | OQ-7 | Tap inside `#work` and wait 1 s; select from inside `#work` to inside `#회의` and wait; on the Latin layout tap inside `#work` so the keyboard recaptures the word as a composition and wait 1 s; repeat with `Expand: Guard` | P-I, P-S × K-G, K-D; View | A cursor or selection end inside a tag grows to the tag bounds after about 500 ms; the composition is never committed or broken by the expansion and the text is unchanged (record On vs Guard). With `Expand: Guard`, a recaptured composition suppressing the expansion in steps 1–2 (`expand-skip`) is expected, not a fail |
+| C14 | OQ-7 | Tap inside `#work` and wait 1 s; select from inside `#work` to inside `#회의` and wait; on the Latin layout tap inside `#work` so the keyboard recaptures the word as a composition and wait 1 s; repeat with `Expand: Guard` | P-I, P-S × K-G, K-D; View | A cursor or selection end inside a tag grows to the tag bounds after about 500 ms; a Korean composition is never committed or broken by the expansion. For step 3 (Latin recapture) the pass is that the text is unchanged with no doubled or lost characters; record whether `comp=` clears and compare it with the View run rather than counting it as a fail (record On vs Guard). With `Expand: Guard`, a recaptured composition suppressing the expansion in steps 1–2 (`expand-skip`) is expected, not a fail |
 
 Coverage: FR-1 → C1, C2, C3, C12; FR-2 → C2, C4; FR-3 → C3, C5; FR-4 → C1, C6; FR-5 → C7; FR-6 → C8; FR-7 → C9, C10; FR-8 → C11, C12; FR-9 → C13; OQ-6 → C6; OQ-7 → C14; OQ-9 → C10.
 
@@ -325,12 +325,12 @@ Before every check: set the switches in its "Run with" column (the others at the
 4. Steps 1–3 with `Refresh: Recreate`.
 5. View: on V2 type `메모` at the end, then check the checkbox and change the system time zone; record the text.
 
-**C14** (F1, F3; View V1, V3)
+**C14** (F1; View V1)
 1. Tap inside `#work` (between `o` and `r`) and wait 1 s: the selection grows to `#work` (`{[#work]}`, an `expand` line).
 2. Select from inside `#work` to inside `#회의` with the handles and wait 1 s: the selection grows to `#work` through `#회의`.
 3. Switch the keyboard to the Latin layout and tap inside `#work` (between `o` and `r`). Check that the readout's `comp=` shows a range (Gboard recaptures the word under the cursor as a composition; if it shows `none`, record that this keyboard does not recapture and skip the rest of this step). Wait 1 s. Record the `expand` or `expand-skip` line, whether `comp=` clears, and that the text is unchanged (no doubled or lost characters).
 4. Steps 1–3 with `Expand: Guard`.
-5. View: steps 1–3 on V1 and V3.
+5. View: steps 1–3 on V1.
 
 #### Notes from the implementation (read before the run)
 - **N-1 (C1).** After a space confirms a tag, the spike puts the cursor where the View does: at `indexOf(' ', <typed space position>)` in the new text (`ScheduleDetailsEditText.kt:162-170`), which is the new tag's trailing space itself. The cursor therefore sits right after the tag, before its space, and C1's criterion judges that position (the View run shows the same).
@@ -410,3 +410,4 @@ Logs (`adb logcat -s Spike949`), screenshots and screen recordings: <where they 
 | 2026-12-13 | Resolved Q-1 to Q-5 with the recommended answers | User (Gate 2) |
 | 2026-12-14 | Completed the device test procedure (Task 10): setup, screen controls, steps per check, notes N-1 to N-3 | Spike code (Tasks 1–9) |
 | 2026-12-14 | Review round 1: rule 0 (Sentinel clamp in the same edit) and the space exception to rule 3; keyboard flags; readout `action` first; C1 cursor criterion, C10 step 4 (long press `#`), C14 step 3 (recaptured composition over `#work`) and criterion; F4/V4 long repeat; R-8; notes N-1, N-3 to N-5; IME flags in the results template | Review round 1 |
+| 2026-12-14 | Review round 2: C14 uses F1/V1 only; step 3 passes on unchanged text, `comp=` clearing is recorded and compared with the View | Review |
