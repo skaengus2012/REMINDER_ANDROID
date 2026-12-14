@@ -59,9 +59,7 @@ android {
 dependencies {
     implementation(projects.core.android)
     implementation(projects.core.androidx.compose)
-    implementation(projects.core.androidx.fragment)
     implementation(projects.core.androidx.navigationCompose)
-    implementation(projects.core.androidx.recyclerview)
     implementation(projects.core.annotation)
     implementation(projects.core.component.currenttime)
     implementation(projects.core.component.schedule)
@@ -82,8 +80,6 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.cardview)
-    implementation(libs.androidx.constaintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.bundles.androidx.hilt.work)
