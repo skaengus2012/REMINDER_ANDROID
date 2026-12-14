@@ -67,6 +67,8 @@ capture (OQ-5), and a profileable non-debuggable build type (OQ-3 C).
 5. Post a device checklist comment on #856 for FR-3: install the debug build on an API 30+ device or emulator, record
    a System Trace in Android Studio (Profiler > CPU > System Trace > Record) while opening Home and the All screen, and
    confirm Planeat composables (for example `HomeScreen`, `AllScreen`) appear in the trace.
+   - Optional on the same machine: `./gradlew :app:dependencies --configuration releaseRuntimeClasspath | grep runtime-tracing`
+     prints nothing.
    - **Verify**: the comment is on #856, and the user's result is posted there before the issue closes.
 
 ## Verification
@@ -84,4 +86,4 @@ testStrategy: unit
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-14 | Initial draft | requirements.md with the Gate 1 decisions |
-| 2026-12-14 | Task 4 notes that CI does not check the release classpath; optional local check added to the Task 5 checklist | Code review round 1 |
+| 2026-12-14 | Task 4 notes that CI does not check the release classpath; optional local check added to the Task 5 checklist | Code review rounds 1 and 2 |
