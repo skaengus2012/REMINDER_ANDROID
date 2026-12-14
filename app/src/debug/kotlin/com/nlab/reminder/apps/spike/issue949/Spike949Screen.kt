@@ -38,12 +38,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private const val AUTO_REFRESH_INTERVAL_MILLIS = 3_000L
@@ -60,6 +63,8 @@ internal fun Spike949Screen(
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     Spike949AutoRefreshEffect(state = state)
     Column(
         modifier = modifier
@@ -77,6 +82,17 @@ internal fun Spike949Screen(
             onResetClick = {
                 focusManager.clearFocus()
                 state.reset()
+            },
+            onSeedClick = {
+                state.onSeedResult("seed started")
+                coroutineScope.launch {
+                    val result = runCatching { Spike949ViewSeeder(context).seed(timings = state.timings) }
+                    state.onSeedResult(
+                        result.getOrElse { throwable ->
+                            "seed failed ${throwable::class.java.simpleName}: ${throwable.message}"
+                        }
+                    )
+                }
             },
         )
         Spike949Readout(state = state)
@@ -119,6 +135,7 @@ private fun Spike949Header(
     onPrefixModeClick: () -> Unit,
     onClearFocusClick: () -> Unit,
     onResetClick: () -> Unit,
+    onSeedClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -145,6 +162,9 @@ private fun Spike949Header(
             Spike949Chip(text = "Save", onClick = state::save)
             Spike949Chip(text = "Clear focus", onClick = onClearFocusClick)
             Spike949Chip(text = "Reset", onClick = onResetClick)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spike949Chip(text = "Seed View items", onClick = onSeedClick)
         }
     }
 }
