@@ -55,6 +55,7 @@ fun PlaneatApp(appState: PlaneatAppState) {
     NavDisplay(
         modifier = Modifier
             .fillMaxSize()
+            // TODO Review whether testTagsAsResourceId should be turned off in the release build variant.
             .semantics { testTagsAsResourceId = true },
         backStack = appState.backStack,
         entryDecorators = listOf(

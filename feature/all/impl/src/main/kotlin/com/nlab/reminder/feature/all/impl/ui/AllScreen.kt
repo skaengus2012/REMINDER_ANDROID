@@ -421,6 +421,7 @@ private fun MenuDropdown(
 ) {
     PlaneatDropdownMenu(
         // The dropdown is shown in a separate popup window, so the root semantics flag does not reach it.
+        // TODO Review whether testTagsAsResourceId should be turned off in the release build variant (see PlaneatApp).
         modifier = modifier
             .width(250.dp)
             .semantics { testTagsAsResourceId = true },
