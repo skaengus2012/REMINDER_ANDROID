@@ -19,6 +19,13 @@
 
     <application tools:ignore="MissingApplicationIcon">
 
+        <!-- Spike #949: debug-only screen, started with adb shell am start. Never merged. -->
+        <activity
+            android:name="com.nlab.reminder.apps.spike.issue949.Spike949Activity"
+            android:exported="true"
+            android:theme="@style/Theme.Reminder.App"
+            android:windowSoftInputMode="adjustResize" />
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
