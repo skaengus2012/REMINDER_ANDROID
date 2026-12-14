@@ -24,7 +24,8 @@ import android.util.Log
  * Every line ends with `cfg=<Prefix>,<Refresh>,<Haptic>,<Expand>,<Shift>`, so a run can be filtered with
  * `adb logcat -s Spike949` and each line read with the switch values it ran with. Line kinds:
  * ```
- * input   field=<F> orig="<text>" origSel=<s> comp=<range|none> changes=[<orig>)->[<new>) action=<rule> text="<text>" sel=<s>
+ * input   action=<rule> field=<F> orig="<text>" origSel=<s> comp=<range|none> changes=[<orig>)->[<new>) text="<text>" sel=<s>
+ * input   multi-change field=<F> count=<n>
  * state   field=<F> text="<·[#tag] text|>" sel=<s> comp=<range|none>
  * refresh cause=<done|tz|entry|shift|auto> field=<F> prefixLen=<n> prefix="<text>"
  * clamp / expand / expand-skip field=<F> from=<s> to=<s>

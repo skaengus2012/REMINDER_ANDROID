@@ -174,9 +174,10 @@ internal class Spike949State(
         }
     }
 
-    fun onAction(description: String) {
-        lastAction = description
-        log(description)
+    /** An input transformation call, `action` first in the log and the readout; a `none` call is only logged. */
+    fun onInputAction(action: String, details: String) {
+        if (action.substringBefore(' ') != ACTION_NONE) lastAction = "$action $details"
+        log("input action=$action $details")
     }
 
     fun onHaptic(description: String) {
@@ -257,13 +258,13 @@ internal class Spike949FieldState(
 
     override fun currentComposition(): TextRange? = textFieldState.composition
 
-    override fun onInputAction(description: String) {
-        app.onAction(description)
+    override fun onInputAction(action: String, details: String) {
+        app.onInputAction(action = action, details = details)
     }
 
     fun parseTagNames(): List<String> = Spike949Tags.parse(text = textFieldState.text, base = base, tags = tags)
 
-    fun log(message: String) {
+    override fun log(message: String) {
         app.log(message)
     }
 }

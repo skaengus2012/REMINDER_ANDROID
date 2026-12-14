@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
@@ -119,8 +120,14 @@ internal fun Spike949Field(
                 inputTransformation = inputTransformation,
                 // BodySmall (12sp) and content2, as layout_schedule_adapter_item_content.xml:160-172.
                 textStyle = PlaneatTheme.typography.bodySmall.copy(color = colors.content2),
-                // The View's raw TYPE_CLASS_TEXT with actionDone (ContentViewHolder.kt:112).
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                // The View's raw TYPE_CLASS_TEXT with actionDone (ContentViewHolder.kt:112): no capitalization and no
+                // auto-correct flag. Compose still adds TYPE_TEXT_FLAG_MULTI_LINE for a multi-line field.
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done,
+                ),
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = Int.MAX_VALUE),
                 onTextLayout = { getResult -> field.layoutResult = getResult() },
                 cursorBrush = SolidColor(colors.content1),
@@ -219,7 +226,9 @@ private fun Offset.describe(): String = "${x.roundToInt()},${y.roundToInt()}"
 
 /**
  * - Sentinel mode: a selection start below `base` is moved to `base` (`ScheduleDetailsEditText.kt:263-268`), which also
- *   covers Select All (`:287-300`). Reversed ranges are read with min and max (#554, `:233-239`).
+ *   covers Select All (`:287-300`). Reversed ranges are read with min and max (#554, `:233-239`). The input
+ *   transformation clamps a selection-only edit in the same edit (action `clamp`); this later clamp is the fallback for
+ *   selection changes that do not go through it.
  * - `Expand`: 500 ms after the last selection change, a cursor or selection end strictly inside a tag grows to the
  *   tag bounds (`TagSelectionAdjustHelper`); `Guard` skips it while the state has a composition.
  *

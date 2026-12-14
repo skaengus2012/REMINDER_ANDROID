@@ -22,6 +22,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.ui.text.TextRange
+import kotlin.math.max
 
 /**
  * What [Spike949InputTransformation] needs from its field.
@@ -41,25 +42,37 @@ internal interface Spike949TagHost {
     /** The `TextFieldState.composition` read before the edit is applied (the buffer has no public flag for it). */
     fun currentComposition(): TextRange?
 
-    /** Called once per [Spike949InputTransformation] call with a one-line description, for the log and the readout. */
-    fun onInputAction(description: String)
+    /**
+     * Called once per [Spike949InputTransformation] call with the rule taken ([action], first word `none`, `clamp`,
+     * `sentinel-revert`, `partial-delete-revert`, `tag-replaced`, `space-confirm` or `remap`) and the rest of the line.
+     * Logged always; shown in the readout unless the action is `none`, so selection-only calls do not hide the last
+     * edit.
+     */
+    fun onInputAction(action: String, details: String)
+
+    /** One log line, not shown in the readout. */
+    fun log(message: String)
 }
 
 /**
  * The tag editing rules of the View field's `TextWatcher` (`ScheduleDetailsEditText.kt:102-201`), applied to
  * `TextFieldBuffer.changes` in this order (plan, Field behavior):
+ * 0. No change (a selection-only call): Sentinel mode moves a selection start below `base` to `base` here, in the same
+ *    edit (`:263-268`); the field's selection flow keeps the later clamp as a fallback.
  * 1. Sentinel mode: a change that touches `[0, base)` is reverted and the cursor goes to `base` (`:111-116`).
  * 2. Partial tag deletion (FR-2): a change that removes characters of a tag without removing the whole tag is reverted
  *    and the whole tag is selected (`:118-124, 141-147`).
  * 3. Typing over a tag (FR-3, #556): an insertion strictly inside a tag replaces the whole tag with the typed text,
- *    without tag style; the cursor goes after one character, more characters are selected (`:176-200`).
+ *    without tag style; the cursor goes after one character, more characters are selected (`:176-200`). Skipped when
+ *    the insertion types a space after a non-space character, which rule 4 handles first, as the View checks the
+ *    space (`:149-174`) before the tag style (`:176-200`).
  * 4. Space to confirm (FR-4): a new space anywhere in the inserted text, after a non-space character, re-parses the text
  *    after `base` into tags and rewrites it as `#name ` per tag; the cursor goes to the next space at or after the
  *    typed space (`:149-174`). A Korean commit and the space can arrive as one change, hence "anywhere".
  * 5. Otherwise the tag ranges are remapped through the changes.
  *
- * Rule 3 runs before rule 4 as the plan orders them, so a space typed strictly inside a tag replaces the tag (the View
- * would confirm `#wo rk` as one tag); the procedure does not depend on that case.
+ * So a space typed strictly inside a tag confirms it like the View: the remapped tag grows over the space and
+ * `#wo rk` becomes one tag (plan, N-3).
  *
  * Never merged.
  *
@@ -75,9 +88,10 @@ internal class Spike949InputTransformation(
         val changes = readChanges()
         val action = applyRules(base = host.base, tags = host.tags, changes = changes)
         host.onInputAction(
-            "input field=${host.label} orig=\"$originalTextForLog\" origSel=${originalSelectionForLog.describe()} " +
-                "comp=${composition?.describe() ?: "none"} changes=$changes action=$action " +
-                "text=\"${asCharSequence()}\" sel=${selection.describe()}"
+            action = action,
+            details = "field=${host.label} orig=\"$originalTextForLog\" origSel=${originalSelectionForLog.describe()} " +
+                "comp=${composition?.describe() ?: "none"} changes=$changes " +
+                "text=\"${asCharSequence()}\" sel=${selection.describe()}",
         )
     }
 
@@ -100,7 +114,16 @@ internal class Spike949InputTransformation(
         tags: List<Spike949TagRange>,
         changes: List<Spike949Change>,
     ): String {
-        if (changes.isEmpty()) return "none"
+        // 0. Selection-only call: clamp in the same edit in Sentinel mode.
+        if (changes.isEmpty()) {
+            val current = selection
+            if (base > 0 && current.min < base) {
+                val clamped = TextRange(base, max(base, current.max))
+                selection = clamped
+                return "clamp from=${current.describe()} to=${clamped.describe()}"
+            }
+            return ACTION_NONE
+        }
 
         // 1. Sentinel protection.
         if (base > 0 && changes.any { it.originalStart < base }) {
@@ -117,9 +140,12 @@ internal class Spike949InputTransformation(
             return "partial-delete-revert select=[${tagRange.start},${tagRange.end})"
         }
 
+        // A space typed after a non-space character, for rule 4; rule 3 is skipped when there is one.
+        val spacePosition = findTypedSpace(changes, base)
+
         // 3. Typing over a tag (#556).
         val single = changes.singleOrNull()
-        if (single != null && single.isInsertion) {
+        if (single != null && single.isInsertion && spacePosition < 0) {
             val tag = Spike949Tags.tagStrictlyContaining(tags, single.originalStart)
             if (tag != null) {
                 val inserted = asCharSequence().subSequence(single.newStart, single.newEnd).toString()
@@ -142,12 +168,11 @@ internal class Spike949InputTransformation(
         }
         if (changes.size > 1) {
             // Rule 3 handles one change only; with more, the tags are just remapped (logged so it can be spotted).
-            host.onInputAction("input field=${host.label} multi-change count=${changes.size}")
+            host.log("input multi-change field=${host.label} count=${changes.size}")
         }
 
         // 4. Space to confirm.
         val remapped = Spike949Tags.remap(tags, changes)
-        val spacePosition = findTypedSpace(changes, base)
         if (spacePosition >= 0) {
             val names = Spike949Tags.parse(asCharSequence(), base, remapped)
             if (names.isNotEmpty()) {
@@ -179,5 +204,8 @@ internal class Spike949InputTransformation(
         return -1
     }
 }
+
+/** The action of a call with no change and nothing to clamp; logged but kept out of the readout. */
+internal const val ACTION_NONE = "none"
 
 internal fun TextRange.describe(): String = if (collapsed) "$start" else "$start..$end"
