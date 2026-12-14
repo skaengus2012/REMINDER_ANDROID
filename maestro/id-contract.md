@@ -17,13 +17,13 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 - Changing or removing an id listed here needs the flows and this file updated in the same change.
 
 ## Compose test tags (outside the list)
-| Tag | Element | Defined in |
+| Tag | Element | Set in |
 |-----|---------|------------|
-| `home_category_all` | Home, "All" category card | `feature/home/impl/.../ui/HomeTestTags.kt` |
-| `schedule_list_toolbar_menu` | Schedule list toolbar, menu (more) button | `core/component/schedulelist/.../ui/toolbar/ScheduleListToolbarTestTags.kt` |
+| `home_category_all` | Home, "All" category card | `feature/home/impl/.../ui/HomeScreen.kt` |
+| `schedule_list_toolbar_menu` | Schedule list toolbar, menu (more) button | `core/component/schedulelist/.../ui/toolbar/ScheduleListToolbar.kt` |
 | `schedule_list_toolbar_selection_complete` | Toolbar complete button shown in selection mode | same |
 | `schedule_list_toolbar_edit_complete` | Toolbar complete button shown while a list field has focus | same |
-| `all_menu_select` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllTestTags.kt` |
+| `all_menu_select` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllScreen.kt` |
 | `all_menu_completed_visibility` | All menu, show or hide completed item (popup) | same |
 
 ## View ids in the schedule list
