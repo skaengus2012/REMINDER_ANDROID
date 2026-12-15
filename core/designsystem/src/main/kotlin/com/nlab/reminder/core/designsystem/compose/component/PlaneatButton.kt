@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.androidx.compose.ui
+package com.nlab.reminder.core.designsystem.compose.component
 
-import android.content.res.Configuration.UI_MODE_NIGHT_NO
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,15 +33,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 
 /**
  * @author Doohyun
  */
 @Composable
-fun ColorPressButton(
+fun PlaneatButton(
     contentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,7 +50,7 @@ fun ColorPressButton(
     pressedContentColor: Color = contentColor.copy(alpha = 0.5f),
     content: @Composable RowScope.(Color) -> Unit
 ) {
-    InternalColorPressButton(
+    InternalPlaneatButton(
         modifier = modifier,
         onClick = onClick,
         onClickLabel = onClickLabel,
@@ -63,7 +62,7 @@ fun ColorPressButton(
 }
 
 @Composable
-private fun InternalColorPressButton(
+private fun InternalPlaneatButton(
     onClick: () -> Unit,
     onClickLabel: String?,
     enabled: Boolean,
@@ -85,14 +84,11 @@ private fun InternalColorPressButton(
     ) { content(interactionSource) }
 }
 
-@Preview(
-    showBackground = true,
-    uiMode = UI_MODE_NIGHT_NO
-)
+@Previews
 @Composable
-fun ColorPressButtonPreview() {
+private fun PlaneatButtonPreview() {
     PlaneatTheme {
-        ColorPressButton(
+        PlaneatButton(
             contentColor = PlaneatTheme.colors.point1,
             modifier = Modifier.padding(10.dp),
             onClick = {}

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -34,17 +35,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.ColorPressButton
 import com.nlab.reminder.core.androidx.compose.ui.HeadBlurLayer
-import com.nlab.reminder.core.androidx.compose.ui.IconButton
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton
 import com.nlab.reminder.core.component.toolbar.ui.compose.Title
 import com.nlab.reminder.core.component.toolbar.ui.compose.toolbarHeight
+import com.nlab.reminder.core.designsystem.compose.component.PlaneatButton
+import com.nlab.reminder.core.designsystem.compose.theme.DimenIds
 import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
@@ -129,12 +131,18 @@ private fun ScheduleListToolbarContent(
                 .padding(end = 2.dp)
         ) {
             if (isMoreVisible) {
-                IconButton(
+                PlaneatButton(
+                    modifier = Modifier.size(dimensionResource(DimenIds.icon_button_size)),
+                    contentColor = PlaneatTheme.colors.point1,
                     onClick = throttleClick(onClick = onMenuClicked),
-                    painter = painterResource(DrawableIds.ic_more),
-                    contentDescription = stringResource(StringIds.content_description_more),
-                    tint = PlaneatTheme.colors.point1,
-                )
+                    onClickLabel = stringResource(StringIds.content_description_more),
+                ) { color ->
+                    Icon(
+                        painter = painterResource(DrawableIds.ic_more),
+                        contentDescription = null,
+                        tint = color
+                    )
+                }
             }
 
             if (isCompleteVisible) {
@@ -165,7 +173,7 @@ private fun BackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ColorPressButton(
+    PlaneatButton(
         modifier = modifier.toolbarHeight(),
         contentColor = PlaneatTheme.colors.point1,
         onClick = throttleClick(onClick = onClick),

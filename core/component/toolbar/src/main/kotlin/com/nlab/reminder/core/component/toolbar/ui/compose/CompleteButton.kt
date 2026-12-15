@@ -27,9 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.ColorPressButton
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.designsystem.compose.component.PlaneatButton
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
 
@@ -41,7 +41,7 @@ fun CompleteButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ColorPressButton(
+    PlaneatButton(
         modifier = modifier.toolbarHeight().padding(horizontal = 10.dp),
         contentColor = PlaneatTheme.colors.point1,
         onClick = throttleClick(onClick = onClick),

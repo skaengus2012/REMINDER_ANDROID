@@ -76,10 +76,10 @@ import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
+import com.nlab.reminder.core.designsystem.compose.component.PlaneatButton
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.reminder.core.kotlin.toNonNegativeLong
-import com.nlab.reminder.core.androidx.compose.ui.ColorPressButton
 import com.nlab.reminder.core.androidx.compose.ui.HeadBlurLayer
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.component.tag.edit.ui.compose.TagEditStateHandler
@@ -665,7 +665,7 @@ private fun NewPlanButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ColorPressButton(
+    PlaneatButton(
         contentColor = PlaneatTheme.colors.point1,
         modifier = modifier,
         onClick = throttleClick(onClick = onClick)
