@@ -83,7 +83,7 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
    - `git mv` `ColorPressButton.kt` to `core/designsystem/.../compose/component/PlaneatButton.kt`, rename function (and `InternalColorPressButton` -> `InternalPlaneatButton`), change package, make the preview `private` with `@Previews`, drop `UI_MODE_NIGHT_NO`. Delete `IconButton.kt`. Update `ScheduleListToolbar` (incl. `MenuButton` per the design above), `TagDialogButtons`, `CompleteButton`, `HomeScreen`.
    - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin :core:component:schedulelist:compileDebugKotlin :core:component:tag:compileDebugKotlin :core:component:toolbar:compileDebugKotlin :feature:home:impl:compileDebugKotlin`; `grep -rnE "ColorPressButton|IconButton" --include=*.kt . ` returns nothing outside `.claude/worktrees`.
 
-5. Create `:core:component:blurlayer` and move `HeadBlurLayer`.
+5. Create `:core:component:blurlayer` and move `HeadBlurLayer`. **[done]**
    - Create module (own namespace `com.nlab.reminder.core.component.blurlayer`, manifest, `.gitignore`, dependencies per the table), register it in `settings.gradle.kts`, `git mv` `HeadBlurLayer.kt` and change the package; replace the local `Previews` import usage as needed (package unchanged). Add `projects.core.component.blurlayer` to `core:component:schedulelist` and `feature:home:impl`; update the imports in `ScheduleListToolbar` and `HomeScreen`.
    - **Verify**: `./gradlew :core:component:blurlayer:assembleDebug :core:component:schedulelist:compileDebugKotlin :feature:home:impl:compileDebugKotlin`
 

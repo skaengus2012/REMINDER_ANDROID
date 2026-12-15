@@ -39,7 +39,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.HeadBlurLayer
+import com.nlab.reminder.core.component.blurlayer.HeadBlurLayer
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton

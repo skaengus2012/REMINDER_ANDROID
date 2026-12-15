@@ -80,7 +80,7 @@ import com.nlab.reminder.core.designsystem.compose.component.PlaneatButton
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.reminder.core.kotlin.toNonNegativeLong
-import com.nlab.reminder.core.androidx.compose.ui.HeadBlurLayer
+import com.nlab.reminder.core.component.blurlayer.HeadBlurLayer
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.component.tag.edit.ui.compose.TagEditStateHandler
 import com.nlab.reminder.core.component.tag.ui.compose.TagCard

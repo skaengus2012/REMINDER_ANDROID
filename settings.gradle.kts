@@ -61,6 +61,7 @@ include(
     ":core:androidx:navigation-compose",
     ":core:androidx:recyclerview",
     ":core:annotation",
+    ":core:component:blurlayer",
     ":core:component:currenttime",
     ":core:component:displayformat",
     ":core:component:schedulelist",

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.androidx.compose.ui
+package com.nlab.reminder.core.component.blurlayer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
