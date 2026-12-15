@@ -67,19 +67,19 @@ Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace
 ## Tasks
 Ordering keeps the old `:core:androidx:compose` alive until the last split step, so each task compiles on its own. Tasks 1 to 5 are additive or move code out of the old module; task 6 removes it.
 
-1. Create `:core:ui` and move `LocalTimeZone`.
+1. Create `:core:ui` and move `LocalTimeZone`. **[done]**
    - Create `core/ui` (`build.gradle.kts`, `.gitignore`, `AndroidManifest.xml`, namespace `com.nlab.reminder.core.ui`), `git mv` `LocalTimeZone.kt` to `core/ui/src/main/kotlin/com/nlab/reminder/core/ui/` and change its package. Register `:core:ui` in `settings.gradle.kts`. Add `projects.core.ui` to `app` and `core:component:schedulelist`; update the imports in `MainActivity` and `ScheduleListContent`.
    - **Verify**: `./gradlew :core:ui:assembleDebug :core:component:schedulelist:compileDebugKotlin :app:compileDebugKotlin`; `grep -rn "compose.ui.LocalTimeZone" --include=*.kt .` returns nothing outside `.claude/worktrees`.
 
-2. Create `:core:androidx:compose:ui-tooling-preview` and move `@Previews`.
+2. Create `:core:androidx:compose:ui-tooling-preview` and move `@Previews`. **[done]**
    - Create the module (plugins, own namespace, manifest, `.gitignore`), register it in `settings.gradle.kts`, `git mv` `Previews.kt` keeping its package and relative path. Temporarily add `implementation(projects.core.androidx.compose.uiToolingPreview)` to the old `:core:androidx:compose` (its `HeadBlurLayer`/`IconButton` previews use it) and add the same dependency to `nlab.android.library.component` and `core:designsystem`. Remove the temporary old-module dependency in task 6.
    - **Verify**: `./gradlew :core:androidx:compose:ui-tooling-preview:assembleDebug :core:component:tag:compileDebugKotlin :core:component:toolbar:compileDebugKotlin :feature:all:impl:compileDebugKotlin`
 
-3. Replace the 12 hand-written `@Preview` in `:core:designsystem` with `@Previews`.
+3. Replace the 12 hand-written `@Preview` in `:core:designsystem` with `@Previews`. **[done]**
    - Files: `PlaneatDialog`, `BasePlaneatBottomSheet`, `PlaneatBottomSheet`, `PlaneatDropdownMenu`. Merge each Light/Dark pair into one `@Previews`; fix imports.
    - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin`; `grep -rn "@Preview(" core/designsystem/src` returns nothing; `grep -rn "androidx.compose.ui.tooling.preview.Preview$" core/designsystem/src` returns nothing.
 
-4. Move `ColorPressButton` to `:core:designsystem` as `PlaneatButton`, delete `IconButton`, update call sites.
+4. Move `ColorPressButton` to `:core:designsystem` as `PlaneatButton`, delete `IconButton`, update call sites. **[done]**
    - `git mv` `ColorPressButton.kt` to `core/designsystem/.../compose/component/PlaneatButton.kt`, rename function (and `InternalColorPressButton` -> `InternalPlaneatButton`), change package, make the preview `private` with `@Previews`, drop `UI_MODE_NIGHT_NO`. Delete `IconButton.kt`. Update `ScheduleListToolbar` (incl. `MenuButton` per the design above), `TagDialogButtons`, `CompleteButton`, `HomeScreen`.
    - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin :core:component:schedulelist:compileDebugKotlin :core:component:tag:compileDebugKotlin :core:component:toolbar:compileDebugKotlin :feature:home:impl:compileDebugKotlin`; `grep -rnE "ColorPressButton|IconButton" --include=*.kt . ` returns nothing outside `.claude/worktrees`.
 
@@ -128,3 +128,4 @@ Risks and how the plan handles them:
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-15 | Initial draft | requirements.md |
+| 2026-12-16 | Mark tasks 1 to 4 as done (committed on the branch) so a resumed run continues with task 5 | workflow resume |
