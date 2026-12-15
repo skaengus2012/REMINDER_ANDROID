@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.androidx.compose.ui
+package com.nlab.reminder.core.ui
 
 import androidx.compose.runtime.compositionLocalOf
 import kotlinx.datetime.TimeZone

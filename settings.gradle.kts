@@ -86,6 +86,7 @@ include(
     ":core:local",
     ":core:network",
     ":core:translation",
+    ":core:ui",
     ":core:uitext",
     ":core:uitext-test",
 )

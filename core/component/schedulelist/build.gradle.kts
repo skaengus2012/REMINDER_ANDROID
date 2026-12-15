@@ -25,6 +25,7 @@ dependencies {
     implementation(projects.core.dataDi)
     implementation(projects.core.kotlinx.coroutinesAndroid)
     implementation(projects.core.translation)
+    implementation(projects.core.ui)
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constaintlayout)
