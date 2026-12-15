@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,11 +33,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.designsystem.theme.DimenIds
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
+
+/**
+ * Shape of a [PlaneatButton].
+ * - [Basic]: no size of its own; the size is decided by the content and the caller's modifier.
+ * - [Icon]: a fixed square sized by `DimenIds.icon_button_size`, meant for a single icon as the content.
+ */
+enum class PlaneatButtonType { Basic, Icon }
 
 /**
  * @author Doohyun
@@ -45,13 +58,17 @@ fun PlaneatButton(
     contentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    type: PlaneatButtonType = PlaneatButtonType.Basic,
     onClickLabel: String? = null,
     enabled: Boolean = true,
     pressedContentColor: Color = contentColor.copy(alpha = 0.5f),
     content: @Composable RowScope.(Color) -> Unit
 ) {
     InternalPlaneatButton(
-        modifier = modifier,
+        modifier = when (type) {
+            PlaneatButtonType.Basic -> modifier
+            PlaneatButtonType.Icon -> modifier.size(dimensionResource(DimenIds.icon_button_size))
+        },
         onClick = onClick,
         onClickLabel = onClickLabel,
         enabled = enabled,
@@ -99,6 +116,24 @@ private fun PlaneatButtonPreview() {
                 style = PlaneatTheme.typography
                     .bodyLarge
                     .copy(fontWeight = FontWeight.Bold)
+            )
+        }
+    }
+}
+
+@Previews
+@Composable
+private fun PlaneatIconButtonPreview() {
+    PlaneatTheme {
+        PlaneatButton(
+            contentColor = PlaneatTheme.colors.red1,
+            type = PlaneatButtonType.Icon,
+            onClick = {}
+        ) { contentColor ->
+            Icon(
+                painter = painterResource(DrawableIds.ic_new_plan),
+                tint = contentColor,
+                contentDescription = null
             )
         }
     }

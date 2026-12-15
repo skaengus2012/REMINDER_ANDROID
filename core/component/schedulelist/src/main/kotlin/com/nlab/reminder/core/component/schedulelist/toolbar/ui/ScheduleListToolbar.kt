@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -35,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,7 +44,7 @@ import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton
 import com.nlab.reminder.core.component.toolbar.ui.compose.Title
 import com.nlab.reminder.core.component.toolbar.ui.compose.toolbarHeight
 import com.nlab.reminder.core.designsystem.component.PlaneatButton
-import com.nlab.reminder.core.designsystem.theme.DimenIds
+import com.nlab.reminder.core.designsystem.component.PlaneatButtonType
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
@@ -132,7 +130,7 @@ private fun ScheduleListToolbarContent(
         ) {
             if (isMoreVisible) {
                 PlaneatButton(
-                    modifier = Modifier.size(dimensionResource(DimenIds.icon_button_size)),
+                    type = PlaneatButtonType.Icon,
                     contentColor = PlaneatTheme.colors.point1,
                     onClick = throttleClick(onClick = onMenuClicked),
                     onClickLabel = stringResource(StringIds.content_description_more),
