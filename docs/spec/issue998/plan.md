@@ -95,7 +95,7 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
    - Module tree: add `core/ui`, `core/component/blurlayer`, nested `core/androidx/compose/{ui,ui-tooling-preview}`; describe `core/androidx` as thin androidx wrappers. Add placement rules (FR-16) with the exact dependency arrows, the widened `core:component:*` definition and the `core:ui` rule. If a `core:component:environment`-like entry exists, remove it (none today).
    - **Verify**: manual diff review against FR-15/FR-16; every module named in the tree exists in `settings.gradle.kts`.
 
-8. Full verification and cleanup.
+8. Full verification and cleanup. **[done]**
    - Check the dependency direction (NFR-3) and leftovers; run the required Gradle build.
    - **Verify**: `./gradlew :app:assembleDebug test` passes. Plus the checks in the Verification section.
 
