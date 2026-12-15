@@ -91,7 +91,7 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
    - Create `core/androidx/compose/ui` module (`build.gradle.kts` with `core.kotlin`, `core.kotlinx.coroutinesAndroid`, `material3`; own namespace; manifest; `.gitignore`), `git mv` `ThrottleClick.kt`, `DelayedContent.kt`, `TextFieldValues.kt`, `ButtonBackground.kt` and `runtime/IdentityList.kt` preserving paths/packages. Delete the old module's `build.gradle.kts`, remaining `src`, `.gitignore`. In `settings.gradle.kts` replace `:core:androidx:compose` with the two new entries. In `nlab.android.library.component` replace `project(":core:androidx:compose")` with `:core:androidx:compose:ui`. In `app/build.gradle.kts` remove `projects.core.androidx.compose`.
    - **Verify**: `./gradlew :core:androidx:compose:ui:assembleDebug :app:compileDebugKotlin`; `grep -rn "androidx:compose\"\|androidx\.compose)" --include=*.kts .` finds no reference to the removed module; `ls core/androidx/compose` shows only `ui` and `ui-tooling-preview`.
 
-7. Update `AGENTS.md`.
+7. Update `AGENTS.md`. **[done]**
    - Module tree: add `core/ui`, `core/component/blurlayer`, nested `core/androidx/compose/{ui,ui-tooling-preview}`; describe `core/androidx` as thin androidx wrappers. Add placement rules (FR-16) with the exact dependency arrows, the widened `core:component:*` definition and the `core:ui` rule. If a `core:component:environment`-like entry exists, remove it (none today).
    - **Verify**: manual diff review against FR-15/FR-16; every module named in the tree exists in `settings.gradle.kts`.
 
