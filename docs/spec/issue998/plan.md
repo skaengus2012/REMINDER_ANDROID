@@ -1,0 +1,130 @@
+# Plan: [Task] Split core:androidx:compose into thin wrapper modules and move design-system components into core:designsystem (#998)
+
+- Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/998
+- Requirements: docs/spec/issue998/requirements.md
+- Created: 2026-12-15
+- Last Updated: 2026-12-15
+
+## Context/Goals
+`:core:androidx:compose` depends on `:core:designsystem`, so `:core:designsystem` cannot use the shared `@Previews` or any Compose helper in that module without a cycle. The module also mixes design-system components (`ColorPressButton`, `IconButton`, `HeadBlurLayer`) with plain Compose helpers and an app-wide CompositionLocal (`LocalTimeZone`).
+
+Goal: make `core:androidx:*` thin androidx wrappers that depend on neither `:core:designsystem` nor any domain module, and move everything that needs the design system out of it. Target arrows: `core:component:* -> core:ui | core:designsystem | core:androidx:*`, `core:designsystem -> core:androidx:*`, `core:ui -> core:androidx:* | core:kotlinx:*`. This is a module-structure refactor: no runtime behaviour change (NFR-1).
+
+## Requirements
+Implements FR-1 to FR-18, NFR-1 to NFR-5 and the Acceptance Criteria of `requirements.md` (the Decisions section there wins over the issue body). Not repeated here; the sections below only record how each is realised.
+
+Out of scope (unchanged from requirements): `testTagsAsResourceId` switch, `epic/issue601` content (`bottomappbar`, `ClearableCompletedSubHeadlineViewHolder`, `rememberAccumulatedStateStream`), the `core.androix.recyclerview` typo, `PlaneatButton` redesign, `.claude/worktrees/ping-f0db35`.
+
+## Architecture/Design
+
+### Final module layout
+| Module | Gradle accessor | Contents | Dependencies |
+|--------|-----------------|----------|--------------|
+| `:core:androidx:compose:ui` | `projects.core.androidx.compose.ui` | `ThrottleClick.kt`, `DelayedContent.kt`, `TextFieldValues.kt`, `ButtonBackground.kt` (package `...compose.ui`), `runtime/IdentityList.kt` (package `...compose.runtime`) | plugins `nlab.android.library` + `nlab.android.library.compose`; `core.kotlin`, `core.kotlinx.coroutinesAndroid`, `material3`. No `designsystem`, no `api(core.kotlinx.datetime)` |
+| `:core:androidx:compose:ui-tooling-preview` | `projects.core.androidx.compose.uiToolingPreview` | `Previews.kt` (package `...compose.ui.tooling.preview`) | same two plugins, no other dependency |
+| `:core:ui` | `projects.core.ui` | `LocalTimeZone.kt` (package `com.nlab.reminder.core.ui`) | plugins `nlab.android.library` + `nlab.android.library.compose`; `api(projects.core.kotlinx.datetime)` (public type `ProvidableCompositionLocal<TimeZone>`), no `designsystem` |
+| `:core:component:blurlayer` | `projects.core.component.blurlayer` | `HeadBlurLayer.kt` (package `com.nlab.reminder.core.component.blurlayer`) | `designsystem`, `compose:ui-tooling-preview`, `material3`/`foundation` for the preview |
+| `:core:designsystem` | unchanged | + `PlaneatButton` (package `...designsystem.compose.component`) | + `implementation(projects.core.androidx.compose.uiToolingPreview)`; no `compose:ui` |
+
+Packages of files that stay under `com.nlab.reminder.core.androidx.compose.*` do not change, so their importers need no edit. Packages that change: `ColorPressButton` -> `PlaneatButton` (`...designsystem.compose.component`), `HeadBlurLayer` (`...core.component.blurlayer`), `LocalTimeZone` (`...core.ui`).
+
+### Convention plugin (`nlab.android.library.component`)
+Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace the first with both `:core:androidx:compose:ui` and `:core:androidx:compose:ui-tooling-preview` (both `implementation`), keep `:core:designsystem`, foundation and material3. `compose:ui` must stay, otherwise `throttleClick`, `IdentityList`, `DelayedContent` break in `tag`, `toolbar`, `schedulelist`, `feature:all:impl`, `feature:home:impl` (`feature.impl` plugin applies `component`). See Question 1. The plugin does not add `:core:ui` or `:core:component:blurlayer`; only the modules that use them declare them.
+
+### Dependency changes per consumer
+| Consumer | Change |
+|----------|--------|
+| `app` | remove `projects.core.androidx.compose`; add `projects.core.ui` (MainActivity uses only `LocalTimeZone`). `kotlinx.datetime` (PlaneatAppState) must keep resolving; it comes via `core.dataDi`/`core:data` (`api`) and `:core:ui` (`api`); confirm at build time |
+| `core:component:schedulelist` | add `projects.core.ui` and `projects.core.component.blurlayer` |
+| `feature:home:impl` | add `projects.core.component.blurlayer` (HomeScreen uses `HeadBlurLayer`) |
+| `core:designsystem` | add `ui-tooling-preview` |
+| `core:component:{tag,toolbar,displayformat,usermessage-eventbus}`, `feature:all:impl` | no explicit change (plugin) |
+
+### Gradle caveats
+- After removing `:core:androidx:compose`, the directory `core/androidx/compose/` stays as the implicit parent of `ui` and `ui-tooling-preview`. Its old `build.gradle.kts`, `src/`, `.gitignore`, `AndroidManifest.xml` must all be removed (a leftover `build.gradle.kts` would be applied to the intermediate project). Each new module gets its own `build.gradle.kts`, `.gitignore` (`/build`) and `src/main/AndroidManifest.xml` (copy the existing ones).
+- Accessors: `projects.core.androidx.compose.ui` and `projects.core.androidx.compose.uiToolingPreview` (kebab to camel). `projects.core.androidx.compose` itself must no longer be referenced anywhere (`app/build.gradle.kts` line 61 is the only `.kts` user besides the plugin and `settings.gradle.kts`).
+- Use `git mv` for moved files to preserve history; remove `.DS_Store` leftovers only if tracked.
+- `settings.gradle.kts` keeps alphabetical order in its `include(...)` list: replace `:core:androidx:compose` with `:core:androidx:compose:ui` and `:core:androidx:compose:ui-tooling-preview`; add `:core:component:blurlayer` (before `currenttime`) and `:core:ui`.
+- Every new module needs a unique `namespace` (see Question 2) and, if it contains an unused `Previews` consumer, nothing else; `nlab.android.library.compose` already adds `androidx-compose-ui-tooling-preview` and `ui-tooling`.
+- `core:ui` and `compose:ui` have no unit tests; the jacoco plugin is not applied (no tests, consistent with the current `:core:androidx:compose`).
+
+### Preview unification (FR-12)
+- 12 hand-written `@Preview` declarations in `PlaneatDialog` (2), `BasePlaneatBottomSheet` (2), `PlaneatBottomSheet` (6), `PlaneatDropdownMenu` (2) become one `@Previews` per preview function (the Light/Dark pairs are covered by `phone` / `phone-dark`). Remove unused `Preview` and `Configuration` imports. `BasePlaneatBottomSheet` previews currently use `widthDp = 800, heightDp = 300`; the shared device spec changes this (accepted in NFR-1; check the preview still renders sensibly).
+- `ColorPressButtonPreview` (public, `@Preview` with `UI_MODE_NIGHT_NO`) becomes `private fun PlaneatButtonPreview()` with `@Previews`.
+
+### Call-site changes
+- `ColorPressButton` -> `PlaneatButton` (import `com.nlab.reminder.core.designsystem.compose.component.PlaneatButton`): `ScheduleListToolbar`, `TagDialogButtons`, `CompleteButton` (toolbar), `HomeScreen`.
+- `IconButton` deleted; `MenuButton` in `ScheduleListToolbar` draws `Icon` inside `PlaneatButton(modifier = Modifier.size(dimensionResource(DimenIds.icon_button_size)), onClick, onClickLabel = contentDescription, contentColor = tint) { color -> Icon(painter, tint = color, contentDescription = null) }`, same as the removed `IconButton` body. Its `IconButtonPreview` is deleted with the file.
+- `HeadBlurLayer`: `ScheduleListToolbar`, `HomeScreen` change import to `com.nlab.reminder.core.component.blurlayer.HeadBlurLayer`.
+- `LocalTimeZone`: `MainActivity`, `ScheduleListContent` change import to `com.nlab.reminder.core.ui.LocalTimeZone`.
+
+### Open Questions (need a user decision; the plan uses the stated assumption until answered)
+1. Convention plugin: FR-5 says it adds `ui-tooling-preview`, but `compose:ui` (`throttleClick`, `IdentityList`, `DelayedContent`) is also used by component and feature modules. Assumption: the plugin keeps adding `compose:ui` as well. Confirm.
+2. Namespaces of the new modules (not specified). Assumption: `com.nlab.reminder.core.androidx.compose.ui` for `compose:ui`, `com.nlab.reminder.core.androidx.compose.ui.tooling.preview` for `ui-tooling-preview`, `com.nlab.reminder.core.ui` for `:core:ui`, `com.nlab.reminder.core.component.blurlayer` for `blurlayer`.
+3. Build setup of `:core:component:blurlayer`: apply `nlab.android.library` + `nlab.android.library.compose` with explicit dependencies (as FR-10 lists), instead of the `nlab.android.library.component` plugin (which would also add `compose:ui`). Assumption: explicit dependencies. Confirm.
+4. `:core:ui` exposes `api(core.kotlinx.datetime)` because `LocalTimeZone` has a public `TimeZone` type argument (requirements say "only what it needs"). Assumption: `api`. Confirm.
+
+## Tasks
+Ordering keeps the old `:core:androidx:compose` alive until the last split step, so each task compiles on its own. Tasks 1 to 5 are additive or move code out of the old module; task 6 removes it.
+
+1. Create `:core:ui` and move `LocalTimeZone`.
+   - Create `core/ui` (`build.gradle.kts`, `.gitignore`, `AndroidManifest.xml`, namespace `com.nlab.reminder.core.ui`), `git mv` `LocalTimeZone.kt` to `core/ui/src/main/kotlin/com/nlab/reminder/core/ui/` and change its package. Register `:core:ui` in `settings.gradle.kts`. Add `projects.core.ui` to `app` and `core:component:schedulelist`; update the imports in `MainActivity` and `ScheduleListContent`.
+   - **Verify**: `./gradlew :core:ui:assembleDebug :core:component:schedulelist:compileDebugKotlin :app:compileDebugKotlin`; `grep -rn "compose.ui.LocalTimeZone" --include=*.kt .` returns nothing outside `.claude/worktrees`.
+
+2. Create `:core:androidx:compose:ui-tooling-preview` and move `@Previews`.
+   - Create the module (plugins, own namespace, manifest, `.gitignore`), register it in `settings.gradle.kts`, `git mv` `Previews.kt` keeping its package and relative path. Temporarily add `implementation(projects.core.androidx.compose.uiToolingPreview)` to the old `:core:androidx:compose` (its `HeadBlurLayer`/`IconButton` previews use it) and add the same dependency to `nlab.android.library.component` and `core:designsystem`. Remove the temporary old-module dependency in task 6.
+   - **Verify**: `./gradlew :core:androidx:compose:ui-tooling-preview:assembleDebug :core:component:tag:compileDebugKotlin :core:component:toolbar:compileDebugKotlin :feature:all:impl:compileDebugKotlin`
+
+3. Replace the 12 hand-written `@Preview` in `:core:designsystem` with `@Previews`.
+   - Files: `PlaneatDialog`, `BasePlaneatBottomSheet`, `PlaneatBottomSheet`, `PlaneatDropdownMenu`. Merge each Light/Dark pair into one `@Previews`; fix imports.
+   - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin`; `grep -rn "@Preview(" core/designsystem/src` returns nothing; `grep -rn "androidx.compose.ui.tooling.preview.Preview$" core/designsystem/src` returns nothing.
+
+4. Move `ColorPressButton` to `:core:designsystem` as `PlaneatButton`, delete `IconButton`, update call sites.
+   - `git mv` `ColorPressButton.kt` to `core/designsystem/.../compose/component/PlaneatButton.kt`, rename function (and `InternalColorPressButton` -> `InternalPlaneatButton`), change package, make the preview `private` with `@Previews`, drop `UI_MODE_NIGHT_NO`. Delete `IconButton.kt`. Update `ScheduleListToolbar` (incl. `MenuButton` per the design above), `TagDialogButtons`, `CompleteButton`, `HomeScreen`.
+   - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin :core:component:schedulelist:compileDebugKotlin :core:component:tag:compileDebugKotlin :core:component:toolbar:compileDebugKotlin :feature:home:impl:compileDebugKotlin`; `grep -rnE "ColorPressButton|IconButton" --include=*.kt . ` returns nothing outside `.claude/worktrees`.
+
+5. Create `:core:component:blurlayer` and move `HeadBlurLayer`.
+   - Create module (own namespace `com.nlab.reminder.core.component.blurlayer`, manifest, `.gitignore`, dependencies per the table), register it in `settings.gradle.kts`, `git mv` `HeadBlurLayer.kt` and change the package; replace the local `Previews` import usage as needed (package unchanged). Add `projects.core.component.blurlayer` to `core:component:schedulelist` and `feature:home:impl`; update the imports in `ScheduleListToolbar` and `HomeScreen`.
+   - **Verify**: `./gradlew :core:component:blurlayer:assembleDebug :core:component:schedulelist:compileDebugKotlin :feature:home:impl:compileDebugKotlin`
+
+6. Create `:core:androidx:compose:ui` and delete `:core:androidx:compose`.
+   - Create `core/androidx/compose/ui` module (`build.gradle.kts` with `core.kotlin`, `core.kotlinx.coroutinesAndroid`, `material3`; own namespace; manifest; `.gitignore`), `git mv` `ThrottleClick.kt`, `DelayedContent.kt`, `TextFieldValues.kt`, `ButtonBackground.kt` and `runtime/IdentityList.kt` preserving paths/packages. Delete the old module's `build.gradle.kts`, remaining `src`, `.gitignore`. In `settings.gradle.kts` replace `:core:androidx:compose` with the two new entries. In `nlab.android.library.component` replace `project(":core:androidx:compose")` with `:core:androidx:compose:ui`. In `app/build.gradle.kts` remove `projects.core.androidx.compose`.
+   - **Verify**: `./gradlew :core:androidx:compose:ui:assembleDebug :app:compileDebugKotlin`; `grep -rn "androidx:compose\"\|androidx\.compose)" --include=*.kts .` finds no reference to the removed module; `ls core/androidx/compose` shows only `ui` and `ui-tooling-preview`.
+
+7. Update `AGENTS.md`.
+   - Module tree: add `core/ui`, `core/component/blurlayer`, nested `core/androidx/compose/{ui,ui-tooling-preview}`; describe `core/androidx` as thin androidx wrappers. Add placement rules (FR-16) with the exact dependency arrows, the widened `core:component:*` definition and the `core:ui` rule. If a `core:component:environment`-like entry exists, remove it (none today).
+   - **Verify**: manual diff review against FR-15/FR-16; every module named in the tree exists in `settings.gradle.kts`.
+
+8. Full verification and cleanup.
+   - Check the dependency direction (NFR-3) and leftovers; run the required Gradle build.
+   - **Verify**: `./gradlew :app:assembleDebug test` passes. Plus the checks in the Verification section.
+
+## Verification
+testStrategy: unit
+
+Reasoning: this is a module-structure refactor with no behaviour change. Moved Compose code is moved verbatim, apart from the rename `ColorPressButton` -> `PlaneatButton`, the `IconButton` inlined into `MenuButton` (identical composition), and preview annotations. Changes that affect appearance are limited to `@Preview` functions, which are not part of the runtime app or the test suite, so automated UI QA (Maestro) would not find a regression that compilation and unit tests miss. The repository has no Maestro flows, and the verification device is a single physical device (see project memory), which makes `unit+ui` disproportionate. If the reviewer wants a visual sanity check, `MenuButton` and `HomeScreen` can be looked at manually; this is optional and not part of the plan.
+
+Commands (scope matches the requirement NFR-2):
+- Per task: the module-scoped `compileDebugKotlin`/`assembleDebug` commands above.
+- Final: `./gradlew :app:assembleDebug test`. No test changes are expected (no tests or `-test` modules reference moved or deleted code; checked with grep), so a failing test indicates a real regression.
+
+Static checks (task 8):
+- `grep -rn "designsystem" core/androidx --include=*.kts` returns nothing; `grep -rnE "projects\.core\.(designsystem|ui)|:core:(designsystem|ui)" core/androidx --include=*.kts` returns nothing (NFR-3).
+- `grep -rnE "ColorPressButton|IconButton|core\.androidx\.compose\.ui\.(HeadBlurLayer|LocalTimeZone)" --include=*.kt --include=*.kts --include=*.md . | grep -v ".claude/worktrees" | grep -v "docs/spec"` returns nothing.
+- `grep -rn "@Preview(" core/designsystem/src` returns nothing (acceptance criterion).
+- `grep -rn "datetime" core/androidx --include=*.kts --include=*.kt` returns nothing (`api(core.kotlinx.datetime)` removed, no datetime use).
+- `core/androidx/compose` contains no `build.gradle.kts`, `src` or `.gitignore` at its root.
+
+Risks and how the plan handles them:
+- Implicit loss of `api(datetime)`: `compose:ui` no longer exposes `kotlinx.datetime`. Users of datetime (`displayformat`, `schedulelist`, `feature:all:impl`, `app`) reach it through `core:data` (`api`) and `:core:ui` (`api`); proven by the full build in task 8.
+- Components relying on `compose:ui` transitively: handled by the convention plugin (kept in task 6; see Question 1).
+- Stale Gradle caches / leftover directory: run `./gradlew --stop` and, if accessors are not regenerated, re-sync; ensure the old `build.gradle.kts` is deleted (see Gradle caveats).
+- `epic/issue601` conflicts (`NewPlanButton`, `ClearableCompletedSubHeadlineViewHolder`, `HomeScreen`) are expected when master is merged into the epic; handled in #601, not here.
+- `foundation` availability in `core:designsystem` for `PlaneatButton` (`clickable`, `Row`): `material3` normally exposes it transitively; if compile fails in task 4, add `implementation(libs.androidx.compose.foundation)` to `core:designsystem` (report in the PR).
+
+---
+
+## Change History
+| Date | Change | Source |
+|------|--------|--------|
+| 2026-12-15 | Initial draft | requirements.md |
