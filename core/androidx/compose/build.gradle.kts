@@ -10,6 +10,7 @@ android {
 dependencies {
     api(projects.core.kotlinx.datetime)
 
+    implementation(projects.core.androidx.compose.uiToolingPreview)
     implementation(projects.core.designsystem)
     implementation(projects.core.kotlin)
     implementation(projects.core.kotlinx.coroutinesAndroid)
