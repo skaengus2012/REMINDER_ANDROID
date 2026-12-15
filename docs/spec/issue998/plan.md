@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/998
 - Requirements: docs/spec/issue998/requirements.md
 - Created: 2026-12-15
-- Last Updated: 2026-12-15
+- Last Updated: 2026-12-16
 
 ## Context/Goals
 `:core:androidx:compose` depends on `:core:designsystem`, so `:core:designsystem` cannot use the shared `@Previews` or any Compose helper in that module without a cycle. The module also mixes design-system components (`ColorPressButton`, `IconButton`, `HeadBlurLayer`) with plain Compose helpers and an app-wide CompositionLocal (`LocalTimeZone`).
@@ -129,3 +129,4 @@ Risks and how the plan handles them:
 |------|--------|--------|
 | 2026-12-15 | Initial draft | requirements.md |
 | 2026-12-16 | Mark tasks 1 to 4 as done (committed on the branch) so a resumed run continues with task 5 | workflow resume |
+| 2026-12-16 | Mark tasks 5 to 8 as done (committed on the branch) | workflow resume |
