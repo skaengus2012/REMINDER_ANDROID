@@ -55,7 +55,7 @@ include(
 )
 include(
     ":core:android",
-    ":core:androidx:compose:ui",
+    ":core:androidx:compose:ktx",
     ":core:androidx:compose:ui-tooling-preview",
     ":core:androidx:fragment",
     ":core:androidx:navigation-compose",

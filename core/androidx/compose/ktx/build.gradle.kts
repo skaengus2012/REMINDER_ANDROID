@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nlab.reminder.core.androidx.compose.ui"
+    namespace = "com.nlab.reminder.core.androidx.compose.ktx"
 }
 
 dependencies {
