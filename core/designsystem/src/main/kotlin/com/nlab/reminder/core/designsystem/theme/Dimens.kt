@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.designsystem.compose.theme
+package com.nlab.reminder.core.designsystem.theme
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier

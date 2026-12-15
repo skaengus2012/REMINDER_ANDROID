@@ -45,10 +45,10 @@ import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton
 import com.nlab.reminder.core.component.toolbar.ui.compose.Title
 import com.nlab.reminder.core.component.toolbar.ui.compose.toolbarHeight
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatButton
-import com.nlab.reminder.core.designsystem.compose.theme.DimenIds
-import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.component.PlaneatButton
+import com.nlab.reminder.core.designsystem.theme.DimenIds
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
 
 /**

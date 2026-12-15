@@ -24,9 +24,9 @@ Out of scope (unchanged from requirements): `testTagsAsResourceId` switch, `epic
 | `:core:androidx:compose:ui-tooling-preview` | `projects.core.androidx.compose.uiToolingPreview` | `Previews.kt` (package `...compose.ui.tooling.preview`) | same two plugins, no other dependency |
 | `:core:ui` | `projects.core.ui` | `LocalTimeZone.kt` (package `com.nlab.reminder.core.ui`) | plugins `nlab.android.library` + `nlab.android.library.compose`; `api(projects.core.kotlinx.datetime)` (public type `ProvidableCompositionLocal<TimeZone>`), no `designsystem` |
 | `:core:component:blurlayer` | `projects.core.component.blurlayer` | `HeadBlurLayer.kt` (package `com.nlab.reminder.core.component.blurlayer`) | `designsystem`, `compose:ui-tooling-preview`, `material3`/`foundation` for the preview |
-| `:core:designsystem` | unchanged | + `PlaneatButton` (package `...designsystem.compose.component`) | + `implementation(projects.core.androidx.compose.uiToolingPreview)`; no `compose:ui` |
+| `:core:designsystem` | unchanged | + `PlaneatButton` (package `...designsystem.component`) | + `implementation(projects.core.androidx.compose.uiToolingPreview)`; no `compose:ui` |
 
-Packages of files that stay under `com.nlab.reminder.core.androidx.compose.*` do not change, so their importers need no edit. Packages that change: `ColorPressButton` -> `PlaneatButton` (`...designsystem.compose.component`), `HeadBlurLayer` (`...core.component.blurlayer`), `LocalTimeZone` (`...core.ui`).
+Packages of files that stay under `com.nlab.reminder.core.androidx.compose.*` do not change, so their importers need no edit. Packages that change: `ColorPressButton` -> `PlaneatButton` (`...designsystem.component`), `HeadBlurLayer` (`...core.component.blurlayer`), `LocalTimeZone` (`...core.ui`).
 
 ### Convention plugin (`nlab.android.library.component`)
 Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace the first with both `:core:androidx:compose:ui` and `:core:androidx:compose:ui-tooling-preview` (both `implementation`), keep `:core:designsystem`, foundation and material3. `compose:ui` must stay, otherwise `throttleClick`, `IdentityList`, `DelayedContent` break in `tag`, `toolbar`, `schedulelist`, `feature:all:impl`, `feature:home:impl` (`feature.impl` plugin applies `component`). See Question 1. The plugin does not add `:core:ui` or `:core:component:blurlayer`; only the modules that use them declare them.
@@ -53,7 +53,7 @@ Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace
 - `ColorPressButtonPreview` (public, `@Preview` with `UI_MODE_NIGHT_NO`) becomes `private fun PlaneatButtonPreview()` with `@Previews`.
 
 ### Call-site changes
-- `ColorPressButton` -> `PlaneatButton` (import `com.nlab.reminder.core.designsystem.compose.component.PlaneatButton`): `ScheduleListToolbar`, `TagDialogButtons`, `CompleteButton` (toolbar), `HomeScreen`.
+- `ColorPressButton` -> `PlaneatButton` (import `com.nlab.reminder.core.designsystem.component.PlaneatButton`): `ScheduleListToolbar`, `TagDialogButtons`, `CompleteButton` (toolbar), `HomeScreen`.
 - `IconButton` deleted; `MenuButton` in `ScheduleListToolbar` draws `Icon` inside `PlaneatButton(modifier = Modifier.size(dimensionResource(DimenIds.icon_button_size)), onClick, onClickLabel = contentDescription, contentColor = tint) { color -> Icon(painter, tint = color, contentDescription = null) }`, same as the removed `IconButton` body. Its `IconButtonPreview` is deleted with the file.
 - `HeadBlurLayer`: `ScheduleListToolbar`, `HomeScreen` change import to `com.nlab.reminder.core.component.blurlayer.HeadBlurLayer`.
 - `LocalTimeZone`: `MainActivity`, `ScheduleListContent` change import to `com.nlab.reminder.core.ui.LocalTimeZone`.

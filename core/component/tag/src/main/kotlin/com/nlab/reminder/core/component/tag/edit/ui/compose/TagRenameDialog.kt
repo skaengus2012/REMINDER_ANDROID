@@ -63,10 +63,10 @@ import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDialog
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatTextField
-import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.component.PlaneatDialog
+import com.nlab.reminder.core.designsystem.component.PlaneatTextField
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.NonNegativeInt
 import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.reminder.core.kotlin.toNonNegativeInt

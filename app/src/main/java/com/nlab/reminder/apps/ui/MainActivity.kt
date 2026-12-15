@@ -30,7 +30,7 @@ import com.nlab.reminder.core.android.widget.Toast
 import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.content.ui.ScheduleListHolderActivity
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

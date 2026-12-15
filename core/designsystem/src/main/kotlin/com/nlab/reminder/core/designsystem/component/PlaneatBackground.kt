@@ -14,19 +14,24 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.designsystem.compose.theme
+package com.nlab.reminder.core.designsystem.component
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * @author Doohyun
  */
-@Immutable
-data class PlaneatExtraFont(
-    val aggro: FontFamily = FontFamily(Font(FontIds.sb_aggro_m)),
-)
-
-internal val LocalPlaneatExtraFont = staticCompositionLocalOf { PlaneatExtraFont() }
+@Composable
+fun PlaneatBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit = {}
+) {
+    Surface(
+        modifier = modifier,
+        color = PlaneatTheme.colors.bg1,
+        content = content
+    )
+}

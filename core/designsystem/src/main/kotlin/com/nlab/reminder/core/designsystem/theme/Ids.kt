@@ -14,24 +14,14 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.designsystem.compose.component
+package com.nlab.reminder.core.designsystem.theme
 
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.R
 
 /**
  * @author Doohyun
  */
-@Composable
-fun PlaneatBackground(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit = {}
-) {
-    Surface(
-        modifier = modifier,
-        color = PlaneatTheme.colors.bg1,
-        content = content
-    )
-}
+typealias DrawableIds = R.drawable
+typealias FontIds = R.font
+typealias DimenIds = R.dimen
+typealias AttrIds = R.attr

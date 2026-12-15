@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.designsystem.compose.icon
+package com.nlab.reminder.core.designsystem.icon
 
-import com.nlab.reminder.core.designsystem.compose.resource.imagevector.IcHomeCategoryAll
-import com.nlab.reminder.core.designsystem.compose.resource.imagevector.IcHomeCategoryTimetable
-import com.nlab.reminder.core.designsystem.compose.resource.imagevector.IcHomeCategoryToday
+import com.nlab.reminder.core.designsystem.resource.imagevector.IcHomeCategoryAll
+import com.nlab.reminder.core.designsystem.resource.imagevector.IcHomeCategoryTimetable
+import com.nlab.reminder.core.designsystem.resource.imagevector.IcHomeCategoryToday
 
 /**
  * @author Doohyun
