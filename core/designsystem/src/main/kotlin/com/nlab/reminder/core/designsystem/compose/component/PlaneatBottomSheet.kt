@@ -16,7 +16,6 @@
 
 package com.nlab.reminder.core.designsystem.compose.component
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -35,8 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 
 /**
@@ -213,16 +212,7 @@ sealed class PlaneatBottomButton {
     ) : PlaneatBottomButton()
 }
 
-@Preview(
-    name = "LightNoneTitlePreview",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "DarkNoneTitlePreview",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
+@Previews
 @Composable
 private fun NoneTitlePreview() {
     PlaneatTheme {
@@ -240,16 +230,7 @@ private fun NoneTitlePreview() {
     }
 }
 
-@Preview(
-    name = "LightTextTitlePreview",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "DarkTextTitlePreview",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
+@Previews
 @Composable
 private fun TextTitlePreview() {
     PlaneatTheme {
@@ -267,16 +248,7 @@ private fun TextTitlePreview() {
     }
 }
 
-@Preview(
-    name = "LightOnlyButtonsPreview",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "DarkOnlyButtonsPreview",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
+@Previews
 @Composable
 private fun OnlyButtonsPreview() {
     PlaneatTheme {

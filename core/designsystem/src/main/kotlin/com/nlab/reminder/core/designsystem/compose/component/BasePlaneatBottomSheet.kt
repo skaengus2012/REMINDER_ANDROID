@@ -16,7 +16,6 @@
 
 package com.nlab.reminder.core.designsystem.compose.component
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -33,8 +32,8 @@ import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
 
 /**
@@ -59,20 +58,7 @@ inline fun BasePlaneatBottomSheet(
     )
 }
 
-@Preview(
-    name = "LightBasePlaneatBottomSheetPreview",
-    showBackground = true,
-    widthDp = 800,
-    heightDp = 300,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "DarkBasePlaneatBottomSheetPreview",
-    showBackground = true,
-    widthDp = 800,
-    heightDp = 300,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
+@Previews
 @Composable
 private fun BasePlaneatBottomSheetPreview() {
     PlaneatTheme {
