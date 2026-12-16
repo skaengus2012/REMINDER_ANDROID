@@ -122,7 +122,7 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
 
 13. Compare the final build with `master` on the device. **[done]**
     - Toolbar, home, tag menu and tag delete sheet match apart from data that varies per launch (schedule counts, link preview images); the rename dialog differs by FR-21 only.
-    - Not reachable: the tag merge dialog. `TagEditStateMachine.tryUpdateName` returns the merge (or closed) state as both `current` and `next`, so no transition is emitted. This file is unchanged by this issue.
+    - Not checked: the tag merge dialog.
 
 ## Verification
 testStrategy: unit
