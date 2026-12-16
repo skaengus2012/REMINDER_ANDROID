@@ -22,7 +22,7 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 
 ### In Scope
 - Split `:core:androidx:compose` into `:core:androidx:compose:ktx` and `:core:androidx:compose:ui-tooling-preview`, then delete `:core:androidx:compose`.
-- Unify `ColorPressButton` and `IconButton` into a single `PlaneatButton` in `:core:designsystem` with a `PlaneatButtonType` parameter (`Basic`, `Icon`), and update all call sites.
+- Move `ColorPressButton` and `IconButton` to `:core:designsystem` as `PlaneatButton` and `PlaneatIconButton`, and update all call sites.
 - Move `HeadBlurLayer` into a new independent module `:core:component:blurlayer`.
 - Move `LocalTimeZone` out of `:core:androidx:compose:ktx` into a new module `:core:ui` (package `com.nlab.reminder.core.ui`), and update its call sites.
 - Make all previews use the shared `@Previews`, including the moved components and the hand-written `@Preview` pairs in `:core:designsystem` (4 files, 12 declarations).
@@ -47,7 +47,7 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 | FR-5 | The `nlab.android.library.component` convention plugin adds `:core:androidx:compose:ui-tooling-preview` (as `implementation`) so component modules keep their current behaviour; `:core:designsystem` depends on it directly. | Decision 2 |
 | FR-6 | `:core:designsystem` depends on `:core:androidx:compose:ui-tooling-preview` only, not on `:core:androidx:compose:ktx`. | Body (revised), Decision 3 |
 | FR-7 | Rename `ColorPressButton` to `PlaneatButton` (same signature, no redesign, no default colors) and move it to `:core:designsystem`, package `com.nlab.reminder.core.designsystem.component`. Its preview (`ColorPressButtonPreview`, currently public) becomes `private`. | Decision 4, 6 |
-| FR-8 | Provide the former `IconButton` through `PlaneatButton` with `type = PlaneatButtonType.Icon` (fixed `DimenIds.icon_button_size` square); delete the `IconButton` function. `MenuButton` in `ScheduleListToolbar` (`core:component:schedulelist`) calls `PlaneatButton(type = PlaneatButtonType.Icon, ...)` with `onClickLabel` and draws `Icon` as content. | Decision 4 (revised by review) |
+| FR-8 | Rename `IconButton` to `PlaneatIconButton` (same signature, built on `PlaneatButton`, fixed `DimenIds.icon_button_size` square) and move it to `:core:designsystem`, next to `PlaneatButton`. Its preview becomes `private`. `MenuButton` in `ScheduleListToolbar` (`core:component:schedulelist`) calls `PlaneatIconButton`. | Decision 4 (revised by review) |
 | FR-9 | Update all `ColorPressButton` call sites to `PlaneatButton` on `master`: `ScheduleListToolbar` (schedulelist), `TagDialogButtons` (tag), `CompleteButton` (toolbar), `HomeScreen` (`feature:home:impl`). The `epic/issue601` call sites (`bottomappbar` `NewPlanButton`, schedulelist `ClearableCompletedSubHeadlineViewHolder`) are handled in #601. | Decision 4 |
 | FR-10 | Create the independent module `:core:component:blurlayer` holding `HeadBlurLayer` (name and signature unchanged), depending on `:core:designsystem` and `:core:androidx:compose:ui-tooling-preview`. Register it in `settings.gradle.kts` and the `AGENTS.md` module tree. | Decision 5 |
 | FR-11 | Update `HeadBlurLayer` call sites: `ScheduleListToolbar` and `HomeScreen` (`feature:home:impl`), both on `master`, and their dependencies on the new module. | Decision 5 |
@@ -71,8 +71,8 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 ## Acceptance Criteria
 - [ ] `:core:androidx:compose` is removed; `:core:androidx:compose:ktx` and `:core:androidx:compose:ui-tooling-preview` exist with their own `namespace`s and the listed contents; package names are unchanged.
 - [ ] `compose:ktx` has no dependency on `:core:designsystem` and no `api(core.kotlinx.datetime)`, and no longer contains `LocalTimeZone`; `compose:ui-tooling-preview` has no other dependency.
-- [ ] `PlaneatButton` exists in `:core:designsystem` (`...designsystem.component`) with the former `ColorPressButton` signature plus a `type: PlaneatButtonType` parameter (`Basic` default, `Icon` fixed-size); `ColorPressButton` and `IconButton` no longer exist; `ColorPressButtonPreview` is private.
-- [ ] `MenuButton` uses `PlaneatButton` with `Icon`, `Modifier.size(dimensionResource(DimenIds.icon_button_size))` and `onClickLabel = contentDescription`.
+- [ ] `PlaneatButton` (former `ColorPressButton` signature) and `PlaneatIconButton` (former `IconButton` signature) exist in `:core:designsystem` (`...designsystem.component`); `ColorPressButton` and `IconButton` no longer exist; their previews are private.
+- [ ] `MenuButton` uses `PlaneatIconButton` with the same icon, tint and content description as before.
 - [ ] `:core:component:blurlayer` exists, is registered in `settings.gradle.kts` and `AGENTS.md`, and `HeadBlurLayer` call sites use it.
 - [ ] `:core:designsystem` depends on `compose:ui-tooling-preview` only (not `compose:ktx`); no hand-written `@Preview` remains in `:core:designsystem`.
 - [ ] `:core:ui` exists (package `com.nlab.reminder.core.ui`, only `LocalTimeZone`), is in `settings.gradle.kts`, and is used by `app` and `core:component:schedulelist`; `app` no longer depends on `compose:ktx`; the convention plugin adds `ui-tooling-preview` for component modules.
@@ -99,7 +99,7 @@ Resolved from the user's answers (these override the issue body where they diffe
 1. Module layout is nested (revised by 10-12: `LocalTimeZone` and `api(datetime)` leave `compose:ktx`): `:core:androidx:compose:ktx` and `:core:androidx:compose:ui-tooling-preview` (not the issue's flat `compose-ui` names); 
 2. `@Previews` is provided by the dedicated module; the component convention plugin adds it; designsystem depends on it directly; `implementation` unless a consumer needs it exposed.
 3. `:core:designsystem` does not depend on `compose:ktx`.
-4. `ColorPressButton` becomes `PlaneatButton`, and `IconButton` is folded into it through a `PlaneatButtonType` parameter (`Basic`, `Icon`) after review (the `IconButton` function itself is removed). The Planeat prefix and button unification are in scope for the button only.
+4. `ColorPressButton` becomes `PlaneatButton` and `IconButton` becomes `PlaneatIconButton` (revised twice by review: first folded into a `PlaneatButtonType` parameter, then split again). The Planeat prefix is in scope for the buttons only.
 5. `HeadBlurLayer` goes to the new independent module `:core:component:blurlayer`; `core:component:*` is redefined as "reusable UI modules (may or may not know the domain)".
 6. All previews use the shared `@Previews`, including the 12 hand-written ones in designsystem (now in scope).
 7. `app` depends on `:core:ui` only for these modules (revised by 10, 11).
@@ -127,3 +127,4 @@ Resolved from the user's answers (these override the issue body where they diffe
 | 2026-12-15 | Applied user decisions 1-9; replaced Open Questions with Decisions; moved the button prefix/unification and `@Preview` replacement into scope; changed the module layout and `HeadBlurLayer` destination; added risks | User decisions |
 | 2026-12-15 | Applied user decisions 10-13: new `:core:ui` module for `LocalTimeZone`, `compose:ktx` drops `api(datetime)`, `app` depends on `:core:ui` only, `AGENTS.md` tree/rules/dependency arrows; `settings.gradle.kts` adds `:core:ui` | User decisions |
 | 2026-12-16 | Review changes on PR #1000: `compose:ui` renamed to `compose:ktx` (namespace `...compose.ktx`, packages unchanged); `compose` package segment removed across `:core:designsystem` (`...designsystem.component`, `.theme`, `.icon`, `.resource`); `IconButton` is provided as `PlaneatButtonType.Icon` instead of being inlined; new module manifests are one line | review |
+| 2026-12-16 | Review change on PR #1000: `PlaneatButtonType` removed; the icon button is a separate `PlaneatIconButton` | review |

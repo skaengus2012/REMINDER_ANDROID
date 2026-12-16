@@ -54,7 +54,7 @@ Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace
 
 ### Call-site changes
 - `ColorPressButton` -> `PlaneatButton` (import `com.nlab.reminder.core.designsystem.component.PlaneatButton`): `ScheduleListToolbar`, `TagDialogButtons`, `CompleteButton` (toolbar), `HomeScreen`.
-- `IconButton` is folded into `PlaneatButton` through `PlaneatButtonType` (`Basic` default, `Icon` applies `Modifier.size(dimensionResource(DimenIds.icon_button_size))`); `MenuButton` in `ScheduleListToolbar` calls `PlaneatButton(type = PlaneatButtonType.Icon, onClickLabel = ..., contentColor = ...) { color -> Icon(painter, tint = color, contentDescription = null) }`, with the same composition as the removed `IconButton`. Its preview becomes `PlaneatIconButtonPreview`.
+- `IconButton` -> `PlaneatIconButton` (`PlaneatIconButton.kt`, same signature and composition, built on `PlaneatButton`); `MenuButton` in `ScheduleListToolbar` calls it. Its preview is `private`.
 - `HeadBlurLayer`: `ScheduleListToolbar`, `HomeScreen` change import to `com.nlab.reminder.core.component.blurlayer.HeadBlurLayer`.
 - `LocalTimeZone`: `MainActivity`, `ScheduleListContent` change import to `com.nlab.reminder.core.ui.LocalTimeZone`.
 
@@ -79,8 +79,8 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
    - Files: `PlaneatDialog`, `BasePlaneatBottomSheet`, `PlaneatBottomSheet`, `PlaneatDropdownMenu`. Merge each Light/Dark pair into one `@Previews`; fix imports.
    - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin`; `grep -rn "@Preview(" core/designsystem/src` returns nothing; `grep -rn "androidx.compose.ui.tooling.preview.Preview$" core/designsystem/src` returns nothing.
 
-4. Move `ColorPressButton` to `:core:designsystem` as `PlaneatButton`, delete `IconButton`, update call sites. **[done]**
-   - `git mv` `ColorPressButton.kt` to `core/designsystem/.../compose/component/PlaneatButton.kt`, rename function (and `InternalColorPressButton` -> `InternalPlaneatButton`), change package, make the preview `private` with `@Previews`, drop `UI_MODE_NIGHT_NO`. Delete `IconButton.kt`. Update `ScheduleListToolbar` (incl. `MenuButton` per the design above), `TagDialogButtons`, `CompleteButton`, `HomeScreen`.
+4. Move `ColorPressButton` and `IconButton` to `:core:designsystem` as `PlaneatButton` and `PlaneatIconButton`, update call sites. **[done]**
+   - `git mv` `ColorPressButton.kt` to `core/designsystem/.../compose/component/PlaneatButton.kt`, rename function (and `InternalColorPressButton` -> `InternalPlaneatButton`), change package, make the preview `private` with `@Previews`, drop `UI_MODE_NIGHT_NO`. Move `IconButton.kt` to `PlaneatIconButton.kt` the same way. Update `ScheduleListToolbar` (incl. `MenuButton`), `TagDialogButtons`, `CompleteButton`, `HomeScreen`.
    - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin :core:component:schedulelist:compileDebugKotlin :core:component:tag:compileDebugKotlin :core:component:toolbar:compileDebugKotlin :feature:home:impl:compileDebugKotlin`; `grep -rnE "ColorPressButton|IconButton" --include=*.kt . ` returns nothing outside `.claude/worktrees`.
 
 5. Create `:core:component:blurlayer` and move `HeadBlurLayer`. **[done]**
@@ -102,7 +102,7 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
 ## Verification
 testStrategy: unit
 
-Reasoning: this is a module-structure refactor with no behaviour change. Moved Compose code is moved verbatim, apart from the rename `ColorPressButton` -> `PlaneatButton`, the `IconButton` folded into `PlaneatButton` as `PlaneatButtonType.Icon` (identical composition), and preview annotations. Changes that affect appearance are limited to `@Preview` functions, which are not part of the runtime app or the test suite, so automated UI QA (Maestro) would not find a regression that compilation and unit tests miss. The repository has no Maestro flows, and the verification device is a single physical device (see project memory), which makes `unit+ui` disproportionate. If the reviewer wants a visual sanity check, `MenuButton` and `HomeScreen` can be looked at manually; this is optional and not part of the plan.
+Reasoning: this is a module-structure refactor with no behaviour change. Moved Compose code is moved verbatim, apart from the rename `ColorPressButton` -> `PlaneatButton`, `IconButton` -> `PlaneatIconButton` (identical composition), and preview annotations. Changes that affect appearance are limited to `@Preview` functions, which are not part of the runtime app or the test suite, so automated UI QA (Maestro) would not find a regression that compilation and unit tests miss. The repository has no Maestro flows, and the verification device is a single physical device (see project memory), which makes `unit+ui` disproportionate. If the reviewer wants a visual sanity check, `MenuButton` and `HomeScreen` can be looked at manually; this is optional and not part of the plan.
 
 Commands (scope matches the requirement NFR-2):
 - Per task: the module-scoped `compileDebugKotlin`/`assembleDebug` commands above.
@@ -131,3 +131,4 @@ Risks and how the plan handles them:
 | 2026-12-16 | Mark tasks 1 to 4 as done (committed on the branch) so a resumed run continues with task 5 | workflow resume |
 | 2026-12-16 | Mark tasks 5 to 8 as done (committed on the branch) | workflow resume |
 | 2026-12-16 | Review changes on PR #1000: `compose:ui` renamed to `compose:ktx` (namespace `...compose.ktx`); `compose` package segment removed in `:core:designsystem`; `IconButton` provided as `PlaneatButtonType.Icon`; one-line manifests | review |
+| 2026-12-16 | Review change on PR #1000: `PlaneatButtonType` removed; `PlaneatIconButton` split out | review |
