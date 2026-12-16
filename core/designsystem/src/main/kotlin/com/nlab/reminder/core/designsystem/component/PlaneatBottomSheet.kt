@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -169,25 +168,20 @@ private fun BaseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    Text(
         modifier = modifier
             .clickable(
                 onClick = onClick,
                 onClickLabel = text,
                 role = Role.Button
-            ),
-        color = Color.Transparent
-    ) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp),
-            text = text,
-            textAlign = TextAlign.Center,
-            color = fontColor,
-            style = PlaneatTheme.typography.bodyLarge,
-        )
-    }
+            )
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        text = text,
+        textAlign = TextAlign.Center,
+        color = fontColor,
+        style = PlaneatTheme.typography.bodyLarge,
+    )
 }
 
 @Immutable
