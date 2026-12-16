@@ -42,11 +42,12 @@ fun CompleteButton(
     modifier: Modifier = Modifier
 ) {
     PlaneatButton(
-        modifier = modifier.toolbarHeight().padding(horizontal = 10.dp),
+        modifier = modifier.toolbarHeight(),
         contentColor = PlaneatTheme.colors.point1,
         onClick = throttleClick(onClick = onClick),
     ) { color ->
         Text(
+            modifier = Modifier.padding(horizontal = 10.dp),
             text = stringResource(StringIds.label_complete),
             color = color,
             style = PlaneatTheme.typography

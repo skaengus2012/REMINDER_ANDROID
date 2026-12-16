@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -71,14 +72,16 @@ private fun InternalPlaneatButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
-        modifier = modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            onClickLabel = onClickLabel,
-            enabled = enabled,
-            role = Role.Button,
-            onClick = onClick,
-        ),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClickLabel = onClickLabel,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) { content(interactionSource) }
