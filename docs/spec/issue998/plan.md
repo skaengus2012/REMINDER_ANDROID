@@ -3,17 +3,17 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/998
 - Requirements: docs/spec/issue998/requirements.md
 - Created: 2026-12-15
-- Last Updated: 2026-12-16
+- Last Updated: 2026-12-17
 
 ## Context/Goals
 `:core:androidx:compose` depends on `:core:designsystem`, so `:core:designsystem` cannot use the shared `@Previews` or any Compose helper in that module without a cycle. The module also mixes design-system components (`ColorPressButton`, `IconButton`, `HeadBlurLayer`) with plain Compose helpers and an app-wide CompositionLocal (`LocalTimeZone`).
 
-Goal: make `core:androidx:*` thin androidx wrappers that depend on neither `:core:designsystem` nor any domain module, and move everything that needs the design system out of it. Target arrows: `core:component:* -> core:ui | core:designsystem | core:androidx:*`, `core:designsystem -> core:androidx:*`, `core:ui -> core:androidx:* | core:kotlinx:*`. This is a module-structure refactor: no runtime behaviour change (NFR-1).
+Goal: make `core:androidx:*` thin androidx wrappers that depend on neither `:core:designsystem` nor any domain module, and move everything that needs the design system out of it. Target arrows: `core:component:* -> core:ui | core:designsystem | core:androidx:*`, `core:designsystem -> core:androidx:*`, `core:ui -> core:androidx:* | core:kotlinx:*`. This is a module-structure refactor: no runtime behaviour change (NFR-1), except two accessibility fixes added in review (FR-19, FR-20).
 
 ## Requirements
-Implements FR-1 to FR-18, NFR-1 to NFR-5 and the Acceptance Criteria of `requirements.md` (the Decisions section there wins over the issue body). Not repeated here; the sections below only record how each is realised.
+Implements FR-1 to FR-20, NFR-1 to NFR-5 and the Acceptance Criteria of `requirements.md` (the Decisions section there wins over the issue body). Not repeated here; the sections below only record how each is realised.
 
-Out of scope (unchanged from requirements): `testTagsAsResourceId` switch, `epic/issue601` content (`bottomappbar`, `ClearableCompletedSubHeadlineViewHolder`, `rememberAccumulatedStateStream`), the `core.androix.recyclerview` typo, `PlaneatButton` redesign, `.claude/worktrees/ping-f0db35`.
+Out of scope (unchanged from requirements): `testTagsAsResourceId` switch, `epic/issue601` content (`bottomappbar`, `ClearableCompletedSubHeadlineViewHolder`, `rememberAccumulatedStateStream`), the `core.androix.recyclerview` typo, `PlaneatButton` redesign, the tag dialog row height, `.claude/worktrees/ping-f0db35`.
 
 ## Architecture/Design
 
@@ -58,6 +58,11 @@ Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace
 - `HeadBlurLayer`: `ScheduleListToolbar`, `HomeScreen` change import to `com.nlab.reminder.core.component.blurlayer.HeadBlurLayer`.
 - `LocalTimeZone`: `MainActivity`, `ScheduleListContent` change import to `com.nlab.reminder.core.ui.LocalTimeZone`.
 
+### Accessibility fixes (FR-19, FR-20)
+- `PlaneatIconButton`: `Icon(contentDescription = contentDescription)` and no `onClickLabel`, the usual Material pattern. `clickable` merges the icon's semantics into the button.
+- `PlaneatButton`: `modifier.minimumInteractiveComponentSize().clickable(...)`. It reserves at least 48x48dp and centres the content; Compose itself already extends the touch and accessibility bounds of a smaller `clickable`. A parent that fixes a smaller size wins, so the 40dp tag dialog row keeps its layout.
+- `CompleteButton`: horizontal padding moves from the button modifier to the `Text`, inside the clickable area.
+
 ### Open Questions (need a user decision; the plan uses the stated assumption until answered)
 1. Convention plugin: FR-5 says it adds `ui-tooling-preview`, but `compose:ktx` (`throttleClick`, `IdentityList`, `DelayedContent`) is also used by component and feature modules. Assumption: the plugin keeps adding `compose:ktx` as well. Confirm.
 2. Namespaces of the new modules (not specified). Assumption: `com.nlab.reminder.core.androidx.compose.ui` for `compose:ktx`, `com.nlab.reminder.core.androidx.compose.ui.tooling.preview` for `ui-tooling-preview`, `com.nlab.reminder.core.ui` for `:core:ui`, `com.nlab.reminder.core.component.blurlayer` for `blurlayer`.
@@ -99,10 +104,18 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
    - Check the dependency direction (NFR-3) and leftovers; run the required Gradle build.
    - **Verify**: `./gradlew :app:assembleDebug test` passes. Plus the checks in the Verification section.
 
+9. Name the icon button for accessibility services (FR-19). **[done]**
+   - **Verify**: `./gradlew :core:designsystem:compileDebugKotlin`.
+
+10. Reserve the minimum touch target size in `PlaneatButton` and move the `CompleteButton` padding (FR-20). **[done]**
+    - **Verify**: `./gradlew :app:assembleDebug test`.
+
+11. Check the buttons on a physical device (toolbar back / more / complete, home new plan, tag dialog cancel / OK): same look, and the more button is announced by name.
+
 ## Verification
 testStrategy: unit
 
-Reasoning: this is a module-structure refactor with no behaviour change. Moved Compose code is moved verbatim, apart from the rename `ColorPressButton` -> `PlaneatButton`, `IconButton` -> `PlaneatIconButton` (identical composition), and preview annotations. Changes that affect appearance are limited to `@Preview` functions, which are not part of the runtime app or the test suite, so automated UI QA (Maestro) would not find a regression that compilation and unit tests miss. The repository has no Maestro flows, and the verification device is a single physical device (see project memory), which makes `unit+ui` disproportionate. If the reviewer wants a visual sanity check, `MenuButton` and `HomeScreen` can be looked at manually; this is optional and not part of the plan.
+Reasoning: the module split (tasks 1 to 8) is a module-structure refactor with no behaviour change. Moved Compose code is moved verbatim, apart from the rename `ColorPressButton` -> `PlaneatButton`, `IconButton` -> `PlaneatIconButton` (identical composition), and preview annotations. Changes that affect appearance are limited to `@Preview` functions, which are not part of the runtime app or the test suite, so automated UI QA (Maestro) would not find a regression that compilation and unit tests miss. The repository has no Maestro flows, and the verification device is a single physical device (see project memory), which makes `unit+ui` disproportionate. If the reviewer wants a visual sanity check, `MenuButton` and `HomeScreen` can be looked at manually; this is optional and not part of the plan. Tasks 9 and 10 do change runtime behaviour and the project has no Compose UI tests, so they are checked by hand on the device (task 11).
 
 Commands (scope matches the requirement NFR-2):
 - Per task: the module-scoped `compileDebugKotlin`/`assembleDebug` commands above.
@@ -132,3 +145,4 @@ Risks and how the plan handles them:
 | 2026-12-16 | Mark tasks 5 to 8 as done (committed on the branch) | workflow resume |
 | 2026-12-16 | Review changes on PR #1000: `compose:ui` renamed to `compose:ktx` (namespace `...compose.ktx`); `compose` package segment removed in `:core:designsystem`; `IconButton` provided as `PlaneatButtonType.Icon`; one-line manifests | review |
 | 2026-12-16 | Review change on PR #1000: `PlaneatButtonType` removed; `PlaneatIconButton` split out | review |
+| 2026-12-17 | Added tasks 9 to 11 and the accessibility fix design (FR-19, FR-20) | review, user decision |

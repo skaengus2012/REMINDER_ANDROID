@@ -4,7 +4,7 @@
 - Parent issue: None
 - Labels: Refactor, Compose
 - Created: 2026-12-14
-- Last Updated: 2026-12-15
+- Last Updated: 2026-12-17
 - Analysis Baseline: 2026-12-15T00:10:29Z
 
 ## Background and Problem
@@ -25,6 +25,7 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 - Move `ColorPressButton` and `IconButton` to `:core:designsystem` as `PlaneatButton` and `PlaneatIconButton`, and update all call sites.
 - Move `HeadBlurLayer` into a new independent module `:core:component:blurlayer`.
 - Move `LocalTimeZone` out of `:core:androidx:compose:ktx` into a new module `:core:ui` (package `com.nlab.reminder.core.ui`), and update its call sites.
+- Fix two accessibility problems in the moved buttons, found while reviewing PR #1000: the icon button has no accessible name, and `PlaneatButton` reserves no minimum touch target size.
 - Make all previews use the shared `@Previews`, including the moved components and the hand-written `@Preview` pairs in `:core:designsystem` (4 files, 12 declarations).
 - Update `settings.gradle.kts` (removes `:core:androidx:compose`, adds `:core:androidx:compose:ktx`, `:core:androidx:compose:ui-tooling-preview`, `:core:component:blurlayer`, `:core:ui`), `app/build.gradle.kts`, the `nlab.android.library.component` convention plugin, call-site imports, and the module tree and placement rules in `AGENTS.md`.
 
@@ -35,6 +36,8 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 - Fixing the `core.androix.recyclerview` package typo.
 - Redesigning the `PlaneatButton` signature or adding default colors.
 - The `.claude/worktrees/ping-f0db35` copy.
+- Raising the 40dp button row of the tag dialogs (`TagDialogButtons`) to 48dp; it changes the dialog's visible size and waits for the designer (see Open Questions).
+- Enforcing a minimum *visible* button size.
 - (Dropped from the issue's out-of-scope list: adding the `Planeat` prefix, now in scope for the button only; replacing hand-written `@Preview` pairs, now in scope.)
 
 ## Functional Requirements
@@ -58,11 +61,13 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 | FR-16 | Describe the placement rules in `AGENTS.md`: `core:androidx:*` = thin wrappers split by androidx artifact, no dependency on `core:designsystem` or domain modules; `core:designsystem` = theme, tokens and generic components that do not know the domain, may depend on `core:androidx:*`; `core:component:*` = reusable UI modules that may or may not know the domain (revised from "knows the domain or data layer"), depends on the modules above; `core:ui` = UI foundations shared by the app and `core:component:*` that are neither androidx wrappers nor design-system tokens/components (e.g. app-wide CompositionLocals such as `LocalTimeZone`), no domain knowledge, may depend on `core:androidx:*` and `core:kotlinx:*` (and `core:designsystem` only if needed). The dependency-direction sentence lists the exact arrows (see Goals). | Body, Decision 5, 13 |
 | FR-17 | Create the new module `:core:ui` holding only `LocalTimeZone` (same code: `compositionLocalOf { TimeZone.currentSystemDefault() }`), package `com.nlab.reminder.core.ui`. Dependencies: only what it needs (Compose runtime, `:core:kotlinx:datetime`), no `:core:designsystem` unless required. Register it in `settings.gradle.kts`. | Decision 10 |
 | FR-18 | Update `LocalTimeZone` call sites: `MainActivity` in `app` (provides it) and `ScheduleListContent` in `core:component:schedulelist` (reads it, import changes to `com.nlab.reminder.core.ui.LocalTimeZone`); add the `:core:ui` dependency to `app` and `core:component:schedulelist`. No other user exists on `master`. | Decision 10 |
+| FR-19 | `PlaneatIconButton` gives `contentDescription` to its `Icon`, so accessibility services read it as the button's name. It no longer passes it as `onClickLabel`. | review (Decision 14) |
+| FR-20 | `PlaneatButton` reserves at least 48x48dp of layout space (`Modifier.minimumInteractiveComponentSize()` before `clickable`), without forcing a larger visible size. `CompleteButton` moves its 10dp horizontal padding from the button to its `Text`, so the text does not shift and the padding becomes clickable. | review (Decision 14) |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
 |----|-------------|--------|
-| NFR-1 | No runtime behavior change. Preview rendering may differ because of the shared `@Previews`. | Body (revised), Decision 6 |
+| NFR-1 | No runtime behavior change from the module restructuring. The only intended changes are FR-19 and FR-20. Preview rendering may differ because of the shared `@Previews`. | Body (revised), Decision 6, 14 |
 | NFR-2 | `./gradlew :app:assembleDebug test` passes. No test changes are expected, since no tests or `-test` modules reference the moved or deleted code. | Body, Decision 8 |
 | NFR-3 | No module under `core:androidx:*` depends on `:core:designsystem`, `:core:ui` or a domain module (no dependency cycle). `:core:androidx:compose:ktx` no longer exposes `core.kotlinx.datetime`; no file in it uses datetime (verified). | Body, Decision 11 |
 | NFR-4 | Base branch is `master`. | Body |
@@ -73,11 +78,13 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 - [ ] `compose:ktx` has no dependency on `:core:designsystem` and no `api(core.kotlinx.datetime)`, and no longer contains `LocalTimeZone`; `compose:ui-tooling-preview` has no other dependency.
 - [ ] `PlaneatButton` (former `ColorPressButton` signature) and `PlaneatIconButton` (former `IconButton` signature) exist in `:core:designsystem` (`...designsystem.component`); `ColorPressButton` and `IconButton` no longer exist; their previews are private.
 - [ ] `MenuButton` uses `PlaneatIconButton` with the same icon, tint and content description as before.
+- [ ] The more button is announced by its content description (checked with TalkBack or a UI hierarchy dump on a device).
+- [ ] `PlaneatButton` applies `minimumInteractiveComponentSize()`; the toolbar, home and tag dialog buttons look the same as before on a device.
 - [ ] `:core:component:blurlayer` exists, is registered in `settings.gradle.kts` and `AGENTS.md`, and `HeadBlurLayer` call sites use it.
 - [ ] `:core:designsystem` depends on `compose:ui-tooling-preview` only (not `compose:ktx`); no hand-written `@Preview` remains in `:core:designsystem`.
 - [ ] `:core:ui` exists (package `com.nlab.reminder.core.ui`, only `LocalTimeZone`), is in `settings.gradle.kts`, and is used by `app` and `core:component:schedulelist`; `app` no longer depends on `compose:ktx`; the convention plugin adds `ui-tooling-preview` for component modules.
 - [ ] `AGENTS.md` module tree (incl. `core/ui`) and placement rules (incl. `core:ui` and the revised `core:component:*` definition, and the exact dependency arrows) are updated.
-- [ ] `./gradlew :app:assembleDebug test` passes; no runtime behavior change.
+- [ ] `./gradlew :app:assembleDebug test` passes; no runtime behavior change other than FR-19 and FR-20.
 
 ## Impact
 Confirmed from the code on this branch (`master`-based):
@@ -109,8 +116,10 @@ Resolved from the user's answers (these override the issue body where they diffe
 11. `:core:androidx:compose:ktx` drops `api(core.kotlinx.datetime)` (replaces the earlier decision to keep it); `app` depends on `:core:ui` and drops `compose:ktx`.
 12. Remaining `compose:ktx` files: `throttleClick`, `DelayedContent`, `TextFieldValues`, `ButtonBackground`, `IdentityList`.
 13. `AGENTS.md` adds `core/ui` to the tree and a `core:ui` placement rule, keeps the widened `core:component:*` definition, and states the exact dependency arrows.
+14. The two accessibility problems found in the PR #1000 review are fixed in this issue instead of a separate one (FR-19, FR-20).
 
 ## Open Questions
+- Should the tag dialog button row grow from 40dp to 48dp? Needs the designer (PR #1000 review).
 - Package name of `:core:ui`: `com.nlab.reminder.core.ui` is used as instructed; sibling non-component modules are inconsistent (`uitext` -> `core.text.ui`), so say if another convention is preferred.
 - Package name of `HeadBlurLayer` in the new module: `com.nlab.reminder.core.component.blurlayer` is assumed from the sibling naming pattern; confirm.
 - Coordinator note listed master call sites of `ColorPressButton` as schedulelist, tag, toolbar; the code also has `HomeScreen` in `feature:home:impl` (included in FR-9). Confirm it should be updated here.
@@ -128,3 +137,4 @@ Resolved from the user's answers (these override the issue body where they diffe
 | 2026-12-15 | Applied user decisions 10-13: new `:core:ui` module for `LocalTimeZone`, `compose:ktx` drops `api(datetime)`, `app` depends on `:core:ui` only, `AGENTS.md` tree/rules/dependency arrows; `settings.gradle.kts` adds `:core:ui` | User decisions |
 | 2026-12-16 | Review changes on PR #1000: `compose:ui` renamed to `compose:ktx` (namespace `...compose.ktx`, packages unchanged); `compose` package segment removed across `:core:designsystem` (`...designsystem.component`, `.theme`, `.icon`, `.resource`); `IconButton` is provided as `PlaneatButtonType.Icon` instead of being inlined; new module manifests are one line | review |
 | 2026-12-16 | Review change on PR #1000: `PlaneatButtonType` removed; the icon button is a separate `PlaneatIconButton` | review |
+| 2026-12-17 | Added FR-19 (icon button accessible name) and FR-20 (minimum touch target size), revised NFR-1; the tag dialog row height stays open | review, user decision |
