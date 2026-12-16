@@ -26,6 +26,7 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 - Move `HeadBlurLayer` into a new independent module `:core:component:blurlayer`.
 - Move `LocalTimeZone` out of `:core:androidx:compose:ktx` into a new module `:core:ui` (package `com.nlab.reminder.core.ui`), and update its call sites.
 - Fix the accessibility problems in the moved buttons found while reviewing PR #1000: the icon button has no accessible name, `PlaneatButton` reserves no minimum touch target size, and the tag dialog buttons are only 40dp high.
+- Clean up single-child wrappers found in a performance review of the tag UI and the bottom sheet, and name the rename dialog's clear button for accessibility services.
 - Make all previews use the shared `@Previews`, including the moved components and the hand-written `@Preview` pairs in `:core:designsystem` (4 files, 12 declarations).
 - Update `settings.gradle.kts` (removes `:core:androidx:compose`, adds `:core:androidx:compose:ktx`, `:core:androidx:compose:ui-tooling-preview`, `:core:component:blurlayer`, `:core:ui`), `app/build.gradle.kts`, the `nlab.android.library.component` convention plugin, call-site imports, and the module tree and placement rules in `AGENTS.md`.
 
@@ -63,11 +64,14 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 | FR-19 | `PlaneatIconButton` gives `contentDescription` to its `Icon`, so accessibility services read it as the button's name. It no longer passes it as `onClickLabel`. | review (Decision 14) |
 | FR-20 | `PlaneatButton` reserves at least 48x48dp of layout space (`Modifier.minimumInteractiveComponentSize()` before `clickable`), without forcing a larger visible size. `CompleteButton` moves its 10dp horizontal padding from the button to its `Text`, so the text does not shift and the padding becomes clickable. | review (Decision 14) |
 | FR-21 | The button row of the tag dialogs (`TagDialogButtons`) is 48dp high instead of 40dp, so the minimum size of FR-20 fits and the labels stay centred. The row takes that height from its buttons (`height(IntrinsicSize.Min)`) instead of repeating the number. The dialogs that use it become 8dp taller. | review, user decision (Decision 15) |
+| FR-22 | The clear button of the tag rename dialog has a `contentDescription` (string `content_description_clear_text` in `core:translation`, ko and en). | user decision (Decision 16) |
+| FR-23 | `TagCard`, the bottom sheet button (`PlaneatBottomSheet`) and the rename dialog clear button are each a single node instead of a wrapper around one child. The `TagCard` clickable node carries the tag name, and its ripple is drawn over the text. | performance review, user decision (Decision 16) |
+| FR-24 | The clear button visibility is computed directly, without `derivedStateOf`. | performance review |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
 |----|-------------|--------|
-| NFR-1 | No runtime behavior change from the module restructuring. The only intended changes are FR-19 to FR-21. Preview rendering may differ because of the shared `@Previews`. | Body (revised), Decision 6, 14, 15 |
+| NFR-1 | No runtime behavior change from the module restructuring. The only intended changes are FR-19 to FR-23. Preview rendering may differ because of the shared `@Previews`. | Body (revised), Decision 6, 14, 15 |
 | NFR-2 | `./gradlew :app:assembleDebug test` passes. No test changes are expected, since no tests or `-test` modules reference the moved or deleted code. | Body, Decision 8 |
 | NFR-3 | No module under `core:androidx:*` depends on `:core:designsystem`, `:core:ui` or a domain module (no dependency cycle). `:core:androidx:compose:ktx` no longer exposes `core.kotlinx.datetime`; no file in it uses datetime (verified). | Body, Decision 11 |
 | NFR-4 | Base branch is `master`. | Body |
@@ -85,7 +89,9 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 - [ ] `:core:designsystem` depends on `compose:ui-tooling-preview` only (not `compose:ktx`); no hand-written `@Preview` remains in `:core:designsystem`.
 - [ ] `:core:ui` exists (package `com.nlab.reminder.core.ui`, only `LocalTimeZone`), is in `settings.gradle.kts`, and is used by `app` and `core:component:schedulelist`; `app` no longer depends on `compose:ktx`; the convention plugin adds `ui-tooling-preview` for component modules.
 - [ ] `AGENTS.md` module tree (incl. `core/ui`) and placement rules (incl. `core:ui` and the revised `core:component:*` definition, and the exact dependency arrows) are updated.
-- [ ] `./gradlew :app:assembleDebug test` passes; no runtime behavior change other than FR-19 to FR-21.
+- [x] The rename dialog clear button is announced by its content description, and leaves the accessibility tree when hidden (UI hierarchy dump).
+- [x] `TagCard`, the bottom sheet button and the clear button are single nodes; tag cards and the delete sheet look right on a device, and each tag clickable node carries its name.
+- [ ] `./gradlew :app:assembleDebug test` passes; no runtime behavior change other than FR-19 to FR-23.
 
 ## Impact
 Confirmed from the code on this branch (`master`-based):
@@ -120,6 +126,7 @@ Resolved from the user's answers (these override the issue body where they diffe
 13. `AGENTS.md` adds `core/ui` to the tree and a `core:ui` placement rule, keeps the widened `core:component:*` definition, and states the exact dependency arrows.
 14. The two accessibility problems found in the PR #1000 review are fixed in this issue instead of a separate one (FR-19, FR-20).
 15. The tag dialog button row is raised to 48dp in this issue so the labels stay centred (FR-21). A designer's confirmation, which the review asked for, is not recorded.
+16. Where the faster structure was measured to be faster, it is preferred: the three single-child wrappers are merged in this issue (FR-23), and the clear button is named (FR-22). Measured on copies of the structures (Pixel 6, R8 build, initial composition to draw): about 0.2-0.35 ms per dialog or sheet, and 0.3 / 0.7 / 1.0 ms for 10 / 30 / 100 tags; the real screens were not profiled.
 
 ## Open Questions
 - None blocking. The package names `com.nlab.reminder.core.ui` and `com.nlab.reminder.core.component.blurlayer` were implemented as assumed, and `HomeScreen` was updated (FR-9).
@@ -141,3 +148,4 @@ Resolved from the user's answers (these override the issue body where they diffe
 | 2026-12-17 | Device check on PR #1000: accessibility criteria met; the tag dialog button labels move down by 1px (accepted, not changed) | device verification |
 | 2026-12-17 | Added FR-21 (tag dialog button row 48dp) and Decision 15, closed the open questions, noted the #601 sizing risk | user decision, device verification |
 | 2026-12-17 | FR-21: the tag dialog button row takes its height from the buttons | review |
+| 2026-12-17 | Added FR-22 to FR-24 and Decision 16 (clear button name, single-node wrappers, no `derivedStateOf`), revised NFR-1 | performance review, user decision |
