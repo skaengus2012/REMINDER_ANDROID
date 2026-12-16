@@ -60,11 +60,13 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
     fun tryUpdateName(current: TagEditState, compareTags: Collection<Tag>): TagEditTask {
         if (current !is TagEditState.Rename) return TagEditTask(current)
 
-        val newName = current.renameText.tryToNonBlankStringOrNull() ?: return TagEditTask(TagEditState.None)
+        val newName = current.renameText.tryToNonBlankStringOrNull()
+            ?: return TagEditTask(current = current, next = TagEditState.None)
         val sameNameTags = compareTags.filter { it.name == newName }
         if (sameNameTags.isNotEmpty()) {
             return TagEditTask(
-                if (sameNameTags.any { it.id == current.tag.id }) TagEditState.None
+                current = current,
+                next = if (sameNameTags.any { it.id == current.tag.id }) TagEditState.None
                 else TagEditState.Merge(
                     from = current.tag,
                     fromUsageCount = current.usageCount,

@@ -13,6 +13,7 @@ import com.nlab.testkit.faker.genBlank
 import com.nlab.testkit.faker.genBothify
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -121,8 +122,7 @@ class TagEditStateMachineTest {
         val current = genRenameState(renameText = genBlank())
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, genTags())
-        assertThat(actualTask.next, equalTo(TagEditState.None))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(TagEditState.None)))
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
     }
 
     @Test
@@ -135,8 +135,7 @@ class TagEditStateMachineTest {
         val compareTags = setOf(tag)
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertThat(actualTask.next, equalTo(TagEditState.None))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(TagEditState.None)))
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
     }
 
     @Test
@@ -159,8 +158,7 @@ class TagEditStateMachineTest {
 
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertThat(actualTask.next, equalTo(expectedState))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedState)))
+        assertTransitionTask(actualTask, current = current, next = expectedState)
     }
 
     /**
@@ -281,6 +279,20 @@ class TagEditStateMachineTest {
         verify(Result.success(Unit))
         verify(Result.failure(IllegalStateException()))
     }
+}
+
+private suspend fun assertTransitionTask(
+    actualTask: TagEditTask,
+    current: TagEditState,
+    next: TagEditState
+) {
+    assertThat(actualTask.current, equalTo(current))
+    assertThat(actualTask.next, equalTo(next))
+    assertThat(actualTask.processAndGet(), equalTo(Result.success(next)))
+    assertThat(
+        GetTagEditTaskTransitionFlowUseCase().invoke(actualTask).toList(),
+        equalTo(listOf(Result.success(TagEditStateTransition(previous = current, updated = next))))
+    )
 }
 
 private fun genTagEditStateMachine(

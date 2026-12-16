@@ -20,6 +20,16 @@ class TagEditTaskKtTest {
     }
 
     @Test
+    fun `Given current and next state, When create task, Then return task that changes to next`() = runTest {
+        val current = genRenameState()
+        val next = TagEditState.None
+        val actualTask = TagEditTask(current = current, next = next)
+        assertThat(actualTask.current, sameInstance(current))
+        assertThat(actualTask.next, equalTo(next))
+        assertThat(actualTask.processAndGet(), equalTo(Result.success(next)))
+    }
+
+    @Test
     fun `Given await task selection, When create task with rename, Then return not changed task`() = runTest {
         val expectedState = genAwaitTaskSelectionState()
         val actualTask = TagEditTask<TagEditState.Rename>(expectedState) { error("That should not be called") }

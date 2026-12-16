@@ -25,11 +25,15 @@ import com.nlab.reminder.core.component.tag.edit.genTagEditStateExcludeTypeOf
 import com.nlab.reminder.core.component.tag.edit.genTagEditStateTypeOf
 import com.nlab.reminder.core.component.usermessage.UserMessageException
 import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
+import com.nlab.reminder.core.data.model.Tag
+import com.nlab.reminder.core.data.model.TagId
 import com.nlab.reminder.core.data.model.genTag
 import com.nlab.reminder.core.data.model.genTags
+import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.statekit.test.reduce.LaunchedTrace
 import com.nlab.statekit.test.reduce.expectedNotChanged
 import com.nlab.statekit.test.reduce.test
+import com.nlab.testkit.faker.genBlank
 import com.nlab.testkit.faker.genBothify
 import io.mockk.every
 import io.mockk.mockk
@@ -270,6 +274,50 @@ class HomeReduceKtTest {
     }
 
     @Test
+    fun `Given rename with other tag name, When confirm rename, Then update to Merge`() = runTest {
+        val tag = genTag()
+        val otherTag = Tag(
+            id = TagId(tag.id.rawId + 1),
+            name = "other ${tag.name.value}".toNonBlankString()
+        )
+        val rename = (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename).copy(tag = tag, renameText = otherTag.name.value)
+        genHomeReduce(environment = genRenameConfirmHomeEnvironment()).test()
+            .givenCurrent(genHomeUiStateSuccess(tags = listOf(tag, otherTag), tagEditState = rename))
+            .actionToDispatch(HomeAction.TagRenameConfirmClicked)
+            .transitionScenario(dispatchWithEffect = true)
+            .expectedNextState {
+                current.copy(
+                    tagEditState = TagEditState.Merge(
+                        from = tag,
+                        fromUsageCount = rename.usageCount,
+                        to = otherTag
+                    )
+                )
+            }
+    }
+
+    @Test
+    fun `Given rename with own name, When confirm rename, Then update to None`() = runTest {
+        val tag = genTag()
+        val rename = (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename).copy(tag = tag, renameText = tag.name.value)
+        genHomeReduce(environment = genRenameConfirmHomeEnvironment()).test()
+            .givenCurrent(genHomeUiStateSuccess(tags = listOf(tag), tagEditState = rename))
+            .actionToDispatch(HomeAction.TagRenameConfirmClicked)
+            .transitionScenario(dispatchWithEffect = true)
+            .expectedNextState { current.copy(tagEditState = TagEditState.None) }
+    }
+
+    @Test
+    fun `Given rename with blank name, When confirm rename, Then update to None`() = runTest {
+        val rename = (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename).copy(renameText = genBlank())
+        genHomeReduce(environment = genRenameConfirmHomeEnvironment()).test()
+            .givenCurrent(genHomeUiStateSuccess(tags = listOf(rename.tag), tagEditState = rename))
+            .actionToDispatch(HomeAction.TagRenameConfirmClicked)
+            .transitionScenario(dispatchWithEffect = true)
+            .expectedNextState { current.copy(tagEditState = TagEditState.None) }
+    }
+
+    @Test
     fun `Given success, merge success, When replace confirmed, Then update state`() = runTest {
         val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
         val task = mockk<TagEditTask>()
@@ -459,6 +507,12 @@ class HomeReduceKtTest {
 }
 
 private fun genHomeReduce(environment: HomeEnvironment = genHomeEnvironment()): HomeReduce = HomeReduce(environment)
+
+// Uses the real state machine and use case. The repository is strict, so any call to it fails the test.
+private fun genRenameConfirmHomeEnvironment(): HomeEnvironment = genHomeEnvironment(
+    tagEditStateMachine = TagEditStateMachine(tagRepository = mockk()),
+    getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase()
+)
 
 private fun genCurrentAndNextTagEditState(): Pair<TagEditState, TagEditState> {
     val currentTagEditState = genTagEditStateTypeOf<TagEditState.None>()
