@@ -46,6 +46,7 @@
 
     <string name="add_note">메모 추가</string>
     <string name="content_description_back">뒤로 가기</string>
+    <string name="content_description_clear_text">입력 지우기</string>
     <string name="content_description_complete_toggle">완료 여부 선택</string>
     <string name="content_description_drag">드래깅</string>
     <string name="content_description_info">정보</string>

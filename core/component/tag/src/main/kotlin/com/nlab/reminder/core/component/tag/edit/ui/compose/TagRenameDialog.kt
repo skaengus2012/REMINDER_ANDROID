@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +44,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -250,7 +248,7 @@ private fun TagRenameClearButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Image(
         modifier = modifier
             .alpha(if (isVisible) 1f else 0f)
             .clickable(
@@ -259,17 +257,12 @@ private fun TagRenameClearButton(
                 indication = null,
                 onClick = throttleClick(onClick = onClick),
                 role = Role.Button
-            ),
-        color = Color.Transparent
-    ) {
-        Image(
-            modifier = Modifier
-                .size(25.dp)
-                .padding(6.dp),
-            painter = painterResource(id = DrawableIds.ic_cancel_popup),
-            contentDescription = null
-        )
-    }
+            )
+            .size(25.dp)
+            .padding(6.dp),
+        painter = painterResource(id = DrawableIds.ic_cancel_popup),
+        contentDescription = stringResource(StringIds.content_description_clear_text)
+    )
 }
 
 @Previews
