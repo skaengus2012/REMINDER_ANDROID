@@ -53,9 +53,6 @@ fun TagCard(
     onLongClickLabel: String? = null
 ) {
     Text(
-        text = tagDisplayText(tag),
-        style = PlaneatTheme.typography.bodyMedium,
-        color = PlaneatTheme.colors.contentTag,
         modifier = modifier
             .clip(RoundedCornerShape(topStart = 17.5.dp, topEnd = 17.5.dp, bottomEnd = 0.dp, bottomStart = 17.5.dp))
             .background(PlaneatTheme.colors.bgTag)
@@ -68,6 +65,9 @@ fun TagCard(
                 onLongClickLabel = onLongClickLabel
             )
             .padding(horizontal = 12.dp, vertical = 5.dp),
+        text = tagDisplayText(tag),
+        style = PlaneatTheme.typography.bodyMedium,
+        color = PlaneatTheme.colors.contentTag,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
