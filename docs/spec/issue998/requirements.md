@@ -62,7 +62,7 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 | FR-18 | Update `LocalTimeZone` call sites: `MainActivity` in `app` (provides it) and `ScheduleListContent` in `core:component:schedulelist` (reads it, import changes to `com.nlab.reminder.core.ui.LocalTimeZone`); add the `:core:ui` dependency to `app` and `core:component:schedulelist`. No other user exists on `master`. | Decision 10 |
 | FR-19 | `PlaneatIconButton` gives `contentDescription` to its `Icon`, so accessibility services read it as the button's name. It no longer passes it as `onClickLabel`. | review (Decision 14) |
 | FR-20 | `PlaneatButton` reserves at least 48x48dp of layout space (`Modifier.minimumInteractiveComponentSize()` before `clickable`), without forcing a larger visible size. `CompleteButton` moves its 10dp horizontal padding from the button to its `Text`, so the text does not shift and the padding becomes clickable. | review (Decision 14) |
-| FR-21 | The button row of the tag dialogs (`TagDialogButtons`) is 48dp high instead of 40dp, so the minimum size of FR-20 fits and the labels stay centred. The dialogs that use it become 8dp taller. | review, user decision (Decision 15) |
+| FR-21 | The button row of the tag dialogs (`TagDialogButtons`) is 48dp high instead of 40dp, so the minimum size of FR-20 fits and the labels stay centred. The row takes that height from its buttons (`height(IntrinsicSize.Min)`) instead of repeating the number. The dialogs that use it become 8dp taller. | review, user decision (Decision 15) |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
@@ -140,3 +140,4 @@ Resolved from the user's answers (these override the issue body where they diffe
 | 2026-12-17 | Added FR-19 (icon button accessible name) and FR-20 (minimum touch target size), revised NFR-1; the tag dialog row height stays open | review, user decision |
 | 2026-12-17 | Device check on PR #1000: accessibility criteria met; the tag dialog button labels move down by 1px (accepted, not changed) | device verification |
 | 2026-12-17 | Added FR-21 (tag dialog button row 48dp) and Decision 15, closed the open questions, noted the #601 sizing risk | user decision, device verification |
+| 2026-12-17 | FR-21: the tag dialog button row takes its height from the buttons | review |

@@ -61,7 +61,7 @@ Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace
 ### Accessibility fixes (FR-19 to FR-21)
 - `PlaneatIconButton`: `Icon(contentDescription = contentDescription)` and no `onClickLabel`, the usual Material pattern. `clickable` merges the icon's semantics into the button.
 - `PlaneatButton`: `modifier.minimumInteractiveComponentSize().clickable(...)`. It reserves at least 48x48dp and centres the content; Compose itself already extends the touch and accessibility bounds of a smaller `clickable`. A parent that fixes a smaller size wins; an odd pixel overflow then shifts the content by 1px, which is why the tag dialog row is raised.
-- `TagDialogButtons`: row height 40dp -> 48dp (FR-21).
+- `TagDialogButtons`: row height 40dp -> 48dp (FR-21), written as `height(IntrinsicSize.Min)` so it follows the buttons' minimum size. Some height is still required: without it the `fillMaxHeight` buttons and divider stretch the dialog to the screen.
 - `CompleteButton`: horizontal padding moves from the button modifier to the `Text`, inside the clickable area.
 
 ### Assumptions (implemented as stated)
@@ -160,3 +160,4 @@ Risks and how the plan handles them:
 | 2026-12-17 | Added tasks 9 to 11 and the accessibility fix design (FR-19, FR-20) | review, user decision |
 | 2026-12-17 | Task 11 done; recorded the device check result | device verification |
 | 2026-12-17 | Added tasks 12 and 13 (48dp tag dialog row, comparison with `master`); aligned module names and assumptions with the implementation | user decision, device verification |
+| 2026-12-17 | Tag dialog button row uses `IntrinsicSize.Min` instead of a fixed 48dp | review |
