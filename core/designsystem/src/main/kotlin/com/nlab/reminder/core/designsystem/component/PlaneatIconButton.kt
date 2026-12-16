@@ -44,13 +44,12 @@ fun PlaneatIconButton(
     PlaneatButton(
         modifier = modifier.size(dimensionResource(DimenIds.icon_button_size)),
         onClick = onClick,
-        onClickLabel = contentDescription,
         contentColor = tint,
     ) { color ->
         Icon(
             painter = painter,
             tint = color,
-            contentDescription = null
+            contentDescription = contentDescription
         )
     }
 }
