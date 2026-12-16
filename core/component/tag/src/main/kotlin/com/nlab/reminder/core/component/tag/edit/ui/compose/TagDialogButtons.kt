@@ -17,6 +17,7 @@
 package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,7 +51,7 @@ internal fun TagDialogButtons(
         thickness = 0.5.dp,
         color = PlaneatTheme.colors.bgLine1
     )
-    Row(modifier = Modifier.fillMaxWidth().height(48.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         TagDialogButton(
             modifier = Modifier
                 .weight(1f)
