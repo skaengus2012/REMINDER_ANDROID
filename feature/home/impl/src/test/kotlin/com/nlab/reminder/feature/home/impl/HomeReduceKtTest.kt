@@ -280,7 +280,7 @@ class HomeReduceKtTest {
             id = TagId(tag.id.rawId + 1),
             name = "other ${tag.name.value}".toNonBlankString()
         )
-        val rename = (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename).copy(tag = tag, renameText = otherTag.name.value)
+        val rename = genRenameState(tag = tag, renameText = otherTag.name.value)
         genHomeReduce(environment = genRenameConfirmHomeEnvironment()).test()
             .givenCurrent(genHomeUiStateSuccess(tags = listOf(tag, otherTag), tagEditState = rename))
             .actionToDispatch(HomeAction.TagRenameConfirmClicked)
@@ -299,7 +299,7 @@ class HomeReduceKtTest {
     @Test
     fun `Given rename with own name, When confirm rename, Then update to None`() = runTest {
         val tag = genTag()
-        val rename = (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename).copy(tag = tag, renameText = tag.name.value)
+        val rename = genRenameState(tag = tag, renameText = tag.name.value)
         genHomeReduce(environment = genRenameConfirmHomeEnvironment()).test()
             .givenCurrent(genHomeUiStateSuccess(tags = listOf(tag), tagEditState = rename))
             .actionToDispatch(HomeAction.TagRenameConfirmClicked)
@@ -309,7 +309,7 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given rename with blank name, When confirm rename, Then update to None`() = runTest {
-        val rename = (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename).copy(renameText = genBlank())
+        val rename = genRenameState(renameText = genBlank())
         genHomeReduce(environment = genRenameConfirmHomeEnvironment()).test()
             .givenCurrent(genHomeUiStateSuccess(tags = listOf(rename.tag), tagEditState = rename))
             .actionToDispatch(HomeAction.TagRenameConfirmClicked)
@@ -507,6 +507,13 @@ class HomeReduceKtTest {
 }
 
 private fun genHomeReduce(environment: HomeEnvironment = genHomeEnvironment()): HomeReduce = HomeReduce(environment)
+
+private fun genRenameState(
+    tag: Tag = genTag(),
+    renameText: String
+): TagEditState.Rename =
+    (genTagEditStateTypeOf<TagEditState.Rename>() as TagEditState.Rename)
+        .copy(tag = tag, renameText = renameText)
 
 // Uses the real state machine and use case. The repository is strict, so any call to it fails the test.
 private fun genRenameConfirmHomeEnvironment(): HomeEnvironment = genHomeEnvironment(
