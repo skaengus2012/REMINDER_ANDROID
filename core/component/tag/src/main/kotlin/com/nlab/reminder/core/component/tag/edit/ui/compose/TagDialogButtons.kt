@@ -50,7 +50,7 @@ internal fun TagDialogButtons(
         thickness = 0.5.dp,
         color = PlaneatTheme.colors.bgLine1
     )
-    Row(modifier = Modifier.fillMaxWidth().height(40.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().height(48.dp)) {
         TagDialogButton(
             modifier = Modifier
                 .weight(1f)
