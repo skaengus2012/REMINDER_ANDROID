@@ -110,7 +110,10 @@ Ordering keeps the old `:core:androidx:compose` alive until the last split step,
 10. Reserve the minimum touch target size in `PlaneatButton` and move the `CompleteButton` padding (FR-20). **[done]**
     - **Verify**: `./gradlew :app:assembleDebug test`.
 
-11. Check the buttons on a physical device (toolbar back / more / complete, home new plan, tag dialog cancel / OK): same look, and the more button is announced by name.
+11. Check the buttons on a physical device (toolbar back / more / complete, home new plan, tag dialog cancel / OK): same look, and the more button is announced by name. **[done]**
+    - Result (Pixel 6, 420dpi, font scale 1.0, ko-KR; screenshots and hierarchy dumps before and after tasks 9 and 10): toolbar and home buttons are pixel-identical; the more button now exposes its name in the hierarchy dump; the complete button's clickable width grows from 126px to 130px with the text unmoved.
+    - The tag dialog cancel / OK labels move down by 1px: the 40dp row (105px) is 21px short of the 48dp minimum (126px), and centring an odd difference rounds unevenly. Not changed; it goes away if the row becomes 48dp.
+    - Not checked: TalkBack speech, a smaller font scale, the English locale.
 
 ## Verification
 testStrategy: unit
@@ -146,3 +149,4 @@ Risks and how the plan handles them:
 | 2026-12-16 | Review changes on PR #1000: `compose:ui` renamed to `compose:ktx` (namespace `...compose.ktx`); `compose` package segment removed in `:core:designsystem`; `IconButton` provided as `PlaneatButtonType.Icon`; one-line manifests | review |
 | 2026-12-16 | Review change on PR #1000: `PlaneatButtonType` removed; `PlaneatIconButton` split out | review |
 | 2026-12-17 | Added tasks 9 to 11 and the accessibility fix design (FR-19, FR-20) | review, user decision |
+| 2026-12-17 | Task 11 done; recorded the device check result | device verification |

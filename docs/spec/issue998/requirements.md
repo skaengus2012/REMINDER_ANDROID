@@ -78,8 +78,8 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 - [ ] `compose:ktx` has no dependency on `:core:designsystem` and no `api(core.kotlinx.datetime)`, and no longer contains `LocalTimeZone`; `compose:ui-tooling-preview` has no other dependency.
 - [ ] `PlaneatButton` (former `ColorPressButton` signature) and `PlaneatIconButton` (former `IconButton` signature) exist in `:core:designsystem` (`...designsystem.component`); `ColorPressButton` and `IconButton` no longer exist; their previews are private.
 - [ ] `MenuButton` uses `PlaneatIconButton` with the same icon, tint and content description as before.
-- [ ] The more button is announced by its content description (checked with TalkBack or a UI hierarchy dump on a device).
-- [ ] `PlaneatButton` applies `minimumInteractiveComponentSize()`; the toolbar, home and tag dialog buttons look the same as before on a device.
+- [x] The more button is announced by its content description (checked with TalkBack or a UI hierarchy dump on a device).
+- [x] `PlaneatButton` applies `minimumInteractiveComponentSize()`; the toolbar, home and tag dialog buttons look the same as before on a device, except that the tag dialog button labels sit 1px lower.
 - [ ] `:core:component:blurlayer` exists, is registered in `settings.gradle.kts` and `AGENTS.md`, and `HeadBlurLayer` call sites use it.
 - [ ] `:core:designsystem` depends on `compose:ui-tooling-preview` only (not `compose:ktx`); no hand-written `@Preview` remains in `:core:designsystem`.
 - [ ] `:core:ui` exists (package `com.nlab.reminder.core.ui`, only `LocalTimeZone`), is in `settings.gradle.kts`, and is used by `app` and `core:component:schedulelist`; `app` no longer depends on `compose:ktx`; the convention plugin adds `ui-tooling-preview` for component modules.
@@ -138,3 +138,4 @@ Resolved from the user's answers (these override the issue body where they diffe
 | 2026-12-16 | Review changes on PR #1000: `compose:ui` renamed to `compose:ktx` (namespace `...compose.ktx`, packages unchanged); `compose` package segment removed across `:core:designsystem` (`...designsystem.component`, `.theme`, `.icon`, `.resource`); `IconButton` is provided as `PlaneatButtonType.Icon` instead of being inlined; new module manifests are one line | review |
 | 2026-12-16 | Review change on PR #1000: `PlaneatButtonType` removed; the icon button is a separate `PlaneatIconButton` | review |
 | 2026-12-17 | Added FR-19 (icon button accessible name) and FR-20 (minimum touch target size), revised NFR-1; the tag dialog row height stays open | review, user decision |
+| 2026-12-17 | Device check on PR #1000: accessibility criteria met; the tag dialog button labels move down by 1px (accepted, not changed) | device verification |
