@@ -19,7 +19,8 @@ import com.nlab.reminder.libs
 apply(plugin = "nlab.android.library.compose")
 
 dependencies {
-    "implementation"(project(":core:androidx:compose"))
+    "implementation"(project(":core:androidx:compose:ktx"))
+    "implementation"(project(":core:androidx:compose:ui-tooling-preview"))
     "implementation"(project(":core:designsystem"))
 
     "implementation"(libs.findLibrary("androidx-compose-foundation").get())

@@ -55,11 +55,13 @@ include(
 )
 include(
     ":core:android",
-    ":core:androidx:compose",
+    ":core:androidx:compose:ktx",
+    ":core:androidx:compose:ui-tooling-preview",
     ":core:androidx:fragment",
     ":core:androidx:navigation-compose",
     ":core:androidx:recyclerview",
     ":core:annotation",
+    ":core:component:blurlayer",
     ":core:component:currenttime",
     ":core:component:displayformat",
     ":core:component:schedulelist",
@@ -86,6 +88,7 @@ include(
     ":core:local",
     ":core:network",
     ":core:translation",
+    ":core:ui",
     ":core:uitext",
     ":core:uitext-test",
 )

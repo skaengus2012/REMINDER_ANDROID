@@ -23,7 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import com.nlab.reminder.core.android.content.getThemeColor
 import com.nlab.reminder.core.android.widget.bindText
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemHeadlineBinding
-import com.nlab.reminder.core.designsystem.compose.theme.AttrIds
+import com.nlab.reminder.core.designsystem.theme.AttrIds
 import com.nlab.reminder.core.kotlinx.coroutines.cancelAllAndClear
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
