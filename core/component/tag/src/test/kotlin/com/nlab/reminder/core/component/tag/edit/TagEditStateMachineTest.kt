@@ -161,6 +161,56 @@ class TagEditStateMachineTest {
         assertTransitionTask(actualTask, current = current, next = expectedState)
     }
 
+    @Test
+    fun `Given rename with padded own name, When try update name, Then return task that changed to None`() = runTest {
+        val tag = genTag()
+        padded(tag.name.value).forEach { input ->
+            val current = genRenameState(tag = tag, renameText = input)
+            val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(tag))
+            assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        }
+    }
+
+    @Test
+    fun `Given rename with padded duplicated name, When try update name, Then return task that changed to Merge`() = runTest {
+        val targetTag = genTag()
+        val duplicateTag = Tag(
+            id = TagId(targetTag.id.rawId + 1),
+            name = "duplicated ${targetTag.name.value}".toNonBlankString()
+        )
+        padded(duplicateTag.name.value).forEach { input ->
+            val current = genRenameState(tag = targetTag, renameText = input)
+            val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(targetTag, duplicateTag))
+            assertTransitionTask(
+                actualTask,
+                current = current,
+                next = TagEditState.Merge(
+                    from = targetTag,
+                    fromUsageCount = current.usageCount,
+                    to = duplicateTag
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `Given rename with padded new name, When try update name, Then save trimmed name`() = runTest {
+        val newName = genBothify()
+        padded(newName).forEach { input ->
+            val current = genRenameState(renameText = input)
+            val query = SaveTagQuery.Modify(
+                id = current.tag.id,
+                name = newName.toNonBlankString(),
+                shouldMergeIfExists = false
+            )
+            genTagEditStateMachine(
+                tagRepository = mockk { coEvery { save(query) } returns Result.success(genTag()) }
+            ).tryUpdateName(current, compareTags = emptySet()).run {
+                assertThat(processAndGet(), equalTo(Result.success(TagEditState.None)))
+            }
+        }
+    }
+
     /**
      * Success: processAndGet is None.
      * Failure: processAndGet is the failure from save.
@@ -280,6 +330,9 @@ class TagEditStateMachineTest {
         verify(Result.failure(IllegalStateException()))
     }
 }
+
+// leading, trailing, both
+private fun padded(name: String): List<String> = listOf(" $name", "$name ", "  $name  ")
 
 private suspend fun assertTransitionTask(
     actualTask: TagEditTask,
