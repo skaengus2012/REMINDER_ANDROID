@@ -44,7 +44,7 @@ import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton
 import com.nlab.reminder.core.component.toolbar.ui.compose.Title
 import com.nlab.reminder.core.component.toolbar.ui.compose.toolbarHeight
 import com.nlab.reminder.core.designsystem.component.PlaneatButton
-import com.nlab.reminder.core.designsystem.component.PlaneatButtonType
+import com.nlab.reminder.core.designsystem.component.PlaneatIconButton
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
@@ -129,18 +129,12 @@ private fun ScheduleListToolbarContent(
                 .padding(end = 2.dp)
         ) {
             if (isMoreVisible) {
-                PlaneatButton(
-                    type = PlaneatButtonType.Icon,
-                    contentColor = PlaneatTheme.colors.point1,
+                PlaneatIconButton(
+                    painter = painterResource(DrawableIds.ic_more),
+                    contentDescription = stringResource(StringIds.content_description_more),
+                    tint = PlaneatTheme.colors.point1,
                     onClick = throttleClick(onClick = onMenuClicked),
-                    onClickLabel = stringResource(StringIds.content_description_more),
-                ) { color ->
-                    Icon(
-                        painter = painterResource(DrawableIds.ic_more),
-                        contentDescription = null,
-                        tint = color
-                    )
-                }
+                )
             }
 
             if (isCompleteVisible) {
