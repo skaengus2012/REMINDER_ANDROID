@@ -261,7 +261,7 @@ private fun TagRenameClearButton(
             .size(25.dp)
             .padding(6.dp),
         painter = painterResource(id = DrawableIds.ic_cancel_popup),
-        contentDescription = stringResource(StringIds.content_description_clear_text)
+        contentDescription = stringResource(StringIds.content_description_clear_input)
     )
 }
 

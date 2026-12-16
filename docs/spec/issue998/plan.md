@@ -67,7 +67,7 @@ Currently adds `:core:androidx:compose` and `:core:designsystem`. After: replace
 ### Wrapper cleanup and clear button name (FR-22 to FR-24)
 - `TagCard`: one `Text` with `clip`, `background`, `combinedClickable` and `padding`, replacing `Box` + background `Spacer` + `Text`.
 - `PlaneatBottomSheet` button and rename dialog clear button: the modifiers move from the `Surface` to its only child (`Text`, `Image`), and the `Surface` is removed.
-- Clear button: `contentDescription` from `content_description_clear_text`; visibility is `textFieldValue.text.isNotEmpty()`.
+- Clear button: `contentDescription` from `content_description_clear_input`; visibility is `textFieldValue.text.isNotEmpty()`.
 
 ### Assumptions (implemented as stated)
 1. Convention plugin: FR-5 says it adds `ui-tooling-preview`, but `compose:ktx` (`throttleClick`, `IdentityList`, `DelayedContent`) is also used by component and feature modules. Assumption: the plugin keeps adding `compose:ktx` as well.
@@ -172,3 +172,4 @@ Risks and how the plan handles them:
 | 2026-12-17 | Added tasks 12 and 13 (48dp tag dialog row, comparison with `master`); aligned module names and assumptions with the implementation | user decision, device verification |
 | 2026-12-17 | Tag dialog button row uses `IntrinsicSize.Min` instead of a fixed 48dp | review |
 | 2026-12-17 | Added task 14 and the wrapper cleanup design (FR-22 to FR-24) | performance review, user decision |
+| 2026-12-17 | Renamed the clear button string to `content_description_clear_input` | review |

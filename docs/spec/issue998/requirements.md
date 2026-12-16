@@ -64,7 +64,7 @@ Where the issue body and the user's decisions (see Decisions) differ, the decisi
 | FR-19 | `PlaneatIconButton` gives `contentDescription` to its `Icon`, so accessibility services read it as the button's name. It no longer passes it as `onClickLabel`. | review (Decision 14) |
 | FR-20 | `PlaneatButton` reserves at least 48x48dp of layout space (`Modifier.minimumInteractiveComponentSize()` before `clickable`), without forcing a larger visible size. `CompleteButton` moves its 10dp horizontal padding from the button to its `Text`, so the text does not shift and the padding becomes clickable. | review (Decision 14) |
 | FR-21 | The button row of the tag dialogs (`TagDialogButtons`) is 48dp high instead of 40dp, so the minimum size of FR-20 fits and the labels stay centred. The row takes that height from its buttons (`height(IntrinsicSize.Min)`) instead of repeating the number. The dialogs that use it become 8dp taller. | review, user decision (Decision 15) |
-| FR-22 | The clear button of the tag rename dialog has a `contentDescription` (string `content_description_clear_text` in `core:translation`, ko and en). | user decision (Decision 16) |
+| FR-22 | The clear button of the tag rename dialog has a `contentDescription` (string `content_description_clear_input` in `core:translation`, ko and en). | user decision (Decision 16) |
 | FR-23 | `TagCard`, the bottom sheet button (`PlaneatBottomSheet`) and the rename dialog clear button are each a single node instead of a wrapper around one child. The `TagCard` clickable node carries the tag name, and its ripple is drawn over the text. | performance review, user decision (Decision 16) |
 | FR-24 | The clear button visibility is computed directly, without `derivedStateOf`. | performance review |
 
@@ -149,3 +149,4 @@ Resolved from the user's answers (these override the issue body where they diffe
 | 2026-12-17 | Added FR-21 (tag dialog button row 48dp) and Decision 15, closed the open questions, noted the #601 sizing risk | user decision, device verification |
 | 2026-12-17 | FR-21: the tag dialog button row takes its height from the buttons | review |
 | 2026-12-17 | Added FR-22 to FR-24 and Decision 16 (clear button name, single-node wrappers, no `derivedStateOf`), revised NFR-1 | performance review, user decision |
+| 2026-12-17 | Renamed the clear button string to `content_description_clear_input` | review |
