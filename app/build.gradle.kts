@@ -58,7 +58,6 @@ android {
 
 dependencies {
     implementation(projects.core.android)
-    implementation(projects.core.androidx.compose)
     implementation(projects.core.androidx.fragment)
     implementation(projects.core.androidx.navigationCompose)
     implementation(projects.core.androidx.recyclerview)
@@ -73,6 +72,7 @@ dependencies {
     implementation(projects.core.kotlin)
     implementation(projects.core.kotlinx.coroutinesAndroid)
     implementation(projects.core.translation)
+    implementation(projects.core.ui)
     implementation(projects.statekit.foundation)
 
     implementation(projects.feature.all.impl)

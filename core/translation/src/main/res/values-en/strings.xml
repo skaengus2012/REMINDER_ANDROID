@@ -44,6 +44,7 @@
 
     <string name="add_note">add note</string>
     <string name="content_description_back">go back</string>
+    <string name="content_description_clear_input">clear input</string>
     <string name="content_description_complete_toggle">check whether to complete</string>
     <string name="content_description_drag">dragging</string>
     <string name="content_description_info">information</string>

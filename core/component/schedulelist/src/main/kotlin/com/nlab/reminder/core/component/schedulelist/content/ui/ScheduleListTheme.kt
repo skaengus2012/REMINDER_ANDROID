@@ -19,7 +19,7 @@ package com.nlab.reminder.core.component.schedulelist.content.ui
 import android.content.Context
 import androidx.annotation.ColorInt
 import com.nlab.reminder.core.android.content.getThemeColor
-import com.nlab.reminder.core.designsystem.compose.theme.AttrIds
+import com.nlab.reminder.core.designsystem.theme.AttrIds
 
 /**
  * @author Thalys
