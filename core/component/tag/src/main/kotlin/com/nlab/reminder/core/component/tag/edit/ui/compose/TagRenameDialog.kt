@@ -34,7 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -201,9 +200,6 @@ private fun TagRenameInputField(
                 .collect { onTextChanged(it.text) }
         }
 
-        val isClearBtnVisible by remember {
-            derivedStateOf { textFieldValue.text.isNotEmpty() }
-        }
         TagRenameTextField(
             modifier = Modifier
                 .padding(start = 9.dp)
@@ -214,7 +210,7 @@ private fun TagRenameInputField(
             onValueChange = { textFieldValue = it },
         )
         TagRenameClearButton(
-            isVisible = isClearBtnVisible,
+            isVisible = textFieldValue.text.isNotEmpty(),
             onClick = { textFieldValue = textFieldValue.copy("", selection = TextRange.Zero) }
         )
     }
