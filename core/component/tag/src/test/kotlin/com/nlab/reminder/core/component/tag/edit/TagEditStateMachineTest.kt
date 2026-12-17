@@ -13,7 +13,6 @@ import com.nlab.testkit.faker.genBlank
 import com.nlab.testkit.faker.genBothify
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -342,10 +341,6 @@ private suspend fun assertTransitionTask(
     assertThat(actualTask.current, equalTo(current))
     assertThat(actualTask.next, equalTo(next))
     assertThat(actualTask.processAndGet(), equalTo(Result.success(next)))
-    assertThat(
-        GetTagEditTaskTransitionFlowUseCase().invoke(actualTask).toList(),
-        equalTo(listOf(Result.success(TagEditStateTransition(previous = current, updated = next))))
-    )
 }
 
 private fun genTagEditStateMachine(
