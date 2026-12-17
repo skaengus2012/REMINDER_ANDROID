@@ -53,10 +53,10 @@ production 코드 변경은 모두 `core/component/tag` (`com.nlab.reminder.core
 - **Verify**: Task 2의 명령이 통과한다 (green).
 
 ### Task 4
-앞뒤 공백(앞, 뒤, 양쪽) 테스트를 `TagEditStateMachineTest`에 추가한 다음 `tryUpdateName`에서 입력을 trim한다.
+앞뒤 공백(양쪽에 공백이 있는 입력 하나) 테스트를 `TagEditStateMachineTest`에 추가한 다음 `tryUpdateName`에서 입력을 trim한다. 양쪽 공백 입력 하나로 trim 누락과 한쪽만 trim하는 경우를 모두 잡는다.
 - 사용 중인 다른 태그의 이름: `Merge`, Task 2와 같은 검증.
 - 태그 자신의 이름: `None`, Task 2와 같은 검증.
-- 새 이름: `SaveTagQuery.Modify`에 trim한 이름이 담긴다.
+- 새 이름의 trim은 테스트하지 않는다. `LocalTagRepository`가 저장할 때 trim하며 `LocalTagRepositoryTest`가 검증한다.
 - **Verify**: Task 2의 명령이 trim 전에는 새 테스트에서 실패하고 (red), trim 후에는 통과한다 (green).
 
 ### Task 5
@@ -97,3 +97,4 @@ testStrategy: unit
 | 2026-12-17 | 문서를 한국어로 옮겼다. Task 6의 수행자를 agent로 확정했다. 실제 state machine과 use case를 연결한 `HomeReduceKtTest` 추가(Task 7)를 반영하고 unit test 범위와 변경 범위 점검에 `feature/home/impl`을 포함했다. 미결 사항 2건을 해결했다 | 사용자 결정 |
 | 2026-12-17 | `HomeReduceKtTest` 추가(Task 7)와 `TagEditTaskKtTest`의 factory 테스트를 제외했다 | PR #1004 리뷰 |
 | 2026-12-17 | state machine test에서 use case 검증을 제거했다 | PR #1004 리뷰 / 사용자 결정 |
+| 2026-12-17 | 새 이름 trim 테스트를 제외하고 공백 입력을 양쪽 하나로 줄였다 | PR #1004 리뷰 / 사용자 결정 |
