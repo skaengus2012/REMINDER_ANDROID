@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.designsystem.component.PlaneatButton
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
@@ -63,7 +63,7 @@ fun NewPlanButton(
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun NewPlanButtonPreview() {
     PlaneatTheme {
@@ -73,7 +73,7 @@ private fun NewPlanButtonPreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun NewPlanButtonRtlPreview() {
     PlaneatTheme {

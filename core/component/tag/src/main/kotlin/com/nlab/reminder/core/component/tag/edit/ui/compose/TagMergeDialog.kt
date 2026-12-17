@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
@@ -81,7 +81,7 @@ internal fun TagMergeDialog(
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun TagMergeDialogPreview() {
     PlaneatTheme {

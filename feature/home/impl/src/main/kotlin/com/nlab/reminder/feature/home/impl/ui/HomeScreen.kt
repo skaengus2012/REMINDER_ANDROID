@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.DevicePreviews
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -639,7 +639,7 @@ private fun BottomActions(
     }
 }
 
-@Previews
+@DevicePreviews
 @Composable
 private fun HomeContentsPreview() {
     PlaneatTheme {

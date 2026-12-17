@@ -33,7 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbar
 import com.nlab.reminder.core.component.bottomappbar.ui.NewPlanButton
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
@@ -130,7 +130,7 @@ private fun RowScope.SelectionActionItem(
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListBottomAppbarNormalPreview() {
     PlaneatTheme {
@@ -147,7 +147,7 @@ private fun ScheduleListBottomAppbarNormalPreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListBottomAppbarMultiSelectEmptyPreview() {
     PlaneatTheme {
@@ -164,7 +164,7 @@ private fun ScheduleListBottomAppbarMultiSelectEmptyPreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListBottomAppbarMultiSelectSelectedPreview() {
     PlaneatTheme {

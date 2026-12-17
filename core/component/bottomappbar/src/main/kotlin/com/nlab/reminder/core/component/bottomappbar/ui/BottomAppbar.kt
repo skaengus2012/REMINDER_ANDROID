@@ -35,7 +35,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
@@ -68,7 +68,7 @@ fun BottomAppbar(
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun BottomAppbarPreview() {
     PlaneatTheme {

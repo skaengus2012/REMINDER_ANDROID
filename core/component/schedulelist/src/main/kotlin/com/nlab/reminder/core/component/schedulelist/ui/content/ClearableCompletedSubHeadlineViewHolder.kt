@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.designsystem.component.PlaneatButton
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.kotlin.NonNegativeInt
@@ -107,7 +107,7 @@ private fun ClearableCompletedScheduleItem(
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ClearableCompletedScheduleItemPreview() {
     PlaneatTheme {
