@@ -280,6 +280,62 @@ class FlowBootstrapTest {
         assertThat(reportedExceptions, equalTo(listOf<Throwable>(exception)))
         coVerify(exactly = 1) { actionDispatcher.dispatch(TestAction.Action2) }
     }
+
+    @Test
+    fun `Given dispatch throws cancellation while bootstrap active, When fetched, Then exception reported and next action dispatched`() = runTest {
+        val exception = CancellationException(genBothify())
+        val reportedExceptions = mutableListOf<Throwable>()
+        val actionDispatcher = mockk<ActionDispatcher<TestAction>>(relaxed = true)
+        coEvery { actionDispatcher.dispatch(TestAction.Action1) } throws exception
+
+        FlowBootstrap(flowOf(TestAction.Action1, TestAction.Action2), DeliveryStarted.Eagerly).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = actionDispatcher,
+            stateSubscriptionCount = MutableStateFlow(value = 0)
+        )
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions.map { it.message }, equalTo(listOf(exception.message)))
+        coVerify(exactly = 1) { actionDispatcher.dispatch(TestAction.Action2) }
+    }
+
+    @Test
+    fun `Given upstream throws cancellation while bootstrap active, When fetched, Then exception reported`() = runTest {
+        val exception = CancellationException(genBothify())
+        val reportedExceptions = mutableListOf<Throwable>()
+
+        FlowBootstrap(flow<TestAction> { throw exception }, DeliveryStarted.Eagerly).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = mockk(relaxed = true),
+            stateSubscriptionCount = MutableStateFlow(value = 0)
+        )
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions.map { it.message }, equalTo(listOf(exception.message)))
+    }
+
+    @Test
+    fun `Given dispatch throws on first action without handler, When fetched, Then exception propagated and next action not dispatched`() = runTest {
+        val exception = RuntimeException(genBothify())
+        val actionDispatcher = mockk<ActionDispatcher<TestAction>>(relaxed = true)
+        coEvery { actionDispatcher.dispatch(TestAction.Action1) } throws exception
+
+        val actual = runCatching {
+            coroutineScope {
+                // TestScope provides its own CoroutineExceptionHandler, so remove it.
+                val scopeWithoutHandler = CoroutineScope(coroutineContext.minusKey(CoroutineExceptionHandler))
+                FlowBootstrap(flowOf(TestAction.Action1, TestAction.Action2), DeliveryStarted.Eagerly).fetch(
+                    coroutineScope = scopeWithoutHandler,
+                    actionDispatcher = actionDispatcher,
+                    stateSubscriptionCount = MutableStateFlow(value = 0)
+                )
+            }
+        }
+
+        // Compare messages: coroutine stack trace recovery may rethrow a copy of the exception.
+        assertThat(actual.exceptionOrNull()?.message, equalTo(exception.message))
+        coVerify(exactly = 0) { actionDispatcher.dispatch(TestAction.Action2) }
+    }
 }
 
 private fun reportingHandler(reportedExceptions: MutableList<Throwable>) =

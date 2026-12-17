@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,9 @@ import kotlinx.coroutines.launch
  *   subscribed after it was unsubscribed for [WhileSubscribed.stopTimeoutMillis].
  *
  * When the store has no handler, the exception is thrown from the bootstrap job and collecting stops.
+ *
+ * A [kotlinx.coroutines.CancellationException] stops collecting only when the bootstrap coroutine itself is
+ * cancelled. A cancellation exception thrown while the bootstrap is still active is reported like any other exception.
  *
  * @author Doohyun
  */
@@ -93,6 +97,8 @@ internal class FlowBootstrap<out A : Any>(
  *
  * - When dispatching one action fails, the exception is reported and the next action is still dispatched.
  * - When the upstream flow throws, the exception is reported and the collection ends normally.
+ * - A [CancellationException] is rethrown only when the bootstrap coroutine is cancelled.
+ *   Otherwise it is reported like any other exception.
  *
  * See [reportOrThrow] for how an exception is reported.
  */
@@ -100,7 +106,7 @@ private suspend fun <A : Any> Flow<A>.collectReporting(actionDispatcher: ActionD
     try {
         collect { action -> actionDispatcher.dispatchReporting(action) }
     } catch (e: CancellationException) {
-        throw e
+        reportUnlessCancelled(e)
     } catch (t: Throwable) {
         reportOrThrow(t)
     }
@@ -110,10 +116,20 @@ private suspend fun <A : Any> ActionDispatcher<A>.dispatchReporting(action: A) {
     try {
         dispatch(action)
     } catch (e: CancellationException) {
-        throw e
+        reportUnlessCancelled(e)
     } catch (t: Throwable) {
         reportOrThrow(t)
     }
+}
+
+/**
+ * Rethrows when the bootstrap coroutine itself is cancelled.
+ * Otherwise [cancellationException] did not come from this coroutine (for example a cancellation of another job),
+ * so it is handled as a failure with [reportOrThrow].
+ */
+private suspend fun reportUnlessCancelled(cancellationException: CancellationException) {
+    currentCoroutineContext().ensureActive()
+    reportOrThrow(cancellationException)
 }
 
 /**
