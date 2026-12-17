@@ -34,7 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
@@ -206,7 +206,7 @@ sealed class PlaneatBottomButton {
     ) : PlaneatBottomButton()
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun NoneTitlePreview() {
     PlaneatTheme {
@@ -224,7 +224,7 @@ private fun NoneTitlePreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun TextTitlePreview() {
     PlaneatTheme {
@@ -242,7 +242,7 @@ private fun TextTitlePreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun OnlyButtonsPreview() {
     PlaneatTheme {

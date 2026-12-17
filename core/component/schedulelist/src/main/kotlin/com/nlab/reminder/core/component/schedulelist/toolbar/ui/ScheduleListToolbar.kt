@@ -39,7 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.blurlayer.HeadBlurLayer
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton
 import com.nlab.reminder.core.component.toolbar.ui.compose.Title
 import com.nlab.reminder.core.component.toolbar.ui.compose.toolbarHeight
@@ -186,7 +186,7 @@ private fun BackButton(
 }
 
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListToolbarPreview() {
     PlaneatTheme {
@@ -204,7 +204,7 @@ private fun ScheduleListToolbarPreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListToolbarWithTitlePreview() {
     PlaneatTheme {
