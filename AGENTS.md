@@ -59,7 +59,7 @@ REMINDER_ANDROID/
 │   ├── androidx/             # Thin androidx wrappers, split by androidx artifact
 │   │   └── compose/
 │   │       ├── ktx/                 # Compose helpers (throttleClick, IdentityList, DelayedContent, ...)
-│   │       └── ui-tooling-preview/  # Shared @Previews annotation
+│   │       └── ui-tooling-preview/  # Shared @ComponentPreviews and @DevicePreviews annotations
 │   └── ui/                   # UI foundations shared by app and components (e.g., LocalTimeZone)
 ├── statekit/                 # Custom state management framework (core, dsl, lifecycle, foundation)
 └── testkit/                  # Shared test utilities and helper modules

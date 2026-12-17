@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
@@ -87,7 +87,7 @@ private fun InternalPlaneatButton(
     ) { content(interactionSource) }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun PlaneatButtonPreview() {
     PlaneatTheme {
