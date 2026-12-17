@@ -31,7 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
@@ -63,7 +63,7 @@ fun HeadBlurLayer(
     )
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun HeadBlurPreview() {
     PlaneatTheme {
