@@ -18,7 +18,7 @@ requirements.md의 FR-1 ~ FR-5, NFR-1, NFR-2를 따른다.
 - FR-3: `tryUpdateName`은 `Rename`을 `current`로 유지하고 `Merge` / `None`을 `next`에 담는다.
 - FR-4: 빈 이름이면 태그 이름을 바꾸지 않고 rename dialog가 닫힌다.
 - FR-5: 중복 검사는 trim한 입력을 비교한다.
-- NFR-1, NFR-2: 테스트는 위의 모든 경우에 대해 `current`, `next`, emit되는 transition을 검증한다.
+- NFR-1, NFR-2: 테스트는 위의 모든 경우에 대해 `current`, `next`를 검증한다. emit 규칙은 `GetTagEditTaskTransitionFlowUseCaseTest`가 검증한다.
 
 범위 외: 사용되지 않는 태그의 이름으로 바꾸는 경우(#1003), `epic/issue601`의 별도 수정, 그 밖의 태그 편집 관련 발견 사항(#901). 수정 대상은 `master`다.
 
@@ -42,7 +42,7 @@ production 코드 변경은 모두 `core/component/tag` (`com.nlab.reminder.core
 - **Verify**: Task 2의 명령.
 
 ### Task 2
-`TagEditStateMachineTest`의 빈 이름, 자신의 이름, 중복 이름 테스트를 확장해 `current`, `next`, `processAndGet`, 그리고 실제 `GetTagEditTaskTransitionFlowUseCase`가 emit하는 transition(정확히 하나: `Rename`에서 `None` / `Merge`)을 검증한다.
+`TagEditStateMachineTest`의 빈 이름, 자신의 이름, 중복 이름 테스트를 확장해 `current`, `next`, `processAndGet`을 검증한다.
 - **Verify**: `./gradlew :core:component:tag:testDebugUnitTest --tests '*TagEditStateMachineTest'`에서 이 세 테스트가 실패한다 (red).
 
 ### Task 7 (제외)
@@ -96,3 +96,4 @@ testStrategy: unit
 | 2026-12-17 | 최초 작성 (trim한 입력 비교 FR-5 포함) | requirements.md / 사용자 결정 |
 | 2026-12-17 | 문서를 한국어로 옮겼다. Task 6의 수행자를 agent로 확정했다. 실제 state machine과 use case를 연결한 `HomeReduceKtTest` 추가(Task 7)를 반영하고 unit test 범위와 변경 범위 점검에 `feature/home/impl`을 포함했다. 미결 사항 2건을 해결했다 | 사용자 결정 |
 | 2026-12-17 | `HomeReduceKtTest` 추가(Task 7)와 `TagEditTaskKtTest`의 factory 테스트를 제외했다 | PR #1004 리뷰 |
+| 2026-12-17 | state machine test에서 use case 검증을 제거했다 | PR #1004 리뷰 / 사용자 결정 |

@@ -33,7 +33,7 @@
 - 빈 이름(공백만 있는 이름)으로 rename을 확인하는 경우.
 - 중복 검사 시 입력 trim: 앞이나 뒤에 공백이 있는, 사용 중인 다른 태그의 이름 또는 태그 자신의 이름.
 - 위 경우들에서 `tryUpdateName`이 반환하는 task.
-- `current`, `next`, emit되는 transition에 대한 테스트.
+- `current`, `next`에 대한 테스트.
 - `master`에 대한 수정. 이후 merge를 통해 `epic/issue601`에 반영된다.
 
 ### 범위 외
@@ -54,7 +54,7 @@
 | ID | 요구사항 | 출처 |
 |----|----------|------|
 | NFR-1 | 테스트는 빈 이름과 앞뒤 공백 경우를 포함해 `current`와 `next`를 모두 검증한다. | 본문 (Needs); 사용자 결정 (2026-12-17) |
-| NFR-2 | 이 결함이 다시 조용히 통과하지 않도록, 테스트는 빈 이름과 앞뒤 공백 경우를 포함해 emit되는 transition을 다룬다. | 본문 (Needs); 사용자 결정 (2026-12-17) |
+| NFR-2 | 이 결함이 다시 조용히 통과하지 않도록, 테스트는 빈 이름과 앞뒤 공백 경우를 포함해 emit되는 transition을 다룬다. state machine test의 `current`·`next` 검증과 `GetTagEditTaskTransitionFlowUseCaseTest`의 조합으로 충족하며, state machine test에서 use case를 실행하지 않는다. | 본문 (Needs); 사용자 결정 (2026-12-17) |
 
 ## 인수 조건
 - [ ] Home에서 schedule이 사용하는 다른 태그의 이름으로 rename을 확인하면 merge dialog가 표시된다.
@@ -63,7 +63,7 @@
 - [ ] Home에서 앞이나 뒤에 공백이 있는, 사용 중인 다른 태그의 이름으로 rename을 확인하면 merge dialog가 표시된다.
 - [ ] Home에서 앞이나 뒤에 공백이 있는 태그 자신의 이름으로 rename을 확인하면 rename dialog가 닫힌다.
 - [ ] 위의 모든 경우에 `tryUpdateName`이 반환하는 task는 `current`가 `Rename` state이고, `next`가 `Merge` (다른 태그의 이름) 또는 `None` (자신의 이름, 빈 이름)이다.
-- [ ] 테스트는 앞뒤 공백의 두 경우를 포함해 위의 모든 경우에 대해 `current`, `next`, emit되는 transition (`Rename`에서 `Merge` / `None`)을 검증한다.
+- [ ] 테스트는 앞뒤 공백의 두 경우를 포함해 위의 모든 경우에 대해 `current`, `next`를 검증한다. emit 규칙은 `GetTagEditTaskTransitionFlowUseCaseTest`가 검증한다.
 
 ## 영향 범위
 코드에서 확인한 내용:
@@ -98,3 +98,4 @@
 | 2026-12-17 | FR-4(빈 이름)를 추가하고 NFR-1, NFR-2, 인수 조건을 확장했다. 모든 미결 사항을 해결했다: 빈 이름은 범위 내, 사용되지 않는 태그의 이름으로 바꾸는 경우는 범위 외(`epic/issue601`을 대상으로 하는 별도 이슈), 앞뒤 공백은 범위 외, 수정 대상은 `master`만 | 사용자 결정 |
 | 2026-12-17 | 앞뒤 공백을 범위 외에서 범위 내로 옮겼다: FR-5를 추가하고 NFR-1, NFR-2, 인수 조건을 확장했다. 사용되지 않는 태그 이슈를 #1003으로 기록했다 | 사용자 결정 |
 | 2026-12-17 | 문서를 한국어로 옮겼다 (내용, 범위, ID 번호는 변경 없음) | 사용자 결정 |
+| 2026-12-17 | NFR-2의 충족 방식과 인수 조건을 바꿨다: state machine test에서 use case 검증을 제거했다 | PR #1004 리뷰 / 사용자 결정 |
