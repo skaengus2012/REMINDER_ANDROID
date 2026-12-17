@@ -35,7 +35,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ui.rememberSchedule
 import com.nlab.reminder.core.component.schedulelist.toolbar.ui.ScheduleListToolbar
 import com.nlab.reminder.core.component.schedulelist.toolbar.ui.ScheduleListToolbarRenderState
 import com.nlab.reminder.core.component.schedulelist.toolbar.ui.rememberScheduleListToolbarRenderState
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.androidx.compose.runtime.IdentityList
 import com.nlab.reminder.core.androidx.compose.runtime.toIdentityList
 import com.nlab.reminder.core.translation.StringIds

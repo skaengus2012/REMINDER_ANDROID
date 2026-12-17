@@ -30,7 +30,7 @@ import androidx.core.text.inSpans
 import com.nlab.reminder.core.android.content.getThemeColor
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.data.model.Tag
-import com.nlab.reminder.core.designsystem.compose.theme.AttrIds
+import com.nlab.reminder.core.designsystem.theme.AttrIds
 import java.util.IdentityHashMap
 import kotlin.math.max
 import kotlin.math.min

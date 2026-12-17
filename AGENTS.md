@@ -49,19 +49,29 @@ REMINDER_ANDROID/
 │       ├── api/              # AllNavKey and Navigator.navigateToAll()
 │       └── impl/             # Screen and allEntry
 ├── core/                     # Shared foundation and utility modules
-│   ├── component/            # Reusable UI components (e.g., schedulelist, tag, toolbar, usermessage)
+│   ├── component/            # Reusable UI modules (e.g., blurlayer, schedulelist, tag, toolbar, usermessage)
 │   ├── data/                 # Data layer definitions
 │   ├── data-impl/            # Repository and data access implementations
 │   ├── local/                # Local database / Room persistence
 │   ├── network/              # Remote network API access (Retrofit, etc.)
-│   ├── designsystem/         # Design system tokens, themes, and basic UI elements
+│   ├── designsystem/         # Design system tokens, themes, and generic UI components (e.g., PlaneatButton)
 │   ├── android/              # Platform wrappers and context utilities
-│   └── androidx/             # Compose, Fragment, Recyclerview, and Navigation wrappers
+│   ├── androidx/             # Thin androidx wrappers, split by androidx artifact
+│   │   └── compose/
+│   │       ├── ktx/                 # Compose helpers (throttleClick, IdentityList, DelayedContent, ...)
+│   │       └── ui-tooling-preview/  # Shared @Previews annotation
+│   └── ui/                   # UI foundations shared by app and components (e.g., LocalTimeZone)
 ├── statekit/                 # Custom state management framework (core, dsl, lifecycle, foundation)
 └── testkit/                  # Shared test utilities and helper modules
 ```
 
 *   **Feature Modules:** each feature is split into `api` (navigation keys and navigation extension functions) and `impl` (screens, ViewModels, entry functions). An `impl` module never depends on another feature's `impl`, only on its `api`.
+*   **Core Placement Rules:**
+    *   `core:androidx:*` = thin wrappers split by androidx artifact. They depend on neither `core:designsystem`, `core:ui` nor any domain module.
+    *   `core:designsystem` = theme, tokens, and generic components that do not know the domain. May depend on `core:androidx:*`.
+    *   `core:component:*` = reusable UI modules that may or may not know the domain. They depend on `core:ui`, `core:designsystem`, and `core:androidx:*`.
+    *   `core:ui` = UI foundations shared by the app and `core:component:*` that are neither androidx wrappers nor design-system tokens/components (e.g., app-wide CompositionLocals such as `LocalTimeZone`). No domain knowledge. May depend on `core:androidx:*` and `core:kotlinx:*` (and `core:designsystem` only if needed).
+    *   Dependency direction: `core:component:* -> core:ui`, `core:component:* -> core:designsystem`, `core:component:* -> core:androidx:*`, `core:designsystem -> core:androidx:*`, `core:ui -> core:androidx:*`, `core:ui -> core:kotlinx:*`.
 *   **Helper Test Modules:** Core component modules have matching `-test` modules (e.g., `:core:component:tag-test`, `:core:component:schedulelist-test`) containing mock data, test configurations, and utilities to isolate test scopes.
 
 ---
