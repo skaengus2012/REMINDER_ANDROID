@@ -31,7 +31,8 @@ import kotlinx.coroutines.launch
  *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch] throws the first one.
  * - A [kotlinx.coroutines.CancellationException] is never collected. It is rethrown.
  * - An exception thrown by a [LifecycleNode] is not collected. It is thrown from
- *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch].
+ *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch]. It also cancels the suspend effects already launched for
+ *   the action, and the exceptions collected so far are dropped without being reported.
  *
  * @author Doohyun
  */

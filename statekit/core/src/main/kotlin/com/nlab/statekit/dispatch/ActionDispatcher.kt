@@ -23,9 +23,14 @@ interface ActionDispatcher<in A : Any> {
     /**
      * Applies the transition for [action], then launches the effects with the state before the transition.
      *
-     * Returns only after every suspend effect launched for [action] has finished, including the effects of actions
-     * that those effects dispatch. Exceptions collected from the effects are reported after that, so they are
-     * reported only when the whole effect chain has ended.
+     * When this dispatcher belongs to the store (a bootstrap or [com.nlab.statekit.store.Store.dispatch]), it returns
+     * only after every suspend effect launched for [action] has finished, including the effects of actions that those
+     * effects dispatch. Exceptions collected from the effects are reported after that, so they are reported only when
+     * the whole effect chain has ended.
+     *
+     * The dispatcher that an [com.nlab.statekit.reduce.Effect.SuspendNode] receives works differently: it applies the
+     * transition, launches the effects and returns without waiting for their suspend effects. Those effects join the
+     * store dispatch that started the chain, and their exceptions are reported with it.
      *
      * @see com.nlab.statekit.reduce.Effect
      * @see com.nlab.statekit.reduce.Transition
