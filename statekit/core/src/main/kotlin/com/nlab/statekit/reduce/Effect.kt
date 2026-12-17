@@ -17,6 +17,7 @@
 package com.nlab.statekit.reduce
 
 import com.nlab.statekit.dispatch.ActionDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -70,6 +71,8 @@ private tailrec fun <A : Any, S : Any> launchInternal(
         is Effect.Node -> {
             try {
                 node.invoke(action, current)
+            } catch (e: CancellationException) {
+                throw e
             } catch (t: Throwable) {
                 context.throwableCollector.collect(t)
             }
@@ -80,6 +83,8 @@ private tailrec fun <A : Any, S : Any> launchInternal(
             context.coroutineScope.launch {
                 try {
                     node.invoke(action, current, actionDispatcher)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (t: Throwable) {
                     context.throwableCollector.collect(t)
                 }

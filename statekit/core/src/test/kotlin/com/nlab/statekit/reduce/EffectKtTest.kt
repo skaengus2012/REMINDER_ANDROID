@@ -23,10 +23,12 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
@@ -170,5 +172,46 @@ class EffectKtTest {
         advanceUntilIdle()
 
         verify(exactly = 1) { throwableCollector.collect(throwable) }
+    }
+
+    @Test
+    fun `Given effect node throws cancellation, When effect launched, Then cancellation rethrown without collecting`() {
+        val cancellation = CancellationException()
+        val errorEffect = TestEffectNode { _, _ -> throw cancellation }
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        assertThrows(CancellationException::class.java) {
+            errorEffect.launch(
+                action = TestAction.genAction(),
+                current = TestState.genState(),
+                context = EffectContext(
+                    coroutineScope = mockk(),
+                    nodeStackPool = NodeStackPool(),
+                    throwableCollector = throwableCollector
+                ),
+                actionDispatcher = mockk()
+            )
+        }
+        verify(inverse = true) { throwableCollector.collect(any()) }
+    }
+
+    @Test
+    fun `Given suspend effect node throws cancellation, When effect launched, Then cancellation not collected`() = runTest {
+        val effect = TestEffectSuspendNode { _, _, _ -> throw CancellationException() }
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        effect.launch(
+            action = TestAction.genAction(),
+            current = TestState.genState(),
+            context = EffectContext(
+                coroutineScope = this,
+                nodeStackPool = NodeStackPool(),
+                throwableCollector = throwableCollector
+            ),
+            actionDispatcher = mockk()
+        )
+        advanceUntilIdle()
+
+        verify(inverse = true) { throwableCollector.collect(any()) }
     }
 }
