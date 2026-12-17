@@ -20,5 +20,15 @@ package com.nlab.statekit.dispatch
  * @author Doohyun
  */
 interface ActionDispatcher<in A : Any> {
+    /**
+     * Applies the transition for [action], then launches the effects with the state before the transition.
+     *
+     * Returns only after every suspend effect launched for [action] has finished, including the effects of actions
+     * that those effects dispatch. Exceptions collected from the effects are reported after that, so they are
+     * reported only when the whole effect chain has ended.
+     *
+     * @see com.nlab.statekit.reduce.Effect
+     * @see com.nlab.statekit.reduce.Transition
+     */
     suspend fun dispatch(action: A)
 }

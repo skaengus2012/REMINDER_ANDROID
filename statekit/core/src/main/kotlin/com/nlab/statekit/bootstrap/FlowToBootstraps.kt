@@ -30,6 +30,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
+ * When a flow bootstrap starts collecting its action stream.
+ *
+ * Exceptions are reported to the [kotlinx.coroutines.CoroutineExceptionHandler] of the store:
+ * - When dispatching one action fails (its transition or an effect throws), the exception is reported and the
+ *   next action of the stream is still dispatched.
+ * - When the action stream itself throws, the exception is reported and collecting stops.
+ *   [Eagerly] and [Lazily] do not collect again. [WhileSubscribed] collects again the next time the state becomes
+ *   subscribed after it was unsubscribed for [WhileSubscribed.stopTimeoutMillis].
+ *
+ * When the store has no handler, the exception is thrown from the bootstrap job and collecting stops.
+ *
  * @author Doohyun
  */
 sealed interface DeliveryStarted {

@@ -21,6 +21,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
+ * A side effect that runs for each dispatched action.
+ *
+ * Contracts:
+ * - `current` is the state **before** the transition of the same action was applied.
+ * - An exception thrown by a [Node] or a [SuspendNode] is collected, and the remaining effects keep running.
+ *   The collected exceptions are reported after every effect of the action has finished: each one goes to the
+ *   [kotlinx.coroutines.CoroutineExceptionHandler] of the store, or, when the store has no handler,
+ *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch] throws the first one.
+ * - A [kotlinx.coroutines.CancellationException] is never collected. It is rethrown.
+ * - An exception thrown by a [LifecycleNode] is not collected. It is thrown from
+ *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch].
+ *
  * @author Doohyun
  */
 sealed interface Effect<A : Any, S : Any> {
