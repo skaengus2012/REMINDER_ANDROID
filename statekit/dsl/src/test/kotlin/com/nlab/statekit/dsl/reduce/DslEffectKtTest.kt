@@ -19,13 +19,17 @@ package com.nlab.statekit.dsl.reduce
 import com.nlab.statekit.dsl.TestAction
 import com.nlab.statekit.dsl.TestState
 import com.nlab.statekit.test.reduce.Advance
+import com.nlab.statekit.test.reduce.LaunchedTrace
 import com.nlab.testkit.faker.genBothify
 import com.nlab.testkit.faker.genLong
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
 /**
@@ -271,5 +275,31 @@ class DslEffectKtTest {
         verify(exactly = 1) {
             runner.invoke()
         }
+    }
+
+    @Test
+    fun `Given node throws cancellation, When launch, Then cancellation not reported as error`() = runTest {
+        val rootScope = genBothify()
+        val traces = TestDslEffectNode(rootScope) { throw CancellationException() }
+            .toReduceTestBuilder()
+            .givenCurrent(TestState.genState())
+            .actionToDispatch(TestAction.genAction())
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.filterIsInstance<LaunchedTrace.Error>(), equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given suspend node throws cancellation, When launch, Then cancellation not reported as error`() = runTest {
+        val rootScope = genBothify()
+        val traces = TestDslEffectSuspendNode(rootScope) { throw CancellationException() }
+            .toReduceTestBuilder()
+            .givenCurrent(TestState.genState())
+            .actionToDispatch(TestAction.genAction())
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.filterIsInstance<LaunchedTrace.Error>(), equalTo(emptyList()))
     }
 }
