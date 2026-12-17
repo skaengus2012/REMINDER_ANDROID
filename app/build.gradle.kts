@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.timber)
 
+    debugImplementation(libs.androidx.compose.runtime.tracing)
     debugImplementation(libs.flocon)
     debugImplementation(libs.flocon.network.core)
     debugImplementation(libs.flocon.okhttp)
