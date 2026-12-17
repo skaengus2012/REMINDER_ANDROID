@@ -28,9 +28,10 @@ interface ActionDispatcher<in A : Any> {
      * effects dispatch. Exceptions collected from the effects are reported after that, so they are reported only when
      * the whole effect chain has ended.
      *
-     * The dispatcher that an [com.nlab.statekit.reduce.Effect.SuspendNode] receives works differently: it applies the
-     * transition, launches the effects and returns without waiting for their suspend effects. Those effects join the
-     * store dispatch that started the chain, and their exceptions are reported with it.
+     * The dispatcher that an effect receives ([com.nlab.statekit.reduce.Effect.SuspendNode],
+     * [com.nlab.statekit.reduce.Effect.LifecycleNode], and therefore DSL suspend effects) works differently: it applies
+     * the transition, launches the effects and returns without waiting for their suspend effects. Those effects join
+     * the store dispatch that started the chain, and their exceptions are reported with it.
      *
      * @see com.nlab.statekit.reduce.Effect
      * @see com.nlab.statekit.reduce.Transition
