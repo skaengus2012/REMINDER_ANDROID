@@ -19,6 +19,7 @@ package com.nlab.statekit.bootstrap
 import com.nlab.statekit.TestAction
 import com.nlab.statekit.dispatch.ActionDispatcher
 import com.nlab.testkit.faker.genBothify
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
@@ -260,6 +261,24 @@ class FlowBootstrapTest {
 
         // Compare messages: coroutine stack trace recovery may rethrow a copy of the exception.
         assertThat(actual.exceptionOrNull()?.message, equalTo(exception.message))
+    }
+
+    @Test
+    fun `Given dispatch throws on first action and handler, When fetched, Then exception reported and next action dispatched`() = runTest {
+        val exception = RuntimeException()
+        val reportedExceptions = mutableListOf<Throwable>()
+        val actionDispatcher = mockk<ActionDispatcher<TestAction>>(relaxed = true)
+        coEvery { actionDispatcher.dispatch(TestAction.Action1) } throws exception
+
+        FlowBootstrap(flowOf(TestAction.Action1, TestAction.Action2), DeliveryStarted.Eagerly).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = actionDispatcher,
+            stateSubscriptionCount = MutableStateFlow(value = 0)
+        )
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions, equalTo(listOf<Throwable>(exception)))
+        coVerify(exactly = 1) { actionDispatcher.dispatch(TestAction.Action2) }
     }
 }
 

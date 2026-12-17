@@ -80,12 +80,24 @@ internal class FlowBootstrap<out A : Any>(
 /**
  * Collects the action stream and dispatches each action.
  *
- * An exception thrown by the upstream flow is reported, and the collection ends normally.
+ * - When dispatching one action fails, the exception is reported and the next action is still dispatched.
+ * - When the upstream flow throws, the exception is reported and the collection ends normally.
+ *
  * See [reportOrThrow] for how an exception is reported.
  */
 private suspend fun <A : Any> Flow<A>.collectReporting(actionDispatcher: ActionDispatcher<A>) {
     try {
-        collect { action -> actionDispatcher.dispatch(action) }
+        collect { action -> actionDispatcher.dispatchReporting(action) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        reportOrThrow(t)
+    }
+}
+
+private suspend fun <A : Any> ActionDispatcher<A>.dispatchReporting(action: A) {
+    try {
+        dispatch(action)
     } catch (e: CancellationException) {
         throw e
     } catch (t: Throwable) {
