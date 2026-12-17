@@ -23,7 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.DevicePreviews
 import com.nlab.reminder.core.component.schedulelist.content.UserScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ui.FormBottomLine
 import com.nlab.reminder.core.component.schedulelist.content.ui.ScheduleListContent
@@ -188,7 +188,7 @@ private fun AllScheduleListContent(
     )
 }
 
-@Previews
+@DevicePreviews
 @Composable
 private fun AllScreenPreview() {
     PlaneatTheme {

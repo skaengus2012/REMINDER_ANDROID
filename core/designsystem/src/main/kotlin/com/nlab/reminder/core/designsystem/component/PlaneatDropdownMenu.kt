@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
@@ -126,7 +126,7 @@ fun PlaneatDropdownDivider(
     )
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun PlaneatDropdownTrailingMenuItemPreview() {
     PlaneatTheme {
