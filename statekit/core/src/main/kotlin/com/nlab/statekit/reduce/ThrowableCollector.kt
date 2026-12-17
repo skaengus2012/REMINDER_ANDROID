@@ -16,15 +16,24 @@
 
 package com.nlab.statekit.reduce
 
+import java.util.concurrent.ConcurrentLinkedQueue
+
 /**
+ * Collects the throwables of the effects launched for one action.
+ *
+ * Suspend effects run in parallel, so [collect] is safe to call from several coroutines at once.
+ *
  * @author Doohyun
  */
 class ThrowableCollector internal constructor() {
-    private val list = mutableListOf<Throwable>()
+    private val throwables = ConcurrentLinkedQueue<Throwable>()
 
-    internal fun snapshot(): List<Throwable> = list
+    /**
+     * Returns a copy of the collected throwables in the order they were collected.
+     */
+    internal fun snapshot(): List<Throwable> = throwables.toList()
 
     fun collect(throwable: Throwable) {
-        list += throwable
+        throwables += throwable
     }
 }
