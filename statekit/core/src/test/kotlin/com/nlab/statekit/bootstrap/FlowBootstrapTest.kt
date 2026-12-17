@@ -18,20 +18,27 @@ package com.nlab.statekit.bootstrap
 
 import com.nlab.statekit.TestAction
 import com.nlab.statekit.dispatch.ActionDispatcher
+import com.nlab.testkit.faker.genBothify
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.backgroundUnconfinedScope
+import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
 /**
@@ -122,4 +129,139 @@ class FlowBootstrapTest {
 
         jobs.forEach { it.cancelAndJoin() }
     }
+
+    @Test
+    fun `Given failing upstream and early started with handler, When fetched, Then exception reported once and not collected again`() = runTest {
+        val exception = RuntimeException()
+        var collectCount = 0
+        val actionFlow = flow<TestAction> {
+            collectCount++
+            throw exception
+        }
+        val reportedExceptions = mutableListOf<Throwable>()
+
+        FlowBootstrap(actionFlow, DeliveryStarted.Eagerly).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = mockk(relaxed = true),
+            stateSubscriptionCount = MutableStateFlow(value = 0)
+        )
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions, equalTo(listOf<Throwable>(exception)))
+        assertThat(collectCount, equalTo(1))
+    }
+
+    @Test
+    fun `Given failing upstream and lazy started with handler, When subscribed again after failure, Then exception reported once and not collected again`() = runTest {
+        val exception = RuntimeException()
+        var collectCount = 0
+        val actionFlow = flow<TestAction> {
+            collectCount++
+            throw exception
+        }
+        val reportedExceptions = mutableListOf<Throwable>()
+        val stateSubscriptionCount = MutableStateFlow(value = 1)
+
+        FlowBootstrap(actionFlow, DeliveryStarted.Lazily).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = mockk(relaxed = true),
+            stateSubscriptionCount = stateSubscriptionCount
+        )
+        advanceUntilIdle()
+        stateSubscriptionCount.update { 0 }
+        advanceUntilIdle()
+        stateSubscriptionCount.update { 1 }
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions, equalTo(listOf<Throwable>(exception)))
+        assertThat(collectCount, equalTo(1))
+    }
+
+    @Test
+    fun `Given failing upstream and While subscribed started with handler, When subscribed, Then exception reported`() = runTest {
+        val exception = RuntimeException()
+        val reportedExceptions = mutableListOf<Throwable>()
+
+        FlowBootstrap(flow<TestAction> { throw exception }, DeliveryStarted.WhileSubscribed()).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = mockk(relaxed = true),
+            stateSubscriptionCount = MutableStateFlow(value = 1)
+        )
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions, equalTo(listOf<Throwable>(exception)))
+    }
+
+    @Test
+    fun `Given upstream failing first time and While subscribed started with handler, When subscribed again after stop timeout, Then action stream collected again`() = runTest {
+        val action = TestAction.genAction()
+        var collectCount = 0
+        val actionFlow = flow {
+            collectCount++
+            if (collectCount == 1) throw RuntimeException()
+            emit(action)
+        }
+        val actionDispatcher = mockk<ActionDispatcher<TestAction>>(relaxed = true)
+        val stateSubscriptionCount = MutableStateFlow(value = 1)
+
+        FlowBootstrap(actionFlow, DeliveryStarted.WhileSubscribed(stopTimeoutMillis = 2_000)).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(mutableListOf()),
+            actionDispatcher = actionDispatcher,
+            stateSubscriptionCount = stateSubscriptionCount
+        )
+        advanceUntilIdle()
+        stateSubscriptionCount.update { 0 }
+        advanceTimeBy(2_500)
+        stateSubscriptionCount.update { 1 }
+        advanceUntilIdle()
+
+        assertThat(collectCount, equalTo(2))
+        coVerify(exactly = 1) { actionDispatcher.dispatch(action) }
+    }
+
+    @Test
+    fun `Given failing upstream and While subscribed started with handler, When subscribed again within stop timeout, Then action stream not collected again`() = runTest {
+        var collectCount = 0
+        val actionFlow = flow<TestAction> {
+            collectCount++
+            throw RuntimeException()
+        }
+        val stateSubscriptionCount = MutableStateFlow(value = 1)
+
+        FlowBootstrap(actionFlow, DeliveryStarted.WhileSubscribed(stopTimeoutMillis = 2_000)).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(mutableListOf()),
+            actionDispatcher = mockk(relaxed = true),
+            stateSubscriptionCount = stateSubscriptionCount
+        )
+        advanceUntilIdle()
+        stateSubscriptionCount.update { 0 }
+        advanceTimeBy(1_000)
+        stateSubscriptionCount.update { 1 }
+        advanceUntilIdle()
+
+        assertThat(collectCount, equalTo(1))
+    }
+
+    @Test
+    fun `Given failing upstream without handler, When fetched, Then exception propagated from bootstrap job`() = runTest {
+        val exception = RuntimeException(genBothify())
+
+        val actual = runCatching {
+            coroutineScope {
+                // TestScope provides its own CoroutineExceptionHandler, so remove it.
+                val scopeWithoutHandler = CoroutineScope(coroutineContext.minusKey(CoroutineExceptionHandler))
+                FlowBootstrap(flow<TestAction> { throw exception }, DeliveryStarted.Eagerly).fetch(
+                    coroutineScope = scopeWithoutHandler,
+                    actionDispatcher = mockk(relaxed = true),
+                    stateSubscriptionCount = MutableStateFlow(value = 0)
+                )
+            }
+        }
+
+        // Compare messages: coroutine stack trace recovery may rethrow a copy of the exception.
+        assertThat(actual.exceptionOrNull()?.message, equalTo(exception.message))
+    }
 }
+
+private fun reportingHandler(reportedExceptions: MutableList<Throwable>) =
+    CoroutineExceptionHandler { _, throwable -> reportedExceptions += throwable }

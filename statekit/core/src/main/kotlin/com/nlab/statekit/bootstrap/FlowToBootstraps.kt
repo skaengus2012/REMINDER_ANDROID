@@ -18,9 +18,12 @@ package com.nlab.statekit.bootstrap
 
 import com.nlab.statekit.internal.infra.collectWhileSubscribed
 import com.nlab.statekit.dispatch.ActionDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -48,10 +51,9 @@ internal class FlowBootstrap<out A : Any>(
         actionDispatcher: ActionDispatcher<A>,
         stateSubscriptionCount: StateFlow<Int>
     ): Set<Job> {
-        val flowCollector = actionDispatcher::dispatch
         val job = when (started) {
             is DeliveryStarted.Eagerly -> coroutineScope.launch {
-                actionStream.collect(flowCollector)
+                actionStream.collectReporting(actionDispatcher)
             }
 
             is DeliveryStarted.Lazily -> coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -61,16 +63,42 @@ internal class FlowBootstrap<out A : Any>(
                 }
 
                 stateSubscriptionCount.awaitUntilPositive()
-                actionStream.collect(flowCollector)
+                actionStream.collectReporting(actionDispatcher)
             }
 
             is DeliveryStarted.WhileSubscribed -> collectWhileSubscribed(
                 coroutineScope,
                 stateSubscriptionCount,
                 started.stopTimeoutMillis,
-                collector = { actionStream.collect(flowCollector) }
+                collector = { actionStream.collectReporting(actionDispatcher) }
             )
         }
         return setOf(job)
     }
+}
+
+/**
+ * Collects the action stream and dispatches each action.
+ *
+ * An exception thrown by the upstream flow is reported, and the collection ends normally.
+ * See [reportOrThrow] for how an exception is reported.
+ */
+private suspend fun <A : Any> Flow<A>.collectReporting(actionDispatcher: ActionDispatcher<A>) {
+    try {
+        collect { action -> actionDispatcher.dispatch(action) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        reportOrThrow(t)
+    }
+}
+
+/**
+ * Reports [throwable] to the [CoroutineExceptionHandler] of the current coroutine context.
+ * When the context has no handler, rethrows [throwable].
+ */
+private suspend fun reportOrThrow(throwable: Throwable) {
+    val coroutineContext = currentCoroutineContext()
+    val exceptionHandler = coroutineContext[CoroutineExceptionHandler] ?: throw throwable
+    exceptionHandler.handleException(coroutineContext, throwable)
 }
