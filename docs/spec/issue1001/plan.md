@@ -104,3 +104,4 @@ testStrategy: unit
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-17 | 최초 작성 | requirements.md / 사용자 결정 (Gate 1) |
+| 2026-12-17 | 코드 리뷰 반영: bootstrap이 활성 상태일 때 던져진 `CancellationException`은 취소로 보지 않고 보고한다(Task 5 보강). handler 없는 dispatch 실패 테스트, DSL `isMatch`/`transformSource` bootstrap 테스트, dispatcher와 `LifecycleNode` 계약 KDoc 보강을 추가했다 | 리뷰어 지적 F1~F7 |
