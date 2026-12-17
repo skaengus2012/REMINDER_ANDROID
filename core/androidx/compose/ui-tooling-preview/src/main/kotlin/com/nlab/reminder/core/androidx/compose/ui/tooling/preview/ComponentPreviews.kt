@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The N's lab Open Source Project
+ * Copyright (C) 2026 The N's lab Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,15 +24,13 @@ import androidx.compose.ui.tooling.preview.Preview
  * @author Doohyun
  */
 @Preview(
-    name = "phone",
-    device = "spec:width=360dp,height=640dp,dpi=480",
+    name = "Light",
     uiMode = UI_MODE_NIGHT_NO,
     showBackground = true
 )
 @Preview(
-    name = "phone-dark",
-    device = "spec:width=360dp,height=640dp,dpi=480",
+    name = "Dark",
     uiMode = UI_MODE_NIGHT_YES,
     showBackground = true
 )
-annotation class Previews
+annotation class ComponentPreviews
