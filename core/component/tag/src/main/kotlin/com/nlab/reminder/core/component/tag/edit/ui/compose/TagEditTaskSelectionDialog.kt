@@ -40,8 +40,8 @@ import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDialog
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.component.PlaneatDialog
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.reminder.core.translation.PluralsIds
 import com.nlab.reminder.core.translation.StringIds

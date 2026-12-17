@@ -36,7 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * Bottom app bar that handles [WindowInsets.Companion.navigationBars] and [WindowInsets.Companion.displayCutout] internally.

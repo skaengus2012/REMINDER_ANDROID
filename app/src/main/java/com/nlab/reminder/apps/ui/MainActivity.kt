@@ -27,10 +27,10 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.android.widget.Toast
-import com.nlab.reminder.core.androidx.compose.ui.LocalTimeZone
+import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListHolderActivity
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

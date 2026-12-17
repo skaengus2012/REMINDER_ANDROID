@@ -50,7 +50,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleLis
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.rememberScheduleListBottomAppbarState
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbar
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.collections.IdentityList
 import com.nlab.reminder.core.androidx.compose.runtime.rememberAccumulatedStateStream
 import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
@@ -60,12 +60,12 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.modal.CompletedSchedulesCleanupConfirmBottomSheetHandler
 import com.nlab.reminder.core.component.schedulelist.ui.modal.SchedulesDeleteConfirmationHandler
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.MenuDropdown
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDropdownDivider
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDropdownIcon
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDropdownMenu
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDropdownMenuItem
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDropdownText
-import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
+import com.nlab.reminder.core.designsystem.component.PlaneatDropdownDivider
+import com.nlab.reminder.core.designsystem.component.PlaneatDropdownIcon
+import com.nlab.reminder.core.designsystem.component.PlaneatDropdownMenu
+import com.nlab.reminder.core.designsystem.component.PlaneatDropdownMenuItem
+import com.nlab.reminder.core.designsystem.component.PlaneatDropdownText
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.kotlin.NonNegativeInt
 import com.nlab.reminder.core.kotlin.collections.toIdentityList
 import com.nlab.reminder.core.translation.StringIds
