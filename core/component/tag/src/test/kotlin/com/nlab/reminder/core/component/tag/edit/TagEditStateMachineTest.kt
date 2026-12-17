@@ -121,8 +121,7 @@ class TagEditStateMachineTest {
         val current = genRenameState(renameText = genBlank())
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, genTags())
-        assertThat(actualTask.next, equalTo(TagEditState.None))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(TagEditState.None)))
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
     }
 
     @Test
@@ -135,8 +134,7 @@ class TagEditStateMachineTest {
         val compareTags = setOf(tag)
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertThat(actualTask.next, equalTo(TagEditState.None))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(TagEditState.None)))
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
     }
 
     @Test
@@ -159,8 +157,35 @@ class TagEditStateMachineTest {
 
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertThat(actualTask.next, equalTo(expectedState))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedState)))
+        assertTransitionTask(actualTask, current = current, next = expectedState)
+    }
+
+    @Test
+    fun `Given rename with padded own name, When try update name, Then return task that changed to None`() = runTest {
+        val tag = genTag()
+        val current = genRenameState(tag = tag, renameText = "  ${tag.name.value}  ")
+        val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(tag))
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+    }
+
+    @Test
+    fun `Given rename with padded duplicated name, When try update name, Then return task that changed to Merge`() = runTest {
+        val targetTag = genTag()
+        val duplicateTag = Tag(
+            id = TagId(targetTag.id.rawId + 1),
+            name = "duplicated ${targetTag.name.value}".toNonBlankString()
+        )
+        val current = genRenameState(tag = targetTag, renameText = "  ${duplicateTag.name.value}  ")
+        val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(targetTag, duplicateTag))
+        assertTransitionTask(
+            actualTask,
+            current = current,
+            next = TagEditState.Merge(
+                from = targetTag,
+                fromUsageCount = current.usageCount,
+                to = duplicateTag
+            )
+        )
     }
 
     /**
@@ -281,6 +306,16 @@ class TagEditStateMachineTest {
         verify(Result.success(Unit))
         verify(Result.failure(IllegalStateException()))
     }
+}
+
+private suspend fun assertTransitionTask(
+    actualTask: TagEditTask,
+    current: TagEditState,
+    next: TagEditState
+) {
+    assertThat(actualTask.current, equalTo(current))
+    assertThat(actualTask.next, equalTo(next))
+    assertThat(actualTask.processAndGet(), equalTo(Result.success(next)))
 }
 
 private fun genTagEditStateMachine(

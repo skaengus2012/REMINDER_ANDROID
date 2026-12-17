@@ -6,10 +6,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatBottomButton
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatBottomSheet
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatBottomSheetBody
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatBottomSheetTitle
+import com.nlab.reminder.core.designsystem.component.PlaneatBottomButton
+import com.nlab.reminder.core.designsystem.component.PlaneatBottomSheet
+import com.nlab.reminder.core.designsystem.component.PlaneatBottomSheetBody
+import com.nlab.reminder.core.designsystem.component.PlaneatBottomSheetTitle
 import com.nlab.reminder.core.kotlin.PositiveInt
 import com.nlab.reminder.core.translation.PluralsIds
 import com.nlab.reminder.core.translation.StringIds
