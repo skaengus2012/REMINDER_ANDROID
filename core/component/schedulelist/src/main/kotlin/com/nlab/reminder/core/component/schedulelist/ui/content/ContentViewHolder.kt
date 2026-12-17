@@ -46,7 +46,7 @@ import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemContentBinding
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemContentMirrorBinding
 import com.nlab.reminder.core.data.model.ScheduleId
-import com.nlab.reminder.core.designsystem.compose.theme.AttrIds
+import com.nlab.reminder.core.designsystem.theme.AttrIds
 import com.nlab.reminder.core.kotlin.trim
 import com.nlab.reminder.core.kotlin.tryToNonBlankStringOrNull
 import com.nlab.reminder.core.kotlinx.coroutines.cancelAllAndClear
