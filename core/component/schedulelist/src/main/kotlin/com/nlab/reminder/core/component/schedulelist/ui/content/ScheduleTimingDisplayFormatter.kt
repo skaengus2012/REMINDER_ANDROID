@@ -31,7 +31,7 @@ import com.nlab.reminder.core.component.displayformat.ScheduleTimingDisplayResou
 import com.nlab.reminder.core.component.displayformat.ui.repeatDisplayText
 import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.data.model.ScheduleTiming
-import com.nlab.reminder.core.designsystem.compose.theme.AttrIds
+import com.nlab.reminder.core.designsystem.theme.AttrIds
 import kotlinx.datetime.TimeZone
 import java.util.IdentityHashMap
 import kotlin.time.Instant

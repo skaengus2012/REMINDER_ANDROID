@@ -38,16 +38,16 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.ColorPressButton
-import com.nlab.reminder.core.androidx.compose.ui.HeadBlurLayer
-import com.nlab.reminder.core.androidx.compose.ui.IconButton
+import com.nlab.reminder.core.designsystem.component.PlaneatButton
+import com.nlab.reminder.core.component.blurlayer.HeadBlurLayer
+import com.nlab.reminder.core.designsystem.component.PlaneatIconButton
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.toolbar.ui.compose.CompleteButton
 import com.nlab.reminder.core.component.toolbar.ui.compose.Title
 import com.nlab.reminder.core.component.toolbar.ui.compose.toolbarHeight
-import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
 
 /**
@@ -179,7 +179,7 @@ private fun BackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ColorPressButton(
+    PlaneatButton(
         modifier = modifier.toolbarHeight(),
         contentColor = PlaneatTheme.colors.point1,
         onClick = throttleClick(onClick = onClick),
@@ -206,7 +206,7 @@ private fun MenuButton(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier) {
-        IconButton(
+        PlaneatIconButton(
             onClick = throttleClick(onClick = onClick),
             painter = painterResource(DrawableIds.ic_more),
             contentDescription = stringResource(StringIds.content_description_more),
@@ -226,7 +226,7 @@ data class MenuDropdown(
     val content: @Composable () -> Unit
 )
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListToolbarPreview() {
     PlaneatTheme {
@@ -245,7 +245,7 @@ private fun ScheduleListToolbarPreview() {
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun ScheduleListToolbarWithTitlePreview() {
     PlaneatTheme {
