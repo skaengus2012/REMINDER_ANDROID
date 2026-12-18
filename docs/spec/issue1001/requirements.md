@@ -52,7 +52,7 @@ bootstrap stream이 예외 하나로 멈추지 않게 하고, 취소·node stack
 | FR-2 | `DeliveryStarted.WhileSubscribed`는 upstream 예외 뒤 다음 구독에서 collect를 다시 시작한다. | Body (Needs) |
 | FR-3 | `DeliveryStarted.Eagerly`와 `DeliveryStarted.Lazily`는 upstream 예외를 보고한 뒤 멈춘다. 자동 재시도 loop는 두지 않는다. | Body (Needs) |
 | FR-4 | bootstrap action 하나의 dispatch가 실패하면(transition 또는 effect) 그 실패를 보고하고 stream을 유지해, 다음 emission도 dispatch된다. | Body (Needs) |
-| FR-5 | core(`Effect.Node`, `Effect.SuspendNode`)와 DSL(`DslEffect.Node`, `DslEffect.SuspendNode`)의 모든 effect node가 `CancellationException`을 수집하지 않고 다시 던진다. | Body (Needs) |
+| FR-5 | core(`Effect.Node`, `Effect.SuspendNode`)와 DSL(`DslEffect.Node`, `DslEffect.SuspendNode`)의 모든 effect node는 effect scope가 취소되어 생긴 `CancellationException`을 수집하지 않고 다시 던진다. scope가 아직 활성 상태인데 던져진 `CancellationException`(예: `withTimeout` 실패)은 다른 예외처럼 수집한다. | Body (Needs) |
 | FR-6 | `NodeStackPool.use`는 block이 예외를 던져도 `try/finally`로 `NodeStack`을 반납한다. | Body (Needs) |
 | FR-7 | `ThrowableCollector.collect`는 동시 호출에 안전하고, `snapshot()`은 내부 list가 아닌 복사본을 돌려준다. | Body (Needs) |
 | FR-8 | 항목 5의 계약(effect의 `current`는 transition 이전 state, transition chain은 state를 바꾼 첫 node에서 멈춤, `dispatch`는 모든 suspend effect가 끝난 뒤 반환, `retained`의 제거 경로·key 규칙)을 `Effect`, `Transition`, `ActionDispatcher`/`Store.dispatch`, `retained`의 KDoc에 적는다. | Body (Needs, 항목 5) |
@@ -73,7 +73,7 @@ bootstrap stream이 예외 하나로 멈추지 않게 하고, 취소·node stack
 - [ ] `WhileSubscribed` bootstrap은 upstream 예외 뒤 다음 구독에서 다시 collect한다 (FR-2).
 - [ ] `Eagerly`, `Lazily` bootstrap은 예외를 보고한 뒤 다시 collect하지 않는다 (FR-3).
 - [ ] bootstrap action의 transition이나 effect(DSL `isMatch`, `transformSource` 포함)가 예외를 던져도 다음 emission이 dispatch된다 (FR-4).
-- [ ] 어떤 effect node에서 던진 `CancellationException`도 `ThrowableCollector`에 수집되지 않고 전파된다 (FR-5).
+- [ ] effect scope가 취소된 상태에서 effect node가 던진 `CancellationException`은 `ThrowableCollector`에 수집되지 않고 전파되며, `Node`라면 뒤의 effect가 실행되지 않는다. scope가 활성 상태일 때 던진 것은 수집된다 (FR-5).
 - [ ] `NodeStackPool.use`의 block이 예외를 던진 뒤에도 stack이 반납되어 pool이 늘지 않는다 (FR-6).
 - [ ] 동시 `collect` 호출에서 throwable이 사라지지 않고, `snapshot()` 결과가 이후 `collect`에 영향받지 않는다 (FR-7).
 - [ ] handler가 없으면 예외가 지금처럼 전파된다 (FR-9).
@@ -116,3 +116,4 @@ bootstrap stream이 예외 하나로 멈추지 않게 하고, 취소·node stack
 | 2026-12-17 | 초안 작성 | Body |
 | 2026-12-17 | 미결 질문 Q1~Q3를 제안대로 해결하고 FR-9~FR-11로 추가했다 | 사용자 결정 (Gate 1 승인) |
 | 2026-12-17 | FR-1/FR-4 보강: bootstrap 코루틴이 취소되지 않았는데 던져진 `CancellationException`도 다른 예외처럼 보고한다 | 코드 리뷰 (F2) |
+| 2026-12-18 | FR-5 범위 조정: effect node도 bootstrap과 같이, scope가 활성 상태일 때 던져진 `CancellationException`은 수집한다 | PR #1011 리뷰 |

@@ -12,7 +12,7 @@
 requirements.md의 FR-1 ~ FR-11, NFR-1 ~ NFR-4를 따른다.
 
 - FR-1 ~ FR-4, FR-9, FR-10: bootstrap 예외 보고, 재시작 규칙, action 실패 후 stream 유지, handler가 없을 때의 기존 전파 유지.
-- FR-5: core·DSL effect node의 `CancellationException` 재던지기.
+- FR-5: core·DSL effect node의 `CancellationException` 처리(scope가 취소됐으면 재던지기, 활성 상태면 수집).
 - FR-6: `NodeStackPool.use`의 `try/finally` 반납.
 - FR-7: `ThrowableCollector` 동시성 안전과 `snapshot()` 복사본.
 - FR-8: 계약 KDoc.
@@ -25,7 +25,7 @@ production 변경은 `:statekit:core`, `:statekit:dsl`, 그리고 KDoc만 바뀌
 
 1. **`ThrowableCollector`** (FR-7): 내부 저장소를 `java.util.concurrent.ConcurrentLinkedQueue`로 바꿔 `collect`의 동시 호출에서 항목을 잃지 않게 한다(삽입 순서 유지). `snapshot()`은 `toList()`로 복사본을 돌려준다. 생성자·메서드 시그니처는 그대로다.
 2. **`NodeStackPool.use`** (FR-6): `request` 뒤 `try { return block(acc) } finally { release(acc) }`. 공개 `inline` 함수의 시그니처는 그대로다.
-3. **core effect** (`Effect.kt`, FR-5): `Effect.Node`와 `Effect.SuspendNode`의 `catch (t: Throwable)` 앞에 `catch (e: CancellationException) { throw e }`를 둔다. `Node`에서 다시 던진 취소는 effect chain과 `dispatch`를 끝내고, `SuspendNode`에서 다시 던진 취소는 그 child coroutine만 취소한다(부모 scope를 실패시키지 않음). 2번 덕분에 node stack은 반납된다.
+3. **core effect** (`Effect.kt`, FR-5): `Effect.Node`와 `Effect.SuspendNode`의 `catch (t: Throwable)` 앞에 `catch (e: CancellationException) { scope.ensureActive(); collector.collect(e) }`를 둔다(`Node`는 effect의 coroutine scope, `SuspendNode`는 띄운 child coroutine의 `ensureActive()`). scope가 활성 상태면 다른 예외처럼 수집한다. `Node`에서 다시 던진 취소는 effect chain과 `dispatch`를 끝내고, `SuspendNode`에서 다시 던진 취소는 그 child coroutine만 취소한다(부모 scope를 실패시키지 않음). 2번 덕분에 node stack은 반납된다.
 4. **DSL effect** (`DslEffect.kt`, FR-5): 3번과 같은 방식으로 `DslEffect.Node`, `DslEffect.SuspendNode`를 고친다.
 5. **bootstrap 예외 처리** (`FlowToBootstraps.kt`, FR-1 ~ FR-4, FR-9, FR-10): `FlowBootstrap`이 action stream을 직접 `collect(actionDispatcher::dispatch)` 하던 것을 internal helper 하나로 감싼다.
    - action 하나의 `dispatch`를 `try`로 감싼다. 예외가 나면 report하고 다음 emission을 계속 받는다(FR-4).
@@ -53,7 +53,7 @@ production 변경은 `:statekit:core`, `:statekit:dsl`, 그리고 KDoc만 바뀌
 - **Verify**: Task 1과 같은 방식(red → green).
 
 ### Task 3
-`EffectKtTest`에 `Effect.Node`, `Effect.SuspendNode`가 던진 `CancellationException`이 수집되지 않는 테스트를 추가하고 설계 3번대로 고친다. `Node`는 예외가 밖으로 전파되는지도 확인한다.
+`EffectKtTest`에 `Effect.Node`, `Effect.SuspendNode`가 던진 `CancellationException`을 scope가 취소된 경우(수집하지 않고 전파, `Node` 뒤 effect는 실행 안 됨)와 활성 상태인 경우(수집)로 나눠 테스트하고 설계 3번대로 고친다.
 - **Verify**: Task 1과 같은 방식(red → green).
 
 ### Task 4
@@ -105,3 +105,4 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-17 | 최초 작성 | requirements.md / 사용자 결정 (Gate 1) |
 | 2026-12-17 | 코드 리뷰 반영: bootstrap이 활성 상태일 때 던져진 `CancellationException`은 취소로 보지 않고 보고한다(Task 5 보강). handler 없는 dispatch 실패 테스트, DSL `isMatch`/`transformSource` bootstrap 테스트, dispatcher와 `LifecycleNode` 계약 KDoc 보강을 추가했다 | 리뷰어 지적 F1~F7 |
+| 2026-12-18 | PR #1011 리뷰 반영: effect node도 활성 scope에서 던져진 `CancellationException`은 수집하도록 설계 3·4번과 Task 3·4 테스트를 바꿨다. bootstrap의 handler 없는 취소 동작과 `retained` 재진입 동작을 KDoc에 적었다 | PR #1011 리뷰 |
