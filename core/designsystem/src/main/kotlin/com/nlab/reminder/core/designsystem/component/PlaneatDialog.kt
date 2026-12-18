@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceIdIfEnabled
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
@@ -44,7 +45,9 @@ fun PlaneatDialog(
         // TODO properties 적용.
     ) {
         Surface(
-            modifier = Modifier.wrapContentSize(),
+            modifier = Modifier
+                .wrapContentSize()
+                .testTagsAsResourceIdIfEnabled(),
             shape = RoundedCornerShape(8.94.dp),
             color = PlaneatTheme.colors.bgDialogSurface,
             content = content

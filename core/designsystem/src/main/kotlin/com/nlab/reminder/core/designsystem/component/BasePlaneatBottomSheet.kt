@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceIdIfEnabled
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
@@ -48,6 +49,7 @@ inline fun BasePlaneatBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        modifier = Modifier.testTagsAsResourceIdIfEnabled(),
         sheetState = sheetState,
         containerColor = PlaneatTheme.colors.bgDialogSurface,
         scrimColor = scrimColor,

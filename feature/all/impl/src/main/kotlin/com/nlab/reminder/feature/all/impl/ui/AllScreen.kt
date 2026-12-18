@@ -31,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -418,11 +416,7 @@ private fun MenuDropdown(
     modifier: Modifier = Modifier,
 ) {
     PlaneatDropdownMenu(
-        // The dropdown is shown in a separate popup window, so the root semantics flag does not reach it.
-        // TODO Review whether testTagsAsResourceId should be turned off in the release build variant (see PlaneatApp).
-        modifier = modifier
-            .width(250.dp)
-            .semantics { testTagsAsResourceId = true },
+        modifier = modifier.width(250.dp),
         onDismissRequest = onDismissed,
         expanded = true
     ) {

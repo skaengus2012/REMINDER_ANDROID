@@ -20,12 +20,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceIdIfEnabled
 import com.nlab.reminder.core.androidx.navigation.Navigator
 import com.nlab.reminder.core.component.usermessage.eventbus.ui.UserMessageAggregateHandler
 import com.nlab.reminder.feature.all.impl.ui.allEntry
@@ -53,8 +52,7 @@ fun PlaneatApp(appState: PlaneatAppState) {
     NavDisplay(
         modifier = Modifier
             .fillMaxSize()
-            // TODO Review whether testTagsAsResourceId should be turned off in the release build variant.
-            .semantics { testTagsAsResourceId = true },
+            .testTagsAsResourceIdIfEnabled(),
         backStack = appState.backStack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
