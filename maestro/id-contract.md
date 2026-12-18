@@ -9,9 +9,11 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 - Any other Compose test tag is `<namespace>:<camelCaseName>`, where the namespace names the
   screen or component (for example `home:categoryAll`, `scheduleList:toolbarMenu`). The tag is
   written inline in `Modifier.testTag("...")`; there are no tag constants.
-- `testTagsAsResourceId` is on for the whole app (`PlaneatApp`, all builds). A popup or dialog
-  is a separate window and does not inherit it, so each popup the flows touch sets it again
-  (the All menu does).
+- `testTagsAsResourceId` is on for the whole app (all builds). `MainActivity` turns it on once
+  with `LocalTestTagsAsResourceIdEnabled` (`core:androidx:compose:ktx`), and
+  `Modifier.testTagsAsResourceIdIfEnabled()` applies it at the `PlaneatApp` root. A popup, dialog
+  or bottom sheet is a separate window and does not inherit it, so `PlaneatDropdownMenu`,
+  `PlaneatDialog` and `BasePlaneatBottomSheet` apply the same modifier inside their window.
 - On the device a View id is reported as `<package>:id/<name>` and a Compose tag as the bare
   tag. Flows match View ids with `"(.*:id/)?<name>"` so the same selector keeps matching
   after an element moves to Compose. `scripts/bounds.sh --id <name>` accepts both forms.

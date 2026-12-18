@@ -125,7 +125,8 @@ the environment record below.
   Wait a moment and run the scenario again.
 - `more than one device/emulator`: set `ANDROID_SERIAL`.
 - A flow cannot find a tag inside a popup or dialog: that window needs its own
-  `testTagsAsResourceId` (see `id-contract.md`).
+  `testTagsAsResourceId`. The design system popups apply it; any other popup needs
+  `Modifier.testTagsAsResourceIdIfEnabled()` inside its window (see `id-contract.md`).
 
 ## Baseline environment
 Fill in from `env-record.sh` after the first passing View run, and keep it for later comparisons.
