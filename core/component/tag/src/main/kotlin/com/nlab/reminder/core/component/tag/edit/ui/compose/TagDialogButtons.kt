@@ -17,6 +17,7 @@
 package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,10 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.ColorPressButton
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
+import com.nlab.reminder.core.designsystem.component.PlaneatButton
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
 
 /**
@@ -50,7 +51,7 @@ internal fun TagDialogButtons(
         thickness = 0.5.dp,
         color = PlaneatTheme.colors.bgLine1
     )
-    Row(modifier = Modifier.fillMaxWidth().height(40.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         TagDialogButton(
             modifier = Modifier
                 .weight(1f)
@@ -78,7 +79,7 @@ private fun TagDialogButton(
     label: String,
     onClick: () -> Unit
 ) {
-    ColorPressButton(
+    PlaneatButton(
         modifier = modifier,
         contentColor = PlaneatTheme.colors.point1,
         onClick = throttleClick(onClick = onClick)
@@ -94,7 +95,7 @@ private fun TagDialogButton(
     }
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun TagDialogButtonsPreviews() {
     PlaneatTheme {

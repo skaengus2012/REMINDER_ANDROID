@@ -20,8 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,12 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.toNonBlankString
 
 /**
@@ -54,49 +52,28 @@ fun TagCard(
     onLongClick: () -> Unit = {},
     onLongClickLabel: String? = null
 ) {
-    Box(modifier) {
-        TagTextBackground(
-            onClick = onClick,
-            onClickLabel = onClickLabel,
-            onLongClick = onLongClick,
-            onLongClickLabel = onLongClickLabel
-        )
-        Text(
-            text = tagDisplayText(tag),
-            style = PlaneatTheme.typography.bodyMedium,
-            color = PlaneatTheme.colors.contentTag,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.TagTextBackground(
-    onClickLabel: String? = null,
-    onLongClickLabel: String? = null,
-    onClick: () -> Unit = {},
-    onLongClick: () -> Unit = {}
-) {
-    val interactiveSource = remember { MutableInteractionSource() }
-    Spacer(
-        modifier = Modifier
-            .matchParentSize()
+    Text(
+        modifier = modifier
             .clip(RoundedCornerShape(topStart = 17.5.dp, topEnd = 17.5.dp, bottomEnd = 0.dp, bottomStart = 17.5.dp))
             .background(PlaneatTheme.colors.bgTag)
             .combinedClickable(
-                interactiveSource,
+                interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = PlaneatTheme.colors.bgTagRipple),
                 onClick = throttleClick(onClick = onClick),
                 onClickLabel = onClickLabel,
                 onLongClick = onLongClick,
                 onLongClickLabel = onLongClickLabel
             )
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        text = tagDisplayText(tag),
+        style = PlaneatTheme.typography.bodyMedium,
+        color = PlaneatTheme.colors.contentTag,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun TagCardPreview() {
     PlaneatTheme {
