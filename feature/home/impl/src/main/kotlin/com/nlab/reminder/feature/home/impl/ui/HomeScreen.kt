@@ -64,23 +64,23 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.DevicePreviews
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.reminder.core.kotlin.toNonNegativeLong
-import com.nlab.reminder.core.androidx.compose.ui.HeadBlurLayer
+import com.nlab.reminder.core.component.blurlayer.HeadBlurLayer
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbar
 import com.nlab.reminder.core.component.bottomappbar.ui.rememberDelegatedBottomAppbarState
 import com.nlab.reminder.core.component.bottomappbar.ui.NewPlanButton
 import com.nlab.reminder.core.component.tag.edit.ui.compose.TagEditStateHandler
 import com.nlab.reminder.core.component.tag.ui.compose.TagCard
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatLoadingContent
-import com.nlab.reminder.core.designsystem.compose.icon.PlaneatIcons
-import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
-import com.nlab.reminder.core.designsystem.compose.theme.horizontalMediumPadding
+import com.nlab.reminder.core.designsystem.component.PlaneatLoadingContent
+import com.nlab.reminder.core.designsystem.icon.PlaneatIcons
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
+import com.nlab.reminder.core.designsystem.theme.horizontalMediumPadding
 import com.nlab.reminder.core.kotlin.NonNegativeLong
 import com.nlab.reminder.core.translation.StringIds
 import com.nlab.reminder.feature.home.impl.HomeAction
@@ -642,7 +642,7 @@ private fun BottomActions(
     }
 }
 
-@Previews
+@DevicePreviews
 @Composable
 private fun HomeContentsPreview() {
     PlaneatTheme {
