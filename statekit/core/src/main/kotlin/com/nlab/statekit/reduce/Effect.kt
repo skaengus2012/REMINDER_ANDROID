@@ -17,9 +17,30 @@
 package com.nlab.statekit.reduce
 
 import com.nlab.statekit.dispatch.ActionDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
+ * A side effect that runs for each dispatched action.
+ *
+ * Contracts:
+ * - `current` is the state **before** the transition of the same action was applied.
+ * - An exception thrown by a [Node] or a [SuspendNode] is collected, and the remaining effects keep running.
+ *   The collected exceptions are reported after every effect of the action has finished: each one goes to the
+ *   [kotlinx.coroutines.CoroutineExceptionHandler] of the store, or, when the store has no handler,
+ *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch] throws the first one.
+ * - A [kotlinx.coroutines.CancellationException] is rethrown when the coroutine scope of the effect is cancelled,
+ *   so a cancelled [Node] also skips the effects after it. When it is thrown while the scope is still active (for
+ *   example a `withTimeout` failure), it is collected like any other exception.
+ * - An exception thrown by a [LifecycleNode] is not collected. It is thrown from
+ *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch].
+ *   - For an action that the store dispatches (a bootstrap or [com.nlab.statekit.store.Store.dispatch]), it also
+ *     cancels the suspend effects already launched for the action, and the exceptions collected so far are dropped
+ *     without being reported.
+ *   - For an action dispatched from inside a suspend effect, it is thrown to that effect. Unless the effect rethrows
+ *     it, it is collected and reported like any other effect exception.
+ *
  * @author Doohyun
  */
 sealed interface Effect<A : Any, S : Any> {
@@ -70,6 +91,9 @@ private tailrec fun <A : Any, S : Any> launchInternal(
         is Effect.Node -> {
             try {
                 node.invoke(action, current)
+            } catch (e: CancellationException) {
+                context.coroutineScope.ensureActive()
+                context.throwableCollector.collect(e)
             } catch (t: Throwable) {
                 context.throwableCollector.collect(t)
             }
@@ -80,6 +104,9 @@ private tailrec fun <A : Any, S : Any> launchInternal(
             context.coroutineScope.launch {
                 try {
                     node.invoke(action, current, actionDispatcher)
+                } catch (e: CancellationException) {
+                    ensureActive()
+                    context.throwableCollector.collect(e)
                 } catch (t: Throwable) {
                     context.throwableCollector.collect(t)
                 }

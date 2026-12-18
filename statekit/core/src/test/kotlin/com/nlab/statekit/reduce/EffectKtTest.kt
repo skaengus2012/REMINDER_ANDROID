@@ -23,10 +23,16 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
@@ -170,5 +176,93 @@ class EffectKtTest {
         advanceUntilIdle()
 
         verify(exactly = 1) { throwableCollector.collect(throwable) }
+    }
+
+    @Test
+    fun `Given effect node throws cancellation and scope cancelled, When effect launched, Then cancellation rethrown and next effects skipped`() {
+        val errorEffect = TestEffectNode { _, _ -> throw CancellationException() }
+        val nextEffect: TestEffectNode = mockk(relaxed = true)
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        assertThrows(CancellationException::class.java) {
+            TestEffectComposite(head = errorEffect, tails = listOf(nextEffect)).launch(
+                action = TestAction.genAction(),
+                current = TestState.genState(),
+                context = EffectContext(
+                    coroutineScope = CoroutineScope(Job().apply { cancel() }),
+                    nodeStackPool = NodeStackPool(),
+                    throwableCollector = throwableCollector
+                ),
+                actionDispatcher = mockk()
+            )
+        }
+        verify(inverse = true) { throwableCollector.collect(any()) }
+        verify(inverse = true) { nextEffect.invoke(any(), any()) }
+    }
+
+    @Test
+    fun `Given effect node throws cancellation and scope active, When effect launched, Then cancellation collected and next effects invoked`() {
+        val cancellation = CancellationException()
+        val errorEffect = TestEffectNode { _, _ -> throw cancellation }
+        val nextEffect: TestEffectNode = mockk(relaxed = true)
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        TestEffectComposite(head = errorEffect, tails = listOf(nextEffect)).launch(
+            action = TestAction.genAction(),
+            current = TestState.genState(),
+            context = EffectContext(
+                coroutineScope = CoroutineScope(Job()),
+                nodeStackPool = NodeStackPool(),
+                throwableCollector = throwableCollector
+            ),
+            actionDispatcher = mockk()
+        )
+
+        verify(exactly = 1) { throwableCollector.collect(cancellation) }
+        verify(exactly = 1) { nextEffect.invoke(any(), any()) }
+    }
+
+    @Test
+    fun `Given suspend effect node cancelled with its scope, When effect launched, Then cancellation not collected`() = runTest {
+        val effectScope = CoroutineScope(coroutineContext.minusKey(Job) + Job())
+        val effect = TestEffectSuspendNode { _, _, _ -> awaitCancellation() }
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        effect.launch(
+            action = TestAction.genAction(),
+            current = TestState.genState(),
+            context = EffectContext(
+                coroutineScope = effectScope,
+                nodeStackPool = NodeStackPool(),
+                throwableCollector = throwableCollector
+            ),
+            actionDispatcher = mockk()
+        )
+        advanceUntilIdle()
+        effectScope.cancel()
+        advanceUntilIdle()
+
+        verify(inverse = true) { throwableCollector.collect(any()) }
+    }
+
+    @Test
+    fun `Given suspend effect node throws cancellation and scope active, When effect launched, Then cancellation collected`() = runTest {
+        val cancellation = CancellationException()
+        val effect = TestEffectSuspendNode { _, _, _ -> throw cancellation }
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        effect.launch(
+            action = TestAction.genAction(),
+            current = TestState.genState(),
+            context = EffectContext(
+                coroutineScope = this,
+                nodeStackPool = NodeStackPool(),
+                throwableCollector = throwableCollector
+            ),
+            actionDispatcher = mockk()
+        )
+        advanceUntilIdle()
+
+        verify(exactly = 1) { throwableCollector.collect(cancellation) }
     }
 }

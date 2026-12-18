@@ -17,6 +17,7 @@
 package com.nlab.statekit.reduce
 
 import org.hamcrest.CoreMatchers.not
+import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.trueValue
 import org.junit.Test
@@ -32,5 +33,36 @@ class NodeStackPoolKtTest {
         nodeStackPool.use { acc -> closureNodeStack = acc }
 
         assertThat(closureNodeStack.isReady, not(trueValue()))
+    }
+
+    @Test
+    fun `Given block throws, When use, Then acc released`() {
+        val nodeStackPool = NodeStackPool()
+        lateinit var closureNodeStack: NodeStack<Int>
+        runCatching {
+            nodeStackPool.use<Int, Unit> { acc ->
+                closureNodeStack = acc
+                throw RuntimeException()
+            }
+        }
+
+        assertThat(closureNodeStack.isReady, not(trueValue()))
+    }
+
+    @Test
+    fun `Given block threw, When use again, Then same acc reused`() {
+        val nodeStackPool = NodeStackPool()
+        lateinit var failedNodeStack: NodeStack<Int>
+        runCatching {
+            nodeStackPool.use<Int, Unit> { acc ->
+                failedNodeStack = acc
+                throw RuntimeException()
+            }
+        }
+
+        lateinit var nextNodeStack: NodeStack<Int>
+        nodeStackPool.use { acc -> nextNodeStack = acc }
+
+        assertThat(nextNodeStack, sameInstance(failedNodeStack))
     }
 }

@@ -32,6 +32,16 @@ import kotlinx.coroutines.launch
  */
 interface Store<A : Any, S : Any> {
     val state: StateFlow<S>
+
+    /**
+     * Dispatches [action] in the coroutine scope of the store.
+     *
+     * The returned [Job] completes after every suspend effect launched for [action] has finished, as described in
+     * [ActionDispatcher.dispatch].
+     *
+     * A bootstrap dispatches the actions of its stream one at a time, so a long-running suspend effect for a
+     * bootstrap action delays the next emission.
+     */
     fun dispatch(action: A): Job
 }
 
