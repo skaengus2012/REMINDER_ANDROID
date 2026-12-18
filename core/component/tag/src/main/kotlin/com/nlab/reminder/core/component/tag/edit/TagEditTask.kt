@@ -36,15 +36,17 @@ data class TagEditStateTransition(
     val updated: TagEditState
 )
 
-internal fun TagEditTask(current: TagEditState): TagEditTask {
-    val ret = Result.success(current)
+internal fun TagEditTask(current: TagEditState): TagEditTask = TagEditTask(current = current, next = current)
+
+internal fun TagEditTask(current: TagEditState, next: TagEditState): TagEditTask {
+    val ret = Result.success(next)
     val processAndGet = {
         // prevent Missing in the Jacoco report by SUSPEND FUNCTION
         ret
     }
     return TagEditTask(
         current = current,
-        next = current,
+        next = next,
         processAndGet = processAndGet
     )
 }

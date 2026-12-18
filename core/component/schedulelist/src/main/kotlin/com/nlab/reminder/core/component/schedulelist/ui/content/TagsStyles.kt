@@ -31,7 +31,7 @@ import com.nlab.reminder.core.android.content.getThemeColor
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.component.displayformat.ui.unwrapTagDisplayText
 import com.nlab.reminder.core.data.model.Tag
-import com.nlab.reminder.core.designsystem.compose.theme.AttrIds
+import com.nlab.reminder.core.designsystem.theme.AttrIds
 import com.nlab.reminder.core.kotlin.NonBlankString
 import com.nlab.reminder.core.kotlin.trim
 import com.nlab.reminder.core.kotlin.tryToNonBlankStringOrNull
