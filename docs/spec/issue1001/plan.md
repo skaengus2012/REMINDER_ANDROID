@@ -78,7 +78,7 @@ production 변경은 `:statekit:core`, `:statekit:dsl`, 그리고 KDoc만 바뀌
 
 ### Task 8
 최종 검증과 범위 확인.
-- **Verify**: `:statekit:core`, `:statekit:dsl` 전체 테스트 통과. `git diff master`에서 새 선언이 모두 `private`/`internal`이고 공개 선언의 시그니처 변경이 없다(NFR-2). 변경 파일이 `statekit/`, `docs/spec/issue1001/`에만 있다. Draft PR의 GitHub CI(`jacocoTestReportJvm`, `jacocoTestReportRelease`, `assembleDebug`, 전체 unit test 포함)가 통과한다(NFR-3).
+- **Verify**: `:statekit:core`, `:statekit:dsl` 전체 테스트 통과. `git diff master`에서 새 선언이 모두 `private`/`internal`이고 공개 선언의 시그니처 변경이 없다(NFR-2). 변경 파일이 `statekit/`, `docs/spec/issue1001/`, `StateKitPluginInitializer.kt`에만 있다. Draft PR의 GitHub CI(`jacocoTestReportJvm`, `jacocoTestReportRelease`, `assembleDebug`, 전체 unit test 포함)가 통과한다(NFR-3).
 
 ## Verification
 testStrategy: unit
@@ -106,3 +106,4 @@ testStrategy: unit
 | 2026-12-17 | 최초 작성 | requirements.md / 사용자 결정 (Gate 1) |
 | 2026-12-17 | 코드 리뷰 반영: bootstrap이 활성 상태일 때 던져진 `CancellationException`은 취소로 보지 않고 보고한다(Task 5 보강). handler 없는 dispatch 실패 테스트, DSL `isMatch`/`transformSource` bootstrap 테스트, dispatcher와 `LifecycleNode` 계약 KDoc 보강을 추가했다 | 리뷰어 지적 F1~F7 |
 | 2026-12-18 | PR #1011 리뷰 반영: effect node도 활성 scope에서 던져진 `CancellationException`은 수집하도록 설계 3·4번과 Task 3·4 테스트를 바꿨다. bootstrap의 handler 없는 취소 동작과 `retained` 재진입 동작을 KDoc에 적었다 | PR #1011 리뷰 |
+| 2026-12-18 | 앱 handler의 `CancellationException` 무시 분기를 제거했다(dispatcher 설정은 그대로 범위 밖) | PR #1011 리뷰, 사용자 결정 |

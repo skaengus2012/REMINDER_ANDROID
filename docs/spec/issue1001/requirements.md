@@ -33,6 +33,7 @@ bootstrap stream이 예외 하나로 멈추지 않게 하고, 취소·node stack
 ### 포함
 - bootstrap upstream 예외 보고와 `WhileSubscribed` 재구독 시 재시작
 - bootstrap action 하나의 dispatch 실패(transition 또는 effect)를 보고하고 stream 유지
+- 앱 store handler가 stray `CancellationException`을 로그로 남기기
 - core·DSL의 모든 effect node에서 `CancellationException` 재던지기
 - `NodeStackPool.use`의 `try/finally` 반납
 - `ThrowableCollector.collect` 동시성 안전, `snapshot()` 복사본 반환
@@ -117,3 +118,4 @@ bootstrap stream이 예외 하나로 멈추지 않게 하고, 취소·node stack
 | 2026-12-17 | 미결 질문 Q1~Q3를 제안대로 해결하고 FR-9~FR-11로 추가했다 | 사용자 결정 (Gate 1 승인) |
 | 2026-12-17 | FR-1/FR-4 보강: bootstrap 코루틴이 취소되지 않았는데 던져진 `CancellationException`도 다른 예외처럼 보고한다 | 코드 리뷰 (F2) |
 | 2026-12-18 | FR-5 범위 조정: effect node도 bootstrap과 같이, scope가 활성 상태일 때 던져진 `CancellationException`은 수집한다 | PR #1011 리뷰 |
+| 2026-12-18 | 앱 handler의 `CancellationException` 무시 분기 제거를 범위에 추가했다 | PR #1011 리뷰, 사용자 결정 |
