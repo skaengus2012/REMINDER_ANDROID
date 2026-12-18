@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.fragment.compose.AndroidFragment
-import com.nlab.reminder.core.androidx.compose.ui.LocalTimeZone
+import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
 import kotlin.time.Instant
