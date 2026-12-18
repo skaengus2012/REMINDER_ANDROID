@@ -18,6 +18,7 @@ package com.nlab.statekit.reduce
 
 import com.nlab.statekit.dispatch.ActionDispatcher
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -29,7 +30,9 @@ import kotlinx.coroutines.launch
  *   The collected exceptions are reported after every effect of the action has finished: each one goes to the
  *   [kotlinx.coroutines.CoroutineExceptionHandler] of the store, or, when the store has no handler,
  *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch] throws the first one.
- * - A [kotlinx.coroutines.CancellationException] is never collected. It is rethrown.
+ * - A [kotlinx.coroutines.CancellationException] is rethrown when the coroutine scope of the effect is cancelled,
+ *   so a cancelled [Node] also skips the effects after it. When it is thrown while the scope is still active (for
+ *   example a `withTimeout` failure), it is collected like any other exception.
  * - An exception thrown by a [LifecycleNode] is not collected. It is thrown from
  *   [com.nlab.statekit.dispatch.ActionDispatcher.dispatch].
  *   - For an action that the store dispatches (a bootstrap or [com.nlab.statekit.store.Store.dispatch]), it also
@@ -89,7 +92,8 @@ private tailrec fun <A : Any, S : Any> launchInternal(
             try {
                 node.invoke(action, current)
             } catch (e: CancellationException) {
-                throw e
+                context.coroutineScope.ensureActive()
+                context.throwableCollector.collect(e)
             } catch (t: Throwable) {
                 context.throwableCollector.collect(t)
             }
@@ -101,7 +105,8 @@ private tailrec fun <A : Any, S : Any> launchInternal(
                 try {
                     node.invoke(action, current, actionDispatcher)
                 } catch (e: CancellationException) {
-                    throw e
+                    ensureActive()
+                    context.throwableCollector.collect(e)
                 } catch (t: Throwable) {
                     context.throwableCollector.collect(t)
                 }

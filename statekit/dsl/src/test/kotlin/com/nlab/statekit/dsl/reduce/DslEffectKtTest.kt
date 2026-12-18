@@ -18,18 +18,29 @@ package com.nlab.statekit.dsl.reduce
 
 import com.nlab.statekit.dsl.TestAction
 import com.nlab.statekit.dsl.TestState
+import com.nlab.statekit.reduce.EffectContext
+import com.nlab.statekit.reduce.NodeStackPool
+import com.nlab.statekit.reduce.ThrowableCollector
+import com.nlab.statekit.reduce.launch
 import com.nlab.statekit.test.reduce.Advance
 import com.nlab.statekit.test.reduce.LaunchedTrace
 import com.nlab.testkit.faker.genBothify
 import com.nlab.testkit.faker.genLong
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
@@ -278,28 +289,75 @@ class DslEffectKtTest {
     }
 
     @Test
-    fun `Given node throws cancellation, When launch, Then cancellation not reported as error`() = runTest {
+    fun `Given node throws cancellation and scope cancelled, When launch, Then cancellation rethrown and next effects skipped`() {
         val rootScope = genBothify()
-        val traces = TestDslEffectNode(rootScope) { throw CancellationException() }
-            .toReduceTestBuilder()
-            .givenCurrent(TestState.genState())
-            .actionToDispatch(TestAction.genAction())
-            .effectScenario()
-            .launchAndGetTrace()
+        val runner: () -> Unit = mockk(relaxed = true)
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+        val composite = DslEffect.Composite(
+            scope = rootScope,
+            head = TestDslEffectNode(rootScope) { throw CancellationException() },
+            tails = listOf(TestDslEffectNode(rootScope) { runner.invoke() })
+        )
 
-        assertThat(traces.filterIsInstance<LaunchedTrace.Error>(), equalTo(emptyList()))
+        assertThrows(CancellationException::class.java) {
+            composite.launchWith(CoroutineScope(Job().apply { cancel() }), throwableCollector)
+        }
+        verify(inverse = true) { throwableCollector.collect(any()) }
+        verify(inverse = true) { runner.invoke() }
     }
 
     @Test
-    fun `Given suspend node throws cancellation, When launch, Then cancellation not reported as error`() = runTest {
+    fun `Given node throws cancellation and scope active, When launch, Then cancellation collected and next effects invoked`() {
         val rootScope = genBothify()
-        val traces = TestDslEffectSuspendNode(rootScope) { throw CancellationException() }
-            .toReduceTestBuilder()
-            .givenCurrent(TestState.genState())
-            .actionToDispatch(TestAction.genAction())
-            .effectScenario()
-            .launchAndGetTrace()
+        val cancellation = CancellationException()
+        val runner: () -> Unit = mockk(relaxed = true)
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+        val composite = DslEffect.Composite(
+            scope = rootScope,
+            head = TestDslEffectNode(rootScope) { throw cancellation },
+            tails = listOf(TestDslEffectNode(rootScope) { runner.invoke() })
+        )
 
-        assertThat(traces.filterIsInstance<LaunchedTrace.Error>(), equalTo(emptyList()))
+        composite.launchWith(CoroutineScope(Job()), throwableCollector)
+
+        verify(exactly = 1) { throwableCollector.collect(cancellation) }
+        verify(exactly = 1) { runner.invoke() }
     }
+
+    @Test
+    fun `Given suspend node cancelled with its scope, When launch, Then cancellation not collected`() = runTest {
+        val effectScope = CoroutineScope(coroutineContext.minusKey(Job) + Job())
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        TestDslEffectSuspendNode(genBothify()) { awaitCancellation() }.launchWith(effectScope, throwableCollector)
+        advanceUntilIdle()
+        effectScope.cancel()
+        advanceUntilIdle()
+
+        verify(inverse = true) { throwableCollector.collect(any()) }
+    }
+
+    @Test
+    fun `Given suspend node throws cancellation and scope active, When launch, Then cancellation collected`() = runTest {
+        val cancellation = CancellationException()
+        val throwableCollector: ThrowableCollector = mockk(relaxed = true)
+
+        TestDslEffectSuspendNode(genBothify()) { throw cancellation }.launchWith(this, throwableCollector)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { throwableCollector.collect(cancellation) }
+    }
+}
+
+private fun DslEffect.launchWith(coroutineScope: CoroutineScope, throwableCollector: ThrowableCollector) {
+    effectOf<TestAction, TestState>(dslEffect = this).launch(
+        action = TestAction.genAction(),
+        current = TestState.genState(),
+        context = mockk<EffectContext> {
+            every { this@mockk.coroutineScope } returns coroutineScope
+            every { nodeStackPool } returns NodeStackPool()
+            every { this@mockk.throwableCollector } returns throwableCollector
+        },
+        actionDispatcher = mockk()
+    )
 }

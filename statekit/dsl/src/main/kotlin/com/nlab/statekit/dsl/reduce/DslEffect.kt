@@ -22,6 +22,7 @@ import com.nlab.statekit.reduce.ThrowableCollector
 import com.nlab.statekit.reduce.use
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -116,7 +117,8 @@ private tailrec fun <A : Any> launch(
             try {
                 node.invoke(dslEffectScope)
             } catch (e: CancellationException) {
-                throw e
+                coroutineScope.ensureActive()
+                throwableCollector.collect(e)
             } catch (t: Throwable) {
                 throwableCollector.collect(t)
             }
@@ -132,7 +134,8 @@ private tailrec fun <A : Any> launch(
                     @Suppress("UNCHECKED_CAST")
                     (node as DslEffect.SuspendNode<A, Any, Any>).invoke(dslEffectScope)
                 } catch (e: CancellationException) {
-                    throw e
+                    ensureActive()
+                    throwableCollector.collect(e)
                 } catch (t: Throwable) {
                     throwableCollector.collect(t)
                 }
