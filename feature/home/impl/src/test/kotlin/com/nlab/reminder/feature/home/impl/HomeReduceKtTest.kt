@@ -27,15 +27,19 @@ import com.nlab.reminder.core.component.usermessage.UserMessageException
 import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
 import com.nlab.reminder.core.data.model.genTag
 import com.nlab.reminder.core.data.model.genTags
+import com.nlab.reminder.core.data.repository.TagRepository
 import com.nlab.statekit.test.reduce.LaunchedTrace
 import com.nlab.statekit.test.reduce.expectedNotChanged
 import com.nlab.statekit.test.reduce.test
 import com.nlab.testkit.faker.genBothify
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.instanceOf
 import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
@@ -445,6 +449,56 @@ class HomeReduceKtTest {
     }
 
     @Test
+    fun `Given await task selection, usage count failed, When start rename, Then roll back tag edit state`() = runTest {
+        val current = genTagEditStateTypeOf<TagEditState.AwaitTaskSelection>()
+        assertTagEditStateRollback(
+            tagRepository = mockk { coEvery { getUsageCount(any()) } returns Result.failure(Throwable()) },
+            currentTagEditState = current,
+            action = HomeAction.TagRenameRequestClicked
+        )
+    }
+
+    @Test
+    fun `Given await task selection, usage count failed, When start delete, Then roll back tag edit state`() = runTest {
+        val current = genTagEditStateTypeOf<TagEditState.AwaitTaskSelection>()
+        assertTagEditStateRollback(
+            tagRepository = mockk { coEvery { getUsageCount(any()) } returns Result.failure(Throwable()) },
+            currentTagEditState = current,
+            action = HomeAction.TagDeleteRequestClicked
+        )
+    }
+
+    @Test
+    fun `Given rename, save failed, When confirm rename, Then roll back tag edit state`() = runTest {
+        val current = genTagEditStateTypeOf<TagEditState.Rename>()
+        assertTagEditStateRollback(
+            tagRepository = mockk { coEvery { save(any()) } returns Result.failure(Throwable()) },
+            currentTagEditState = current,
+            action = HomeAction.TagRenameConfirmClicked
+        )
+    }
+
+    @Test
+    fun `Given merge, save failed, When replace confirmed, Then roll back tag edit state`() = runTest {
+        val current = genTagEditStateTypeOf<TagEditState.Merge>()
+        assertTagEditStateRollback(
+            tagRepository = mockk { coEvery { save(any()) } returns Result.failure(Throwable()) },
+            currentTagEditState = current,
+            action = HomeAction.TagReplaceConfirmClicked
+        )
+    }
+
+    @Test
+    fun `Given delete, delete failed, When confirm delete, Then roll back tag edit state`() = runTest {
+        val current = genTagEditStateTypeOf<TagEditState.Delete>()
+        assertTagEditStateRollback(
+            tagRepository = mockk { coEvery { delete(any()) } returns Result.failure(Throwable()) },
+            currentTagEditState = current,
+            action = HomeAction.TagDeleteConfirmClicked
+        )
+    }
+
+    @Test
     fun `Given success with not none tagEditState, When tag Edit cancel clicked, Then update to none`() = runTest {
         genHomeReduce().test()
             .givenCurrent(
@@ -499,5 +553,56 @@ private fun assertUserMessageException(
     assertThat(
         actualUserMessageException.userMessage,
         equalTo(expectedUserMessageException.userMessage)
+    )
+}
+
+private fun TestScope.assertTagEditStateRollback(
+    tagRepository: TagRepository,
+    currentTagEditState: TagEditState,
+    action: HomeAction
+) {
+    val userMessageExceptionSource = genUserMessageExceptionSource()
+    val traces = genHomeReduce(
+        environment = genHomeEnvironment(
+            tagEditStateMachine = TagEditStateMachine(tagRepository),
+            getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
+            userMessageFactory = mockk {
+                every { createExceptionSource() } returns userMessageExceptionSource
+            }
+        )
+    )
+        .test()
+        // Empty tags keep rename out of the duplicate name branches.
+        .givenCurrent(genHomeUiStateSuccess(tags = emptyList(), tagEditState = currentTagEditState))
+        .actionToDispatch(action)
+        .effectScenario(dispatchWithTransition = true)
+        .launchAndGetTrace()
+
+    val processing = traces
+        .filterIsInstance<LaunchedTrace.ActionDispatched<*, *, *, *>>()
+        .mapNotNull { it.action as? HomeAction.CompareAndSetTagEditState }
+        .first()
+        .newState
+    assertThat(processing, instanceOf(TagEditState.Processing::class.java))
+
+    val actualSteps = traces.mapNotNull { trace ->
+        when (trace) {
+            is LaunchedTrace.Error -> trace.throwable::class
+            is LaunchedTrace.ActionDispatched<*, *, *, *> -> {
+                (trace.action as? HomeAction.CompareAndSetTagEditState)?.let { casAction ->
+                    casAction to (trace.current as HomeUiState.Success).tagEditState
+                }
+            }
+        }
+    }
+    assertThat(
+        actualSteps,
+        equalTo(
+            listOf(
+                HomeAction.CompareAndSetTagEditState(currentTagEditState, processing) to currentTagEditState,
+                HomeAction.CompareAndSetTagEditState(processing, currentTagEditState) to processing,
+                UserMessageException::class
+            )
+        )
     )
 }
