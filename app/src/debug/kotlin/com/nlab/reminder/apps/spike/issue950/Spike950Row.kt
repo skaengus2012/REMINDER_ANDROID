@@ -60,8 +60,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatTextField
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.component.PlaneatTextField
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import kotlinx.coroutines.launch
 
 private const val NOTE_HINT = "Add note"
