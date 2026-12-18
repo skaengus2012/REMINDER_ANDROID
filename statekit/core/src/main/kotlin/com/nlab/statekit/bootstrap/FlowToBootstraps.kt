@@ -43,7 +43,9 @@ import kotlinx.coroutines.launch
  * When the store has no handler, the exception is thrown from the bootstrap job and collecting stops.
  *
  * A [kotlinx.coroutines.CancellationException] stops collecting only when the bootstrap coroutine itself is
- * cancelled. A cancellation exception thrown while the bootstrap is still active is reported like any other exception.
+ * cancelled. A cancellation exception thrown while the bootstrap is still active is reported to the handler like any
+ * other exception. When the store has no handler, it is rethrown and only cancels the bootstrap job silently: unlike
+ * other exceptions, it does not fail the store scope.
  *
  * @author Doohyun
  */

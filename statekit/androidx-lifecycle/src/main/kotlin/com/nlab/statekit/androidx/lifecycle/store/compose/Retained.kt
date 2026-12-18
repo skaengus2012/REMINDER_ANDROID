@@ -51,8 +51,10 @@ fun <A : Any, S : Any> retained(
 /**
  * Returns the store retained for this call site, creating it with [block] the first time.
  *
- * The key is a random id kept with `rememberSaveable`, so each call site gets its own store. Inside a lazy list,
- * use `retained(key = stableId)` instead.
+ * The key is a random id kept with `rememberSaveable`, so it survives recomposition, configuration changes and
+ * process recreation. If the call leaves the composition and enters it again (for example inside an `if` branch),
+ * a new store is created and the previous one stays until the owner is cleared. Call it unconditionally at the top
+ * level of the screen, or pass a stable key with `retained(key = stableId)`, which is also what a lazy list needs.
  *
  * @see retained
  */
