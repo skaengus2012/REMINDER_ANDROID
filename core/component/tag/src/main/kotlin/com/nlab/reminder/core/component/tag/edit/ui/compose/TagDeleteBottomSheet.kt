@@ -135,12 +135,7 @@ internal fun TagDeleteBottomSheet(
         ),
         button = PlaneatBottomButton.TwoButton(
             primaryButtonText = stringResource(id = StringIds.label_delete),
-            onPrimaryButtonClicked = throttleClick {
-                coroutineScope.launch {
-                    sheetState.hide()
-                    onConfirm()
-                }
-            },
+            onPrimaryButtonClicked = throttleClick(onClick = onConfirm),
             secondaryButtonText = stringResource(id = StringIds.cancel),
             onSecondaryButtonClicked = throttleClick {
                 coroutineScope.launch {
