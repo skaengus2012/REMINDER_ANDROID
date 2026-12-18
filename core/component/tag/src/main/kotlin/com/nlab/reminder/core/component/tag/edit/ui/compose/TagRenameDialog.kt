@@ -30,11 +30,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +44,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -59,14 +56,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.Previews
+import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatDialog
-import com.nlab.reminder.core.designsystem.compose.component.PlaneatTextField
-import com.nlab.reminder.core.designsystem.compose.theme.DrawableIds
-import com.nlab.reminder.core.designsystem.compose.theme.PlaneatTheme
+import com.nlab.reminder.core.designsystem.component.PlaneatDialog
+import com.nlab.reminder.core.designsystem.component.PlaneatTextField
+import com.nlab.reminder.core.designsystem.theme.DrawableIds
+import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.kotlin.NonNegativeInt
 import com.nlab.reminder.core.kotlin.toNonBlankString
 import com.nlab.reminder.core.kotlin.toNonNegativeInt
@@ -201,9 +198,6 @@ private fun TagRenameInputField(
                 .collect { onTextChanged(it.text) }
         }
 
-        val isClearBtnVisible by remember {
-            derivedStateOf { textFieldValue.text.isNotEmpty() }
-        }
         TagRenameTextField(
             modifier = Modifier
                 .padding(start = 9.dp)
@@ -214,7 +208,7 @@ private fun TagRenameInputField(
             onValueChange = { textFieldValue = it },
         )
         TagRenameClearButton(
-            isVisible = isClearBtnVisible,
+            isVisible = textFieldValue.text.isNotEmpty(),
             onClick = { textFieldValue = textFieldValue.copy("", selection = TextRange.Zero) }
         )
     }
@@ -254,7 +248,7 @@ private fun TagRenameClearButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Image(
         modifier = modifier
             .alpha(if (isVisible) 1f else 0f)
             .clickable(
@@ -263,20 +257,15 @@ private fun TagRenameClearButton(
                 indication = null,
                 onClick = throttleClick(onClick = onClick),
                 role = Role.Button
-            ),
-        color = Color.Transparent
-    ) {
-        Image(
-            modifier = Modifier
-                .size(25.dp)
-                .padding(6.dp),
-            painter = painterResource(id = DrawableIds.ic_cancel_popup),
-            contentDescription = null
-        )
-    }
+            )
+            .size(25.dp)
+            .padding(6.dp),
+        painter = painterResource(id = DrawableIds.ic_cancel_popup),
+        contentDescription = stringResource(StringIds.content_description_clear_input)
+    )
 }
 
-@Previews
+@ComponentPreviews
 @Composable
 private fun TagRenameDialogPreview() {
     PlaneatTheme {
