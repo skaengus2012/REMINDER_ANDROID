@@ -41,7 +41,8 @@ val LocalTestTagsAsResourceId = staticCompositionLocalOf { false }
  * when [LocalTestTagsAsResourceId] is true, so that UI tests such as Maestro can find them by id.
  *
  * A popup, a dialog or a bottom sheet is shown in its own window, which does not inherit the flag
- * from the window behind it, so its content needs this modifier too.
+ * from the window behind it, so its content needs this modifier too. The same holds for a
+ * `ComposeView` inside a View, such as a list item, because it has its own semantics tree.
  */
 fun Modifier.testTagsAsResourceId(): Modifier = this then TestTagsAsResourceIdElement
 

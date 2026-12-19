@@ -14,6 +14,9 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
   `Modifier.testTagsAsResourceId()` applies it at the `PlaneatApp` root. A popup, dialog
   or bottom sheet is a separate window and does not inherit it, so `PlaneatDropdownMenu`,
   `PlaneatDialog` and `BasePlaneatBottomSheet` apply the same modifier inside their window.
+  A `ComposeView` inside a View (for example `ComposeViewItemBinding` in the list) has its own
+  semantics tree and does not inherit it either, so a tag inside one needs the modifier on its
+  content root.
 - On the device a View id is reported as `<package>:id/<name>` and a Compose tag as the bare
   tag. Flows match View ids with `"(.*:id/)?<name>"` so the same selector keeps matching
   after an element moves to Compose. `scripts/bounds.sh --id <name>` accepts both forms.
