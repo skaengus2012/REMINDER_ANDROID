@@ -28,7 +28,9 @@ import javax.inject.Inject
  * - If the current and next states differ, emits a [Result.success] containing the transition from `current` to `next`.
  * - Then performs the processing via [TagEditTask.processAndGet], and:
  *    - If the resulting state is different from `next`, emits another [Result.success] with the transition.
- *    - If an error occurs during processing, emits a [Result.failure] containing the exception.
+ *    - If an error occurs during processing, emits a [Result.success] containing the rollback transition
+ *      from `next` to `current` (only if they differ), and then a [Result.failure] containing the exception.
+ *      The rollback comes first so that collectors which stop on failure still restore the state.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
  *
@@ -37,7 +39,7 @@ import javax.inject.Inject
 @Reusable
 class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
     /**
-     * @return A cold flow that emits zero, one, or two [Result] depending on the state transitions and any errors.
+     * @return A cold flow that emits up to three [Result] depending on the state transitions and any errors.
      */
     operator fun invoke(task: TagEditTask): Flow<Result<TagEditStateTransition>> = flow {
         val current = task.current
@@ -52,6 +54,9 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
                 }
             }
             .onFailure { t ->
+                if (current != next) {
+                    emit(Result.success(TagEditStateTransition(next, current)))
+                }
                 val errorResult = Result.failure<TagEditStateTransition>(t)
                 emit(errorResult)
             }
