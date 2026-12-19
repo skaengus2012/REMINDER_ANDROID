@@ -5,6 +5,8 @@
 # Usage: run-baseline.sh [OUTPUT_DIR [maestro test options...]]
 #   OUTPUT_DIR defaults to maestro/results/<timestamp>. Options, such as
 #   -e SCHEDULE_LIST_IMPL=compose, go to every `maestro test` call.
+# Set ANDROID_SERIAL when more than one device is connected; it is passed to adb and to
+# Maestro (`--udid`).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -16,6 +18,10 @@ if [[ $# -gt 0 && "$1" != -* ]]; then
   shift
 fi
 mkdir -p "$out_dir"
+
+# Maestro does not read ANDROID_SERIAL, so pass it as --udid.
+maestro_cmd=(maestro)
+[[ -z "${ANDROID_SERIAL:-}" ]] || maestro_cmd+=(--udid "$ANDROID_SERIAL")
 
 bash "$SCRIPT_DIR/env-record.sh" | tee "$out_dir/environment.txt"
 
@@ -38,7 +44,7 @@ for target in "${targets[@]}"; do
   if [[ -d "$FLOWS/$target" ]]; then
     DEBUG_DIR="$out_dir/$name" bash "$SCRIPT_DIR/run-scenario.sh" "$FLOWS/$target" "$@" >"$out_dir/$name.log" 2>&1
   else
-    maestro test --debug-output "$out_dir/$name" "$@" "$FLOWS/$target" >"$out_dir/$name.log" 2>&1
+    "${maestro_cmd[@]}" test --debug-output "$out_dir/$name" "$@" "$FLOWS/$target" >"$out_dir/$name.log" 2>&1
   fi
   if [[ $? -eq 0 ]]; then
     passed+=("$name")

@@ -7,6 +7,8 @@
 # SCENARIO_DIR holds setup.yaml, gesture.sh and assert.yaml.
 # Extra options (for example -e SCHEDULE_LIST_IMPL=compose) go to both `maestro test` calls.
 # Environment:
+#   ANDROID_SERIAL  device to use, passed to adb and to Maestro (`--udid`), so every step
+#                   runs on the same device when more than one is connected.
 #   DEBUG_DIR=path  keep Maestro's debug output in path/setup and path/assert.
 #   DRY_RUN=1       print the steps without running them.
 set -euo pipefail
@@ -25,13 +27,17 @@ run() {
   [[ "$DRY_RUN" == "1" ]] || "$@"
 }
 
+# Maestro does not read ANDROID_SERIAL, so pass it as --udid.
+maestro_cmd=(maestro)
+[[ -z "${ANDROID_SERIAL:-}" ]] || maestro_cmd+=(--udid "$ANDROID_SERIAL")
+
 maestro_test() { # PART FLOW [options...]
   local part="$1" flow="$2"
   shift 2
   if [[ -n "${DEBUG_DIR:-}" ]]; then
-    run maestro test --debug-output "$DEBUG_DIR/$part" "$@" "$flow"
+    run "${maestro_cmd[@]}" test --debug-output "$DEBUG_DIR/$part" "$@" "$flow"
   else
-    run maestro test "$@" "$flow"
+    run "${maestro_cmd[@]}" test "$@" "$flow"
   fi
 }
 
