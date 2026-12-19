@@ -27,7 +27,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.android.widget.Toast
-import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResourceIdEnabled
+import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResourceId
 import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListHolderActivity
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
             CompositionLocalProvider(
                 LocalTimeZone provides currentTimeZone,
                 // TODO Review whether testTagsAsResourceId should be turned off in the release build variant.
-                LocalTestTagsAsResourceIdEnabled provides true,
+                LocalTestTagsAsResourceId provides true,
             ) {
                 PlaneatTheme {
                     PlaneatApp(appState = appState)

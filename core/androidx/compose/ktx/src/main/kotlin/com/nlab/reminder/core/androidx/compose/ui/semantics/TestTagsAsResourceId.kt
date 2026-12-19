@@ -34,11 +34,11 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
  *
  * @author Thalys
  */
-val LocalTestTagsAsResourceIdEnabled = staticCompositionLocalOf { false }
+val LocalTestTagsAsResourceId = staticCompositionLocalOf { false }
 
 /**
  * Exposes the test tags of this node and its descendants as resource ids
- * when [LocalTestTagsAsResourceIdEnabled] is true, so that UI tests such as Maestro can find them by id.
+ * when [LocalTestTagsAsResourceId] is true, so that UI tests such as Maestro can find them by id.
  *
  * A popup, a dialog or a bottom sheet is shown in its own window, which does not inherit the flag
  * from the window behind it, so its content needs this modifier too.
@@ -60,7 +60,7 @@ private class TestTagsAsResourceIdNode :
     CompositionLocalConsumerModifierNode,
     SemanticsModifierNode {
     override fun SemanticsPropertyReceiver.applySemantics() {
-        if (currentValueOf(LocalTestTagsAsResourceIdEnabled)) {
+        if (currentValueOf(LocalTestTagsAsResourceId)) {
             testTagsAsResourceId = true
         }
     }
