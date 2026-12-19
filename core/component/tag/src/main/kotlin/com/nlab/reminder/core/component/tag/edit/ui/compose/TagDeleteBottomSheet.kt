@@ -135,6 +135,7 @@ internal fun TagDeleteBottomSheet(
         ),
         button = PlaneatBottomButton.TwoButton(
             primaryButtonText = stringResource(id = StringIds.label_delete),
+            // Do not hide here: if delete fails, the state returns to Delete and this sheet must still be visible.
             onPrimaryButtonClicked = throttleClick(onClick = onConfirm),
             secondaryButtonText = stringResource(id = StringIds.cancel),
             onSecondaryButtonClicked = throttleClick {
