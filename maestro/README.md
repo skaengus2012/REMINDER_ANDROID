@@ -129,7 +129,7 @@ the environment record below.
 - A title typed as `ㅁ1-1` instead of `A1-1`: switch the keyboard to an English layout.
 - A flow cannot find a tag inside a popup or dialog: that window needs its own
   `testTagsAsResourceId`. The design system popups apply it; any other popup needs
-  `Modifier.testTagsAsResourceIdIfEnabled()` inside its window (see `id-contract.md`).
+  `Modifier.testTagsAsResourceId()` inside its window (see `id-contract.md`).
 
 ## Baseline environment
 Recorded by `env-record.sh` on the first passing View run (6/6, #948), at `f936396a`. Keep these settings for later comparisons.
