@@ -1,5 +1,7 @@
 # I1: the menu enters selection mode and the toolbar complete button leaves it.
-# In selection mode the selection buttons take touches and the complete buttons do not.
+# In selection mode the selection buttons are enabled and the complete buttons are hidden.
+# A hidden complete button (alpha 0) leaves the accessibility tree, so this flow does not show
+# that it ignores taps; only that it is not visible.
 appId: com.nlab.reminder.debug
 tags:
   - baseline
@@ -19,6 +21,7 @@ tags:
 - assertVisible:
     id: "(.*:id/)?button_selection"
     enabled: true
+# The complete buttons are hidden in selection mode.
 - assertNotVisible:
     id: "(.*:id/)?button_complete"
     enabled: true
