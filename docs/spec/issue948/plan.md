@@ -76,3 +76,4 @@ testStrategy: unit+ui
 | 2026-12-13 | Added `down`/`move`/`up` gesture parts and a mid-drag check to A2, dump retries in `bounds.sh`, long-press delay and locale in the environment record | Review round 1 |
 | 2026-12-18 | Moved the `testTagsAsResourceId` switch into `core:androidx:compose:ktx` (CompositionLocal set in `MainActivity` plus a modifier), applied inside the design system popups | PR #988 review |
 | 2026-12-19 | Renamed the modifier to `Modifier.testTagsAsResourceId()`, named like the standard `Modifier.testTag` | PR #988 review |
+| 2026-12-19 | Moved `LocalTestTagsAsResourceIdEnabled` and `Modifier.testTagsAsResourceId()` into the `...compose.ui.semantics` package of `core:androidx:compose:ktx` | PR #988 review |
