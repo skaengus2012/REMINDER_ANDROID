@@ -403,6 +403,24 @@ Logs (`adb logcat -s Spike949`), screenshots and screen recordings: <where they 
 
 ---
 
+## Device results (2026-12-18)
+Run on a Pixel 6, Android 17 (API 37), Gboard 18.8.4 on the Korean and English layouts, against `feature/issue949` @ `32e92ab5`. Full results: [#949 results comment](https://github.com/skaengus2012/REMINDER_ANDROID/issues/949#issuecomment-7851081507).
+
+- **C3 fails in every Compose mode** (FR-1, FR-3): typing Korean over a tag gives `ㄱㅏ나`, because the tag is replaced on the first jamo (N-5, R-8). The View field breaks the same way.
+- **C12 fails in every mode** (FR-1, FR-8): a prefix refresh while a syllable is composing breaks it (`회의록` becomes `회으ㅣ록`). With `Auto: Off` the same typing is correct.
+- **C7 fails with `Prefix: Insert`** (FR-5) and passes with `Sentinel`.
+- Every other check passes in both `Prefix` modes. `Haptic: OQ9` tells the cases apart, so no fallback is needed.
+
+### Decision for #962
+By the OQ-3 rule, **#962 keeps the whole field in View** (`ScheduleDetailsEditText` in `AndroidView`). Neither failure can be split out of the field: C3 is the text edit itself, and C12's refresh happens inside the field.
+
+The two new behaviors found in Compose (the cursor stays on the same characters when the prefix refreshes, and pending text stays plain when the done state changes) do not apply while the field stays in View.
+
+### View defects
+The run found three defects in the current View field: `##` shown after a space confirms a tag, Korean typed over a tag breaking the first syllable, and the second backspace sometimes not deleting the first tag (2 of 9 runs). They exist in the app today, so they are proposed as bug issues separate from #932.
+
+---
+
 ## Change History
 | Date | Change | Source |
 |------|--------|--------|
@@ -411,3 +429,4 @@ Logs (`adb logcat -s Spike949`), screenshots and screen recordings: <where they 
 | 2026-12-14 | Completed the device test procedure (Task 10): setup, screen controls, steps per check, notes N-1 to N-3 | Spike code (Tasks 1–9) |
 | 2026-12-14 | Review round 1: rule 0 (Sentinel clamp in the same edit) and the space exception to rule 3; keyboard flags; readout `action` first; C1 cursor criterion, C10 step 4 (long press `#`), C14 step 3 (recaptured composition over `#work`) and criterion; F4/V4 long repeat; R-8; notes N-1, N-3 to N-5; IME flags in the results template | Review round 1 |
 | 2026-12-14 | Review round 2: C14 uses F1/V1 only; step 3 passes on unchanged text, `comp=` clearing is recorded and compared with the View | Review |
+| 2026-12-19 | Added the device results and the decision for #962 (whole field stays in View by the OQ-3 rule) | #949 device run |
