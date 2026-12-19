@@ -13,9 +13,10 @@ decides whether to delete `maestro/` or keep the flows as regression tests renam
 - [`parity-checklist.md`](parity-checklist.md): areas A–Q with item IDs and how each is checked.
 
 ## What you need
-- One physical Android device with Android 10 or later (`input motionevent` needs it). No emulator.
+- One physical Android device with Android 12 or later (`input motionevent` takes `CANCEL`
+  from Android 12, and the gesture scripts use it). No emulator.
 - USB debugging on, and the device as the only one listed by `adb devices`
-  (or set `ANDROID_SERIAL=<serial>` for every command below).
+  (or set `ANDROID_SERIAL=<serial>`: the scripts pass it to adb and to Maestro as `--udid`).
 - The device keyboard on an English layout. `inputText` goes through it, so a Korean layout
   types `A1-1` as `ㅁ1-1`.
 - Android platform tools (`adb`), Java 17 or later, `python3` and `bash`.
@@ -30,6 +31,9 @@ decides whether to delete `maestro/` or keep the flows as regression tests renam
   ```
 
 ## Before a baseline run
+Every flow starts with `launchApp: clearState: true`, so running one erases all data of the
+debug app (`com.nlab.reminder.debug`) on the device.
+
 1. Keep the device settings the same for the View baseline and every later comparison:
    language, theme, font size, display size and the three animation scales.
 2. Record them with the run (`run-baseline.sh` does this for you):
@@ -48,9 +52,10 @@ Everything, with the environment record and a pass/fail summary:
 bash maestro/scripts/run-baseline.sh            # results in maestro/results/<timestamp>/
 ```
 
-One flow:
+One flow (add `--udid <serial>` after `maestro` when more than one device is connected):
 ```bash
 maestro test maestro/flows/a/a1_add_items.yaml
+maestro --udid "$ANDROID_SERIAL" test maestro/flows/a/a1_add_items.yaml
 ```
 
 One gesture scenario (setup flow, then the gesture, then the assertion flow):
@@ -125,7 +130,8 @@ the environment record below.
 ## Troubleshooting
 - `ERROR: could not get idle state` from `uiautomator dump`: an animation was still running.
   Wait a moment and run the scenario again.
-- `more than one device/emulator`: set `ANDROID_SERIAL`.
+- `more than one device/emulator`: set `ANDROID_SERIAL` (and pass `--udid` when you run
+  `maestro test` yourself).
 - A title typed as `ㅁ1-1` instead of `A1-1`: switch the keyboard to an English layout.
 - A flow cannot find a tag inside a popup or dialog: that window needs its own
   `testTagsAsResourceId`. The design system popups apply it; any other popup needs

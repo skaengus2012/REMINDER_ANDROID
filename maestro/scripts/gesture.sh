@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Touch gestures that Maestro flows cannot express, sent with `adb shell input motionevent`.
-# Needs Android 10 or later on the device.
+# Needs Android 12 or later on the device: `input motionevent` takes CANCEL from Android 12.
 #
 # Whole gestures:
 #   gesture.sh drag X1 Y1 X2 Y2 [options]   press at (X1,Y1), hold, move to (X2,Y2), release
