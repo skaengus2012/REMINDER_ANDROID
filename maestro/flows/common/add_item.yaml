@@ -15,6 +15,9 @@ appId: com.nlab.reminder.debug
     visible:
       id: "(.*:id/)?edittext_title"
       text: ${TITLE}
+      # Without containsDescendants, childOf resolves to the first row only.
       childOf:
         id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: ${TITLE}
     timeout: 5000
