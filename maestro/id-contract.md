@@ -10,7 +10,7 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
   screen or component (for example `home:categoryAll`, `scheduleList:toolbarMenu`). The tag is
   written inline in `Modifier.testTag("...")`; there are no tag constants.
 - `testTagsAsResourceId` is on for the whole app (all builds). `MainActivity` turns it on once
-  with `LocalTestTagsAsResourceIdEnabled` (`core:androidx:compose:ktx`), and
+  with `LocalTestTagsAsResourceId` (`core:androidx:compose:ktx`), and
   `Modifier.testTagsAsResourceId()` applies it at the `PlaneatApp` root. A popup, dialog
   or bottom sheet is a separate window and does not inherit it, so `PlaneatDropdownMenu`,
   `PlaneatDialog` and `BasePlaneatBottomSheet` apply the same modifier inside their window.
