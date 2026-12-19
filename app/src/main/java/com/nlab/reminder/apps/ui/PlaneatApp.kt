@@ -24,7 +24,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceIdIfEnabled
+import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceId
 import com.nlab.reminder.core.androidx.navigation.Navigator
 import com.nlab.reminder.core.component.usermessage.eventbus.ui.UserMessageAggregateHandler
 import com.nlab.reminder.feature.all.impl.ui.allEntry
@@ -52,7 +52,7 @@ fun PlaneatApp(appState: PlaneatAppState) {
     NavDisplay(
         modifier = Modifier
             .fillMaxSize()
-            .testTagsAsResourceIdIfEnabled(),
+            .testTagsAsResourceId(),
         backStack = appState.backStack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),

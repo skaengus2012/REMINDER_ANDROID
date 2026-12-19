@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceIdIfEnabled
+import com.nlab.reminder.core.androidx.compose.ui.testTagsAsResourceId
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -51,7 +51,7 @@ fun PlaneatDropdownMenu(
         offset = offset,
         shape = RoundedCornerShape(size = 8.dp),
         modifier = modifier
-            .testTagsAsResourceIdIfEnabled()
+            .testTagsAsResourceId()
             .background(PlaneatTheme.colors.bg1Layer),
         scrollState = scrollState,
         properties = properties,

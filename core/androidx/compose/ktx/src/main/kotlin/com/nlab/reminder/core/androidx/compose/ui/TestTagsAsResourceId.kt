@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.testTagsAsResourceId
 
 /**
- * Whether [testTagsAsResourceIdIfEnabled] exposes test tags as resource ids.
+ * Whether [Modifier.testTagsAsResourceId] exposes test tags as resource ids.
  *
  * The app decides the value once at its root. It is read when the semantics of a node are built,
  * so it is expected not to change while the app is running.
@@ -43,7 +43,7 @@ val LocalTestTagsAsResourceIdEnabled = staticCompositionLocalOf { false }
  * A popup, a dialog or a bottom sheet is shown in its own window, which does not inherit the flag
  * from the window behind it, so its content needs this modifier too.
  */
-fun Modifier.testTagsAsResourceIdIfEnabled(): Modifier = this then TestTagsAsResourceIdElement
+fun Modifier.testTagsAsResourceId(): Modifier = this then TestTagsAsResourceIdElement
 
 private data object TestTagsAsResourceIdElement : ModifierNodeElement<TestTagsAsResourceIdNode>() {
     override fun create(): TestTagsAsResourceIdNode = TestTagsAsResourceIdNode()
@@ -51,7 +51,7 @@ private data object TestTagsAsResourceIdElement : ModifierNodeElement<TestTagsAs
     override fun update(node: TestTagsAsResourceIdNode) = Unit
 
     override fun InspectorInfo.inspectableProperties() {
-        name = "testTagsAsResourceIdIfEnabled"
+        name = "testTagsAsResourceId"
     }
 }
 
