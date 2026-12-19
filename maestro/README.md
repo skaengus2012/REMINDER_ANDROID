@@ -132,8 +132,27 @@ the environment record below.
   `Modifier.testTagsAsResourceIdIfEnabled()` inside its window (see `id-contract.md`).
 
 ## Baseline environment
-Fill in from `env-record.sh` after the first passing View run, and keep it for later comparisons.
+Recorded by `env-record.sh` on the first passing View run (6/6, #948), at `f936396a`. Keep these settings for later comparisons.
 
 ```
-(not recorded yet)
+recorded_at: 2026-12-19T00:20:17Z
+device_model: Pixel 6
+android_version: 17
+sdk: 37
+screen_size: Physical size: 1080x2400
+screen_density: Physical density: 420
+locale: ko-KR
+font_scale: 1
+window_animation_scale: 1.0
+transition_animation_scale: 1.0
+animator_duration_scale: 1.0
+long_press_timeout_ms: 400
+night_mode: no
+app_id: com.nlab.reminder.debug
+app_version: 1.0.0
 ```
+
+Not recorded by the script:
+- Maestro 2.12.0
+- Gboard 18.8.4.1022711984 on the English (US) layout
+- adb over Wi-Fi
