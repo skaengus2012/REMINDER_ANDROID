@@ -387,6 +387,27 @@ Drafted in #950; finalized in #956 and updated by #959 and #960. "Verified by #9
 
 ---
 
+## Device results (2026-12-18)
+Run on a Pixel 6, Android 17 (API 37), Gboard 18.8.4 on the English layout, against `feature/issue950` @ `86abd037`. Full results: [#950 results comment](https://github.com/skaengus2012/REMINDER_ANDROID/issues/950#issuecomment-7847738852).
+
+- **Field** (always `BasicTextField`) fails C7 only. **Swap** fails C7, C10 and C11: focus moves to none after Next and the keyboard closes.
+- C1–C5 pass for both variants only with the `Initial` detector. With `Main`, a text field under the finger takes the long press.
+- C7 fails in both `Row BIV` modes: only the title line is brought above the keyboard, so the note line stays behind it (`gapBottom` -88 px, View 0). The row is scrolled once, before the keyboard inset settles.
+- C8 passes only with `Row BIV: On`. The View list misses C8 by one extra scroll segment and 0.5 dp.
+
+### FR-7 decision
+Neither variant was eligible, so the user decided (2026-12-19): **Field**, always `BasicTextField`, read-only while not focused.
+
+For #954, #956 and #961:
+- **Detector:** `Initial`.
+- **Disable mode while dragging:** `enabled=false`, as the View disables the row's fields. With `readOnly`, focus moved to the dragged row in C4.
+- **Row bringIntoView:** On.
+- **C7 follow-up for #961:** once the keyboard inset has settled, bring the whole focused row into view again, so the note line is not behind the keyboard (`gapBottom` ≥ 0). Not tested in this spike.
+
+Because Swap is not eligible, it is no longer a ready fallback for #968's release performance check. It would first need the C10 fix (the row ends editing when it briefly reports no focus between title and note).
+
+---
+
 ## Change History
 | Date | Change | Source |
 |------|--------|--------|
@@ -396,3 +417,4 @@ Drafted in #950; finalized in #956 and updated by #959 and #960. "Verified by #9
 | 2026-12-13 | Wrote the result comment templates: the #950 results comment and the #932 pointer ownership table draft | Task 9 |
 | 2026-12-13 | Review round 1 fixes: View `dy` is the focused row's movement per frame, as in Compose; run triggers per list in Reading the log; C7 note and template line on `Row BIV: On` failing (follow-up variant for #954/#961); C8 View step checks the row ends below the sticky header | Review round 1 |
 | 2026-12-13 | Review round 2: View hook installs on activity resume; View `dy` reset rules and `row` value described as the code does them | Review round 2 |
+| 2026-12-19 | Added the device results and the FR-7 decision (Field, chosen by the user because neither variant was eligible) with the settings for #954, #956 and #961 | #950 device run, user |
