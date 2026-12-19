@@ -16,6 +16,8 @@ decides whether to delete `maestro/` or keep the flows as regression tests renam
 - One physical Android device with Android 10 or later (`input motionevent` needs it). No emulator.
 - USB debugging on, and the device as the only one listed by `adb devices`
   (or set `ANDROID_SERIAL=<serial>` for every command below).
+- The device keyboard on an English layout. `inputText` goes through it, so a Korean layout
+  types `A1-1` as `ㅁ1-1`.
 - Android platform tools (`adb`), Java 17 or later, `python3` and `bash`.
 - Maestro CLI:
   ```bash
@@ -124,6 +126,7 @@ the environment record below.
 - `ERROR: could not get idle state` from `uiautomator dump`: an animation was still running.
   Wait a moment and run the scenario again.
 - `more than one device/emulator`: set `ANDROID_SERIAL`.
+- A title typed as `ㅁ1-1` instead of `A1-1`: switch the keyboard to an English layout.
 - A flow cannot find a tag inside a popup or dialog: that window needs its own
   `testTagsAsResourceId`. The design system popups apply it; any other popup needs
   `Modifier.testTagsAsResourceIdIfEnabled()` inside its window (see `id-contract.md`).
