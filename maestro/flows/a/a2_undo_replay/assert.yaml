@@ -1,0 +1,34 @@
+# A2 assert: dropping an uncompleted plan below a completed one is undone, so the
+# original order comes back: uncompleted plans first, then the completed plan.
+# This flow alone cannot tell "restored" from "never moved", so gesture.sh checks
+# that A2-2 was below A2-1 before it released the touch.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- waitForAnimationToEnd
+- assertVisible:
+    text: "A2-2"
+    above:
+      text: "A2-3"
+- assertVisible:
+    text: "A2-3"
+    above:
+      text: "A2-1"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "A2-1"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: false
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "A2-2"
+    timeout: 5000

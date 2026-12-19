@@ -1,0 +1,23 @@
+# Adds one plan through the footer form at the end of the list.
+# env: TITLE (required) is the plan title; keep it unique within a flow.
+appId: com.nlab.reminder.debug
+---
+# The footer form's title field (layout_form is the footer's include id).
+- tapOn:
+    id: "(.*:id/)?edittext_title"
+    childOf:
+      id: "(.*:id/)?layout_form"
+- inputText: ${TITLE}
+# Leaving the form saves the plan; the toolbar shows this button while a form has focus.
+- tapOn:
+    id: "scheduleList:toolbarEditComplete"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?edittext_title"
+      text: ${TITLE}
+      # Without containsDescendants, childOf resolves to the first row only.
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: ${TITLE}
+    timeout: 5000
