@@ -63,3 +63,14 @@ tags:
         containsDescendants:
           - text: "B1-1"
     timeout: 5000
+# The button flips before the change is saved, so hide completed plans again:
+# B1-1 stays only if it was saved as not complete.
+- tapOn:
+    id: "scheduleList:toolbarMenu"
+- tapOn:
+    id: "all:menuCompletedVisibility"
+- waitForAnimationToEnd
+- assertVisible:
+    text: "B1-1"
+- assertVisible:
+    text: "B1-2"
