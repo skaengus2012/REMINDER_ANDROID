@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.nlab.reminder.core.androidx.compose.ui
+package com.nlab.reminder.core.androidx.compose.ui.semantics
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
