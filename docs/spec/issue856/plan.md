@@ -87,3 +87,4 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-14 | Initial draft | requirements.md with the Gate 1 decisions |
 | 2026-12-14 | Task 4 notes that CI does not check the release classpath; optional local check added to the Task 5 checklist | Code review rounds 1 and 2 |
+| 2026-12-20 | Keep `debugImplementation`; a TODO in `app/build.gradle.kts` moves it to `implementation` with a benchmark module and revisits the release strip rule (OQ-4) then | PR #997 review |
