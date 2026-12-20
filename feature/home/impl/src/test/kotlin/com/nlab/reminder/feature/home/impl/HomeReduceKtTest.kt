@@ -449,46 +449,6 @@ class HomeReduceKtTest {
     }
 
     @Test
-    fun `Given await task selection, usage count failed, When start rename, Then roll back tag edit state`() = runTest {
-        val current = genTagEditStateTypeOf<TagEditState.AwaitTaskSelection>()
-        assertTagEditStateRollback(
-            tagRepository = mockk { coEvery { getUsageCount(any()) } returns Result.failure(Throwable()) },
-            currentTagEditState = current,
-            action = HomeAction.TagRenameRequestClicked
-        )
-    }
-
-    @Test
-    fun `Given await task selection, usage count failed, When start delete, Then roll back tag edit state`() = runTest {
-        val current = genTagEditStateTypeOf<TagEditState.AwaitTaskSelection>()
-        assertTagEditStateRollback(
-            tagRepository = mockk { coEvery { getUsageCount(any()) } returns Result.failure(Throwable()) },
-            currentTagEditState = current,
-            action = HomeAction.TagDeleteRequestClicked
-        )
-    }
-
-    @Test
-    fun `Given rename, save failed, When confirm rename, Then roll back tag edit state`() = runTest {
-        val current = genTagEditStateTypeOf<TagEditState.Rename>()
-        assertTagEditStateRollback(
-            tagRepository = mockk { coEvery { save(any()) } returns Result.failure(Throwable()) },
-            currentTagEditState = current,
-            action = HomeAction.TagRenameConfirmClicked
-        )
-    }
-
-    @Test
-    fun `Given merge, save failed, When replace confirmed, Then roll back tag edit state`() = runTest {
-        val current = genTagEditStateTypeOf<TagEditState.Merge>()
-        assertTagEditStateRollback(
-            tagRepository = mockk { coEvery { save(any()) } returns Result.failure(Throwable()) },
-            currentTagEditState = current,
-            action = HomeAction.TagReplaceConfirmClicked
-        )
-    }
-
-    @Test
     fun `Given delete, delete failed, When confirm delete, Then roll back tag edit state`() = runTest {
         val current = genTagEditStateTypeOf<TagEditState.Delete>()
         assertTagEditStateRollback(
@@ -572,8 +532,7 @@ private fun TestScope.assertTagEditStateRollback(
         )
     )
         .test()
-        // Empty tags keep rename out of the duplicate name branches.
-        .givenCurrent(genHomeUiStateSuccess(tags = emptyList(), tagEditState = currentTagEditState))
+        .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
         .actionToDispatch(action)
         .effectScenario(dispatchWithTransition = true)
         .launchAndGetTrace()

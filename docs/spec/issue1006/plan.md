@@ -41,11 +41,10 @@
    - `current == next`인 task가 실패하면 실패만 emit하는 테스트를 추가한다.
    - `GetTagEditTaskTransitionFlowUseCase`를 수정하고 KDoc을 갱신한다.
    - **Verify**: `./gradlew :core:component:tag:test`
-2. `HomeReduceKtTest`에 작업별 롤백 회귀 테스트를 추가한다.
+2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
    - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
-   - 대상: 이름 변경 열기, 삭제 열기(`getUsageCount`), 이름 변경, 병합(`save`), 삭제(`delete`).
+   - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
    - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, current)` -> `UserMessageException` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지도 확인한다.
-   - 이름 변경 케이스는 `tags`를 비워 중복 이름 분기를 피한다.
    - 기존 실패 테스트는 그대로 둔다.
    - **Verify**: `./gradlew :feature:home:impl:test`
 3. `TagDeleteBottomSheet`의 삭제 버튼에서 `sheetState.hide()`를 제거한다.
@@ -85,3 +84,4 @@ testStrategy: unit+ui
 | 2026-12-18 | Initial draft | requirements.md |
 | 2026-12-18 | Added FR-5 and Task 3 (delete bottom sheet); testStrategy unit -> unit+ui | User request |
 | 2026-12-18 | Recorded accepted animation trade-off and consent for QA DB trigger | User (Gate 2) |
+| 2026-12-21 | Reduced HomeReduce rollback tests from five to one (delete) | PR #1012 review |
