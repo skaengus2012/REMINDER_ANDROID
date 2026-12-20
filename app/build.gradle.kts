@@ -58,11 +58,7 @@ android {
 
 dependencies {
     implementation(projects.core.android)
-<<<<<<< HEAD
-=======
     implementation(projects.core.androidx.compose.ktx)
-    implementation(projects.core.androidx.fragment)
->>>>>>> origin/epic/issue601
     implementation(projects.core.androidx.navigationCompose)
     implementation(projects.core.annotation)
     implementation(projects.core.component.currenttime)
