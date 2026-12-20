@@ -23,13 +23,11 @@
 - `onFailure`에서 `current != next`이면 `Result.success(TagEditStateTransition(next, current))`를 먼저 emit하고, 이어서 `Result.failure`를 emit한다. `current == next`이면 지금처럼 실패만 emit한다.
 - KDoc의 실패 동작과 emit 개수(최대 3개) 설명을 갱신한다.
 - `HomeReduce`는 바꾸지 않는다. effect 안의 `dispatch`는 상태를 바로 갱신하므로, 롤백 `CompareAndSetTagEditState`가 적용된 뒤에 실패 `Result`에서 throw한다.
-- `TagDeleteBottomSheet`의 삭제 버튼은 `sheetState.hide()` 없이 `onConfirm()`만 호출한다(`throttleClick(onClick = onConfirm)`). 시트 제거는 지금처럼 `TagEditStateHandler`가 `Processing`에서 맡는다. 취소 버튼은 그대로 둔다.
-  - `Processing`이 composition에 반영되면: 시트가 제거되고, 롤백 시 새 시트가 구성되어 다시 올라온다.
-  - 반영되지 않으면: 기존 시트가 펼쳐진 채 남는다.
-  - 대가: 삭제를 확정할 때 시트가 내려가는 애니메이션 없이 사라진다(사용자 수용).
+- `TagEditStateHandler`는 `Delete`와 `Processing(Delete)`에서 같은 `TagDeleteBottomSheet`를 유지한다. 처리 중에 시트가 제거되지 않으므로, 삭제가 실패해 `Delete`로 돌아와도 시트는 그대로 보인다.
+- 상태가 삭제 흐름을 벗어나면(성공, 취소) 마지막 대상으로 시트를 유지한 채 `sheetState.hide()`를 실행하고, 애니메이션이 끝나면 제거한다. 삭제와 취소 버튼은 각각 `onConfirm`, `onCancel`만 호출한다.
 
 ### 삭제 바텀시트 위험의 근거 (코드 읽기, 기기에서 확인하지 않음)
-- 현재 코드는 `hide()` 후 `onConfirm()`을 호출한다. store의 effect는 `Dispatchers.Default`에서 돌기 때문에(`StateKitPluginInitializer`) `Delete` -> `Processing` -> `Delete`가 한 frame 안에 끝날 수 있다. 그러면 `TagEditStateHandler`는 같은 `TagDeleteBottomSheet`와 숨겨진 `sheetState`를 유지하고, `show()`를 다시 호출하는 경로가 없다.
+- 수정 전 코드는 `hide()` 후 `onConfirm()`을 호출한다. store의 effect는 `Dispatchers.Default`에서 돌기 때문에(`StateKitPluginInitializer`) `Delete` -> `Processing` -> `Delete`가 한 frame 안에 끝날 수 있다. 그러면 `TagEditStateHandler`는 같은 `TagDeleteBottomSheet`와 숨겨진 `sheetState`를 유지하고, `show()`를 다시 호출하는 경로가 없다.
 - material3 1.5.0 source 기준으로, 숨겨진 `ModalBottomSheet`의 dialog window는 남는다. 화면에는 아무것도 보이지 않지만 첫 터치는 scrim이 가로채 `onCancel`(-> `None`)로 처리한다. 뒤로 가기는 dialog의 `cancel()`이 비어 있어 동작하지 않는 것으로 읽힌다. 즉 영구 고착이 아니라, 시트가 사라진 것처럼 보이고 터치 한 번이 먹히는 증상이다.
 
 ### 알려진 위험 (기기에서 확인하지 않음)
@@ -47,9 +45,9 @@
    - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, current)` -> `UserMessageException` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지도 확인한다.
    - 기존 실패 테스트는 그대로 둔다.
    - **Verify**: `./gradlew :feature:home:impl:test`
-3. `TagDeleteBottomSheet`의 삭제 버튼에서 `sheetState.hide()`를 제거한다.
-   - `onPrimaryButtonClicked`가 `onConfirm`을 바로 호출하게 한다. `coroutineScope`와 `sheetState`는 취소 버튼이 계속 쓴다.
-   - `core:component:tag`에는 Compose UI 테스트 기반이 없으므로 단위 테스트는 추가하지 않는다.
+3. 삭제 바텀시트를 처리 중에도 유지하고, 삭제 흐름을 벗어날 때 애니메이션으로 닫는다.
+   - 유지 대상을 정하는 `deleteSheetTargetOrNull`을 TDD로 추가한다(`TagDeleteSheetTargetTest`).
+   - 애니메이션과 시트 표시는 `core:component:tag`에 Compose UI 테스트 기반이 없어 UI QA로 확인한다.
    - **Verify**: `./gradlew :core:component:tag:test :app:assembleDebug`, 그리고 아래 UI QA.
 
 ## Verification
@@ -69,7 +67,7 @@ testStrategy: unit+ui
 
 ### UI QA 시나리오
 1. 실패(trigger 있음): 태그 long press -> 삭제 -> 확정 -> 삭제 바텀시트가 다시 보이거나 그대로 있다 -> 취소 -> 다시 long press하면 선택 다이얼로그가 뜬다. 실패 toast는 screenshot 또는 logcat tag `reduce.globalErr`로 확인한다.
-2. 성공(trigger 없음, 테스트용 태그): 삭제 확정 후 시트가 닫히고 태그가 사라진다.
+2. 성공(trigger 없음, 테스트용 태그): 삭제 확정 후 시트가 애니메이션으로 닫히고 태그가 사라진다.
 3. 취소: 바텀시트의 취소와 scrim 터치가 지금처럼 동작한다.
 
 ### 재현할 수 없는 것
@@ -85,3 +83,4 @@ testStrategy: unit+ui
 | 2026-12-18 | Added FR-5 and Task 3 (delete bottom sheet); testStrategy unit -> unit+ui | User request |
 | 2026-12-18 | Recorded accepted animation trade-off and consent for QA DB trigger | User (Gate 2) |
 | 2026-12-21 | Reduced HomeReduce rollback tests from five to one (delete) | PR #1012 review |
+| 2026-12-21 | Keep the delete sheet during Processing and animate it out on success (replaces removing `hide()`) | PR #1012 review |

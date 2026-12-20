@@ -18,7 +18,7 @@ package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.nlab.reminder.core.androidx.compose.ui.throttleClick
@@ -31,7 +31,6 @@ import com.nlab.reminder.core.designsystem.component.PlaneatBottomSheetTitle
 import com.nlab.reminder.core.kotlin.NonNegativeInt
 import com.nlab.reminder.core.translation.PluralsIds
 import com.nlab.reminder.core.translation.StringIds
-import kotlinx.coroutines.launch
 
 /**
  * @author Doohyun
@@ -40,11 +39,22 @@ import kotlinx.coroutines.launch
 internal fun TagDeleteBottomSheet(
     tags: List<Tag>,
     usageCount: NonNegativeInt,
+    isDismissing: Boolean,
+    onDismissed: () -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    LaunchedEffect(isDismissing) {
+        if (isDismissing) {
+            // The sheet must be removed even if the animation is interrupted by a touch.
+            try {
+                sheetState.hide()
+            } finally {
+                onDismissed()
+            }
+        }
+    }
     val tagSize = tags.size
     PlaneatBottomSheet(
         title = PlaneatBottomSheetTitle.Text(
@@ -135,15 +145,9 @@ internal fun TagDeleteBottomSheet(
         ),
         button = PlaneatBottomButton.TwoButton(
             primaryButtonText = stringResource(id = StringIds.label_delete),
-            // Do not hide here: if delete fails, the state returns to Delete and this sheet must still be visible.
             onPrimaryButtonClicked = throttleClick(onClick = onConfirm),
             secondaryButtonText = stringResource(id = StringIds.cancel),
-            onSecondaryButtonClicked = throttleClick {
-                coroutineScope.launch {
-                    sheetState.hide()
-                    onCancel()
-                }
-            }
+            onSecondaryButtonClicked = throttleClick(onClick = onCancel)
         ),
         onDismissRequest = onCancel,
         sheetState = sheetState

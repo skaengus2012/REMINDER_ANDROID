@@ -47,6 +47,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | FR-3 | 롤백 전이(`next` -> `current`)는 실패한 `Result`보다 먼저 emit되어야 한다. `HomeReduce`가 실패 `Result`에서 throw하므로 그 뒤에 emit된 것은 적용되지 않는다. | Body (Needs) |
 | FR-4 | 위 복원은 `TagRepository.save`(이름 변경, 병합), `TagRepository.getUsageCount`(이름 변경/삭제 다이얼로그 열기), `TagRepository.delete`(삭제) 실패 모두에 적용되어야 한다. | Body (Affected operations) |
 | FR-5 | 삭제가 실패해 `Delete` 상태로 복원되면 삭제 바텀시트가 보이고 조작할 수 있어야 한다. | User |
+| FR-6 | 삭제가 성공하면 삭제 바텀시트는 애니메이션과 함께 닫혀야 한다. | User |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
@@ -90,3 +91,4 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | 2026-12-17 | Initial draft | Body |
 | 2026-12-18 | Resolved Open Questions | User (Gate 1) |
 | 2026-12-18 | Added FR-5 (delete bottom sheet after failed delete) to scope | User |
+| 2026-12-21 | Added FR-6 (animate the delete sheet out on success) | PR #1012 review |

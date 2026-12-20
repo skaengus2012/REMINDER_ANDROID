@@ -17,7 +17,11 @@
 package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 
 /**
@@ -71,17 +75,36 @@ fun TagEditStateHandler(
             )
         }
 
-        is TagEditState.Delete -> {
-            TagDeleteBottomSheet(
-                tags = remember(state.tag) { listOf(state.tag) },
-                usageCount = state.usageCount,
-                onCancel = onCompleted,
-                onConfirm = onDeleteConfirmClicked
-            )
-        }
+        // The delete sheet is composed below so that it survives Processing.
+        is TagEditState.Delete -> Unit
 
         is TagEditState.Processing -> {
             // TODO If necessary, let's work on it.
         }
     }
+
+    // Keeps the last target so that the sheet can animate out after the state has moved on.
+    var lastDeleteTarget by remember { mutableStateOf<TagEditState.Delete?>(null) }
+    val deleteTarget = state.deleteSheetTargetOrNull()
+    SideEffect {
+        if (deleteTarget != null) {
+            lastDeleteTarget = deleteTarget
+        }
+    }
+    (deleteTarget ?: lastDeleteTarget)?.let { target ->
+        TagDeleteBottomSheet(
+            tags = remember(target.tag) { listOf(target.tag) },
+            usageCount = target.usageCount,
+            isDismissing = deleteTarget == null,
+            onDismissed = { lastDeleteTarget = null },
+            onCancel = onCompleted,
+            onConfirm = onDeleteConfirmClicked
+        )
+    }
+}
+
+internal fun TagEditState.deleteSheetTargetOrNull(): TagEditState.Delete? = when (this) {
+    is TagEditState.Delete -> this
+    is TagEditState.Processing -> state as? TagEditState.Delete
+    else -> null
 }
