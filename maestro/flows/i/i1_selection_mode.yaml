@@ -1,0 +1,39 @@
+# I1: the menu enters selection mode and the toolbar complete button leaves it.
+# In selection mode the selection buttons are enabled and the complete buttons are hidden.
+# A hidden complete button (alpha 0) leaves the accessibility tree, so this flow does not show
+# that it ignores taps; only that it is not visible.
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-i
+---
+- runFlow: ../common/launch.yaml
+- runFlow: ../common/open_all.yaml
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "I1-1"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "I1-2"
+- runFlow: ../common/start_selection.yaml
+- assertVisible:
+    id: "(.*:id/)?button_selection"
+    enabled: true
+# The complete buttons are hidden in selection mode.
+- assertNotVisible:
+    id: "(.*:id/)?button_complete"
+    enabled: true
+- tapOn:
+    id: "scheduleList:toolbarSelectionComplete"
+- extendedWaitUntil:
+    notVisible:
+      id: "scheduleList:toolbarSelectionComplete"
+    timeout: 5000
+- assertVisible:
+    id: "(.*:id/)?button_complete"
+    enabled: true
+- assertNotVisible:
+    id: "(.*:id/)?button_selection"
+    enabled: true

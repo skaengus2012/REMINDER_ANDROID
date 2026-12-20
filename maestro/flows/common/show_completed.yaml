@@ -1,0 +1,9 @@
+# Turns on "show completed" from the All menu. After launch.yaml (clearState)
+# completed plans are hidden, so one tap shows them.
+appId: com.nlab.reminder.debug
+---
+- tapOn:
+    id: "scheduleList:toolbarMenu"
+- tapOn:
+    id: "all:menuCompletedVisibility"
+- waitForAnimationToEnd
