@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.androidx.compose.ktx)
     implementation(projects.core.androidx.compose.uiToolingPreview)
 
     implementation(libs.google.material)

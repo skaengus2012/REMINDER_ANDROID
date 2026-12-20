@@ -58,6 +58,7 @@ android {
 
 dependencies {
     implementation(projects.core.android)
+    implementation(projects.core.androidx.compose.ktx)
     implementation(projects.core.androidx.fragment)
     implementation(projects.core.androidx.navigationCompose)
     implementation(projects.core.androidx.recyclerview)
