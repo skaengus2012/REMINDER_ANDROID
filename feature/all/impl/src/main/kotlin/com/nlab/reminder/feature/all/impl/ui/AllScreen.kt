@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -420,6 +421,7 @@ private fun MenuDropdown(
         expanded = true
     ) {
         PlaneatDropdownMenuItem(
+            modifier = Modifier.testTag("all:menuSelect"),
             text = {
                 PlaneatDropdownText(text = stringResource(StringIds.content_select_plans))
             },
@@ -437,6 +439,7 @@ private fun MenuDropdown(
         PlaneatDropdownDivider()
 
         PlaneatDropdownMenuItem(
+            modifier = Modifier.testTag("all:menuCompletedVisibility"),
             text = {
                 PlaneatDropdownText(
                     text = stringResource(

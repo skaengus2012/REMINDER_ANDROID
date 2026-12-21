@@ -1,0 +1,10 @@
+# Opens the All list from Home and waits for the schedule list.
+appId: com.nlab.reminder.debug
+---
+- tapOn:
+    id: "home:categoryAll"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?recyclerview_schedule"
+    timeout: 10000
+- waitForAnimationToEnd

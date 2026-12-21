@@ -1,0 +1,10 @@
+# Taps a button inside the list row whose title is ROW_TITLE.
+# env: BUTTON is the View id name (button_complete, button_selection), ROW_TITLE the plan title.
+appId: com.nlab.reminder.debug
+---
+- tapOn:
+    id: "(.*:id/)?${BUTTON}"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: ${ROW_TITLE}

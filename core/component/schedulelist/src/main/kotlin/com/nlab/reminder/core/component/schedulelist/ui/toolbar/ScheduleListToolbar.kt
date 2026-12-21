@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -142,17 +143,24 @@ private fun ScheduleListToolbarContent(
         ) {
             if (isMenuVisible) {
                 MenuButton(
+                    modifier = Modifier.testTag("scheduleList:toolbarMenu"),
                     onClick = onMenuClicked,
                     menuDropdown = menuDropdown,
                 )
             }
 
             if (selectionCompleteVisible) {
-                CompleteButton(onClick = onSelectionCompleteClicked)
+                CompleteButton(
+                    modifier = Modifier.testTag("scheduleList:toolbarSelectionComplete"),
+                    onClick = onSelectionCompleteClicked
+                )
             }
 
             if (editCompleteVisible) {
-                CompleteButton(onClick = onEditCompleteClicked)
+                CompleteButton(
+                    modifier = Modifier.testTag("scheduleList:toolbarEditComplete"),
+                    onClick = onEditCompleteClicked
+                )
             }
         }
     }

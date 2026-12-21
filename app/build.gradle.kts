@@ -58,6 +58,7 @@ android {
 
 dependencies {
     implementation(projects.core.android)
+    implementation(projects.core.androidx.compose.ktx)
     implementation(projects.core.androidx.navigationCompose)
     implementation(projects.core.annotation)
     implementation(projects.core.component.currenttime)
@@ -90,6 +91,11 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.timber)
 
+    // TODO: Change to implementation when a Microbenchmark or Macrobenchmark module is added. Benchmarks run on
+    //  non-debuggable builds, which do not get debugImplementation. Decide then whether release strips the
+    //  compiler-injected tracing calls with the ProGuard rule in the APK size overhead section.
+    //  https://developer.android.com/develop/ui/compose/tooling/tracing
+    debugImplementation(libs.androidx.compose.runtime.tracing)
     debugImplementation(libs.flocon)
     debugImplementation(libs.flocon.network.core)
     debugImplementation(libs.flocon.okhttp)

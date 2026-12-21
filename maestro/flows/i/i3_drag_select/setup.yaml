@@ -1,0 +1,23 @@
+# I3 setup: four plans in selection mode, none selected.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- runFlow: ../../common/launch.yaml
+- runFlow: ../../common/open_all.yaml
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "I3-1"
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "I3-2"
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "I3-3"
+- runFlow:
+    file: ../../common/add_item.yaml
+    env:
+      TITLE: "I3-4"
+- runFlow: ../../common/start_selection.yaml
