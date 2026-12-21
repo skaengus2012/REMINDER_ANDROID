@@ -75,7 +75,7 @@ fun TagEditStateHandler(
             )
         }
 
-        // The delete sheet is composed below so that it survives Processing.
+        // The delete sheet is composed outside this when. See DismissibleTagDeleteBottomSheet.
         is TagEditState.Delete -> Unit
 
         is TagEditState.Processing -> {
@@ -83,24 +83,40 @@ fun TagEditStateHandler(
         }
     }
 
-    // Keeps the last target so that the sheet can animate out after the state has moved on.
-    var lastDeleteTarget by remember { mutableStateOf<TagEditState.Delete?>(null) }
-    val deleteTarget = state.deleteSheetTargetOrNull()
+    DismissibleTagDeleteBottomSheet(
+        target = state.deleteSheetTargetOrNull(),
+        onCancel = onCompleted,
+        onConfirm = onDeleteConfirmClicked
+    )
+}
+
+/**
+ * Unlike the dialogs, the delete sheet cannot be a branch of the when in [TagEditStateHandler]:
+ * - It must stay the same sheet through `Processing`, so that it is still visible if the delete fails.
+ * - It must stay composed after the state has moved on, so that it can animate out.
+ *   Keeps the last target for that, because the next state does not carry it.
+ */
+@Composable
+private fun DismissibleTagDeleteBottomSheet(
+    target: TagEditState.Delete?,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    var lastTarget by remember { mutableStateOf<TagEditState.Delete?>(null) }
     SideEffect {
-        if (deleteTarget != null) {
-            lastDeleteTarget = deleteTarget
+        if (target != null) {
+            lastTarget = target
         }
     }
-    (deleteTarget ?: lastDeleteTarget)?.let { target ->
-        TagDeleteBottomSheet(
-            tags = remember(target.tag) { listOf(target.tag) },
-            usageCount = target.usageCount,
-            isDismissing = deleteTarget == null,
-            onDismissed = { lastDeleteTarget = null },
-            onCancel = onCompleted,
-            onConfirm = onDeleteConfirmClicked
-        )
-    }
+    val displayTarget = target ?: lastTarget ?: return
+    TagDeleteBottomSheet(
+        tags = remember(displayTarget.tag) { listOf(displayTarget.tag) },
+        usageCount = displayTarget.usageCount,
+        isDismissing = target == null,
+        onDismissed = { lastTarget = null },
+        onCancel = onCancel,
+        onConfirm = onConfirm
+    )
 }
 
 internal fun TagEditState.deleteSheetTargetOrNull(): TagEditState.Delete? = when (this) {
