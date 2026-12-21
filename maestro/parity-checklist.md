@@ -13,6 +13,7 @@ with the same device settings (`scripts/env-record.sh`).
 **Status**: `flow` (a flow exists), `planned (#951)` (flow or recording to be added in #951), `-` (not started).
 
 Areas A, B and I are detailed here and covered by #948. The rest are outlined so #951 can fill them in.
+The H2–H6, J2–J4 and M2–M3 items come from the device runs of the #949 and #950 spikes.
 
 ## A. List update and undo replay
 | ID | Behavior | Method | Source | Status |
@@ -59,6 +60,11 @@ Areas A, B and I are detailed here and covered by #948. The rest are outlined so
 | ID | Behavior | Method | Source | Status |
 |----|----------|--------|--------|--------|
 | H1 | The details line shows timing and tags in the same format, time zone and style. | M + H | - | planned (#951) |
+| H2 | Typing `#tag` and a space confirms it as a tag in tag style, with the cursor after it; `#a#b` stays one tag (#949 C1, C6). The View's `##` after the space (#1018) is a defect, not a baseline. | M + H | - | planned (#951) |
+| H3 | Backspace into a tag, or deleting part of it, first selects the whole tag; the next backspace deletes it (#949 C2, C4). The View's missed second backspace (#1020) is a defect, not a baseline. | M + H | - | planned (#951) |
+| H4 | Typing or pasting over a tag replaces it with plain text without tag style, with Korean composing normally (#949 C3, C5). The View's broken first syllable (#1019) is a defect, not a baseline. | M + H | - | planned (#951) |
+| H5 | The timing prefix cannot be selected, copied, deleted or changed by the keyboard, and taps on it are ignored (#949 C7, C9, C10). | M + H | - | planned (#951) |
+| H6 | Changing completion, time zone or entry time refreshes only the prefix and keeps the typed text, including during Korean composition (#949 C11–C13). Intended differences: the cursor stays put (the View moves it to the end), and pending text stays plain when completion changes. | M + H | - | planned (#951) |
 
 ## I. Selection mode and drag-to-select
 | ID | Behavior | Method | Source | Status |
@@ -75,6 +81,9 @@ Areas A, B and I are detailed here and covered by #948. The rest are outlined so
 | ID | Behavior | Method | Source | Status |
 |----|----------|--------|--------|--------|
 | J1 | Long-press drag (and the drag handle in selection mode) reorders plans with the same mirror, lift and drop. | M + R | - | planned (#951) |
+| J2 | Dragging the plan whose title is being edited ends editing: the keyboard goes down during the drag and stays down after the drop, and no field keeps focus. | M | `flows/j/j2_drag_edited_row/` | flow |
+| J3 | Dragging another plan while one is being edited keeps that edit: its field keeps focus and the keyboard stays up during the drag and after the drop. | M | `flows/j/j3_drag_other_row/` | flow |
+| J4 | A long press on the text of the field being edited starts a drag, not text selection. | M | `flows/j/j2_drag_edited_row/` (the press starts on the title text) | flow |
 
 ## K. Swipe clamp
 | ID | Behavior | Method | Source | Status |
@@ -90,6 +99,8 @@ Areas A, B and I are detailed here and covered by #948. The rest are outlined so
 | ID | Behavior | Method | Source | Status |
 |----|----------|--------|--------|--------|
 | M1 | Focusing a field scrolls it above the keyboard, and the edit complete button appears and clears focus. | M + R | - | planned (#951) |
+| M2 | A plan being edited that is scrolled off screen keeps editing: typing still goes into its field, and the keyboard stays up (#950 C6). | M + R | - | planned (#951) |
+| M3 | Moving focus from title to note (IME Next), or tapping another visible plan, keeps the keyboard up and does not scroll when the target is visible (#950 C10, C11). | M + R | - | planned (#951) |
 
 ## N. Lifecycle
 | ID | Behavior | Method | Source | Status |

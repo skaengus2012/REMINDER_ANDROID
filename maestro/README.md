@@ -6,7 +6,7 @@ so the Compose list (#932, #953 onward) can be compared against it.
 This is migration tooling for #932, not long-term test code. #969, which removes the View list,
 decides whether to delete `maestro/` or keep the flows as regression tests renamed by behavior.
 
-- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `i/` hold the area flows.
+- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `i/`, `j/` hold the area flows.
   A directory such as `a/a2_undo_replay/` is a gesture scenario: `setup.yaml`, `gesture.sh`, `assert.yaml`.
 - `scripts/`: gesture, element-position and environment scripts, plus their tests in `scripts/test/`.
 - [`id-contract.md`](id-contract.md): the ids the flows use and the list-implementation launch argument.
@@ -97,6 +97,9 @@ bash maestro/scripts/gesture.sh up 120 1300
 
 # Print the events without sending them.
 DRY_RUN=1 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800
+
+# Whether the soft keyboard is up ("shown" or "hidden"); --expect exits 1 on a mismatch.
+bash maestro/scripts/ime.sh --expect shown
 ```
 
 Coordinates always come from `bounds.sh` at run time, never from fixed numbers, so the
@@ -109,6 +112,7 @@ Script tests (no device needed):
 ```bash
 bash maestro/scripts/test/bounds_test.sh
 bash maestro/scripts/test/gesture_test.sh
+bash maestro/scripts/test/ime_test.sh
 ```
 
 ## Checks for the first device run
