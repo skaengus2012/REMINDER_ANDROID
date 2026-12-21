@@ -1,0 +1,18 @@
+# J3 assert: after dragging another plan, the plan that was being edited keeps
+# editing: J3-1's title still has focus and the edit complete button is shown.
+# gesture.sh already checked that the drag reordered the list and that the
+# keyboard stayed up during the drag and after the drop.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- waitForAnimationToEnd
+- assertVisible:
+    text: "J3-2"
+    above:
+      text: "J3-1"
+- assertVisible:
+    id: "(.*:id/)?edittext_title"
+    text: "J3-1"
+    focused: true
+- assertVisible:
+    id: "scheduleList:toolbarEditComplete"

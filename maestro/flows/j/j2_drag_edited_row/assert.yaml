@@ -1,0 +1,17 @@
+# J2 assert: after dragging the plan that was being edited, editing has ended:
+# no list field has focus and the toolbar's edit complete button is gone.
+# gesture.sh already checked that the drag reordered the list and that the
+# keyboard went down during the drag and stayed down after the drop.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- waitForAnimationToEnd
+- assertVisible:
+    text: "J2-2"
+    above:
+      text: "J2-1"
+- assertNotVisible:
+    id: "scheduleList:toolbarEditComplete"
+- assertNotVisible:
+    id: "(.*:id/)?edittext_title"
+    focused: true
