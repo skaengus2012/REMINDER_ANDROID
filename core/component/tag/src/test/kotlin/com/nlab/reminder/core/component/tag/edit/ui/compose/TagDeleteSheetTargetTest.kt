@@ -28,29 +28,31 @@ import org.junit.Test
  * @author Doohyun
  */
 class TagDeleteSheetTargetTest {
+    /**
+     * Delete: targets itself.
+     * Processing of delete: keeps targeting the delete.
+     */
     @Test
-    fun `Given delete, Then sheet targets it`() {
-        val state = genDeleteState()
-
-        assertThat(state.deleteSheetTargetOrNull(), equalTo(state))
-    }
-
-    @Test
-    fun `Given processing delete, Then sheet keeps targeting the delete`() {
+    fun `Given delete or processing delete, Then sheet targets the delete`() {
         val delete = genDeleteState()
+        fun verify(state: TagEditState) {
+            assertThat(state.deleteSheetTargetOrNull(), equalTo(delete))
+        }
 
-        assertThat(TagEditState.Processing(delete).deleteSheetTargetOrNull(), equalTo(delete))
+        verify(delete)
+        verify(TagEditState.Processing(delete))
     }
 
+    /**
+     * Processing other than delete, or neither delete nor processing: no target.
+     */
     @Test
-    fun `Given processing other than delete, Then sheet has no target`() {
-        val rename = genRenameState()
+    fun `Given state without delete, Then sheet has no target`() {
+        fun verify(state: TagEditState) {
+            assertThat(state.deleteSheetTargetOrNull(), nullValue())
+        }
 
-        assertThat(TagEditState.Processing(rename).deleteSheetTargetOrNull(), nullValue())
-    }
-
-    @Test
-    fun `Given neither delete nor processing, Then sheet has no target`() {
-        assertThat(TagEditState.None.deleteSheetTargetOrNull(), nullValue())
+        verify(TagEditState.Processing(genRenameState()))
+        verify(TagEditState.None)
     }
 }
