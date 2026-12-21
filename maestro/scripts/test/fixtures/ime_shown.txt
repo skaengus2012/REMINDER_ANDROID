@@ -1,0 +1,5 @@
+INPUT METHOD MANAGER (dumpsys input_method)
+  mCurMethodId=com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+    mImeWindowVis=3
+      mInputShown=true
+  mServedView=null

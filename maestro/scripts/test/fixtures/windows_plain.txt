@@ -1,0 +1,7 @@
+WINDOW MANAGER WINDOWS (dumpsys window windows)
+  Window #7 Window{620cbf3 u0 InputMethod}:
+    mOwnerUid=10150 showForAllUsers=false package=com.google.android.inputmethod.latin appop=NONE
+    isVisible=true
+  Window #8 Window{565fe59 u0 com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    isVisible=true

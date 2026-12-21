@@ -7,14 +7,14 @@
         <node index="0" text="" resource-id="com.nlab.reminder.debug:id/layout_content" class="android.view.ViewGroup" package="com.nlab.reminder.debug" selected="false" enabled="true" bounds="[0,300][1080,450]">
           <node index="0" text="" resource-id="com.nlab.reminder.debug:id/button_complete" class="android.widget.ImageButton" package="com.nlab.reminder.debug" selected="false" enabled="true" bounds="[20,330][100,410]" />
           <node index="1" text="" resource-id="com.nlab.reminder.debug:id/button_selection" class="android.widget.ImageButton" package="com.nlab.reminder.debug" selected="false" enabled="false" bounds="[20,330][100,410]" />
-          <node index="2" text="A2-1" resource-id="com.nlab.reminder.debug:id/edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" selected="false" enabled="true" bounds="[120,320][900,400]" />
+          <node index="2" text="A2-1" resource-id="com.nlab.reminder.debug:id/edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" focused="true" selected="false" enabled="true" bounds="[120,320][900,400]" />
         </node>
       </node>
       <node index="1" text="" resource-id="" class="android.view.ViewGroup" package="com.nlab.reminder.debug" selected="false" enabled="true" bounds="[0,450][1080,601]">
         <node index="0" text="" resource-id="com.nlab.reminder.debug:id/layout_content" class="android.view.ViewGroup" package="com.nlab.reminder.debug" selected="false" enabled="true" bounds="[0,450][1080,601]">
           <node index="0" text="" resource-id="com.nlab.reminder.debug:id/button_complete" class="android.widget.ImageButton" package="com.nlab.reminder.debug" selected="true" enabled="true" bounds="[20,481][100,561]" />
           <node index="1" text="" resource-id="com.nlab.reminder.debug:id/button_selection" class="android.widget.ImageButton" package="com.nlab.reminder.debug" selected="false" enabled="false" bounds="[20,481][100,561]" />
-          <node index="2" text="A2-2" resource-id="com.nlab.reminder.debug:id/edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" selected="false" enabled="true" bounds="[120,470][900,550]" />
+          <node index="2" text="A2-2" resource-id="com.nlab.reminder.debug:id/edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" focused="false" selected="false" enabled="true" bounds="[120,470][900,550]" />
         </node>
       </node>
     </node>

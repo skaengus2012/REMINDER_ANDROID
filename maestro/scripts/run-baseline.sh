@@ -33,6 +33,8 @@ targets=(
   "i/i1_selection_mode.yaml"
   "i/i2_tap_select.yaml"
   "i/i3_drag_select"
+  "j/j2_drag_edited_row"
+  "j/j3_drag_other_row"
 )
 
 passed=()
