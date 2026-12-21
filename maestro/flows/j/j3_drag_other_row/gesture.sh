@@ -7,27 +7,45 @@
 # checks that the keyboard is still up. assert.yaml checks that J3-1 kept focus.
 #
 # Exit status: 0 as expected, 1 not reordered, 2 keyboard not as expected,
-# 3 the screen could not be read mid-drag, 4 the keyboard was not up before the press.
+# 3 the screen or the keyboard state could not be read, 4 the keyboard was not up before the press.
 set -euo pipefail
 SCRIPTS="$(cd "$(dirname "$0")/../../../scripts" && pwd)"
 ADB="${ADB:-adb}"
 
 # Hold longer than the device's long-press delay (Accessibility > Touch and hold delay).
-long_press_ms="$("$ADB" shell settings get secure long_press_timeout | tr -d '\r')"
+long_press_ms="$("$ADB" shell settings get secure long_press_timeout | tr -d '\r')" || long_press_ms=""
 [[ "$long_press_ms" =~ ^[0-9]+$ ]] || long_press_ms=400
 hold_ms=$((long_press_ms + 400))
 
-if ! bash "$SCRIPTS/ime.sh" --expect shown >/dev/null; then
-  echo "J3: the keyboard was not up before the press, so J3-1 was not being edited" >&2
-  exit 4
-fi
+# Reads the screen before the press; a failed read is exit 3, not "not reordered".
+read_screen() {
+  bash "$SCRIPTS/bounds.sh" "$@" || { echo "J3: could not read the screen before the press" >&2; exit 3; }
+}
+
+ime_status=0
+bash "$SCRIPTS/ime.sh" --expect shown >/dev/null || ime_status=$?
+case "$ime_status" in
+  0) ;;
+  1)
+    echo "J3: the keyboard was not up before the press, so J3-1 was not being edited" >&2
+    exit 4
+    ;;
+  *)
+    echo "J3: could not read the keyboard state before the press" >&2
+    exit 3
+    ;;
+esac
 
 # On the text itself: the title field is as wide as the row, but its text starts at the left.
-read -r title_left _ _ _ < <(bash "$SCRIPTS/bounds.sh" --id edittext_title --near-text J3-2 --edges)
-read -r _ start_y < <(bash "$SCRIPTS/bounds.sh" --id edittext_title --near-text J3-2)
+title_edges="$(read_screen --id edittext_title --near-text J3-2 --edges)" || exit 3
+read -r title_left _ _ _ <<<"$title_edges"
+title_center="$(read_screen --id edittext_title --near-text J3-2)" || exit 3
+read -r _ start_y <<<"$title_center"
 start_x=$((title_left + 20))
-read -r _ target_top _ target_bottom < <(bash "$SCRIPTS/bounds.sh" --id layout_content --near-text J3-1 --edges)
-read -r _ before_j3_1_y < <(bash "$SCRIPTS/bounds.sh" --text J3-1)
+target_edges="$(read_screen --id layout_content --near-text J3-1 --edges)" || exit 3
+read -r _ target_top _ target_bottom <<<"$target_edges"
+before_center="$(read_screen --text J3-1)" || exit 3
+read -r _ before_j3_1_y <<<"$before_center"
 target_y=$((target_top + (target_bottom - target_top) / 5))
 
 bash "$SCRIPTS/gesture.sh" down "$start_x" "$start_y" --hold-ms "$hold_ms"
