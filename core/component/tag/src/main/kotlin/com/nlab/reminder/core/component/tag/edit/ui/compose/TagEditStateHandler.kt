@@ -119,7 +119,7 @@ private fun DismissibleTagDeleteBottomSheet(
     )
 }
 
-internal fun TagEditState.deleteSheetTargetOrNull(): TagEditState.Delete? = when (this) {
+private fun TagEditState.deleteSheetTargetOrNull(): TagEditState.Delete? = when (this) {
     is TagEditState.Delete -> this
     is TagEditState.Processing -> state as? TagEditState.Delete
     else -> null
