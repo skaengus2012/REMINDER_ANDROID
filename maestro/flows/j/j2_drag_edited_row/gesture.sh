@@ -5,11 +5,14 @@
 # The press starts on the title text, not on the complete button: J2 checks that
 # a long press on the text of the field being edited starts a drag (J4). While
 # the finger is still down it checks that the list reordered (J2-2 moved up,
-# with J2-1 below it) and that the keyboard went down. After the drop it checks
-# that the keyboard stayed down. assert.yaml checks that no field kept focus.
+# with J2-1 below it), that the keyboard went down and that the press did not
+# also select text (J4: no selection handles or toolbar). After the drop it
+# checks the keyboard and the selection again. assert.yaml checks that no field
+# kept focus.
 #
 # Exit status: 0 as expected, 1 not reordered, 2 keyboard not as expected,
-# 3 the screen or the keyboard state could not be read, 4 the keyboard was not up before the press.
+# 3 the screen, the keyboard state or the windows could not be read,
+# 4 the keyboard was not up before the press, 5 the press also selected text.
 set -euo pipefail
 SCRIPTS="$(cd "$(dirname "$0")/../../../scripts" && pwd)"
 ADB="${ADB:-adb}"
@@ -69,12 +72,14 @@ if j2_2_line="$(bash "$SCRIPTS/bounds.sh" --text J2-2 2>/dev/null)" \
   fi
 fi
 keyboard_during="$(bash "$SCRIPTS/ime.sh" 2>/dev/null || echo unknown)"
+popups_during="$(bash "$SCRIPTS/popups.sh" 2>/dev/null || echo unknown)"
 
 bash "$SCRIPTS/gesture.sh" up "$start_x" "$target_y"
 trap - EXIT
 # Let the drop and any keyboard animation settle.
 sleep 1.5
 keyboard_after="$(bash "$SCRIPTS/ime.sh" 2>/dev/null || echo unknown)"
+popups_after="$(bash "$SCRIPTS/popups.sh" 2>/dev/null || echo unknown)"
 
 case "$moved" in
   yes) ;;
@@ -91,4 +96,12 @@ if [[ "$keyboard_during" != hidden || "$keyboard_after" != hidden ]]; then
   echo "J2: the keyboard was $keyboard_during during the drag and $keyboard_after after the drop; expected hidden for both" >&2
   exit 2
 fi
-echo "J2: J2-1 was dragged below J2-2; the keyboard went down during the drag and stayed down"
+if [[ "$popups_during" == unknown || "$popups_after" == unknown ]]; then
+  echo "J2: could not read the windows, so text selection is unconfirmed" >&2
+  exit 3
+fi
+if [[ "$popups_during" -ne 0 || "$popups_after" -ne 0 ]]; then
+  echo "J2: the press also selected text: $popups_during popup window(s) during the drag and $popups_after after the drop" >&2
+  exit 5
+fi
+echo "J2: J2-1 was dragged below J2-2 without selecting text; the keyboard went down during the drag and stayed down"

@@ -102,6 +102,9 @@ DRY_RUN=1 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800
 
 # Whether the soft keyboard is up ("shown" or "hidden"); --expect exits 1 on a mismatch.
 bash maestro/scripts/ime.sh --expect shown
+
+# How many popup windows the app shows; text selection opens them (handles and toolbar).
+bash maestro/scripts/popups.sh --expect none
 ```
 
 Coordinates always come from `bounds.sh` at run time, never from fixed numbers, so the
@@ -115,6 +118,7 @@ Script tests (no device needed):
 bash maestro/scripts/test/bounds_test.sh
 bash maestro/scripts/test/gesture_test.sh
 bash maestro/scripts/test/ime_test.sh
+bash maestro/scripts/test/popups_test.sh
 ```
 
 ## Checks for the first device run

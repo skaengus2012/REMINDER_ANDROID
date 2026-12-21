@@ -1,0 +1,27 @@
+WINDOW MANAGER WINDOWS (dumpsys window windows)
+  Window #7 Window{523a19d u0 PopupWindow:d9ef5b2}:
+    mDisplayId=0 rootTaskId=1 mSession=Session{abc 23230:u0a11430} mClient=android.os.BinderProxy@1
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(0,269)(1078x295) gr=TOP START CENTER sim={state=unchanged adjust=pan} ty=APPLICATION_ABOVE_SUB_PANEL fmt=TRANSPARENT}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    isVisible=true
+  Window #8 Window{7830644 u0 PopupWindow:b960ce4}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(166,626)(wrapxwrap) gr=TOP START CENTER ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    isVisible=true
+  Window #9 Window{38af898 u0 PopupWindow:34cd538}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(62,626)(wrapxwrap) gr=TOP START CENTER ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT}
+    mViewVisibility=0x8 mHaveFrame=true mObscured=false
+    isVisible=false
+  Window #10 Window{1111111 u0 PopupWindow:2222222}:
+    mOwnerUid=10200 showForAllUsers=false package=com.example.other appop=NONE
+    mAttrs={(0,0)(wrapxwrap) ty=APPLICATION_SUB_PANEL}
+    isVisible=true
+  Window #11 Window{620cbf3 u0 InputMethod}:
+    mOwnerUid=10150 showForAllUsers=false package=com.google.android.inputmethod.latin appop=NONE
+    isVisible=true
+  Window #12 Window{565fe59 u0 com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    isVisible=true

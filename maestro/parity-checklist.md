@@ -83,7 +83,7 @@ The H2–H6, J2–J4 and M2–M3 items come from the device runs of the #949 and
 | J1 | Long-press drag (and the drag handle in selection mode) reorders plans with the same mirror, lift and drop. | M + R | - | planned (#951) |
 | J2 | Dragging the plan whose title is being edited ends editing: the keyboard goes down during the drag and stays down after the drop, and no field keeps focus. | M | `flows/j/j2_drag_edited_row/` | flow |
 | J3 | Dragging another plan while one is being edited keeps that edit: its field keeps focus and the keyboard stays up during the drag and after the drop. | M | `flows/j/j3_drag_other_row/` (focus mid-drag in `gesture.sh`, after the drop in `assert.yaml`) | flow |
-| J4 | A long press on the text of the field being edited starts a drag, not text selection. | M | `flows/j/j2_drag_edited_row/` (the press starts on the title text) | flow |
+| J4 | A long press on the text of the field being edited starts a drag, not text selection. | M | `flows/j/j2_drag_edited_row/` (the press starts on the title text; `popups.sh` finds no selection handles or toolbar during the drag or after the drop) | flow |
 
 ## K. Swipe clamp
 | ID | Behavior | Method | Source | Status |
