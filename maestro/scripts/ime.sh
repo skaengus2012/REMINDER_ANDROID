@@ -7,7 +7,9 @@
 #   --dump FILE       read this dumpsys output instead of taking it from the device
 #   --expect STATE    also check the state: exit 1 when it differs
 #
-# Prints "shown" or "hidden" (the system's mInputShown flag).
+# Prints "shown" or "hidden" (the system's mInputShown flag). On a Pixel 6 (Android 17)
+# it matched the IME window itself (mImeWindowVis, and mImeShowing in `dumpsys window`)
+# at rest and in the middle of the J2 and J3 drags.
 # Exit status: 0 ok, 1 not the expected state, 2 bad usage, 3 the state could not be read.
 #
 # Environment:
