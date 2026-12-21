@@ -17,11 +17,8 @@
 package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import com.nlab.reminder.core.androidx.compose.ui.DismissibleContent
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 
 /**
@@ -75,7 +72,7 @@ fun TagEditStateHandler(
             )
         }
 
-        // The delete sheet is composed outside this when. See DismissibleTagDeleteBottomSheet.
+        // The delete sheet is composed outside this when. See below.
         is TagEditState.Delete -> Unit
 
         is TagEditState.Processing -> {
@@ -83,40 +80,19 @@ fun TagEditStateHandler(
         }
     }
 
-    DismissibleTagDeleteBottomSheet(
-        target = state.deleteSheetTargetOrNull(),
-        onCancel = onCompleted,
-        onConfirm = onDeleteConfirmClicked
-    )
-}
-
-/**
- * Unlike the dialogs, the delete sheet cannot be a branch of the when in [TagEditStateHandler]:
- * - It must stay the same sheet through `Processing`, so that it is still visible if the delete fails.
- * - It must stay composed after the state has moved on, so that it can animate out.
- *   Keeps the last target for that, because the next state does not carry it.
- */
-@Composable
-private fun DismissibleTagDeleteBottomSheet(
-    target: TagEditState.Delete?,
-    onCancel: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    var lastTarget by remember { mutableStateOf<TagEditState.Delete?>(null) }
-    SideEffect {
-        if (target != null) {
-            lastTarget = target
-        }
+    // Unlike the dialogs, the delete sheet cannot be a branch of the when above:
+    // - It must stay the same sheet through `Processing`, so that it is still visible if the delete fails.
+    // - It must stay composed after the state has moved on, so that it can animate out.
+    DismissibleContent(value = state.deleteSheetTargetOrNull()) { target, isDismissing, onDismissed ->
+        TagDeleteBottomSheet(
+            tags = remember(target.tag) { listOf(target.tag) },
+            usageCount = target.usageCount,
+            isDismissing = isDismissing,
+            onDismissed = onDismissed,
+            onCancel = onCompleted,
+            onConfirm = onDeleteConfirmClicked
+        )
     }
-    val displayTarget = target ?: lastTarget ?: return
-    TagDeleteBottomSheet(
-        tags = remember(displayTarget.tag) { listOf(displayTarget.tag) },
-        usageCount = displayTarget.usageCount,
-        isDismissing = target == null,
-        onDismissed = { lastTarget = null },
-        onCancel = onCancel,
-        onConfirm = onConfirm
-    )
 }
 
 private fun TagEditState.deleteSheetTargetOrNull(): TagEditState.Delete? = when (this) {
