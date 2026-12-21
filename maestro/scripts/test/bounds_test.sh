@@ -39,6 +39,14 @@ expect "an id that is not on screen fails" "FAIL" --id button_missing
 expect "an index past the matches fails" "FAIL" --id button_complete --index 5
 expect "near-text with no row holding the text fails" "FAIL" --id button_complete --near-text A9-9
 expect "missing selector fails" "FAIL"
+expect "focused keeps the focused match" "510 360" --id edittext_title --focused
+expect "focused with near-text finds the focused row's field" "510 360" --id edittext_title --near-text A2-1 --focused
+expect "focused fails when that row's field is not focused" "FAIL" --id edittext_title --near-text A2-2 --focused
+
+# A failed dump is "could not read" (3), not "no match" (1).
+ADB=false bash "$BOUNDS" --id button_complete >/dev/null 2>&1
+status=$?
+if [[ $status -eq 3 ]]; then echo "ok   a failed dump exits 3"; else echo "FAIL a failed dump exits 3: got exit $status"; failures=$((failures + 1)); fi
 
 if [[ $failures -ne 0 ]]; then
   echo "$failures test(s) failed"

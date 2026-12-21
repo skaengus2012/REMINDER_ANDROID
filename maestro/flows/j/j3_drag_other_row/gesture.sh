@@ -3,10 +3,11 @@
 # title and drop it in the upper part of J3-1's row, so J3-2 lands above J3-1.
 #
 # While the finger is still down it checks that the list reordered (J3-1 moved
-# down, with J3-2 above it) and that the keyboard stayed up. After the drop it
-# checks that the keyboard is still up. assert.yaml checks that J3-1 kept focus.
+# down, with J3-2 above it), that J3-1's title kept focus and that the keyboard
+# stayed up. After the drop it checks that the keyboard is still up.
+# assert.yaml checks that J3-1 kept focus after the drop.
 #
-# Exit status: 0 as expected, 1 not reordered, 2 keyboard not as expected,
+# Exit status: 0 as expected, 1 not reordered, 2 keyboard or focus not as expected,
 # 3 the screen or the keyboard state could not be read, 4 the keyboard was not up before the press.
 set -euo pipefail
 SCRIPTS="$(cd "$(dirname "$0")/../../../scripts" && pwd)"
@@ -66,6 +67,14 @@ if j3_1_line="$(bash "$SCRIPTS/bounds.sh" --text J3-1 2>/dev/null)" \
     done <<<"$j3_2_lines"
   fi
 fi
+# The keyboard stays up even if focus moves to the dragged J3-2, so check focus itself.
+focus_status=0
+bash "$SCRIPTS/bounds.sh" --id edittext_title --near-text J3-1 --focused >/dev/null 2>&1 || focus_status=$?
+case "$focus_status" in
+  0) focus_during=kept ;;
+  1) focus_during=lost ;;
+  *) focus_during=unknown ;;
+esac
 keyboard_during="$(bash "$SCRIPTS/ime.sh" 2>/dev/null || echo unknown)"
 
 bash "$SCRIPTS/gesture.sh" up "$start_x" "$target_y"
@@ -85,8 +94,19 @@ case "$moved" in
     exit 3
     ;;
 esac
+case "$focus_during" in
+  kept) ;;
+  lost)
+    echo "J3: J3-1's title lost focus during the drag" >&2
+    exit 2
+    ;;
+  *)
+    echo "J3: could not read the screen during the drag, so focus is unconfirmed" >&2
+    exit 3
+    ;;
+esac
 if [[ "$keyboard_during" != shown || "$keyboard_after" != shown ]]; then
   echo "J3: the keyboard was $keyboard_during during the drag and $keyboard_after after the drop; expected shown for both" >&2
   exit 2
 fi
-echo "J3: J3-2 was dragged above J3-1; the keyboard stayed up during the drag and after the drop"
+echo "J3: J3-2 was dragged above J3-1; J3-1 kept focus during the drag and the keyboard stayed up during the drag and after the drop"

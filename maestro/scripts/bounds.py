@@ -30,13 +30,15 @@ def parse_bounds(node):
     return tuple(int(value) for value in match.groups())
 
 
-def find(root, element_id, text, near_text):
+def find(root, element_id, text, near_text, focused):
     parents = {child: parent for parent in root.iter() for child in parent}
     found = []
     for node in root.iter("node"):
         if element_id is not None and not id_matches(node, element_id):
             continue
         if text is not None and node.get("text") != text:
+            continue
+        if focused and node.get("focused") != "true":
             continue
         if near_text is not None:
             parent = parents.get(node)
@@ -52,6 +54,7 @@ def main(argv):
     parser.add_argument("--id", dest="element_id", help="View resource id name or Compose test tag")
     parser.add_argument("--text", help="exact text of the element")
     parser.add_argument("--near-text", help="keep elements whose parent holds this exact text")
+    parser.add_argument("--focused", action="store_true", help="keep only the element that has input focus")
     parser.add_argument("--index", type=int, default=0, help="0-based index among the matches")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--edges", action="store_true", help="print left top right bottom")
@@ -62,7 +65,7 @@ def main(argv):
         parser.error("give --id or --text")
 
     root = ET.parse(args.dump).getroot()
-    found = find(root, args.element_id, args.text, args.near_text)
+    found = find(root, args.element_id, args.text, args.near_text, args.focused)
     if args.all and found:
         for node in found:
             left, top, right, bottom = parse_bounds(node)
@@ -70,8 +73,8 @@ def main(argv):
         return 0
     if args.index < 0 or args.index >= len(found):
         sys.stderr.write(
-            "bounds: no element for id=%s text=%s near-text=%s index=%d (%d match(es))\n"
-            % (args.element_id, args.text, args.near_text, args.index, len(found))
+            "bounds: no element for id=%s text=%s near-text=%s focused=%s index=%d (%d match(es))\n"
+            % (args.element_id, args.text, args.near_text, args.focused, args.index, len(found))
         )
         return 1
 

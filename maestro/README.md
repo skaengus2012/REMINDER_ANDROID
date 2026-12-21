@@ -84,6 +84,8 @@ touch events with `adb shell input motionevent`.
 # Where an element is: center "x y", or "left top right bottom" with --edges.
 bash maestro/scripts/bounds.sh --id button_complete --near-text A2-2
 bash maestro/scripts/bounds.sh --id layout_content --near-text A2-1 --edges
+# Only if it has input focus (exit 1 when that row's field is not focused).
+bash maestro/scripts/bounds.sh --id edittext_title --near-text A2-1 --focused
 
 # Long-press, move in 20 steps, pause, release. hold and cancel work the same way.
 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800 --steps 20 --step-ms 30
