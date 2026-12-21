@@ -38,8 +38,9 @@ esac
 if [[ -n "$dump_file" ]]; then
   [[ -f "$dump_file" ]] || { echo "ime: $dump_file not found" >&2; exit 2; }
   dump="$(cat "$dump_file")"
-else
-  dump="$("$ADB" shell dumpsys input_method | tr -d '\r')"
+elif ! dump="$("$ADB" shell dumpsys input_method | tr -d '\r')"; then
+  echo "ime: adb shell dumpsys input_method failed" >&2
+  exit 3
 fi
 
 flag="$(grep -m1 -oE 'mInputShown=(true|false)' <<<"$dump" || true)"

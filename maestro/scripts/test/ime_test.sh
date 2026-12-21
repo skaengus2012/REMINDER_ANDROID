@@ -31,6 +31,8 @@ expect "expect shown fails when hidden" 1 "hidden" --dump "$FIXTURES/ime_hidden.
 expect "an unknown expected state is rejected" 2 "" --dump "$FIXTURES/ime_shown.txt" --expect up
 expect "an unknown option is rejected" 2 "" --wait 3
 expect "a missing dump file is rejected" 2 "" --dump "$FIXTURES/no_such_file.txt"
+# adb failing is "could not read", not "not the expected state".
+ADB=false expect "a failing adb is could-not-read" 3 "" --expect shown
 
 if [[ $failures -ne 0 ]]; then
   echo "$failures test(s) failed"
