@@ -4,7 +4,7 @@
 - Parent issue: None
 - Labels: bug
 - Created: 2026-12-17
-- Last Updated: 2026-12-18
+- Last Updated: 2026-12-21
 - Analysis Baseline: 2026-12-17T02:34:44Z
 
 ## Background and Problem
@@ -35,6 +35,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 - 복원 전이와 실패 `Result`의 emit 순서
 - 롤백 테스트 추가
 - 삭제 실패 후 삭제 바텀시트가 숨겨진 채 남지 않게 하는 것
+- 삭제 성공 시 삭제 바텀시트가 애니메이션과 함께 닫히게 하는 것
 
 ### Out of Scope
 - #1002 (#1004에서 처리), #1003 (이슈에서 별개로 명시된 관련 이슈), #901의 다른 finding
@@ -57,6 +58,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 ## Acceptance Criteria
 - [ ] `save`/`getUsageCount`/`delete` 각각이 실패한 뒤 `tagEditState`가 작업 시작 시점의 상태로 돌아오고 `startEditing`이 다시 가능하다.
 - [ ] 삭제 실패 후 삭제 바텀시트가 숨겨진 채 남지 않는다.
+- [ ] 삭제 성공 후 삭제 바텀시트가 애니메이션과 함께 닫힌다.
 - [ ] 각 실패에서 사용자에게 실패가 여전히 보고된다.
 - [ ] 롤백 전이가 실패 `Result`보다 먼저 emit됨이 테스트로 검증된다.
 - [ ] 롤백 상태를 단언하는 테스트가 추가되어 회귀 시 실패한다.
