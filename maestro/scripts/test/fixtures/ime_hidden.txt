@@ -1,0 +1,4 @@
+INPUT METHOD MANAGER (dumpsys input_method)
+    mImeWindowVis=0
+      mInputShown=false
+  mServedView=null

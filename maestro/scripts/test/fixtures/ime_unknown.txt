@@ -1,0 +1,2 @@
+INPUT METHOD MANAGER (dumpsys input_method)
+  mServedView=null
