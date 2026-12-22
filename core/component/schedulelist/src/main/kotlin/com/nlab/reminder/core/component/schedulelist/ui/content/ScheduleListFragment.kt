@@ -45,6 +45,7 @@ import com.nlab.reminder.core.androix.recyclerview.scrollEvent
 import com.nlab.reminder.core.androix.recyclerview.scrollState
 import com.nlab.reminder.core.androix.recyclerview.stickyheader.StickyHeaderHelper
 import com.nlab.reminder.core.androix.recyclerview.verticalScrollRange
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.databinding.FragmentScheduleListBinding
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
@@ -54,7 +55,6 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -125,7 +125,8 @@ internal class ScheduleListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val scheduleListAdapter = ScheduleListAdapter(viewLifecycleScope).apply {
+        val userInteractionSync = ScheduleListUserInteractionSync(scope = viewLifecycleScope)
+        val scheduleListAdapter = ScheduleListAdapter(userInteractionSync).apply {
             stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
         val linearLayoutManager = LinearLayoutManager(/*context = */ requireContext())
@@ -177,11 +178,11 @@ internal class ScheduleListFragment : Fragment() {
                 }
 
                 override fun findSelected(scheduleId: ScheduleId): Boolean {
-                    return scheduleId in scheduleListAdapter.getCurrentSelectedIds()
+                    return scheduleId in userInteractionSync.selectedIds.value
                 }
             },
             onSelectedStateChanged = { scheduleId, selected ->
-                scheduleListAdapter.setSelected(scheduleId, selected)
+                userInteractionSync.setSelected(scheduleId, selected)
             },
         )
         with(binding) {
@@ -339,18 +340,16 @@ internal class ScheduleListFragment : Fragment() {
         }
 
         val userInteractionSyncFlow = createUserInteractionSyncFlow()
-        withSync(
-            syncSourceFlow = userInteractionSyncFlow.map { it.selectedIds },
-            sync = scheduleListAdapter::syncSelected
-        ) { syncJob ->
-            viewLifecycleScope.launch {
-                syncJob.join()
-                viewLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    selectionUpdateConsumerFlow.collectLatest { consumer ->
-                        scheduleListAdapter.selectionUpdateRequests.collect(consumer)
-                    }
-                }
-            }
+        userInteractionSyncFlow
+            .map { it.selectedIds }
+            .flowWithLifecycle(viewLifecycle)
+            .onEach(userInteractionSync::syncSelected)
+            .launchIn(viewLifecycleScope)
+        viewLifecycleScope.launch {
+            userInteractionSync.forwardSelectionUpdates(
+                started = viewLifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
+                consumers = selectionUpdateConsumerFlow
+            )
         }
 
         forwardEventToConsumer(
@@ -358,15 +357,13 @@ internal class ScheduleListFragment : Fragment() {
             eventConsumerFlow = itemPositionUpdateConsumerFlow
         )
 
-        withSync(
-            syncSourceFlow = userInteractionSyncFlow.map { it.completionCheckedIds },
-            sync = scheduleListAdapter::syncCompletionChecked,
-        ) { syncJob ->
-            forwardEventToConsumer(
-                eventSource = scheduleListAdapter.completionUpdateRequests.receiveAsFlow(),
-                eventConsumerFlow = completionUpdateConsumerFlow,
-                awaitConsumerReady = { syncJob.join() }
-            )
+        userInteractionSyncFlow
+            .map { it.completionCheckedIds }
+            .flowWithLifecycle(viewLifecycle)
+            .onEach(userInteractionSync::syncCompletionChecked)
+            .launchIn(viewLifecycleScope)
+        viewLifecycleScope.launch {
+            userInteractionSync.forwardCompletionUpdates(consumers = completionUpdateConsumerFlow)
         }
 
         forwardEventToConsumer(
@@ -681,27 +678,11 @@ internal class ScheduleListFragment : Fragment() {
         return resultFlow
     }
 
-    private inline fun <T> withSync(
-        syncSourceFlow: Flow<T>,
-        crossinline sync: (T) -> Unit,
-        block: (Job) -> Unit
-    ) {
-        val firstSyncJob = CompletableDeferred<Unit>()
-        syncSourceFlow
-            .flowWithLifecycle(viewLifecycle)
-            .onEach { sync(it); firstSyncJob.complete(Unit) }
-            .launchIn(viewLifecycleScope)
-        block(firstSyncJob)
-    }
-
     private fun <T> forwardEventToConsumer(
         eventSource: Flow<T>,
         eventConsumerFlow: Flow<(T) -> Unit>,
-        awaitConsumerReady: suspend () -> Unit = {}
     ) {
         viewLifecycleScope.launch {
-            awaitConsumerReady()
-
             var currentConsumer: ((T) -> Unit)? = null
             launch { eventConsumerFlow.collect { currentConsumer = it } }
 

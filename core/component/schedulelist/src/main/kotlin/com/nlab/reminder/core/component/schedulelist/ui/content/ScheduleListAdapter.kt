@@ -18,17 +18,15 @@ package com.nlab.reminder.core.component.schedulelist.ui.content
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.recyclerview.widget.AdapterListUpdateCallback
 import androidx.recyclerview.widget.RecyclerView
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemContentBinding
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemFooterFormBinding
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemFormBinding
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterItemHeadlineBinding
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterListGroupHeaderDefaultBinding
 import com.nlab.reminder.core.component.schedulelist.databinding.LayoutScheduleAdapterListGroupHeaderSubDefaultBinding
-import com.nlab.reminder.core.data.model.ScheduleId
-import kotlinx.collections.immutable.*
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -52,7 +50,7 @@ private const val ITEM_VIEW_TYPE_SUB_GROUP_HEADER = 9
  * @author Thalys
  */
 internal class ScheduleListAdapter(
-    lifecycleScope: LifecycleCoroutineScope,
+    private val userInteractionSync: ScheduleListUserInteractionSync,
 ) : RecyclerView.Adapter<ScheduleAdapterItemViewHolder>() {
     private val differ = ScheduleListDiffer(listUpdateCallback = AdapterListUpdateCallback(/* adapter = */ this))
     private val dateTimeFormatPool = DateTimeFormatPool()
@@ -62,23 +60,6 @@ internal class ScheduleListAdapter(
     private val entryAtState = MutableStateFlow<Instant?>(null)
     private val scheduleTimingDisplayFormatterState = MutableStateFlow<ScheduleTimingDisplayFormatter?>(null)
     private val selectionEnabled = MutableStateFlow(false)
-
-    // MutableEventSharedFlow: Used to send events that should not be conflated.
-    private val completionCheckedScheduleIds = SyncableState<PersistentSet<ScheduleId>>(
-        lifecycleScope = lifecycleScope,
-        initialValue = persistentHashSetOf(),
-        syncDuration = 300L
-    )
-    private val _completionUpdateRequests = EventChannel<CompletionUpdate>()
-    val completionUpdateRequests: ReceiveChannel<CompletionUpdate> = _completionUpdateRequests
-
-    private val selectedScheduleIds = SyncableState<PersistentSet<ScheduleId>>(
-        lifecycleScope = lifecycleScope,
-        initialValue = persistentHashSetOf(),
-        syncDuration = 300L
-    )
-    private val _selectionUpdateRequests = MutableLatestSharedFlow<SelectionUpdate>()
-    val selectionUpdateRequests: Flow<SelectionUpdate> = _selectionUpdateRequests.asSharedFlow()
 
     private val _itemPositionUpdateRequests = MutableLatestSharedFlow<ItemPositionUpdate>()
     val itemPositionUpdateRequests: Flow<ItemPositionUpdate> = _itemPositionUpdateRequests.asSharedFlow()
@@ -154,19 +135,9 @@ internal class ScheduleListAdapter(
                     entryAtState = entryAtState,
                     scheduleTimingDisplayFormatterState = scheduleTimingDisplayFormatterState,
                     selectionEnabled = selectionEnabled,
-                    selectedScheduleIds = selectedScheduleIds.state,
-                    completionCheckedScheduleIds = completionCheckedScheduleIds.state,
-                    onCompletionUpdated = { completionUpdate ->
-                        val currentIds = completionCheckedScheduleIds.snapshot()
-                        completionCheckedScheduleIds.set(
-                            if (completionUpdate.targetCompleted) {
-                                currentIds + completionUpdate.id
-                            } else {
-                                currentIds - completionUpdate.id
-                            }
-                        )
-                        _completionUpdateRequests.trySend(completionUpdate)
-                    },
+                    selectedScheduleIds = userInteractionSync.selectedIds,
+                    completionCheckedScheduleIds = userInteractionSync.completionCheckedIds,
+                    onCompletionUpdated = userInteractionSync::updateCompletion,
                     onSimpleEditDone = { _editRequests.trySend(it) },
                     onDeleteRequested = { _deleteRequests.trySend(it) },
                     onOpenDetailRequested = { _openDetailRequests.trySend(it) },
@@ -266,23 +237,6 @@ internal class ScheduleListAdapter(
         selectionEnabled.value = isEnabled
     }
 
-    fun syncCompletionChecked(completionCheckedIds: PersistentSet<ScheduleId>) {
-        completionCheckedScheduleIds.sync(completionCheckedIds)
-    }
-
-    fun syncSelected(selectedIds: PersistentSet<ScheduleId>) {
-        selectedScheduleIds.sync(selectedIds)
-    }
-
-    fun setSelected(scheduleId: ScheduleId, selected: Boolean) {
-        val current = selectedScheduleIds.snapshot()
-        val updated = if (selected) current + scheduleId else current - scheduleId
-        if (current != updated) {
-            selectedScheduleIds.set(updated)
-            _selectionUpdateRequests.tryEmit(SelectionUpdate(selectedIds = updated))
-        }
-    }
-
     fun submitMoving(fromPosition: Int, toPosition: Int): Boolean {
         return differ.tryMove(fromPosition, toPosition)
     }
@@ -303,10 +257,6 @@ internal class ScheduleListAdapter(
 
     fun getCurrentList(): List<ScheduleListItem> {
         return differ.getCurrentList()
-    }
-
-    fun getCurrentSelectedIds(): Set<ScheduleId> {
-        return selectedScheduleIds.state.value
     }
 
     fun updateTheme(theme: ScheduleListTheme) {
