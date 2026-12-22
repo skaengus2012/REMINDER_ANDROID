@@ -32,6 +32,7 @@ import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResou
 import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.ui.content.LocalScheduleListImplementation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListHolderActivity
+import com.nlab.reminder.core.component.schedulelist.ui.content.compose.ScheduleListDragOverlayHost
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,7 +74,10 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
                 LocalTestTagsAsResourceId provides true,
             ) {
                 PlaneatTheme {
-                    PlaneatApp(appState = appState)
+                    // The Compose schedule list draws its drag mirror here, above the whole app (#956).
+                    ScheduleListDragOverlayHost {
+                        PlaneatApp(appState = appState)
+                    }
                 }
             }
         }
