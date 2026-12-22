@@ -22,8 +22,9 @@ import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.data.model.Tag
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 /**
  * The detail texts of the schedules in the current list, built for one environment.
@@ -113,9 +114,11 @@ internal data class ScheduleListDisplayWithDetails(
 /**
  * Builds the detail texts of every shown display, so that a display and its texts arrive together (#964).
  *
- * Collected on a background dispatcher, this keeps formatting off the main thread. An environment change emits the
- * latest display again (the same instance) with texts built for the new environment. Builds run one at a time, so
- * [build] may keep state that is not thread-safe, as long as collections do not overlap.
+ * Collected on a background dispatcher, this keeps formatting off the main thread. Every display is emitted, also
+ * when several arrive while the collector is busy (`combine` would keep only the latest one, and with it could drop
+ * an undo replay that restores the scroll position). Nothing is emitted before the first environment. An environment
+ * change emits the latest display again (the same instance) with texts built for the new environment. Builds run one
+ * at a time, so [build] may keep state that is not thread-safe, as long as collections do not overlap.
  *
  * @param environments everything outside the schedule that the text depends on (for example `entryAt`, the time zone
  * and the format patterns); compared with `equals`.
@@ -128,7 +131,11 @@ internal fun <E : Any> Flow<ScheduleListDisplay>.withScheduleListDetailTexts(
     initialDetailTexts: () -> ScheduleListDetailTexts = { ScheduleListDetailTexts.Empty },
 ): Flow<ScheduleListDisplayWithDetails> = flow {
     var detailTexts = initialDetailTexts()
-    combine(this@withScheduleListDetailTexts, environments, ::Pair).collect { (display, environment) ->
+    var latestDisplay: ScheduleListDisplay? = null
+    var latestEnvironment: E? = null
+    // Displays that arrive before the first environment wait for it, so that none is skipped.
+    val waitingDisplays = ArrayList<ScheduleListDisplay>()
+    suspend fun emitWithTexts(display: ScheduleListDisplay, environment: E) {
         detailTexts = when (display) {
             is ScheduleListDisplay.Hidden -> ScheduleListDetailTexts.Empty
             is ScheduleListDisplay.Shown -> detailTexts.next(
@@ -139,4 +146,32 @@ internal fun <E : Any> Flow<ScheduleListDisplay>.withScheduleListDetailTexts(
         }
         emit(ScheduleListDisplayWithDetails(display = display, detailTexts = detailTexts))
     }
+    merge(
+        this@withScheduleListDetailTexts.map { display -> DetailTextsInput.Display(display) },
+        environments.map { environment -> DetailTextsInput.Environment(environment) }
+    ).collect { input ->
+        when (input) {
+            is DetailTextsInput.Display -> {
+                latestDisplay = input.display
+                val environment = latestEnvironment
+                if (environment == null) waitingDisplays += input.display
+                else emitWithTexts(input.display, environment)
+            }
+
+            is DetailTextsInput.Environment -> {
+                latestEnvironment = input.environment
+                if (waitingDisplays.isNotEmpty()) {
+                    waitingDisplays.forEach { display -> emitWithTexts(display, input.environment) }
+                    waitingDisplays.clear()
+                } else {
+                    latestDisplay?.let { display -> emitWithTexts(display, input.environment) }
+                }
+            }
+        }
+    }
+}
+
+private sealed class DetailTextsInput<out E : Any> {
+    class Display(val display: ScheduleListDisplay) : DetailTextsInput<Nothing>()
+    class Environment<E : Any>(val environment: E) : DetailTextsInput<E>()
 }
