@@ -39,7 +39,7 @@ flicker, keeps the thumbnail height fixed per schedule, and TalkBack reads the c
 | FR-6 | The thumbnail shows only when the metadata has an image url: full card width, `bg_placeholder_1` behind it, centre crop. While loading and on error it shows `ic_schedule_link_error` tinted `content_2`. A first load fades in over 250 ms. | Body; `ContentViewHolder` |
 | FR-7 | The thumbnail height is 35 % of the first measured width, kept per schedule, and does not change after scrolling out and in or after selection mode changes. | Body; `RatioLockedHeightImageView` |
 | FR-8 | A row that stays composed never requests the same url again (recomposition, completion or selection changes); a row scrolled back in shows the cached image without a placeholder frame or a fade. | Body |
-| FR-9 | TalkBack reads the card as one element labelled "Open link"; the texts, thumbnail and icon are not separate elements. | Body; View (`contentDescription`, `blocksDescendants`, `importantForAccessibility=no`) |
+| FR-9 | TalkBack reads the card as one element labelled "Open link"; the texts, thumbnail and icon are not separate elements. | Body; View label (`contentDescription`). The View leaves its link title and url accessible (`blocksDescendants` blocks input focus only), so this is an intended difference. |
 | FR-10 | The card carries the View id `card_link` as its test tag. | `maestro/id-contract.md` |
 | FR-11 | The drag mirror shows the same card with the same thumbnail height. | #932 D26; #956 |
 
@@ -82,3 +82,4 @@ flicker, keeps the thumbnail height fixed per schedule, and TalkBack reads the c
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Issue, #932, View code, design review |
+| 2026-12-22 | FR-9 source corrected: the View's texts stay accessible | Code review on #1032 |

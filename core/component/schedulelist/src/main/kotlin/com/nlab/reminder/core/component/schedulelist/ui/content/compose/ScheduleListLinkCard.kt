@@ -24,10 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
@@ -40,6 +37,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,8 +67,9 @@ import kotlin.math.max
  * metadata has one, and the url with the browser icon. Placement comes from [scheduleListLinkCardPlacementOf].
  *
  * The MaterialCardView draws its stroke over its content, which is not inset, and clips it to the corners; so does
- * the border here. TalkBack reads the card as one "Open link" element, as the View's `contentDescription` with
- * `blocksDescendants` (thumbnail and icon are not important for accessibility). It has no click (#932 D2).
+ * the border here. TalkBack reads the card as one "Open link" element, as #966 asks. The View sets the same label but
+ * leaves its link title and url accessible (`blocksDescendants` blocks input focus only; only the thumbnail and the
+ * icon are not important for accessibility). It has no click (#932 D2).
  *
  * @param thumbnailHeight the fixed thumbnail height for the card width; see `ScheduleListLinkThumbnailHeights`.
  * @param textCardWidth the card width the link title and the url are laid out for, or null for the card's own width.
@@ -90,6 +89,9 @@ internal fun ScheduleListLinkCard(
     textCardWidth: (() -> Int)? = null,
 ) {
     val label = stringResource(StringIds.content_description_open_link)
+    // Once per density, not on every measure: the card measures every frame while its width animates (#957).
+    val density = LocalDensity.current
+    val metrics = remember(density) { density.linkCardMetrics() }
     Layout(
         modifier = modifier
             .clip(CardShape)
@@ -133,10 +135,19 @@ internal fun ScheduleListLinkCard(
     ) { measurables, constraints ->
         require(constraints.hasBoundedWidth) { "The link card needs a bounded width." }
         val cardWidth = constraints.maxWidth
+<<<<<<< HEAD
         val metrics = linkCardMetrics()
         val textWidth = scheduleListLinkCardTextWidth(
             cardWidth = textCardWidth?.invoke() ?: cardWidth,
             metrics = metrics
+||||||| 97b21c5e
+        val metrics = linkCardMetrics()
+        val textConstraints = Constraints.fixedWidth(
+            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
+=======
+        val textConstraints = Constraints.fixedWidth(
+            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
+>>>>>>> origin/feature/issue966
         )
         val textStart = scheduleListLinkCardTextStart(cardWidth = cardWidth, textWidth = textWidth, metrics = metrics)
         val textConstraints = Constraints.fixedWidth(textWidth)
@@ -214,7 +225,8 @@ private class TintedPainter(
     tint: Color,
 ) : Painter() {
     private val tintFilter = ColorFilter.tint(tint)
-    private var drawAlpha by mutableFloatStateOf(1f)
+    // A plain field: draw() calls applyAlpha() and then onDraw() in the same call, so nothing needs to observe it.
+    private var drawAlpha: Float = 1f
 
     override val intrinsicSize: Size get() = painter.intrinsicSize
 

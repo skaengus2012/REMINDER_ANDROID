@@ -109,14 +109,30 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
+<<<<<<< HEAD
             val linkCard: (@Composable (Modifier, () -> Int) -> Unit)? = schedule.link?.let { link ->
                 @Composable { cardModifier: Modifier, textCardWidth: () -> Int ->
+||||||| 97b21c5e
+            val linkCard: (@Composable (Modifier) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier ->
+=======
+            // Only the id is captured, so the remembered lambda stays the same while the plan changes elsewhere.
+            val scheduleId = schedule.id
+            val linkCard: (@Composable (Modifier) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier ->
+>>>>>>> origin/feature/issue966
                     ScheduleListLinkCard(
                         url = link.rawLink.value,
                         title = schedule.linkMetadata?.title?.value,
                         imageUrl = schedule.linkMetadata?.imageUrl?.value,
+<<<<<<< HEAD
                         thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = schedule.id, width = width) },
                         textCardWidth = textCardWidth,
+||||||| 97b21c5e
+                        thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = schedule.id, width = width) },
+=======
+                        thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = scheduleId, width = width) },
+>>>>>>> origin/feature/issue966
                         modifier = cardModifier
                     )
                 }
