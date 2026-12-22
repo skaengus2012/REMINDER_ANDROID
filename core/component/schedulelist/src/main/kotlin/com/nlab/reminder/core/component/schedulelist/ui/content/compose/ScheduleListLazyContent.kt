@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -208,7 +209,8 @@ internal fun ScheduleListLazyContent(
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Shared with the sticky header, which scrolls the list when a drag starts on it.
         val overscrollEffect = rememberOverscrollEffect()
-        Box(modifier = modifier) {
+        // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
+        Box(modifier = modifier.clipToBounds()) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
