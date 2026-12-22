@@ -128,26 +128,32 @@ internal fun ScheduleListLazyContent(
             }
     }
 
+    // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
+    // through rememberUpdatedState, so a new lambda from the caller never restarts a forwarder.
     LaunchedEffect(userInteractionSync, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                }
+        launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                snapshotFlow { currentAdaptation }
+                    .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
+                    .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
+                    .flowOn(Dispatchers.Default)
+                    .collect { interaction ->
+                        userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
+                        userInteractionSync.syncSelected(interaction.selectedIds)
+                    }
+            }
         }
-    }
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
-    }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
+        launch {
+            // snapshotFlow emits the current consumer as soon as it is collected, without suspending first, as
+            // forwardCompletionUpdates requires.
+            userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
+        }
+        launch {
+            userInteractionSync.forwardSelectionUpdates(
+                started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
+                consumers = snapshotFlow { currentOnSelectionUpdated }
+            )
+        }
     }
 
     if (toolbarState != null) {
