@@ -37,11 +37,13 @@ about a fifth of it for a 2 px shift; the integer metric differs by less than a 
 A constant multiplier was rejected: it gives −1 px where the View gives −2 px on high-density screens.
 
 ### D5. Background pipeline (FR-5)
-`Flow<ScheduleListDisplay>.withScheduleListDetailTexts(environments, build)` (`content`): combines the displays with the
+`Flow<ScheduleListDisplay>.withScheduleListDetailTexts(environments, build)` (`content`): merges the displays with the
 environment (`entryAt`, time zone, format patterns, locale, resources, shift) and emits the display together with its
 `ScheduleListDetailTexts`. It runs before `flowOn(Dispatchers.Default)`, so building is off the main thread, and the
 collector writes the display and the texts in the same block, so rows and texts land in the same frame. An
-environment-only change emits the same display with new texts. `combine` runs its transform one at a time, and the
+environment-only change emits the same display with new texts. Every display is emitted, also when several arrive
+while the collector is busy (`combine` would keep only the latest and could drop an undo replay; code review). Builds
+run one at a time, and the
 builder (`ScheduleListDetailTextFactory`, with its own `DateTimeFormatPool`, rebuilt on a locale change) is owned by
 the pipeline, so the main thread never touches it.
 
@@ -55,8 +57,12 @@ changed. `entryAt` and the items reach the list through two flows, so an update 
 for the old display first; the new display then reuses them.
 
 ### D7. Row lookup (NFR-1)
-A row reads its text with `find(id, timing, tags)`. A miss would be a bug (texts and items are published together), so
-it builds the text at once with a second factory that only the main thread uses, instead of showing nothing.
+The list reads the cache once and gives each Content row only its own text (`find(id, timing, tags)`), so a reused
+text is the same instance and the row is skipped; `next()` returns the same cache when nothing changed (performance
+review). A miss would be a bug (texts and items are published together), so the row builds the text at once with a
+second factory that only the main thread uses, instead of showing nothing. `find` does not check the environment: after
+a new `entryAt` with the same items, rows keep the previous text until the background build arrives, instead of every
+visible row building it on the main thread.
 
 ### D8. Detail field
 `ScheduleDetailField` takes an `AnnotatedString` and its own `BasicTextField(TextFieldValue)`, read-only and disabled
@@ -64,8 +70,9 @@ as before, which draws the span styles; only the detail field changes in `Schedu
 same file). For #962, styles through `visualTransformation` would survive edits.
 
 ### D9. Formatting code
-`ScheduleListDetailTextFactory` (`ui/content/compose`) resolves only the Android parts (format pattern, date text,
-`repeatDisplayText`) and hands strings to the pure builder. The View formatters stay untouched ("new path only"); the
+`scheduleListDetailTextOf(timing, tags, timeZone, entryAt, formats, shift)` (`content`) chooses what to format for each
+timing kind and is tested with fake formats; `ScheduleListDetailTextFactory` (`ui/content/compose`) only supplies the
+Android formats (format pattern, date text, `repeatDisplayText`) through `ScheduleListTimingFormats` (code review). The View formatters stay untouched ("new path only"); the
 small duplication goes away when the View list is removed at the end of #932. `TriggerAtFormatPatterns` gets a KDoc
 note that it is also called off the main thread.
 
@@ -96,3 +103,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial plan, after the Opus design review | requirements.md, review |
 | 2026-12-22 | D6: a new collection starts from the last texts; D4 tolerance; locale from the configuration | Code review round 1 |
+| 2026-12-22 | D5 merge instead of combine; D7 per-row text; D9 pure timing choices | PR code and performance reviews |
