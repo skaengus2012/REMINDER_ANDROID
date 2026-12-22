@@ -32,15 +32,6 @@ internal fun scheduleListContentDetailVisible(hasTiming: Boolean, tagCount: Int)
     hasTiming || tagCount > 0
 
 /**
- * The detail line as the View writes it: the timing text (which already ends with a space when it is not empty),
- * then every tag followed by a space, the last one included.
- */
-internal fun scheduleListContentDetailText(timingText: String, tagTexts: List<String>): String = buildString {
-    append(timingText)
-    tagTexts.forEach { tagText -> append(tagText).append(' ') }
-}
-
-/**
  * A colour token of the Content row's texts. The composable maps each one to `PlaneatTheme.colors`.
  *
  * @author Thalys

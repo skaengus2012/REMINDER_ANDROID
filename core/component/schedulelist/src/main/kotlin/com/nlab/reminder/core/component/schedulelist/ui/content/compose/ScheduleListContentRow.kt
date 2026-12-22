@@ -48,7 +48,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
@@ -77,9 +79,9 @@ import kotlin.math.roundToInt
  * → `content1/2/3`, `content_2_hint` → `content2Hint`, `point_1/2/3` → `point1/2/3`.
  *
  * Not here yet: the click of the complete button (#965), selection mode (#955), drag (#956), swipe (#960), editing and
- * focus (#961, #962), detail text styling (#964) and the link card (#966).
+ * focus (#961, #962) and the link card (#966).
  *
- * @param detailText the detail line as plain text; empty while [detailVisible] is false.
+ * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
  *
@@ -89,7 +91,7 @@ import kotlin.math.roundToInt
 internal fun ScheduleListContentRow(
     title: String,
     note: String?,
-    detailText: String,
+    detailText: AnnotatedString,
     detailVisible: Boolean,
     isLineVisible: Boolean,
     completionChecked: Boolean,
@@ -290,24 +292,27 @@ private fun InfoIcon(
 
 /**
  * The detail (timing and tags) field. Kept apart from the title and note so that #962 can replace the editing field
- * (#949 may keep it a View) and #964 its text, without changing the row layout.
+ * (#949 may keep it a View) without changing the row layout.
+ *
+ * Its value carries the span styles of [text] (#964), which a `TextFieldValue` draws over [color]. Edits would drop
+ * them, so #962 may move the styles to a `visualTransformation`.
  */
 @Composable
 private fun ScheduleDetailField(
-    text: String,
+    text: AnnotatedString,
     color: Color,
     enabled: Boolean,
     canFocus: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    ContentTextField(
-        text = text,
-        style = PlaneatTheme.typography.bodySmall,
-        color = color,
+    val value = remember(text) { TextFieldValue(text) }
+    BasicTextField(
+        value = value,
+        onValueChange = {},
+        modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = true,
         enabled = enabled,
-        canFocus = canFocus,
-        modifier = modifier
+        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color),
     )
 }
 
@@ -385,7 +390,7 @@ private fun ScheduleListContentRowPreview() {
             ScheduleListContentRow(
                 title = "Title",
                 note = null,
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
@@ -396,7 +401,7 @@ private fun ScheduleListContentRowPreview() {
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
                 note = "Note",
-                detailText = "12/24 #tag ",
+                detailText = AnnotatedString("12/24 #tag "),
                 detailVisible = true,
                 isLineVisible = false,
                 completionChecked = true,
