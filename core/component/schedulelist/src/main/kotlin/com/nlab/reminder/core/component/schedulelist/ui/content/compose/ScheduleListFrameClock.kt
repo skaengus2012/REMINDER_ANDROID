@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 /**
  * Calls [onFrame] once per frame with the length of that frame in milliseconds, for the list's auto scrolls (the
  * drag's, #958, and drag-to-select's, #959), until the coroutine is cancelled or a segment of 60 seconds has played
- * (callers loop).
+ * (callers that need longer loop).
  *
  * The time comes from a linear animation whose value is its played time, so the animation system keeps the clock and
  * no code reads a time stamp. It runs with a duration scale of 1: the View's auto scrolls measure real time, so the
@@ -46,8 +46,11 @@ internal suspend fun awaitScheduleListFrames(onFrame: (frameMillis: Float) -> Un
     }
 }
 
-/** The clock runs in segments of this length; each segment only adds its played time. */
-private const val FRAME_CLOCK_SEGMENT_MILLIS = 60_000
+/**
+ * The length of one run of the clock's animation: 10 minutes, longer than any drag, so a run never ends while an auto
+ * scroll goes on (a new run skips its first frame) (#958). Its float value stays exact well below 1 ms.
+ */
+private const val FRAME_CLOCK_SEGMENT_MILLIS = 600_000
 
 /** A linear animation whose value is its played time in milliseconds. */
 private val FrameClockSpec = tween<Float>(durationMillis = FRAME_CLOCK_SEGMENT_MILLIS, easing = LinearEasing)
