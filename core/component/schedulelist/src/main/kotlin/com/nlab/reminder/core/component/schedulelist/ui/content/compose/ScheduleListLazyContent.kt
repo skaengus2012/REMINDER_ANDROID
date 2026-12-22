@@ -19,7 +19,10 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -203,28 +206,41 @@ internal fun ScheduleListLazyContent(
         val keys = remember(items) { scheduleListItemKeys(items) }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
-        LazyColumn(
-            modifier = modifier.drawVerticalScrollbar(
+        // Shared with the sticky header, which scrolls the list when a drag starts on it.
+        val overscrollEffect = rememberOverscrollEffect()
+        Box(modifier = modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawVerticalScrollbar(
+                        state = listState,
+                        alpha = { scrollbarAlpha.value },
+                        color = scrollbarColor,
+                        bottomContentPadding = listBottomScrollPadding
+                    ),
                 state = listState,
-                alpha = { scrollbarAlpha.value },
-                color = scrollbarColor,
-                bottomContentPadding = listBottomScrollPadding
-            ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-                ScheduleListLazyItem(
-                    item = items[index],
-                    theme = theme,
-                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = Modifier.animateItem()
-                )
+                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+                overscrollEffect = overscrollEffect,
+            ) {
+                items(
+                    count = items.size,
+                    key = { index -> keys[index] },
+                    contentType = { index -> scheduleListItemContentType(items[index]) }
+                ) { index ->
+                    ScheduleListLazyItem(
+                        item = items[index],
+                        theme = theme,
+                        onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                        modifier = Modifier.animateItem()
+                    )
+                }
             }
+            // Drawn above the list and its scrollbar, as the View list's sticky header container.
+            ScheduleListStickyHeaderOverlay(
+                items = items,
+                listState = listState,
+                overscrollEffect = overscrollEffect
+            )
         }
     }
 }
