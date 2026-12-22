@@ -69,12 +69,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-<<<<<<< HEAD
-import androidx.compose.ui.unit.LayoutDirection
-||||||| 9319d40a
-=======
 import androidx.compose.ui.unit.Dp
->>>>>>> origin/feature/issue966
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.schedulelist.R
