@@ -23,11 +23,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.AnnotatedString
+||||||| 254e86158
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+=======
+import androidx.compose.ui.unit.Dp
+>>>>>>> origin/feature/issue954
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
@@ -38,35 +44,66 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableComplet
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.data.model.ScheduleTiming
+<<<<<<< HEAD
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.designsystem.theme.DimenIds
+||||||| 254e86158
+import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
+import com.nlab.reminder.core.component.schedulelist.ui.content.format
+import com.nlab.reminder.core.designsystem.theme.DimenIds
+=======
+>>>>>>> origin/feature/issue954
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * One row of the Compose schedule list.
  *
- * Group headers show only their title until #967, and forms are empty until #963.
+ * Group headers show only their title until #967, and forms are empty until #963. Values that every row shares,
+ * such as [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling
+ * reads no resource or composition local for them.
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
+<<<<<<< HEAD
  * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
  * when there is none.
  * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
+||||||| 254e86158
+=======
+ * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
+ * composition locals.
+ *
+ * @author Thalys
+>>>>>>> origin/feature/issue954
  */
 @Composable
 internal fun ScheduleListLazyItem(
     item: ScheduleListItem,
     theme: ScheduleListTheme,
+    horizontalPadding: Dp,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
+<<<<<<< HEAD
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
+||||||| 254e86158
+    timingFormatter: ScheduleTimingDisplayFormatter,
+    entryAt: Instant,
+=======
+    timingTextOf: (ScheduleTiming?, Boolean) -> String,
+>>>>>>> origin/feature/issue954
     titleFirstLineHeight: Int,
+    contentRowResources: ScheduleListContentRowResources,
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (item) {
-        is ScheduleListItem.Headline -> Headline(text = item.text, theme = theme, modifier = modifier)
+        is ScheduleListItem.Headline -> Headline(
+            text = item.text,
+            theme = theme,
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
         is ScheduleListItem.HeadlinePadding -> Spacer(modifier = modifier.fillMaxWidth().height(15.dp))
         is ScheduleListItem.BottomAppbarPadding -> Spacer(
             modifier = modifier
@@ -79,9 +116,10 @@ internal fun ScheduleListLazyItem(
             modifier = modifier
         )
         is ScheduleListItem.Content -> {
-            val completionChecked by remember(item, isCompletionChecked) {
+            // Read once, so the derived state is observed once per composition.
+            val completionChecked = remember(item, isCompletionChecked) {
                 derivedStateOf { isCompletionChecked(item) }
-            }
+            }.value
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
@@ -94,8 +132,15 @@ internal fun ScheduleListLazyItem(
                     rememberDetailText(
                         schedule = schedule,
                         completionChecked = completionChecked,
+<<<<<<< HEAD
                         detailText = detailText,
                         buildDetailTextNow = buildDetailTextNow
+||||||| 254e86158
+                        timingFormatter = timingFormatter,
+                        entryAt = entryAt
+=======
+                        timingTextOf = timingTextOf
+>>>>>>> origin/feature/issue954
                     )
                 } else EmptyDetailText,
                 detailVisible = detailVisible,
@@ -104,11 +149,20 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 theme = theme,
                 titleFirstLineHeight = titleFirstLineHeight,
+                resources = contentRowResources,
                 modifier = modifier
             )
         }
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(title = item.title, modifier = modifier)
-        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(title = item.title.toString(), modifier = modifier)
+        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
+            title = item.title,
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
+        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(
+            title = item.title.toString(),
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
         is ScheduleListItem.Form,
         is ScheduleListItem.FooterForm -> Spacer(modifier = modifier.fillMaxWidth())
     }
@@ -118,12 +172,13 @@ internal fun ScheduleListLazyItem(
 private fun Headline(
     text: String,
     theme: ScheduleListTheme,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = dimensionResource(DimenIds.horizontal_padding_medium)),
+            .padding(horizontal = horizontalPadding),
         text = text,
         color = theme.pointColor(),
         style = PlaneatTheme.typography.titleXlarge
@@ -133,12 +188,13 @@ private fun Headline(
 @Composable
 private fun TemporaryTitleRow(
     title: String,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = dimensionResource(DimenIds.horizontal_padding_medium), vertical = 12.dp),
+            .padding(horizontal = horizontalPadding, vertical = 12.dp),
         text = title,
         color = PlaneatTheme.colors.content1,
         style = PlaneatTheme.typography.bodyLarge
@@ -153,6 +209,7 @@ private fun TemporaryTitleRow(
 private fun rememberDetailText(
     schedule: ScheduleListResource,
     completionChecked: Boolean,
+<<<<<<< HEAD
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
 ): AnnotatedString {
@@ -170,6 +227,32 @@ private fun rememberDetailText(
             tagColor = tagColor
         )
     }
+||||||| 254e86158
+    timingFormatter: ScheduleTimingDisplayFormatter,
+    entryAt: Instant,
+): String {
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    return remember(schedule.timing, schedule.tags, completionChecked, timingFormatter, timeZone, entryAt) {
+        scheduleListContentDetailText(
+            timingText = timingFormatter.format(
+                context = context,
+                scheduleTiming = schedule.timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completionChecked
+            ).toString(),
+            tagTexts = schedule.tags.map(::tagDisplayText)
+        )
+    }
+=======
+    timingTextOf: (ScheduleTiming?, Boolean) -> String,
+): String = remember(schedule.timing, schedule.tags, completionChecked, timingTextOf) {
+    scheduleListContentDetailText(
+        timingText = timingTextOf(schedule.timing, completionChecked),
+        tagTexts = schedule.tags.map(::tagDisplayText)
+    )
+>>>>>>> origin/feature/issue954
 }
 
 private val EmptyDetailText = AnnotatedString("")
