@@ -52,6 +52,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
@@ -77,13 +78,18 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
+import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
+import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
+import com.nlab.reminder.core.ui.LocalTimeZone
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -121,8 +127,10 @@ internal fun ScheduleListLazyContent(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val userInteractionSync = remember(coroutineScope) { ScheduleListUserInteractionSync(scope = coroutineScope) }
-    // Until the first completion sync, rows show the completion of their item, so completed rows never flash unchecked.
+    // Until the list shows a synced completion value, rows show the completion of their item, so completed rows never
+    // flash unchecked. Asking for a sync is not enough: the value reaches the state through SyncableState's coroutines.
     var completionSynced by remember { mutableStateOf(false) }
+    var awaitedCompletionIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val completionCheckedIds = userInteractionSync.completionCheckedIds.collectAsState()
     val isCompletionChecked: (ScheduleListItem.Content) -> Boolean = remember(completionCheckedIds) {
         { item ->
@@ -130,8 +138,10 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
-    // The same for selection (#955): until the first selection sync, rows show the selection of their item.
+    // The same for selection (#955): until the list shows a synced selection, rows show the selection of their item.
+    // A press can change the selection before the awaited value shows, so any non-empty selection counts as shown too.
     var selectionSynced by remember { mutableStateOf(false) }
+    var awaitedSelectedIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val selectedIds = userInteractionSync.selectedIds.collectAsState()
     val isSelected: (ScheduleListItem.Content) -> Boolean = remember(selectedIds) {
         { item ->
@@ -164,6 +174,21 @@ internal fun ScheduleListLazyContent(
     val currentTimingFormatter by rememberUpdatedState(timingFormatter)
     // Not saveable: a recreated list measures the thumbnails again, as the View's new ViewHolders do (#966).
     val linkThumbnailHeights = remember { ScheduleListLinkThumbnailHeights<ScheduleId>() }
+    // Read once for the whole list, not in every row that scrolls in.
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
+        { timing, completed ->
+            timingFormatter.format(
+                context = context,
+                scheduleTiming = timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completed
+            ).toString()
+        }
+    }
+    val contentRowResources = rememberScheduleListContentRowResources()
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
@@ -227,11 +252,24 @@ internal fun ScheduleListLazyContent(
                 .flowOn(Dispatchers.Default)
                 .collect { interaction ->
                     userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    completionSynced = true
+                    if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
                     userInteractionSync.syncSelected(interaction.selectedIds)
-                    selectionSynced = true
+                    if (selectionSynced.not()) awaitedSelectedIds = interaction.selectedIds
                 }
         }
+    }
+    LaunchedEffect(completionCheckedIds) {
+        snapshotFlow { awaitedCompletionIds.let { awaited -> awaited != null && awaited == completionCheckedIds.value } }
+            .first { shown -> shown }
+        completionSynced = true
+    }
+    LaunchedEffect(selectedIds) {
+        snapshotFlow {
+            val awaited = awaitedSelectedIds
+            val shown = selectedIds.value
+            awaited != null && (awaited == shown || shown.isNotEmpty())
+        }.first { shown -> shown }
+        selectionSynced = true
     }
     LaunchedEffect(userInteractionSync) {
         userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
@@ -299,7 +337,7 @@ internal fun ScheduleListLazyContent(
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
         // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
-        val keys = remember(items) { dragController.reorder.shownKeys }
+        val keys = currentDisplay.keys
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         val haptic = LocalHapticFeedback.current
@@ -337,12 +375,12 @@ internal fun ScheduleListLazyContent(
                     selectionFraction = selectionFraction,
                     onSelectionClick = onSelectionClick,
                     linkThumbnailHeights = linkThumbnailHeights,
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
+                    timingTextOf = timingTextOf,
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
+                    contentRowResources = contentRowResources,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = itemModifier
                 )
@@ -350,8 +388,9 @@ internal fun ScheduleListLazyContent(
 
         if (dragController.reorder.isDragging) {
             LaunchedEffect(dragController) {
-                // Also after each measure, so a move is checked again once the last one is laid out.
-                snapshotFlow { listState.layoutInfo to dragController.drawnTop }
+                // After each measure, so a move is checked again once the last one is laid out. Finger moves are
+                // checked by the gesture itself.
+                snapshotFlow { listState.layoutInfo }
                     .collect { dragController.moveIfNeeded() }
             }
         }

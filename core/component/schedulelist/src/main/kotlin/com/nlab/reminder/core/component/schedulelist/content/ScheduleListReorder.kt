@@ -65,7 +65,7 @@ internal data class ScheduleListReorderStep(
  * |---|---|---|---|
  * | [offer] | shows it | keeps it pending, ends the drag, emits the local order | replaces the pending one |
  * | [startDrag] | drags a shown Content row | rejected | rejected |
- * | [move] | rejected | real move onto a movable row | rejected |
+ * | [move] | rejected | real move onto a movable row, unless it would change the dragged row's key | rejected |
  * | [drop] | - | settles, emits the local order | - |
  * | [settle] | - | - | idle; shows the pending list, or keeps the local order |
  * | [dispose] | - | idle; emits the local order when a row moved | idle; shows the pending list |
@@ -83,8 +83,8 @@ internal data class ScheduleListReorder(
     val drag: ScheduleListReorderDrag? = null,
     val pending: ScheduleListDisplay? = null,
 ) {
-    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per value. */
-    val shownKeys: List<String> by lazy(LazyThreadSafetyMode.NONE) { scheduleListItemKeys(shownItems().orEmpty()) }
+    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per shown list. */
+    val shownKeys: List<String> get() = (display as? ScheduleListDisplay.Shown)?.keys.orEmpty()
 
     val isIdle: Boolean get() = drag == null
     val isDragging: Boolean get() = drag != null && drag.settling.not()
@@ -119,10 +119,11 @@ internal data class ScheduleListReorder(
         val to = shownKeys.indexOf(targetKey)
         if (from < 0 || to < 0 || from == to || isScheduleListItemMovable(items[to]).not()) return null
         val movedItems = items.toMutableList().apply { add(to, removeAt(from)) }
-        return copy(
-            display = ScheduleListDisplay.Shown(items = movedItems, restoreScrollPosition = false),
-            drag = drag.copy(moved = true)
-        )
+        // A schedule shown twice gets its key suffix by position (`scheduleListItemKeys`), so passing its twin would
+        // give the dragged row the twin's key and the drag would follow the other row. Such a move is rejected.
+        val movedDisplay = ScheduleListDisplay.Shown(items = movedItems, restoreScrollPosition = false)
+        if (movedDisplay.keys[to] != key) return null
+        return copy(display = movedDisplay, drag = drag.copy(moved = true))
     }
 
     fun drop(): ScheduleListReorderStep =

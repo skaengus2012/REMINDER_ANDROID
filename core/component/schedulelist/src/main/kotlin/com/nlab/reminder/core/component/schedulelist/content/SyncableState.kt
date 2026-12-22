@@ -16,17 +16,13 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
-import com.nlab.reminder.core.kotlinx.coroutines.flow.channelFlow
 import com.nlab.reminder.core.kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -56,20 +52,17 @@ internal class SyncableState<T>(
     private var latestSyncSequence = NO_SEQUENCE
     private var latestLocalAppliedSequence = NO_SEQUENCE
     private var latestSyncAppliedSequence = NO_SEQUENCE
-    private var latestAppliedValue = initialValue
 
-    val state: StateFlow<T> = channelFlow {
-        val combinedState = MutableSharedFlow<T>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-        launch {
-            combinedState.collect { send(it) }
-        }
-        launch {
+    private val _state = MutableStateFlow(initialValue)
+    val state: StateFlow<T> = _state.asStateFlow()
+
+    init {
+        scope.launch {
             combine(localFlow, syncFlow, ::Pair).collectLatest { (local, sync) ->
                 var alreadyDelayed = false
                 if (local.sequence > latestLocalAppliedSequence) {
                     latestLocalAppliedSequence = local.sequence
-                    latestAppliedValue = local.data
-                    combinedState.tryEmit(local.data)
+                    _state.value = local.data
                     delay(syncDelay)
                     alreadyDelayed = true
                 }
@@ -79,12 +72,11 @@ internal class SyncableState<T>(
                         delay(syncDelay)
                     }
                     latestSyncAppliedSequence = sync.sequence
-                    latestAppliedValue = sync.data
-                    combinedState.tryEmit(sync.data)
+                    _state.value = sync.data
                 }
             }
         }
-    }.stateIn(scope = scope, started = SharingStarted.Eagerly, initialValue = initialValue)
+    }
 
     fun set(value: T) {
         localFlow.value = SequencedValue(value, sequence = ++latestLocalSequence)
@@ -95,13 +87,13 @@ internal class SyncableState<T>(
     }
 
     /**
-     * The latest value, including one that is decided but not yet emitted by [state]: a pending [set], or the first
+     * The latest value, including one that is decided but not yet applied to [state]: a pending [set], or the first
      * [sync], which applies without a delay and so is decided as soon as it is called.
      */
     fun snapshot(): T {
         if (latestLocalSequence > latestLocalAppliedSequence) return localFlow.value.data
         if (latestSyncAppliedSequence == NO_SEQUENCE && latestSyncSequence > NO_SEQUENCE) return syncFlow.value.data
-        return latestAppliedValue
+        return _state.value
     }
 
     companion object {
