@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -76,9 +75,10 @@ internal fun ScheduleListLazyItem(
             modifier = modifier
         )
         is ScheduleListItem.Content -> {
-            val completionChecked by remember(item, isCompletionChecked) {
+            // Read once, so the derived state is observed once per composition.
+            val completionChecked = remember(item, isCompletionChecked) {
                 derivedStateOf { isCompletionChecked(item) }
-            }
+            }.value
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
