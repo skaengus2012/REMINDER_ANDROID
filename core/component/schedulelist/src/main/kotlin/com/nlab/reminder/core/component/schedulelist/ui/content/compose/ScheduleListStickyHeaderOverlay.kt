@@ -19,6 +19,7 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -92,13 +93,13 @@ internal fun ScheduleListStickyHeaderOverlay(
             // A drag down shows earlier rows, as on the list itself.
             reverseDirection = true
         )
-    when (val header = items.getOrNull(index)) {
-        is ScheduleListItem.GroupHeader -> GroupHeaderRow(
-            title = header.title,
-            subTitle = header.subTitle,
-            modifier = headerModifier
-        )
-        is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(title = header.title, modifier = headerModifier)
-        else -> Unit
+    // The modifiers sit on a Box that stays while the pinned header changes kind, so a drag that started on the
+    // header keeps going (and flings) when a group header hands over to a sub group header or back.
+    Box(modifier = headerModifier) {
+        when (val header = items.getOrNull(index)) {
+            is ScheduleListItem.GroupHeader -> GroupHeaderRow(title = header.title, subTitle = header.subTitle)
+            is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(title = header.title)
+            else -> Unit
+        }
     }
 }
