@@ -95,10 +95,12 @@ internal class SyncableState<T>(
     }
 
     /**
-     * The latest value, including one that is decided but not yet emitted by [state].
+     * The latest value, including one that is decided but not yet emitted by [state]: a pending [set], or the first
+     * [sync], which applies without a delay and so is decided as soon as it is called.
      */
     fun snapshot(): T {
         if (latestLocalSequence > latestLocalAppliedSequence) return localFlow.value.data
+        if (latestSyncAppliedSequence == NO_SEQUENCE && latestSyncSequence > NO_SEQUENCE) return syncFlow.value.data
         return latestAppliedValue
     }
 

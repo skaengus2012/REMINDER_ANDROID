@@ -207,6 +207,31 @@ class SyncableStateTest {
         }
 
     @Test
+    fun `Given first sync invoked but not collected yet, When snapshot invoked, Then synced value is returned`() =
+        runTest {
+            val syncableState = createSyncableState(scope = backgroundScope)
+            runCurrent()
+
+            syncableState.sync("A")
+
+            assertThat(syncableState.state.value, equalTo(INITIAL))
+            assertThat(syncableState.snapshot(), equalTo("A"))
+        }
+
+    @Test
+    fun `Given a later sync waiting for its delay, When snapshot invoked, Then the applied value is returned`() =
+        runTest {
+            val syncableState = createSyncableState(scope = backgroundScope)
+            syncableState.sync("A")
+            runCurrent()
+
+            syncableState.sync("B")
+            runCurrent()
+
+            assertThat(syncableState.snapshot(), equalTo("A"))
+        }
+
+    @Test
     fun `Given nothing changed, When snapshot invoked, Then initial value is returned`() = runTest {
         val syncableState = createSyncableState(scope = backgroundScope)
 
