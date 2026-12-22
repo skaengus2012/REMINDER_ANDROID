@@ -118,7 +118,7 @@ class ScheduleListLinkCardRulesTest {
     }
 
     @Test
-    fun `Given an odd gap between the url and the icon, When placed, Then the icon top is truncated towards the url top`() {
+    fun `Given an icon one pixel taller than the url, When placed, Then the half pixel goes below the url`() {
         val placement = scheduleListLinkCardPlacementOf(
             cardWidth = 300,
             thumbnailHeight = null,
@@ -127,6 +127,18 @@ class ScheduleListLinkCardRulesTest {
             metrics = Metrics
         )
         assertThat(placement.iconTop, equalTo(7))
+    }
+
+    @Test
+    fun `Given a url one pixel taller than the icon, When placed, Then the half pixel goes above the icon`() {
+        val placement = scheduleListLinkCardPlacementOf(
+            cardWidth = 300,
+            thumbnailHeight = null,
+            titleHeight = null,
+            urlHeight = 21,
+            metrics = Metrics
+        )
+        assertThat(placement.iconTop, equalTo(9))
     }
 
     @Test

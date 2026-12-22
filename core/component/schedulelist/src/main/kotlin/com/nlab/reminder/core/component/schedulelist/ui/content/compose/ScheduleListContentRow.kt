@@ -305,7 +305,7 @@ internal fun ScheduleListContentRow(
         var bottom = titleBox.top + titleBox.height
         val noteTop = noteField?.let { placeable -> (bottom + gap).also { bottom = it + placeable.height } }
         val detailTop = detail?.let { placeable -> (bottom + gap).also { bottom = it + placeable.height } }
-        val linkCard = measurables.firstOrNull { it.layoutId == ContentRowSlot.LinkCard }?.let { measurable ->
+        val linkCardPlaceable = measurables.firstOrNull { it.layoutId == ContentRowSlot.LinkCard }?.let { measurable ->
             val linkCardWidth = scheduleListContentLinkCardWidth(
                 rowWidth = constraints.maxWidth.toFloat(),
                 dataStart = dataStartPx.toFloat(),
@@ -314,7 +314,7 @@ internal fun ScheduleListContentRow(
             ).roundToInt()
             measurable.measure(Constraints.fixedWidth(linkCardWidth))
         }
-        val linkCardTop = linkCard?.let { placeable ->
+        val linkCardTop = linkCardPlaceable?.let { placeable ->
             (bottom + LinkCardGap.roundToPx()).also { bottom = it + placeable.height }
         }
         val lineTop = scheduleListContentLineTop(
@@ -351,8 +351,8 @@ internal fun ScheduleListContentRow(
             titleField?.placeRelative(x = dataStartPx, y = titleBox.textTop.roundToInt())
             if (noteField != null && noteTop != null) noteField.placeRelative(x = dataStartPx, y = noteTop.roundToInt())
             if (detail != null && detailTop != null) detail.placeRelative(x = dataStartPx, y = detailTop.roundToInt())
-            if (linkCard != null && linkCardTop != null) {
-                linkCard.placeRelative(x = dataStartPx, y = linkCardTop.roundToInt())
+            if (linkCardPlaceable != null && linkCardTop != null) {
+                linkCardPlaceable.placeRelative(x = dataStartPx, y = linkCardTop.roundToInt())
             }
             line?.placeRelative(x = dataStartPx, y = lineTop)
         }

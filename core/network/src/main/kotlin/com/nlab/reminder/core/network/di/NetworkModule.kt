@@ -54,10 +54,10 @@ internal object NetworkModule {
     fun provideImageLoader(
         @ApplicationContext context: Context,
         okHttpClientProvider: Lazy<OkHttpClient>,
-        eventListenerFactory: Optional<EventListener.Factory>
+        imageEventListenerFactory: Optional<EventListener.Factory>
     ): ImageLoader = ImageLoader.Builder(context)
         .okHttpClient { okHttpClientProvider.get() }
-        .apply { eventListenerFactory.ifPresent(::eventListenerFactory) }
+        .apply { imageEventListenerFactory.ifPresent { factory -> eventListenerFactory(factory) } }
         .components { add(SvgDecoder.Factory()) }
         .memoryCache {
             MemoryCache.Builder(context)

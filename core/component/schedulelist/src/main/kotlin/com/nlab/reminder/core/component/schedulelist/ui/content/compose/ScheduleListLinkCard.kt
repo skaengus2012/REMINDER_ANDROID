@@ -72,6 +72,9 @@ import kotlin.math.max
  * `blocksDescendants` (thumbnail and icon are not important for accessibility). It has no click (#932 D2).
  *
  * @param thumbnailHeight the fixed thumbnail height for the card width; see `ScheduleListLinkThumbnailHeights`.
+ * @param textWidth the width of the link title and the url for the card width, or null for
+ * [scheduleListLinkCardTextWidth]. The View keeps the texts at the target width during the selection transition, so
+ * #957 passes the target card width through here.
  *
  * @author Thalys
  */
@@ -82,6 +85,7 @@ internal fun ScheduleListLinkCard(
     imageUrl: String?,
     thumbnailHeight: (width: Int) -> Int,
     modifier: Modifier = Modifier,
+    textWidth: ((cardWidth: Int) -> Int)? = null,
 ) {
     val label = stringResource(StringIds.content_description_open_link)
     Layout(
@@ -125,10 +129,12 @@ internal fun ScheduleListLinkCard(
             )
         }
     ) { measurables, constraints ->
+        require(constraints.hasBoundedWidth) { "The link card needs a bounded width." }
         val cardWidth = constraints.maxWidth
         val metrics = linkCardMetrics()
-        val textWidth = scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
-        val textConstraints = Constraints.fixedWidth(textWidth)
+        val textConstraints = Constraints.fixedWidth(
+            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
+        )
         fun measure(id: LinkCardSlot, measureConstraints: Constraints): Placeable? =
             measurables.firstOrNull { it.layoutId == id }?.measure(measureConstraints)
 
@@ -202,18 +208,18 @@ private class TintedPainter(
     private val painter: Painter,
     tint: Color,
 ) : Painter() {
-    private val colorFilter = ColorFilter.tint(tint)
-    private var alpha by mutableFloatStateOf(1f)
+    private val tintFilter = ColorFilter.tint(tint)
+    private var drawAlpha by mutableFloatStateOf(1f)
 
     override val intrinsicSize: Size get() = painter.intrinsicSize
 
     override fun applyAlpha(alpha: Float): Boolean {
-        this.alpha = alpha
+        drawAlpha = alpha
         return true
     }
 
     override fun DrawScope.onDraw() {
-        with(painter) { draw(size = size, alpha = alpha, colorFilter = colorFilter) }
+        with(painter) { draw(size = size, alpha = drawAlpha, colorFilter = tintFilter) }
     }
 }
 

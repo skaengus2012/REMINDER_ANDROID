@@ -26,10 +26,10 @@ from `scheduleListLinkCardPlacementOf(...)` in pixels, each dp rounded on its ow
 | Thumbnail (image url only) | 0, full width | 0, fixed height (D4) |
 | Link title (title only) | 10 dp, text width | thumbnail bottom (or 0) + 5 dp |
 | Url | 10 dp, text width | title bottom + 0.5 dp + 0.5 dp, or thumbnail bottom (or 0) + 8 dp |
-| Browser icon (20 dp) | width − 10 dp − 20 dp | centred on the url |
+| Browser icon (20 dp) | width − 10 dp − 20 dp | centred on the url, half a pixel rounded down as ConstraintLayout |
 | Card height | | max(url bottom, icon bottom) + 8 dp |
 Title and url are a ConstraintLayout chain, so the title's bottom margin and the url's top margin add up (1 dp). The
-text width (card width − 46 dp) is an input, because the View locks the texts to the target width during the
+text width (card width − 46 dp by default) is an optional parameter of the card, because the View locks the texts to the target width during the
 selection transition (`ContentSelectionAnimDelegate`); #957 can pass that width. Title: `titleSmall` bold `content1`,
 no line limit; url: `bodySmall` `content2`, one line, end ellipsis; icon `ic_open_browser` tinted `content1`.
 
@@ -88,3 +88,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial plan after the design review | Design review (Opus) |
+| 2026-12-22 | D2: the card takes the text width as an optional parameter; the icon centre rounds half up | Code review round 1 |
