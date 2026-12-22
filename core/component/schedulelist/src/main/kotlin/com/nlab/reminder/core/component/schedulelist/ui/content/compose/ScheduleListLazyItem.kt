@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,7 @@ import kotlin.time.Instant
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a press on a Content row's selection button.
+ * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
@@ -69,6 +71,7 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
+    onHandlePress: (PointerId) -> Unit,
     timingFormatter: ScheduleTimingDisplayFormatter,
     entryAt: Instant,
     titleFirstLineHeight: Int,
@@ -119,6 +122,7 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
+                onHandlePress = onHandlePress,
                 rowDragging = rowDragging,
                 listDragging = listDragging,
                 isMirror = isMirror,

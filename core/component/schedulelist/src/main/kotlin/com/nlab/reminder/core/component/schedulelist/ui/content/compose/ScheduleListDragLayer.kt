@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -80,8 +79,9 @@ private fun DragMirrorRegistration(
                         owner = owner,
                         localContext = { currentLocalContext },
                         listCoordinates = { dragController.listCoordinates },
-                        position = { Offset(x = dragController.dragX, y = dragController.drawnTopInList()) },
+                        position = { dragController.mirrorPosition() },
                         width = { dragController.draggedWidth },
+                        scale = { dragController.mirrorScale },
                         content = { currentMirrorContent(key) }
                     )
                 )
@@ -97,8 +97,9 @@ private fun DragMirrorRegistration(
 }
 
 /**
- * The dragged row in the list: not drawn while the mirror is (it keeps its space, as the View's `INVISIBLE`), and
- * offset by the drop animation while it settles.
+ * The dragged row in the list: not drawn while the mirror is (it keeps its space, as the View's `INVISIBLE`), offset
+ * by the drop animation while it settles, and scaled about its centre while a row with a link thumbnail is dragged
+ * and grows back (#958).
  *
  * @param hidden the mirror is drawn; the row is then also hidden from accessibility, so one copy is announced.
  */
@@ -109,5 +110,7 @@ internal fun Modifier.scheduleListDraggedRow(
     .graphicsLayer {
         alpha = if (dragController.mirrorShown) 0f else 1f
         translationY = dragController.recoverOffset.value
+        scaleX = dragController.rowScale
+        scaleY = dragController.rowScale
     }
     .semantics { if (hidden) hideFromAccessibility() }

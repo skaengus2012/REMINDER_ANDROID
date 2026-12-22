@@ -17,7 +17,10 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListState
@@ -30,7 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
@@ -39,6 +44,14 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorder
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorderEffect
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorderStep
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
+import com.nlab.reminder.core.component.schedulelist.content.overshootEasing
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollDistance
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollOutOfBounds
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollPerFrame
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetX
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetY
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScale
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListScrollGuardBlocked
 import com.nlab.reminder.core.component.schedulelist.content.isScheduleListItemMovable
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragTargetKey
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
@@ -46,14 +59,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The drag of the Compose list (#956): the shown order ([ScheduleListReorder]), where the dragged row is drawn and
  * the drop animation. Positions are snapshot state read in the layout and draw phases, so a finger move does not
- * recompose any row.
+ * recompose any row. #958 adds the start from the handle, the thumbnail scale, the edge auto scroll and its guard.
  *
  * Coordinates: "item" pixels are those of `LazyListItemInfo.offset`; the list's own coordinates add the content
  * padding before the first item (`-layoutInfo.viewportStartOffset`).
@@ -101,6 +117,15 @@ internal class ScheduleListDragController(
     /** [drawnTop] in the list's own pixels (adds the content padding before the first item). */
     fun drawnTopInList(): Float = drawnTop - listState.layoutInfo.viewportStartOffset
 
+    /**
+     * The top left of the mirror's unscaled frame in the list's pixels: the finger's sideways travel and the drawn
+     * top, moved for a scaled row as the View places its mirror (#958). The mirror is scaled about its centre.
+     */
+    fun mirrorPosition(): Offset = Offset(x = dragX, y = drawnTopInList()) + mirrorOffset
+
+    /** Whether the list was scrolling, read when a press arrives (before the list's scroll handles it). */
+    val isListScrolling: Boolean get() = listState.isScrollInProgress
+
     /** The width of the dragged row, for the mirror. */
     var draggedWidth: Int by mutableIntStateOf(0)
         private set
@@ -108,12 +133,28 @@ internal class ScheduleListDragController(
     /** The dragged row's offset from its slot while it settles. */
     val recoverOffset = Animatable(0f)
 
+    /** The scale of the dragged row in the list (#958): the thumbnail scale while dragged, back to 1 on the drop. */
+    var rowScale: Float by mutableFloatStateOf(1f)
+        private set
+
+    /** The scale of the mirror (#958): from 1 to the thumbnail scale when the drag starts. */
+    var mirrorScale: Float by mutableFloatStateOf(1f)
+        private set
+
     /** The list's coordinates, for the mirror. Set by the list. */
     var listCoordinates: LayoutCoordinates? = null
 
+    /** Pixel values from the list's density. Set by the list. */
+    var metrics: ScheduleListDragMetrics = ScheduleListDragMetrics()
+
     private var startTop = 0f
     private var downPosition = Offset.Zero
+    private var draggedHeight = 0
+    private var mirrorOffset = Offset.Zero
+    private var handlePress: ScheduleListHandlePress? = null
     private var settleJob: Job? = null
+    private var mirrorScaleJob: Job? = null
+    private var autoScrollJob: Job? = null
 
     /** A list from outside. During a drag it ends the drag (#956 FR-9). */
     fun offer(display: ScheduleListDisplay) {
@@ -129,19 +170,58 @@ internal class ScheduleListDragController(
             ?.key as? String
     }
 
-    /** Starts dragging [key] from a long press at [position] (list pixels). False when the drag cannot start. */
-    fun start(key: String, position: Offset): Boolean {
+    /** A DOWN on the drag handle of [key]'s row (#958), taken by the list's gesture in the same event. */
+    fun reportHandlePress(key: String, pointerId: PointerId) {
+        handlePress = ScheduleListHandlePress(key = key, pointerId = pointerId)
+    }
+
+    /**
+     * The key whose handle the DOWN of [pointerId] pressed, or `null`. Clears the report, so a press that no gesture
+     * took (a second finger during a drag) cannot start a later one.
+     */
+    fun takeHandlePress(pointerId: PointerId): String? {
+        val press = handlePress
+        handlePress = null
+        return press?.takeIf { it.pointerId == pointerId }?.key
+    }
+
+    /**
+     * Starts dragging [key] from a press at [position] (list pixels): a long press or the handle. False when the drag
+     * cannot start.
+     *
+     * @param scaleNeeded the row shrinks while dragged (a link thumbnail, #958).
+     */
+    fun start(key: String, position: Offset, scaleNeeded: Boolean = false): Boolean {
         val itemInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return false
         val next = reorder.startDrag(key) ?: return false
         settleJob?.cancel()
         reorder = next
+        val width = listState.layoutInfo.viewportSize.width
+        val scale = if (scaleNeeded) scheduleListDragScale(itemInfo.size, metrics.scaleTargetHeight) else 1f
         startTop = itemInfo.offset.toFloat()
         downPosition = position
+        draggedHeight = itemInfo.size
+        mirrorOffset = Offset(
+            x = scheduleListDragMirrorOffsetX(touchX = position.x, width = width, scale = scale),
+            y = scheduleListDragMirrorOffsetY(rowHeight = itemInfo.size, scale = scale, scaleNeeded = scaleNeeded)
+        )
         dragX = 0f
         drawnTop = startTop
-        draggedWidth = listState.layoutInfo.viewportSize.width
+        draggedWidth = width
+        // The hidden row takes its scale at once; the mirror shrinks to it (the View's drag scale animation).
+        rowScale = scale
+        mirrorScale = 1f
         mirrorShown = true
         mirrorPresenter?.invoke(key)
+        if (scale != 1f) {
+            mirrorScaleJob = scope.launch {
+                animate(initialValue = 1f, targetValue = scale, animationSpec = DragScaleSpec) { value, _ ->
+                    mirrorScale = value
+                }
+            }
+        }
+        autoScrollJob?.cancel()
+        autoScrollJob = scope.launch { autoScroll() }
         return true
     }
 
@@ -161,6 +241,7 @@ internal class ScheduleListDragController(
     /** The list leaves the composition. */
     fun dispose() {
         settleJob?.cancel()
+        autoScrollJob?.cancel()
         hideMirror()
         dispatch(reorder.dispose(), applyShow = false)
     }
@@ -206,6 +287,8 @@ internal class ScheduleListDragController(
                 is ScheduleListReorderEffect.EndDrag -> Unit
             }
         }
+        // The auto scroll stops in the same call that ends the drag, so no scroll moves the slot the drop reads.
+        if (reorder.isDragging.not()) autoScrollJob?.cancel()
         // A drop and a forced end both leave the drag settling.
         if (reorder.drag?.settling == true && settleJob?.isActive != true) {
             settleJob = scope.launch { settle() }
@@ -214,7 +297,8 @@ internal class ScheduleListDragController(
 
     /**
      * The drop: the mirror goes, the row is drawn at the drawn top again and slides back to its slot in 250 ms
-     * (`ItemTouchHelper`'s recover animation), then the pending list (if any) is shown.
+     * (`ItemTouchHelper`'s recover animation) while a scaled row grows back to 1 (#958), then the pending list (if
+     * any) is shown.
      */
     private suspend fun settle() {
         val key = reorder.draggedKey
@@ -232,62 +316,184 @@ internal class ScheduleListDragController(
             // The offset first, while the row is still invisible, then the row and the mirror swap in one frame.
             recoverOffset.snapTo(drawnTop - slotTop)
             hideMirror()
-            try {
-                recoverOffset.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = RECOVER_DURATION_MILLIS, easing = RecoverEasing)
-                )
-            } catch (e: CancellationException) {
-                // Only this job's own cancellation stops the settle; an interrupted animation still settles.
-                currentCoroutineContext().ensureActive()
-                recoverOffset.snapTo(0f)
+            coroutineScope {
+                val scale = rowScale
+                if (scale != 1f) {
+                    launch {
+                        animate(initialValue = scale, targetValue = 1f, animationSpec = DragScaleSpec) { value, _ ->
+                            rowScale = value
+                        }
+                    }
+                }
+                try {
+                    recoverOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(durationMillis = RECOVER_DURATION_MILLIS, easing = RecoverEasing)
+                    )
+                } catch (e: CancellationException) {
+                    // Only this job's own cancellation stops the settle; an interrupted animation still settles.
+                    currentCoroutineContext().ensureActive()
+                    recoverOffset.snapTo(0f)
+                }
             }
         } else {
             // Not laid out: nothing to animate (the View's NO_POSITION case).
             hideMirror()
         }
+        rowScale = 1f
         dispatch(reorder.settle())
     }
 
     private fun hideMirror() {
+        mirrorScaleJob?.cancel()
         mirrorShown = false
         mirrorPresenter?.invoke(null)
+    }
+
+    /** How far the drawn row is past an edge in the direction of the finger's travel, or 0 (#958). */
+    private fun autoScrollOutOfBounds(): Int {
+        val layoutInfo = listState.layoutInfo
+        return scheduleListAutoScrollOutOfBounds(
+            drawnTop = drawnTop,
+            rowHeight = draggedHeight,
+            travelY = drawnTop - startTop,
+            contentTop = 0,
+            contentBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+        )
+    }
+
+    /** The View list's scroll guard: the mirror's centre is more than 24 dp above or below the list (#958). */
+    private fun scrollGuardBlocked(): Boolean = scheduleListScrollGuardBlocked(
+        mirrorCenterY = mirrorPosition().y + draggedHeight / 2f,
+        listHeight = listState.layoutInfo.viewportSize.height,
+        margin = metrics.scrollGuardMargin
+    )
+
+    /**
+     * The edge auto scroll of `ItemTouchHelper` (#958), for the whole drag. It waits until the drawn row is past an
+     * edge, then scrolls every frame by [scheduleListAutoScrollPerFrame], scaled to the frame's length, until the row
+     * is back in bounds; the next time the acceleration starts again.
+     *
+     * The elapsed time comes from a linear animation whose value is its played time, so the animation system keeps
+     * the clock. It runs with a duration scale of 1: `ItemTouchHelper` measures real time, so the developer animator
+     * scale does not change the speed. The guard skips the scroll while the elapsed time goes on, as the View's
+     * guard reverts the scroll while `ItemTouchHelper` keeps accelerating.
+     */
+    private suspend fun autoScroll() {
+        var elapsedMillis = 0f
+        snapshotFlow { autoScrollOutOfBounds() != 0 }.collectLatest { needed ->
+            elapsedMillis = 0f
+            if (needed.not()) return@collectLatest
+            withContext(UnscaledMotionDurationScale) {
+                while (true) {
+                    try {
+                        // Above user input, so the stop that a move's requestScrollToItem sends does not end it.
+                        listState.scroll(MutatePriority.PreventUserInput) {
+                            var playedMillis = 0f
+                            animate(
+                                initialValue = 0f,
+                                targetValue = AUTO_SCROLL_SEGMENT_MILLIS.toFloat(),
+                                animationSpec = tween(durationMillis = AUTO_SCROLL_SEGMENT_MILLIS, easing = LinearEasing)
+                            ) { value, _ ->
+                                val frameMillis = value - playedMillis
+                                playedMillis = value
+                                if (frameMillis <= 0f) return@animate
+                                elapsedMillis += frameMillis
+                                val outOfBounds = autoScrollOutOfBounds()
+                                if (outOfBounds != 0 && scrollGuardBlocked().not()) {
+                                    val perFrame = scheduleListAutoScrollPerFrame(
+                                        outOfBounds = outOfBounds,
+                                        rowHeight = draggedHeight,
+                                        maxScrollPerFrame = metrics.maxAutoScrollPerFrame,
+                                        elapsedMillis = elapsedMillis
+                                    )
+                                    scrollBy(scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis))
+                                }
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        // A scroll of higher priority stopped this one; go on unless the auto scroll itself ended.
+                        currentCoroutineContext().ensureActive()
+                    }
+                }
+            }
+        }
     }
 }
 
 /**
- * Long-press drag for the whole list (#956 D2): reads the `Initial` pass, so it sees the pointer before the rows'
+ * The pixel values of a drag from the list's density (#958).
+ *
+ * @property scaleTargetHeight 150 dp: the height a row with a link thumbnail shrinks to.
+ * @property maxAutoScrollPerFrame 20 dp, rounded as `getDimensionPixelSize`: the most an auto scroll moves in a
+ * 60 Hz frame.
+ * @property scrollGuardMargin 24 dp: how far outside the list the mirror's centre may go before scrolling stops.
+ */
+internal data class ScheduleListDragMetrics(
+    val scaleTargetHeight: Float = 0f,
+    val maxAutoScrollPerFrame: Int = 0,
+    val scrollGuardMargin: Float = 0f,
+)
+
+/** A DOWN on a drag handle, matched to the gesture by its pointer. */
+private class ScheduleListHandlePress(val key: String, val pointerId: PointerId)
+
+/**
+ * The drag gesture for the whole list (#956 D2): reads the `Initial` pass, so it sees the pointer before the rows'
  * text fields and before the list's own scroll (#950), and it does not belong to a row, so the drag goes on when the
  * dragged row leaves the composition.
  *
- * Nothing is consumed until the long press. After it, every pointer's changes are consumed until all pointers are
+ * A drag starts from a long press, or at once from a DOWN on a row's drag handle (#958): the handle reports its press
+ * ([ScheduleListDragController.reportHandlePress]) in the `Main` pass of that DOWN, and this gesture takes it in the
+ * `Final` pass of the same event.
+ *
+ * Nothing is consumed until the drag starts. After it, every pointer's changes are consumed until all pointers are
  * up, also after the drag was ended by a new list, so the rest of the gesture neither scrolls the list nor reaches a
  * field. Only the first pointer moves the drag. A cancelled pointer arrives as a release and drops the row.
  *
  * Callbacks are read when called, so they may change between compositions without restarting the gesture.
+ *
+ * @param canStartLongPress whether a long press on the row of a key starts a drag.
+ * @param canStartFromHandle whether a press on the handle of a key starts a drag; `scrollInProgress` tells whether the
+ * list was scrolling when the press arrived.
+ * @param scaleNeeded whether the row of a key shrinks while dragged.
  */
-internal fun Modifier.scheduleListLongPressDrag(
+internal fun Modifier.scheduleListDrag(
     controller: () -> ScheduleListDragController,
-    canStart: (key: String) -> Boolean,
+    canStartLongPress: (key: String) -> Boolean,
+    canStartFromHandle: (key: String, scrollInProgress: Boolean) -> Boolean,
+    scaleNeeded: (key: String) -> Boolean,
     onStarted: () -> Unit,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        val touchSlop = viewConfiguration.touchSlop
-        // Not null when the pointer was released or moved beyond the touch slop before the long press.
-        val endedBeforeLongPress = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-            var stillDown = true
-            while (stillDown) {
-                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-                stillDown = change != null && change.pressed &&
-                    (change.position - down.position).getDistance() <= touchSlop
-            }
-        }
-        if (endedBeforeLongPress != null) return@awaitEachGesture
-
+        // Read before the list's scroll handles the DOWN, which stops a fling.
+        val scrollingAtDown = controller().isListScrolling
+        // The same DOWN after the rows' Main pass, where a handle reports its press.
+        val downFinal = awaitPointerEvent(PointerEventPass.Final)
         val dragController = controller()
-        val key = dragController.keyAt(down.position) ?: return@awaitEachGesture
-        if (canStart(key).not() || dragController.start(key, down.position).not()) return@awaitEachGesture
+        val handleKey = dragController.takeHandlePress(down.id)
+        val key = if (handleKey != null) {
+            if (canStartFromHandle(handleKey, scrollingAtDown).not()) return@awaitEachGesture
+            handleKey
+        } else {
+            val touchSlop = viewConfiguration.touchSlop
+            // Not null when the pointer was released or moved beyond the touch slop before the long press.
+            val endedBeforeLongPress = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                var stillDown = true
+                while (stillDown) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                    stillDown = change != null && change.pressed &&
+                        (change.position - down.position).getDistance() <= touchSlop
+                }
+            }
+            if (endedBeforeLongPress != null) return@awaitEachGesture
+            val longPressKey = dragController.keyAt(down.position) ?: return@awaitEachGesture
+            if (canStartLongPress(longPressKey).not()) return@awaitEachGesture
+            longPressKey
+        }
+        if (dragController.start(key, down.position, scaleNeeded = scaleNeeded(key)).not()) return@awaitEachGesture
+        if (handleKey != null) downFinal.changes.forEach { if (it.id == down.id) it.consume() }
         onStarted()
 
         var followsPointer = true
@@ -323,3 +529,17 @@ internal fun Modifier.scheduleListLongPressDrag(
 private const val RECOVER_DURATION_MILLIS = 250
 
 private val RecoverEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
+
+/** The View's drag scale animation: 250 ms with `OvershootInterpolator` (#958). */
+private val DragScaleSpec = tween<Float>(
+    durationMillis = 250,
+    easing = Easing { fraction -> overshootEasing(fraction) }
+)
+
+/** The auto scroll's clock runs in segments of this length; each segment only adds its played time. */
+private const val AUTO_SCROLL_SEGMENT_MILLIS = 60_000
+
+/** Real-time animation for the auto scroll, whatever the developer animator scale. */
+private object UnscaledMotionDurationScale : MotionDurationScale {
+    override val scaleFactor: Float = 1f
+}

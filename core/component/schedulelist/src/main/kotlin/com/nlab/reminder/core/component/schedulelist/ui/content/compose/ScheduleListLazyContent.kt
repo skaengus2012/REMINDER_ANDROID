@@ -26,15 +26,21 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartHandleDrag
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScaleNeeded
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -186,6 +192,17 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(dragController) {
         onDispose { dragController.dispose() }
     }
+    val density = LocalDensity.current
+    val dragMetrics = remember(density) {
+        with(density) {
+            ScheduleListDragMetrics(
+                scaleTargetHeight = DragScaleTargetHeight.toPx(),
+                maxAutoScrollPerFrame = MaxAutoScrollPerFrame.roundToPx(),
+                scrollGuardMargin = ScrollGuardMargin.toPx()
+            )
+        }
+    }
+    SideEffect { dragController.metrics = dragMetrics }
 
     LaunchedEffect(dragController, lifecycle) {
         snapshotFlow { currentAdaptation }
@@ -289,8 +306,18 @@ internal fun ScheduleListLazyContent(
         val currentKeys by rememberUpdatedState(keys)
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
-        val itemContent: @Composable (item: ScheduleListItem, rowDragging: Boolean, isMirror: Boolean, Modifier) -> Unit =
-            { item, rowDragging, isMirror, itemModifier ->
+        val itemContent: @Composable (
+            key: String,
+            item: ScheduleListItem,
+            rowDragging: Boolean,
+            isMirror: Boolean,
+            modifier: Modifier
+        ) -> Unit =
+            { key, item, rowDragging, isMirror, itemModifier ->
+                // A press on the handle is taken by the list's drag gesture in the same event (#958).
+                val onHandlePress: (PointerId) -> Unit = remember(key, dragController) {
+                    { pointerId -> dragController.reportHandlePress(key, pointerId) }
+                }
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -298,6 +325,7 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
+                    onHandlePress = onHandlePress,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
                     titleFirstLineHeight = titleFirstLineHeight,
@@ -323,15 +351,15 @@ internal fun ScheduleListLazyContent(
             mirrorContent = { draggedKey ->
                 val index = keys.indexOf(draggedKey)
                 val item = items.getOrNull(index)
-                if (item != null) itemContent(item, true, true, Modifier)
+                if (item != null) itemContent(draggedKey, item, true, true, Modifier)
             }
         ) {
             LazyColumn(
                 modifier = modifier
                     .onPlaced { dragController.listCoordinates = it }
-                    .scheduleListLongPressDrag(
+                    .scheduleListDrag(
                         controller = { dragController },
-                        canStart = { key ->
+                        canStartLongPress = { key ->
                             scheduleListCanStartLongPressDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
@@ -339,6 +367,20 @@ internal fun ScheduleListLazyContent(
                                 conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
                             )
                         },
+                        canStartFromHandle = { key, scrollInProgress ->
+                            scheduleListCanStartHandleDrag(
+                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                reorderIdle = dragController.reorder.isIdle,
+                                scrollInProgress = scrollInProgress,
+                                // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                            )
+                        },
+                        scaleNeeded = { key ->
+                            val item = currentItems.getOrNull(currentKeys.indexOf(key))
+                            item is ScheduleListItem.Content && scheduleListDragScaleNeeded(item)
+                        },
+                        // The View's long press and its handle start both give the LONG_PRESS haptic.
                         onStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
                     )
                     .drawVerticalScrollbar(
@@ -366,6 +408,7 @@ internal fun ScheduleListLazyContent(
                         }
                     }
                     itemContent(
+                        key,
                         items[index],
                         isDragged,
                         false,
@@ -401,5 +444,14 @@ private fun LazyListState.toolbarBackgroundAlpha(): Float {
 }
 
 private const val BOTTOM_APPBAR_ALPHA_DURATION_MILLIS = 300
+
+/** The View list's `dragToScaleTargetHeight` (#958). */
+private val DragScaleTargetHeight = 150.dp
+
+/** `ItemTouchHelper`'s `item_touch_helper_max_drag_scroll_per_frame` (#958). */
+private val MaxAutoScrollPerFrame = 20.dp
+
+/** The View list's `scrollGuardMargin` (#958). */
+private val ScrollGuardMargin = 24.dp
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }

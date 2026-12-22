@@ -91,8 +91,9 @@ internal val LocalScheduleListDragOverlay: ProvidableCompositionLocal<ScheduleLi
  * @property localContext the list's CompositionLocals, so the mirror is composed as the row is. Read in
  * composition, so a change during a drag reaches the mirror.
  * @property listCoordinates the list's coordinates, read when the mirror is placed.
- * @property position where the mirror's top left is, relative to the list, read in the placement phase.
+ * @property position where the mirror's unscaled top left is, relative to the list, read in the placement phase.
  * @property width the mirror's width in pixels, read in the measure phase.
+ * @property scale the mirror's scale about its centre (#958), read in the draw phase.
  * @property content the row, the same composable the list draws.
  *
  * @author Thalys
@@ -103,6 +104,7 @@ internal class ScheduleListDragMirror(
     val listCoordinates: () -> LayoutCoordinates?,
     val position: () -> Offset,
     val width: () -> Int,
+    val scale: () -> Float,
     val content: @Composable () -> Unit,
 )
 
@@ -156,6 +158,8 @@ private fun DragMirrorLayer(
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
             .graphicsLayer {
+                scaleX = mirror.scale()
+                scaleY = mirror.scale()
                 alpha = MIRROR_ALPHA
                 shadowElevation = MirrorElevation.toPx()
                 shape = RectangleShape
