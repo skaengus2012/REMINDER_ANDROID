@@ -26,8 +26,6 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -37,6 +35,7 @@ import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailSync
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailFocusable
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailSyncOf
 import com.nlab.reminder.core.component.schedulelist.ui.content.RepeatSymbolBaselineShiftSpan
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleDetailsEditText
@@ -54,7 +53,8 @@ import com.nlab.reminder.core.data.model.Tag
  *   while either has it. It is focusable only with tags and while [enabled] (a View that takes focus by touch does not
  *   ask Compose), and [ScheduleDetailsEditText.focusGate] keeps it from taking focus behind the row's press guard or
  *   while the row is dragged (#950 C4).
- * - Typing (not binding) pushes the tag names and a copy of the text into [edit], for the save and the mirror.
+ * - Typing (not binding) pushes the tag names into [edit] for the save; a copy of the text for the mirror is taken
+ *   when the field loses focus or gets a new prefix under typed text.
  * - The View is reused when the list reuses the row; it then forgets the previous row's edit.
  *
  * @param tags the schedule's tags, as the list has them now.
@@ -70,7 +70,6 @@ internal fun ScheduleListDetailField(
     isMirror: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val currentEnabled by rememberUpdatedState(enabled)
     val textColor = color.toArgb()
     AndroidView(
         factory = { context ->
@@ -80,17 +79,19 @@ internal fun ScheduleListDetailField(
             view.setRawInputType(InputType.TYPE_CLASS_TEXT)
             val holder = DetailFieldHolder()
             view.tag = holder
-            view.focusGate = NoFocus
-            view.setOnFocusChangeListener { _, hasFocus -> holder.edit?.onDetailViewFocusChanged(hasFocus) }
+            // Set once: the mirror and a View that left its row have no edit, so they never take focus.
+            view.focusGate = { holder.enabled && holder.edit?.canFocus() == true }
+            view.setOnFocusChangeListener { _, hasFocus ->
+                val currentEdit = holder.edit ?: return@setOnFocusChangeListener
+                // The mirror's copy, taken once when typing ends here: a focused detail cannot be dragged.
+                if (hasFocus.not()) currentEdit.onDetailTextCopy(view.textCopy())
+                currentEdit.onDetailViewFocusChanged(hasFocus)
+            }
             // Registered after the field's own watcher, so its fix-ups (a tag restored, a space confirmed) are done.
             // The text is read again: a nested setText leaves later watchers with the replaced Editable.
             view.doAfterTextChanged {
                 if (view.isBindingDetailText) return@doAfterTextChanged
-                val currentEdit = holder.edit ?: return@doAfterTextChanged
-                currentEdit.onDetailUserEdit(
-                    tagNames = view.getCurrentTagTexts(),
-                    text = SpannableString(view.text ?: "")
-                )
+                holder.edit?.onDetailUserEdit(tagNames = view.getCurrentTagTexts())
             }
             view
         },
@@ -106,14 +107,21 @@ internal fun ScheduleListDetailField(
                 holder.tagsFormatter = TagsDisplayFormatter(tagColor = text.tagColor)
                 view.initialize(tagsDisplayFormatter = holder.tagsFormatter)
             }
-            view.focusGate = if (isMirror) NoFocus else { { currentEnabled && edit.canFocus() } }
-            view.isEnabled = enabled && isMirror.not()
-            // Stays focusable while it has focus, so tags removed elsewhere do not take the focus away. Making a
-            // focused View unfocusable clears its focus, which saves; that waits until after this update.
-            val focusable = isMirror.not() && enabled && (tags.isNotEmpty() || view.hasFocus())
+            holder.enabled = enabled && isMirror.not()
+            view.isEnabled = holder.enabled
+            // Read as state, so a focus that leaves runs this update again and a detail whose tags went away
+            // elsewhere stops being focusable then (the View's setInputAvailable on every bind). Making a focused
+            // View unfocusable clears its focus, which saves; that waits until after this update.
+            val detailFocused = isMirror.not() && edit.detailViewFocused
+            val focusable = scheduleListDetailFocusable(
+                isMirror = isMirror,
+                enabled = enabled,
+                hasTags = tags.isNotEmpty(),
+                detailFocused = detailFocused
+            )
             if (focusable || view.hasFocus().not()) view.setFocusableInAnyMode(focusable)
 
-            val typedText = if (isMirror) edit.detailTypedText else null
+            val typedText = if (isMirror && edit.detailUserEdited) edit.detailTypedText else null
             if (typedText != null) {
                 // The mirror shows what the dragged row shows (#956 D10).
                 if (holder.mirrorText !== typedText) {
@@ -145,9 +153,10 @@ internal fun ScheduleListDetailField(
                         tagsText = { holder.tagsFormatter.formatTexts(text.tagTexts) }
                     )
                     // A new prefix under typed text: the mirror's copy follows it.
-                    if (isMirror.not() && sync != ScheduleListDetailSync.All && edit.detailUserEdited) {
-                        edit.onDetailUserEdit(tagNames = view.getCurrentTagTexts(), text = SpannableString(view.text ?: ""))
-                    }
+                    if (isMirror.not() && sync != ScheduleListDetailSync.All) edit.onDetailTextCopy(view.textCopy())
+                    // A field that is only shown has nothing to expand: drop the 500 ms tag-bounds adjust its
+                    // selection scheduled.
+                    if (view.hasFocus().not()) view.cancelPendingTagSelectionAdjust()
                 }
             }
             if (focusable.not() && view.hasFocus()) {
@@ -166,6 +175,7 @@ internal fun ScheduleListDetailField(
 /** What the field remembers between updates; kept on the View, which moves between rows when the list reuses it. */
 private class DetailFieldHolder {
     var edit: ScheduleListRowEdit? = null
+    var enabled: Boolean = false
     var bound: ScheduleListDetailViewText? = null
     var boundResetCount: Int = 0
     var mirrorText: CharSequence? = null
@@ -177,9 +187,9 @@ private class DetailFieldHolder {
 private fun ScheduleDetailsEditText.forgetRow() {
     val holder = tag as DetailFieldHolder
     holder.edit = null
+    holder.enabled = false
     holder.bound = null
     holder.mirrorText = null
-    focusGate = NoFocus
     cancelPendingTagSelectionAdjust()
     if (hasFocus()) clearFocus()
 }
@@ -189,7 +199,7 @@ private fun ScheduleDetailsEditText.setFocusableInAnyMode(focusable: Boolean) {
     isFocusableInTouchMode = focusable
 }
 
-private val NoFocus: () -> Boolean = { false }
+private fun ScheduleDetailsEditText.textCopy(): CharSequence = SpannableString(text ?: "")
 
 /**
  * The fixed prefix as the View list's `ScheduleTimingDisplayFormatter` writes it: the overdue colour over all of it,

@@ -193,6 +193,59 @@ class ScheduleListDetailEditTest {
         assertThat(scheduleListRowFocused(groupFocused = true, detailViewFocused = true), equalTo(true))
     }
 
+    @Test
+    fun `Given the real row, When focusable read, Then it needs enabled fields and tags or the focus`() {
+        assertThat(scheduleListDetailFocusable(isMirror = false, enabled = true, hasTags = true, detailFocused = false), equalTo(true))
+        assertThat(scheduleListDetailFocusable(isMirror = false, enabled = true, hasTags = false, detailFocused = false), equalTo(false))
+        assertThat(scheduleListDetailFocusable(isMirror = false, enabled = true, hasTags = false, detailFocused = true), equalTo(true))
+        assertThat(scheduleListDetailFocusable(isMirror = false, enabled = false, hasTags = true, detailFocused = true), equalTo(false))
+    }
+
+    @Test
+    fun `Given the mirror, When focusable read, Then it never is`() {
+        assertThat(scheduleListDetailFocusable(isMirror = true, enabled = true, hasTags = true, detailFocused = true), equalTo(false))
+    }
+
+    @Test
+    fun `Given the detail had focus, When no row is focused, Then the keyboard hide waits`() {
+        val focused = scheduleListKeyboardHideStepOf(armed = false, detailFocused = true)
+        assertThat(focused, equalTo(ScheduleListKeyboardHideStep(armed = true, waitToHide = false)))
+
+        assertThat(
+            scheduleListKeyboardHideStepOf(armed = focused.armed, detailFocused = null),
+            equalTo(ScheduleListKeyboardHideStep(armed = false, waitToHide = true))
+        )
+    }
+
+    @Test
+    fun `Given focus moved from the detail to the title, When no row is focused, Then the keyboard is left to Compose`() {
+        val detail = scheduleListKeyboardHideStepOf(armed = false, detailFocused = true)
+        val title = scheduleListKeyboardHideStepOf(armed = detail.armed, detailFocused = false)
+
+        assertThat(
+            scheduleListKeyboardHideStepOf(armed = title.armed, detailFocused = null),
+            equalTo(ScheduleListKeyboardHideStep(armed = false, waitToHide = false))
+        )
+    }
+
+    @Test
+    fun `Given the hide waits, When another row's detail takes focus, Then the wait ends and stays armed`() {
+        val waiting = scheduleListKeyboardHideStepOf(armed = true, detailFocused = null)
+
+        assertThat(
+            scheduleListKeyboardHideStepOf(armed = waiting.armed, detailFocused = true),
+            equalTo(ScheduleListKeyboardHideStep(armed = true, waitToHide = false))
+        )
+    }
+
+    @Test
+    fun `Given no detail focus before, When no row is focused, Then nothing waits`() {
+        assertThat(
+            scheduleListKeyboardHideStepOf(armed = false, detailFocused = null),
+            equalTo(ScheduleListKeyboardHideStep(armed = false, waitToHide = false))
+        )
+    }
+
     private fun detailOf(
         dateTimeText: String = "",
         repeatText: String = "",
