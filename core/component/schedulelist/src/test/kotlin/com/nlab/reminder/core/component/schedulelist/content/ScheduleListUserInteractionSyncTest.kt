@@ -137,6 +137,21 @@ class ScheduleListUserInteractionSyncTest {
     }
 
     @Test
+    fun `Given selection changed but not yet emitted, When isSelected invoked, Then latest selection is returned`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            sync.syncSelected(persistentSetOf(ID_1))
+            runCurrent()
+
+            sync.setSelected(ID_1, selected = false)
+            sync.setSelected(ID_2, selected = true)
+
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_1)))
+            assertThat(sync.isSelected(ID_1), equalTo(false))
+            assertThat(sync.isSelected(ID_2), equalTo(true))
+        }
+
+    @Test
     fun `Given completion events made before first sync, When first sync applied, Then every event is forwarded in order`() =
         runTest {
             val sync = createSync(backgroundScope)
@@ -343,6 +358,8 @@ class ScheduleListUserInteractionSyncTest {
         started.value = false
         sync.setSelected(ID_1, selected = true)
         runCurrent()
+        assertThat(received, equalTo(emptyList()))
+
         started.value = true
         runCurrent()
 
@@ -435,6 +452,22 @@ class ScheduleListUserInteractionSyncTest {
         assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_1, ID_2)))
         assertThat(received, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_1, ID_2)))))
     }
+
+    @Test
+    fun `Given first selection sync not collected yet, When toggled, Then the update keeps the synced selection`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            val received = mutableListOf<SelectionUpdate>()
+            forwardSelectionUpdates(sync, started = MutableStateFlow(true), MutableStateFlow { received += it })
+            runCurrent()
+
+            sync.syncSelected(persistentSetOf(ID_2))
+            sync.toggleSelected(ID_1)
+            runCurrent()
+
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_1, ID_2)))
+            assertThat(received, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_1, ID_2)))))
+        }
 
     @Test
     fun `Given selection synced, When a selected plan toggled, Then it is deselected at once and emitted`() = runTest {

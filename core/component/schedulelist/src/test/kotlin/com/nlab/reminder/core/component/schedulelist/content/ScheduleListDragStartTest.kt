@@ -72,6 +72,7 @@ class ScheduleListDragStartTest {
         assertThat(canStart(item = ScheduleListItem.SubGroupHeader(title = "S")), equalTo(false))
         assertThat(canStart(item = null), equalTo(false))
     }
+
     private fun canStartFromHandle(
         item: ScheduleListItem? = genContentItem(),
         reorderIdle: Boolean = true,

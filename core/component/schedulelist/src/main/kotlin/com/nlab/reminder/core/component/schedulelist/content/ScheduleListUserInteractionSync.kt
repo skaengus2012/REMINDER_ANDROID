@@ -101,7 +101,9 @@ internal class ScheduleListUserInteractionSync(
     /** Whether the first selection sync happened; until then the decided selection is empty, not the rows' one. */
     val isSelectionSynced: Boolean get() = firstSelectionSync.isCompleted
 
-    /** Whether [id] is selected in the latest decided value (not the collected state, which lags). */
+    /**
+     * Whether [id] is selected, including a change that [selectedIds] has not emitted yet.
+     */
     fun isSelected(id: ScheduleId): Boolean = id in selectedState.snapshot()
 
     fun setSelected(id: ScheduleId, selected: Boolean) {
@@ -140,6 +142,11 @@ internal class ScheduleListUserInteractionSync(
     /**
      * Hands every completion event to the latest consumer from [consumers], once the first completion sync happened.
      * Suspends until cancelled.
+     *
+     * [consumers] must emit its current consumer as soon as it is collected, without suspending first
+     * (a [kotlinx.coroutines.flow.StateFlow] or a [kotlinx.coroutines.flow.SharedFlow] with replay). Events held
+     * before the first sync go to that consumer; a flow that suspends before its first value finds no consumer yet,
+     * and those events are dropped like any event that arrives while no consumer is set.
      */
     suspend fun forwardCompletionUpdates(consumers: Flow<(CompletionUpdate) -> Unit>) {
         firstCompletionSync.await()

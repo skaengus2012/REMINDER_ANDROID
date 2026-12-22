@@ -75,6 +75,9 @@ resolve-conflict flow). The PR stays a Draft.
   `MotionDurationScale` of 1). Only the clock is extracted into a shared helper that hands each frame's length to a
   callback; each caller keeps its own `listState.scroll(MutatePriority.PreventUserInput)` and the
   catch-and-restart (drag-to-select needs it too, because a new list's `requestScrollToItem` stops a scroll).
+- The controller owns the job, which also watches the layout (so the list does not read `isActive` in
+  composition) and skips the layout an auto scroll step already used. The rows keep a key index and a plan set built
+  once per list, so a step does not scan the list.
 - The controller owns the job: started with drag-to-select, it waits until the finger has moved once (the View sets
   its hotspot flags only on `ACTION_MOVE`, so a tap on a button inside a hotspot never scrolls) and the velocity is not
   0 (`snapshotFlow` of the pointer position and the list height), and stops at once on every end.
@@ -94,12 +97,19 @@ resolve-conflict flow). The PR stays a Draft.
   when the list is not scrolling and no drag runs or settles.
 - Drag-to-select auto scroll (new row): the drag-to-select controller, while the finger is in a hotspot, at
   `PreventUserInput`.
+- A step applied after selection mode ended (an auto scroll frame before the list's end call) ends drag-to-select
+  and writes nothing; the list ends it in a `SideEffect` of the composition that leaves selection mode. The screen's
+  reducer still takes any `SelectionUpdate` outside selection mode; guarding it there is outside this issue.
 - Mutual exclusion: a gesture's other pointers are consumed by whichever owner started (each detector waits for all
   pointers up between gestures), and drag-to-select only runs in selection mode, where swipe (#960) and long-press
   drag are off. The controller exposes `ownsGesture` (from the start until all pointers are up, longer than the
   active range) for #960's start rule.
 - Rule for later detectors (#960): list-level detectors go in the order drag-to-select, drag, then any other; a
   detector that waits (slop, long press) ends its wait when its pointer's change was consumed at `Initial`.
+  No ancestor of the list consumes at `Initial`; otherwise the long-press wait of a normal drag would end too.
+- A selection button pressed by a second finger while another finger is already down does nothing: the press is
+  taken only as the first DOWN of a gesture, as the drag handle's (#958). The View flips it (split touches); an
+  intended difference, so a finger resting on the list never turns a later tap into half of a gesture.
 
 ### D7. Maestro (requirements, Conflicts)
 - I3's assert reads the selection buttons through `flows/common/wait_row_button_state.yaml`; `id-contract.md` notes
@@ -135,3 +145,4 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-22 | Initial draft | requirements.md |
 | 2026-12-22 | Design review: per-entry record and full wanted state, keep the range while the end row is gone, TalkBack click callback, auto scroll only after the first move, consumed check in the drag's long-press wait, settling drop allowed, clock-only helper, `ownsGesture` | Design review (Opus) |
+| 2026-12-22 | PR review: selection mode guard and `SideEffect` end, layout watch in the controller, row index once per list, second-finger press documented | Code and performance review on #1036 |

@@ -54,7 +54,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalLayoutDirection
+||||||| 9b416655
+=======
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+>>>>>>> origin/feature/issue959
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -91,15 +97,24 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItemsAdaptation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
+import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
+<<<<<<< HEAD
 import com.nlab.reminder.core.data.model.Tag
+||||||| 9b416655
+=======
+import com.nlab.reminder.core.designsystem.theme.DimenIds
+>>>>>>> origin/feature/issue959
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
+import com.nlab.reminder.core.ui.LocalTimeZone
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -139,8 +154,10 @@ internal fun ScheduleListLazyContent(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val userInteractionSync = remember(coroutineScope) { ScheduleListUserInteractionSync(scope = coroutineScope) }
-    // Until the first completion sync, rows show the completion of their item, so completed rows never flash unchecked.
+    // Until the list shows a synced completion value, rows show the completion of their item, so completed rows never
+    // flash unchecked. Asking for a sync is not enough: the value reaches the state through SyncableState's coroutines.
     var completionSynced by remember { mutableStateOf(false) }
+    var awaitedCompletionIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val completionCheckedIds = userInteractionSync.completionCheckedIds.collectAsState()
     val isCompletionChecked: (ScheduleListItem.Content) -> Boolean = remember(completionCheckedIds) {
         { item ->
@@ -148,8 +165,10 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
-    // The same for selection (#955): until the first selection sync, rows show the selection of their item.
+    // The same for selection (#955): until the list shows a synced selection, rows show the selection of their item.
+    // A press can change the selection before the awaited value shows, so any non-empty selection counts as shown too.
     var selectionSynced by remember { mutableStateOf(false) }
+    var awaitedSelectedIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val selectedIds = userInteractionSync.selectedIds.collectAsState()
     val isSelected: (ScheduleListItem.Content) -> Boolean = remember(selectedIds) {
         { item ->
@@ -157,15 +176,50 @@ internal fun ScheduleListLazyContent(
             else item.resource.selected
         }
     }
-    // TalkBack's click on a selection button flips that plan (#955); a touch starts drag-to-select instead (#959),
-    // which flips the start plan first. The click keeps #955's guard against a scrolling list, as a touch has it.
-    val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync, listState) {
-        { item ->
-            if (listState.isScrollInProgress.not()) {
-                userInteractionSync.toggleSelected(item.resource.schedule.id)
-            }
+    // TalkBack's click on a selection button flips that plan (#955); a touch starts drag-to-select instead (#959), which
+    // flips the start plan first. A double tap is no touch, so the fling rule does not apply: it always flips.
+    val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync) {
+        { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
+    }
+<<<<<<< HEAD
+||||||| 9b416655
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+=======
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Read once for the whole list, not in every row that scrolls in.
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
+        { timing, completed ->
+            timingFormatter.format(
+                context = context,
+                scheduleTiming = timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completed
+            ).toString()
         }
     }
+    val contentRowResources = rememberScheduleListContentRowResources()
+>>>>>>> origin/feature/issue959
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // Detail texts are built off the main thread together with each display (#964).
@@ -241,6 +295,7 @@ internal fun ScheduleListLazyContent(
             listState = listState,
             scope = coroutineScope,
             onShow = { previous, newDisplay ->
+<<<<<<< HEAD
                 // Written with the display, so new rows and their texts are shown in the same frame (#964).
                 detailTexts = builtDetailTexts.value
                 // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960).
@@ -256,6 +311,27 @@ internal fun ScheduleListLazyContent(
                 val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
                     (newDisplay as? ScheduleListDisplay.Shown)?.items
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+||||||| 9b416655
+                // The same rows again (a replay seen again after returning from the background) need no restore.
+                val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
+                    (newDisplay as? ScheduleListDisplay.Shown)?.items
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
+                    currentTimingFormatter.releaseCache()
+                }
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+=======
+                // The same display collected again (after returning from the background) needs no restore. A new
+                // replay usually brings the same items instance, so the stamp tells the two apart.
+                val previousShown = previous as? ScheduleListDisplay.Shown
+                val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
+                    previousShown != null &&
+                    previousShown.items === newDisplay.items &&
+                    previousShown.replayStamp == newDisplay.replayStamp
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
+                    currentTimingFormatter.releaseCache()
+                }
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
+>>>>>>> origin/feature/issue959
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
                         index = listState.firstVisibleItemIndex.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
@@ -269,21 +345,23 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(dragController) {
         onDispose { dragController.dispose() }
     }
+    // Read by drag-to-select when it applies a step, so a step after selection mode ended writes nothing (#959).
+    val currentSelectionModeEnabled by rememberUpdatedState(multiSelectionEnabled)
     val dragSelectController = remember(listState, coroutineScope, userInteractionSync) {
         ScheduleListDragSelectController(
             listState = listState,
             scope = coroutineScope,
             isSelected = userInteractionSync::isSelected,
+            selectionEnabled = { currentSelectionModeEnabled },
             onSelection = userInteractionSync::setSelected
         )
     }
     DisposableEffect(dragSelectController) {
         onDispose { dragSelectController.end() }
     }
-    // Leaving selection mode ends drag-to-select; the rest of its gesture stays consumed (#959).
-    LaunchedEffect(dragSelectController, multiSelectionEnabled) {
-        if (multiSelectionEnabled.not()) dragSelectController.end()
-    }
+    // Leaving selection mode ends drag-to-select in the apply step of that composition; the rest of its gesture stays
+    // consumed (#959). end() may be called again and again.
+    SideEffect { if (multiSelectionEnabled.not()) dragSelectController.end() }
     val density = LocalDensity.current
     val dragMetrics = remember(density) {
         with(density) {
@@ -328,28 +406,47 @@ internal fun ScheduleListLazyContent(
             }
     }
 
+    // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
+    // through rememberUpdatedState, so a new lambda from the caller never restarts a forwarder.
     LaunchedEffect(userInteractionSync, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    completionSynced = true
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                    selectionSynced = true
-                }
+        launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                snapshotFlow { currentAdaptation }
+                    .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
+                    .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
+                    .flowOn(Dispatchers.Default)
+                    .collect { interaction ->
+                        userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
+                        if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
+                        userInteractionSync.syncSelected(interaction.selectedIds)
+                        if (selectionSynced.not()) awaitedSelectedIds = interaction.selectedIds
+                    }
+            }
+        }
+        launch {
+            // snapshotFlow emits the current consumer as soon as it is collected, without suspending first, as
+            // forwardCompletionUpdates requires.
+            userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
+        }
+        launch {
+            userInteractionSync.forwardSelectionUpdates(
+                started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
+                consumers = snapshotFlow { currentOnSelectionUpdated }
+            )
         }
     }
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
+    LaunchedEffect(completionCheckedIds) {
+        snapshotFlow { awaitedCompletionIds.let { awaited -> awaited != null && awaited == completionCheckedIds.value } }
+            .first { shown -> shown }
+        completionSynced = true
     }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
+    LaunchedEffect(selectedIds) {
+        snapshotFlow {
+            val awaited = awaitedSelectedIds
+            val shown = selectedIds.value
+            awaited != null && (awaited == shown || shown.isNotEmpty())
+        }.first { shown -> shown }
+        selectionSynced = true
     }
 
     if (toolbarState != null) {
@@ -407,12 +504,21 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
+<<<<<<< HEAD
         // Read here, so that each row gets only its own text and rows whose text did not change are skipped.
         val currentDetailTexts = detailTexts
         // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
         val keys = remember(items) { dragController.reorder.shownKeys }
+||||||| 9b416655
+        // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
+        val keys = remember(items) { dragController.reorder.shownKeys }
+=======
+        val keys = currentDisplay.keys
+>>>>>>> origin/feature/issue959
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
+        // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
+        val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The clamp is two buttons wide, from the same rounded pixels as the clamp layout (#960).
@@ -433,7 +539,7 @@ internal fun ScheduleListLazyContent(
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         val itemContent: @Composable (
-            key: String,
+            key: Any,
             item: ScheduleListItem,
             rowDragging: Boolean,
             isMirror: Boolean,
@@ -472,21 +578,34 @@ internal fun ScheduleListLazyContent(
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
+                    horizontalPadding = horizontalPadding,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
+<<<<<<< HEAD
                     detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
                         currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
                     },
                     buildDetailTextNow = buildDetailTextNow,
+||||||| 9b416655
+                    timingFormatter = timingFormatter,
+                    entryAt = entryAt,
+=======
+                    timingTextOf = timingTextOf,
+>>>>>>> origin/feature/issue959
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
+<<<<<<< HEAD
                     onCompletionToggle = onCompletionToggle,
+||||||| 9b416655
+=======
+                    contentRowResources = contentRowResources,
+>>>>>>> origin/feature/issue959
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = itemModifier,
                     swipeOffset = swipeOffset,
@@ -496,17 +615,11 @@ internal fun ScheduleListLazyContent(
                 )
             }
 
-        if (dragSelectController.isActive) {
-            LaunchedEffect(dragSelectController) {
-                // After each measure, so the range follows a new list and the rows under a still finger (#959).
-                snapshotFlow { listState.layoutInfo }.collect { dragSelectController.update() }
-            }
-        }
-
         if (dragController.reorder.isDragging) {
             LaunchedEffect(dragController) {
-                // Also after each measure, so a move is checked again once the last one is laid out.
-                snapshotFlow { listState.layoutInfo to dragController.drawnTop }
+                // After each measure, so a move is checked again once the last one is laid out. Finger moves are
+                // checked by the gesture itself.
+                snapshotFlow { listState.layoutInfo }
                     .collect { dragController.moveIfNeeded() }
             }
         }
@@ -607,7 +720,7 @@ internal fun ScheduleListLazyContent(
                     )
                     .drawVerticalScrollbar(
                         state = listState,
-                        alpha = { scrollbarAlpha.value },
+                        alpha = scrollbarAlpha,
                         color = scrollbarColor,
                         bottomContentPadding = listBottomScrollPadding
                     ),
@@ -652,12 +765,18 @@ internal fun ScheduleListLazyContent(
     }
 }
 
-private fun LazyListState.toolbarBackgroundAlpha(): Float {
+private fun LazyListState.toolbarBackgroundAlpha(): Float? {
     val firstVisibleIndex = firstVisibleItemIndex
-    val firstVisibleSize = layoutInfo.visibleItemsInfo
-        .firstOrNull { it.index == firstVisibleIndex }
-        ?.size
-        ?: 0
+    val visibleItems = layoutInfo.visibleItemsInfo
+    var firstVisibleSize = 0
+    // An index loop, because this runs on every scrolled frame and an iterator would be allocated each time.
+    for (i in visibleItems.indices) {
+        val item = visibleItems[i]
+        if (item.index == firstVisibleIndex) {
+            firstVisibleSize = item.size
+            break
+        }
+    }
     return scheduleListToolbarBackgroundAlpha(
         firstVisibleIndex = firstVisibleIndex,
         firstVisibleOffset = firstVisibleItemScrollOffset,

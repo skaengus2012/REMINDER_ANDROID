@@ -158,8 +158,9 @@ private fun DragMirrorLayer(
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
             .graphicsLayer {
-                scaleX = mirror.scale()
-                scaleY = mirror.scale()
+                val scale = mirror.scale()
+                scaleX = scale
+                scaleY = scale
                 alpha = MIRROR_ALPHA
                 shadowElevation = MirrorElevation.toPx()
                 shape = RectangleShape

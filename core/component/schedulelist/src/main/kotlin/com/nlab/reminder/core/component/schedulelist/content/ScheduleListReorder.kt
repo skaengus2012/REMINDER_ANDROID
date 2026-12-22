@@ -28,7 +28,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
  * @author Thalys
  */
 internal data class ScheduleListReorderDrag(
-    val key: String,
+    val key: Any,
     val settling: Boolean,
     val moved: Boolean,
 )
@@ -65,7 +65,7 @@ internal data class ScheduleListReorderStep(
  * |---|---|---|---|
  * | [offer] | shows it | keeps it pending, ends the drag, emits the local order | replaces the pending one |
  * | [startDrag] | drags a shown Content row | rejected | rejected |
- * | [move] | rejected | real move onto a movable row | rejected |
+ * | [move] | rejected | real move onto a movable row, unless it would change the dragged row's key | rejected |
  * | [drop] | - | settles, emits the local order | - |
  * | [settle] | - | - | idle; shows the pending list, or keeps the local order |
  * | [dispose] | - | idle; emits the local order when a row moved | idle; shows the pending list |
@@ -83,12 +83,12 @@ internal data class ScheduleListReorder(
     val drag: ScheduleListReorderDrag? = null,
     val pending: ScheduleListDisplay? = null,
 ) {
-    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per value. */
-    val shownKeys: List<String> by lazy(LazyThreadSafetyMode.NONE) { scheduleListItemKeys(shownItems().orEmpty()) }
+    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per shown list. */
+    val shownKeys: List<Any> get() = (display as? ScheduleListDisplay.Shown)?.keys.orEmpty()
 
     val isIdle: Boolean get() = drag == null
     val isDragging: Boolean get() = drag != null && drag.settling.not()
-    val draggedKey: String? get() = drag?.key
+    val draggedKey: Any? get() = drag?.key
 
     fun offer(newDisplay: ScheduleListDisplay): ScheduleListReorderStep = when {
         drag == null -> ScheduleListReorderStep(
@@ -103,7 +103,7 @@ internal data class ScheduleListReorder(
     }
 
     /** `null` when [key] cannot start a drag now. */
-    fun startDrag(key: String): ScheduleListReorder? {
+    fun startDrag(key: Any): ScheduleListReorder? {
         if (drag != null) return null
         val items = shownItems() ?: return null
         val index = shownKeys.indexOf(key)
@@ -112,17 +112,24 @@ internal data class ScheduleListReorder(
     }
 
     /** Moves the dragged row [key] to where [targetKey] is (remove and insert). `null` when rejected. */
-    fun move(key: String, targetKey: String): ScheduleListReorder? {
+    fun move(key: Any, targetKey: Any): ScheduleListReorder? {
         if (drag == null || drag.settling || drag.key != key) return null
-        val items = shownItems() ?: return null
+        val shown = display as? ScheduleListDisplay.Shown ?: return null
+        val items = shown.items
         val from = shownKeys.indexOf(key)
         val to = shownKeys.indexOf(targetKey)
         if (from < 0 || to < 0 || from == to || isScheduleListItemMovable(items[to]).not()) return null
         val movedItems = items.toMutableList().apply { add(to, removeAt(from)) }
-        return copy(
-            display = ScheduleListDisplay.Shown(items = movedItems, restoreScrollPosition = false),
-            drag = drag.copy(moved = true)
+        // A schedule shown twice gets its key suffix by position (`scheduleListItemKeys`), so passing its twin would
+        // give the dragged row the twin's key and the drag would follow the other row. Such a move is rejected.
+        val movedDisplay = ScheduleListDisplay.Shown(
+            items = movedItems,
+            keys = scheduleListItemKeys(movedItems),
+            replayStamp = shown.replayStamp,
+            restoreScrollPosition = false
         )
+        if (movedDisplay.keys[to] != key) return null
+        return copy(display = movedDisplay, drag = drag.copy(moved = true))
     }
 
     fun drop(): ScheduleListReorderStep =

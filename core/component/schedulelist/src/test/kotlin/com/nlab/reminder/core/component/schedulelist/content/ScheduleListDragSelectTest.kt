@@ -213,9 +213,10 @@ class ScheduleListDragSelectTest {
             ids = listOf(null, id(1), id(2), id(3), id(5), id(6)),
         )
 
-        val next = selection.move(select, endKey = null, rows = without4)!!
-        assertThat(next.endKey, equalTo("p4"))
-        assertThat(selection.ids, equalTo(setOf(id(2), id(3), id(4))))
+        val step = select.moveTo(endKey = null, rows = without4, isSelected = selection::isSelected)
+        assertThat(step.select!!.endKey, equalTo("p4"))
+        assertThat(step.select!!.recorded.keys, equalTo(setOf(id(2), id(3))))
+        assertThat(step.selection, equalTo(mapOf(id(2) to true, id(3) to true)))
     }
 
     @Test
@@ -248,6 +249,12 @@ class ScheduleListDragSelectTest {
         val step = select.moveTo(endKey = "p4", rows = without2, isSelected = selection::isSelected)
         assertThat(step.select, nullValue())
         assertThat(step.selection, equalTo(emptyMap()))
+    }
+
+    @Test
+    fun `Given rows, When looked up, Then keys map to their index and plans to a set`() {
+        assertThat(rows.indexOfKey, equalTo(rows.keys.withIndex().associate { it.value to it.index }))
+        assertThat(rows.shownIds, equalTo(setOf(id(1), id(2), id(3), id(4), id(5), id(6))))
     }
 
     @Test

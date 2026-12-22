@@ -44,8 +44,8 @@ class ScheduleListDragTargetTest {
         rows: List<ScheduleListDragRowBounds> = this.rows,
         fullyVisibleStart: Int = 0,
         fullyVisibleEnd: Int = 600,
-        isMovable: (String) -> Boolean = { true },
-    ): String? = scheduleListDragTargetKey(
+        isMovable: (Any) -> Boolean = { true },
+    ): Any? = scheduleListDragTargetKey(
         draggedKey = draggedKey,
         drawnTop = drawnTop,
         rows = rows,

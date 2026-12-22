@@ -25,12 +25,22 @@ import kotlin.math.max
  * @author Thalys
  */
 internal class ScheduleListDragSelectRows(
-    val keys: List<String>,
+    val keys: List<Any>,
     val ids: List<ScheduleId?>,
 ) {
     init {
         require(keys.size == ids.size) { "Every key needs an id or null." }
     }
+
+    /** The index of each key, built once per list on first use, so every step of a drag-to-select is not a scan. */
+    val indexOfKey: Map<Any, Int> by lazy(LazyThreadSafetyMode.NONE) {
+        val indexes = HashMap<Any, Int>(keys.size)
+        keys.forEachIndexed { index, key -> indexes[key] = index }
+        indexes
+    }
+
+    /** The plans in the list, built once per list on first use. */
+    val shownIds: Set<ScheduleId> by lazy(LazyThreadSafetyMode.NONE) { ids.filterNotNullTo(HashSet()) }
 }
 
 /**
@@ -44,8 +54,8 @@ internal class ScheduleListDragSelectRows(
  * @author Thalys
  */
 internal data class ScheduleListDragSelect(
-    val startKey: String,
-    val endKey: String,
+    val startKey: Any,
+    val endKey: Any,
     val value: Boolean,
     val recorded: Map<ScheduleId, Boolean>,
 ) {
@@ -74,12 +84,12 @@ internal class ScheduleListDragSelectStep(
  * @param isSelected the latest decided selection of a plan.
  */
 internal fun scheduleListDragSelectStart(
-    startKey: String,
+    startKey: Any,
     rows: ScheduleListDragSelectRows,
     isSelected: (ScheduleId) -> Boolean,
 ): ScheduleListDragSelectStep? {
-    val index = rows.keys.indexOf(startKey)
-    val id = rows.ids.getOrNull(index) ?: return null
+    val index = rows.indexOfKey[startKey] ?: return null
+    val id = rows.ids[index] ?: return null
     val selected = isSelected(id)
     val select = ScheduleListDragSelect(
         startKey = startKey,
@@ -99,17 +109,16 @@ internal fun scheduleListDragSelectStart(
  * @param isSelected the latest decided selection of a plan, recorded when it enters the range.
  */
 internal fun ScheduleListDragSelect.moveTo(
-    endKey: String?,
+    endKey: Any?,
     rows: ScheduleListDragSelectRows,
     isSelected: (ScheduleId) -> Boolean,
 ): ScheduleListDragSelectStep {
-    val startIndex = rows.keys.indexOf(startKey)
-    if (startIndex < 0) return ScheduleListDragSelectStep(select = null, selection = emptyMap())
+    val startIndex = rows.indexOfKey[startKey]
+        ?: return ScheduleListDragSelectStep(select = null, selection = emptyMap())
     val nextEndKey = endKey ?: this.endKey
-    val endIndex = rows.keys.indexOf(nextEndKey)
-    val shownIds = rows.ids.filterNotNullTo(HashSet())
-    val shownRecorded = recorded.filterKeys { it in shownIds }
-    if (endIndex < 0) {
+    val endIndex = rows.indexOfKey[nextEndKey]
+    val shownRecorded = recorded.filterKeys { it in rows.shownIds }
+    if (endIndex == null) {
         return ScheduleListDragSelectStep(
             select = copy(recorded = shownRecorded),
             selection = shownRecorded.mapValues { value }
