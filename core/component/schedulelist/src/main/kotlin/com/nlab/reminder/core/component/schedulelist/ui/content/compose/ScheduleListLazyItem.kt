@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkThumbnailHeights
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailText
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
@@ -40,6 +41,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
 import com.nlab.reminder.core.component.schedulelist.ui.content.format
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.ui.LocalTimeZone
@@ -55,6 +57,7 @@ import kotlin.time.Instant
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a press on a Content row's selection button.
+ * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
@@ -69,6 +72,7 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
+    linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
     timingFormatter: ScheduleTimingDisplayFormatter,
     entryAt: Instant,
     titleFirstLineHeight: Int,
@@ -102,6 +106,17 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
+            val linkCard: (@Composable (Modifier) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier ->
+                    ScheduleListLinkCard(
+                        url = link.rawLink.value,
+                        title = schedule.linkMetadata?.title?.value,
+                        imageUrl = schedule.linkMetadata?.imageUrl?.value,
+                        thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = schedule.id, width = width) },
+                        modifier = cardModifier
+                    )
+                }
+            }
             ScheduleListContentRow(
                 title = schedule.title.value,
                 note = schedule.note?.value,
@@ -119,6 +134,7 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
+                linkCard = linkCard,
                 rowDragging = rowDragging,
                 listDragging = listDragging,
                 isMirror = isMirror,

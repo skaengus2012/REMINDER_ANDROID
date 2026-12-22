@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkThumbnailHeights
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
@@ -71,6 +72,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDi
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -149,6 +151,8 @@ internal fun ScheduleListLazyContent(
         )
     }
     val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Not saveable: a recreated list measures the thumbnails again, as the View's new ViewHolders do (#966).
+    val linkThumbnailHeights = remember { ScheduleListLinkThumbnailHeights<ScheduleId>() }
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
@@ -279,6 +283,11 @@ internal fun ScheduleListLazyContent(
         val items = currentDisplay.items
         // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
         val keys = remember(items) { dragController.reorder.shownKeys }
+        LaunchedEffect(items) {
+            linkThumbnailHeights.retain(
+                keys = items.mapNotNullTo(HashSet()) { (it as? ScheduleListItem.Content)?.resource?.schedule?.id }
+            )
+        }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         val haptic = LocalHapticFeedback.current
@@ -298,6 +307,7 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
+                    linkThumbnailHeights = linkThumbnailHeights,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
                     titleFirstLineHeight = titleFirstLineHeight,
