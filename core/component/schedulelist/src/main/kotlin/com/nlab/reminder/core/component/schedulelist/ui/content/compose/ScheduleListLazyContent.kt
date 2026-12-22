@@ -363,7 +363,7 @@ internal fun ScheduleListLazyContent(
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         val itemContent: @Composable (
-            key: String,
+            key: Any,
             item: ScheduleListItem,
             rowDragging: Boolean,
             isMirror: Boolean,

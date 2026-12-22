@@ -170,9 +170,8 @@ internal class ScheduleListDragController(
             ?.key
     }
 
-<<<<<<< HEAD
     /** A DOWN on the drag handle of [key]'s row (#958), taken by the list's gesture in the same event. */
-    fun reportHandlePress(key: String, pointerId: PointerId) {
+    fun reportHandlePress(key: Any, pointerId: PointerId) {
         handlePress = ScheduleListHandlePress(key = key, pointerId = pointerId)
     }
 
@@ -180,7 +179,7 @@ internal class ScheduleListDragController(
      * The key whose handle the DOWN of [pointerId] pressed, or `null`. Clears the report, so a press that no gesture
      * took (a second finger during a drag) cannot start a later one.
      */
-    fun takeHandlePress(pointerId: PointerId): String? {
+    fun takeHandlePress(pointerId: PointerId): Any? {
         val press = handlePress
         handlePress = null
         return press?.takeIf { it.pointerId == pointerId }?.key
@@ -192,11 +191,7 @@ internal class ScheduleListDragController(
      *
      * @param scaleNeeded the row shrinks while dragged (a link thumbnail, #958).
      */
-    fun start(key: String, position: Offset, scaleNeeded: Boolean = false): Boolean {
-=======
-    /** Starts dragging [key] from a long press at [position] (list pixels). False when the drag cannot start. */
-    fun start(key: Any, position: Offset): Boolean {
->>>>>>> origin/feature/issue955
+    fun start(key: Any, position: Offset, scaleNeeded: Boolean = false): Boolean {
         val itemInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return false
         val next = reorder.startDrag(key) ?: return false
         settleJob?.cancel()
@@ -453,7 +448,7 @@ internal data class ScheduleListDragMetrics(
 )
 
 /** A DOWN on a drag handle, matched to the gesture by its pointer. */
-private class ScheduleListHandlePress(val key: String, val pointerId: PointerId)
+private class ScheduleListHandlePress(val key: Any, val pointerId: PointerId)
 
 /**
  * The drag gesture for the whole list (#956 D2): reads the `Initial` pass, so it sees the pointer before the rows'
@@ -477,13 +472,9 @@ private class ScheduleListHandlePress(val key: String, val pointerId: PointerId)
  */
 internal fun Modifier.scheduleListDrag(
     controller: () -> ScheduleListDragController,
-<<<<<<< HEAD
-    canStartLongPress: (key: String) -> Boolean,
-    canStartFromHandle: (key: String, scrollInProgress: Boolean) -> Boolean,
-    scaleNeeded: (key: String) -> Boolean,
-=======
-    canStart: (key: Any) -> Boolean,
->>>>>>> origin/feature/issue955
+    canStartLongPress: (key: Any) -> Boolean,
+    canStartFromHandle: (key: Any, scrollInProgress: Boolean) -> Boolean,
+    scaleNeeded: (key: Any) -> Boolean,
     onStarted: () -> Unit,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
