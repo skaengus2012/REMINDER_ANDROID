@@ -87,6 +87,60 @@ internal fun scheduleListAutoScrollDistance(perFrame: Int, frameMillis: Float): 
     perFrame * frameMillis.coerceAtMost(MAX_FRAME_MILLIS) / FRAME_MILLIS_60HZ
 
 /**
+ * One frame of the edge auto scroll.
+ *
+ * @property elapsedMillis the acceleration time after this frame.
+ * @property distance how far to scroll in this frame.
+ * @property inBounds the dragged row was back in bounds.
+ *
+ * @author Thalys
+ */
+internal data class ScheduleListAutoScrollStep(
+    val elapsedMillis: Float,
+    val distance: Float,
+    val inBounds: Boolean,
+)
+
+/**
+ * One frame of the edge auto scroll, as `ItemTouchHelper` runs it every frame:
+ * - a row back in bounds scrolls nothing and restarts the acceleration;
+ * - with the guard on, nothing scrolls but the acceleration goes on (the View reverts the scroll and keeps the time);
+ * - otherwise the frame scrolls its share of [scheduleListAutoScrollPerFrame]. A long frame adds all of its time to
+ *   the acceleration, which `ItemTouchHelper` measures in real time, while its distance is capped
+ *   ([scheduleListAutoScrollDistance]).
+ *
+ * @param outOfBounds [scheduleListAutoScrollOutOfBounds] in this frame.
+ * @param guardBlocked [scheduleListScrollGuardBlocked] in this frame.
+ * @param frameMillis how long this frame lasted.
+ * @param elapsedMillis the acceleration time before this frame.
+ *
+ * @author Thalys
+ */
+internal fun scheduleListAutoScrollStep(
+    outOfBounds: Int,
+    guardBlocked: Boolean,
+    frameMillis: Float,
+    elapsedMillis: Float,
+    rowHeight: Int,
+    maxScrollPerFrame: Int,
+): ScheduleListAutoScrollStep {
+    if (outOfBounds == 0) return ScheduleListAutoScrollStep(elapsedMillis = 0f, distance = 0f, inBounds = true)
+    val elapsed = elapsedMillis + frameMillis
+    if (guardBlocked) return ScheduleListAutoScrollStep(elapsedMillis = elapsed, distance = 0f, inBounds = false)
+    val perFrame = scheduleListAutoScrollPerFrame(
+        outOfBounds = outOfBounds,
+        rowHeight = rowHeight,
+        maxScrollPerFrame = maxScrollPerFrame,
+        elapsedMillis = elapsed
+    )
+    return ScheduleListAutoScrollStep(
+        elapsedMillis = elapsed,
+        distance = scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis),
+        inBounds = false
+    )
+}
+
+/**
  * The View list's `ScrollGuard`: scrolling stops while the mirror's centre is more than [margin] above or below the
  * list.
  *

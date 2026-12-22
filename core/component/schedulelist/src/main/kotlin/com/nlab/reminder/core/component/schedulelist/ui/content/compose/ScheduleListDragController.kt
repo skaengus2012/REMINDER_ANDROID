@@ -46,9 +46,8 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorder
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.isScheduleListItemMovable
 import com.nlab.reminder.core.component.schedulelist.content.overshootEasing
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollDistance
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollOutOfBounds
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollPerFrame
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollStep
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetX
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetY
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScale
@@ -372,14 +371,14 @@ internal class ScheduleListDragController(
 
     /**
      * The edge auto scroll of `ItemTouchHelper` (#958), for the whole drag. It waits until the drawn row is past an
-     * edge, then scrolls every frame by [scheduleListAutoScrollPerFrame], scaled to the frame's length, until the row
-     * is back in bounds. Any frame with the row in bounds restarts the acceleration, as `ItemTouchHelper` does.
+     * edge, then scrolls every frame by [scheduleListAutoScrollStep] until the row is back in bounds. Any frame with
+     * the row in bounds restarts the acceleration, as `ItemTouchHelper` does.
      *
      * Timing: this code handles no time value itself. It uses an animation as an internal timer: a linear animation
      * whose value is its played time, which the animation system computes from the frame times, so the timer depends
      * on the frame clock indirectly. It runs with a duration scale of 1, because `ItemTouchHelper` measures real time
      * and the developer animator scale must not change the speed. A long frame adds all of its time to the
-     * acceleration; only the distance of one frame is capped ([scheduleListAutoScrollDistance]). The guard skips the
+     * acceleration; only the distance of one frame is capped. The guard skips the
      * scroll while the elapsed time goes on, as the View's guard reverts the scroll while `ItemTouchHelper` keeps
      * accelerating.
      */
@@ -405,21 +404,16 @@ internal class ScheduleListDragController(
                                 val frameMillis = value - playedMillis
                                 playedMillis = value
                                 if (frameMillis <= 0f) return@animate
-                                val outOfBounds = autoScrollOutOfBounds()
-                                if (outOfBounds == 0) {
-                                    elapsedMillis = 0f
-                                    return@animate
-                                }
-                                // The guard skips the step only; the acceleration goes on, as in the View.
-                                elapsedMillis += frameMillis
-                                if (scrollGuardBlocked()) return@animate
-                                val perFrame = scheduleListAutoScrollPerFrame(
-                                    outOfBounds = outOfBounds,
+                                val step = scheduleListAutoScrollStep(
+                                    outOfBounds = autoScrollOutOfBounds(),
+                                    guardBlocked = scrollGuardBlocked(),
+                                    frameMillis = frameMillis,
+                                    elapsedMillis = elapsedMillis,
                                     rowHeight = draggedHeight,
-                                    maxScrollPerFrame = metrics.maxAutoScrollPerFrame,
-                                    elapsedMillis = elapsedMillis
+                                    maxScrollPerFrame = metrics.maxAutoScrollPerFrame
                                 )
-                                scrollBy(scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis))
+                                elapsedMillis = step.elapsedMillis
+                                if (step.distance != 0f) scrollBy(step.distance)
                             }
                         }
                     } catch (e: CancellationException) {
