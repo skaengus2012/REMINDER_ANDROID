@@ -30,16 +30,17 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListImpl
  * Choose it with the string extra [EXTRA_KEY] (`view` or `compose`, any case), for example:
  * ```
  * adb shell am start -S -n com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity \
- *     --es scheduleListImplementation compose
+ *     --es scheduleListImpl compose
  * ```
  * `-S` restarts the app, so the extra is read in `onCreate`. Clearing the app data also clears the choice.
+ * The Maestro flows pass the same extra (`maestro/id-contract.md`, Launch arguments).
  *
  * The release source set has an object with the same name that always returns [ScheduleListImplementation.View].
  *
  * @author Thalys
  */
 internal object ScheduleListImplementationSetting {
-    const val EXTRA_KEY = "scheduleListImplementation"
+    const val EXTRA_KEY = "scheduleListImpl"
     private const val PREFERENCES_NAME = "debug_schedule_list_implementation"
     private const val PREFERENCE_KEY = "implementation"
 

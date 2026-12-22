@@ -21,14 +21,16 @@ not a composable is pure Kotlin in `...schedulelist.content` and tested on virtu
   `AndroidFragment` code moves unchanged into a private `ScheduleListFragmentContent`, and the Compose branch calls
   `ScheduleListLazyContent`.
 - App: `ScheduleListImplementationSetting` exists twice with the same signature, in `app/src/debug` and
-  `app/src/release`. Debug reads the string extra `scheduleListImplementation` (`view` / `compose`, any case):
+  `app/src/release`. Debug reads the string extra `scheduleListImpl` (`view` / `compose`, any case; the name the #948 Maestro
+  flows already pass, `maestro/id-contract.md`):
   in `onCreate` only when `savedInstanceState == null` (after `recreate()` the old launch intent is still there and
   must not undo a change), and in `onNewIntent` after `setIntent`. A value is saved with `commit()` (the process can be
   killed right after) and `onNewIntent` returns whether it changed, so `MainActivity` calls `recreate()` only then
   (no loop). Release ignores the intent and returns `View`.
 - Device command: `adb shell am start -S -n com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity
-  --es scheduleListImplementation compose` (`-S` goes through `onCreate`; on a running task the standard launch mode
-  delivers no new intent unless `--activity-single-top`). Maestro `clearState` also clears the saved choice.
+  --es scheduleListImpl compose` (`-S` goes through `onCreate`; on a running task the standard launch mode
+  delivers no new intent unless `--activity-single-top`). Maestro `launchApp` with `clearState` starts a new process and passes the extra, so every flow
+  sets the list it runs on (`-e SCHEDULE_LIST_IMPL=compose`, default `view`).
 
 ### D2. Item keys and content types (FR-5)
 `scheduleListItemKeys(items): List<String>` and `scheduleListItemContentType(item)` in `content`:
@@ -153,4 +155,5 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
 | 2026-12-22 | Review round 1: `isShown` from the caller, duplicate check on `Dispatchers.Default`, scrollbar alpha driven by an `Animatable` so scrolling does not recompose, toolbar item count from the shown items | Code review |
+| 2026-12-22 | Extra renamed to `scheduleListImpl`, the name in the Maestro launch contract | Self check |
 | 2026-12-22 | Review round 2: no restore when the same rows come again; `isShown` documented as best effort | Code review |
