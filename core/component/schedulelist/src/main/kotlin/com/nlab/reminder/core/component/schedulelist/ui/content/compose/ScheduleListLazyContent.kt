@@ -300,7 +300,6 @@ internal fun ScheduleListLazyContent(
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
         val keys = currentDisplay.keys
-        val keys = currentDisplay.keys
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
