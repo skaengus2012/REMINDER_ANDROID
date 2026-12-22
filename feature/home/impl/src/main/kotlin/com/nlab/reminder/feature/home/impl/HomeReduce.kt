@@ -49,6 +49,8 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
                 timetableScheduleCount = action.timetableSchedulesCount,
                 allScheduleCount = action.allSchedulesCount,
                 tags = action.sortedTags,
+                // sortedTags holds only tags used by some schedule, so a tag also leaves it when background work
+                // (e.g. ScheduleDeletionWorker) removes its last schedule; the edit on that tag is then closed.
                 tagEditState = environment.tagEditStateMachine.reconcile(
                     current = current.tagEditState,
                     tags = action.sortedTags
