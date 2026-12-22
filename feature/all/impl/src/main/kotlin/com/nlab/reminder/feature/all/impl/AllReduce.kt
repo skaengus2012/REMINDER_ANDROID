@@ -16,11 +16,14 @@
 
 package com.nlab.reminder.feature.all.impl
 
+import com.nlab.reminder.core.component.schedule.ScheduleJobResult
 import com.nlab.reminder.core.component.schedulelist.CompletedSchedulesCleanupConfirmation
 import com.nlab.reminder.core.component.schedulelist.ScheduleDeletionConfirmation
 import com.nlab.reminder.core.component.schedulelist.clear
 import com.nlab.reminder.core.component.schedulelist.mapToScheduleIds
 import com.nlab.reminder.core.component.schedulelist.mapToScheduleIdsList
+import com.nlab.reminder.core.component.usermessage.UserMessageFactory
+import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
 import com.nlab.reminder.core.data.model.ScheduleContent
 import com.nlab.reminder.core.data.repository.SaveScheduleQuery
 import com.nlab.reminder.core.data.repository.UpdateAllScheduleQuery
@@ -70,7 +73,9 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
         }
 
         suspendEffect<CompletedSchedulesToggleClicked> {
-            environment.completedScheduleShownRepository.setShown(isShown = action.visible)
+            environment.completedScheduleShownRepository
+                .setShown(isShown = action.visible)
+                .getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         transition<CompletedSchedulesCleanupClicked> {
@@ -96,8 +101,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                     scheduleIds = current.scheduleResources.mapToScheduleIds {
                         it.schedule.isComplete
                     }
-                )
-                // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+                ).throwMessageIfFailure(environment.userMessageFactory)
             }
         }
 
@@ -139,7 +143,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
             environment.updateScheduleCompletion(
                 scheduleId = action.scheduleId,
                 targetCompleted = action.targetCompleted
-            )
+            ).throwMessageIfFailure(environment.userMessageFactory)
         }
 
         suspendEffect<ItemPositionUpdated> {
@@ -182,8 +186,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                         timing = null
                     )
                 )
-            )
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            ).getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         transition<ScheduleDeletionClicked> {
@@ -204,8 +207,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                 title = action.title,
                 note = action.note,
                 tagNames = action.tagNames
-            )
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            ).getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         transition<SelectedSchedulesDeletionClicked> {
@@ -232,8 +234,19 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                 return@suspendEffect
             }
 
-            environment.deleteSchedule(scheduleIds = confirmation.targetIds.value)
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            environment
+                .deleteSchedule(scheduleIds = confirmation.targetIds.value)
+                .throwMessageIfFailure(environment.userMessageFactory)
         }
+    }
+}
+
+/**
+ * Reports only [ScheduleJobResult.Failure], in the same way as a failed [Result].
+ * [ScheduleJobResult.Retrying] and [ScheduleJobResult.Cancelled] are not failures for the user.
+ */
+private fun ScheduleJobResult.throwMessageIfFailure(userMessageFactory: UserMessageFactory) {
+    if (this is ScheduleJobResult.Failure) {
+        Result.failure<Unit>(throwable).getOrThrowMessage { userMessageFactory.createExceptionSource() }
     }
 }

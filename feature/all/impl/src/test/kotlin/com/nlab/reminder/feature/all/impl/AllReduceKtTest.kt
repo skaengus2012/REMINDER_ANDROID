@@ -27,6 +27,11 @@ import com.nlab.reminder.core.component.schedulelist.UserScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.UserSelectedSchedulesStore
 import com.nlab.reminder.core.component.schedulelist.genScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.genUserScheduleListResource
+import com.nlab.reminder.core.component.usermessage.UserMessageException
+import com.nlab.reminder.core.component.usermessage.UserMessageExceptionSource
+import com.nlab.reminder.core.component.usermessage.UserMessageFactory
+import com.nlab.reminder.core.component.usermessage.genUserMessageException
+import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
 import com.nlab.reminder.core.data.model.ScheduleContent
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.repository.CompletedScheduleShownRepository
@@ -51,6 +56,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
@@ -731,6 +737,204 @@ class AllReduceKtTest {
         }
         assertThat(traces.errors(), equalTo(emptyList()))
     }
+
+    @Test
+    fun `Given setShown failed, When completed schedules toggle clicked, Then throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                completedScheduleShownRepository = mockk {
+                    coEvery { setShown(isShown = any()) } returns Result.failure(origin)
+                },
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess())
+            .actionToDispatch(AllAction.CompletedSchedulesToggleClicked(visible = genBoolean()))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
+    fun `Given save failed, When schedule addition submitted, Then throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                scheduleRepository = mockk {
+                    coEvery { save(any()) } returns Result.failure(origin)
+                },
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess())
+            .actionToDispatch(AllAction.ScheduleAdditionSubmitted(title = genNonBlankString(), note = genBlank()))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
+    fun `Given edit failed, When schedule edit submitted, Then throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val current = genAllUiStateSuccess()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                editScheduleListResource = mockk {
+                    coEvery { this@mockk(any(), any(), any(), any()) } returns Result.failure(origin)
+                },
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(current)
+            .actionToDispatch(genScheduleEditSubmitted(id = current.scheduleResources.random().schedule.id))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
+    fun `Given deletion failed, When cleanup confirmed, Then throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                deleteSchedule = mockk {
+                    coEvery { this@mockk(scheduleIds = any()) } returns ScheduleJobResult.Failure(origin)
+                },
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    completedSchedulesCleanupConfirmation = CompletedSchedulesCleanupConfirmation.Present(
+                        completedCount = 1.toPositiveInt()
+                    )
+                )
+            )
+            .actionToDispatch(AllAction.CleanupConfirmAnswered(confirmed = true))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
+    fun `Given deletion failed, When deletion confirmed, Then throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                deleteSchedule = mockk {
+                    coEvery { this@mockk(scheduleIds = any()) } returns ScheduleJobResult.Failure(origin)
+                },
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
+                    )
+                )
+            )
+            .actionToDispatch(AllAction.SchedulesDeletionConfirmAnswered(confirmed = true))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
+    fun `Given completion update failed, When item completion updated, Then throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                updateScheduleCompletion = genUpdateScheduleCompletionUseCase(ScheduleJobResult.Failure(origin)),
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess())
+            .actionToDispatch(genItemCompletionUpdated())
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
+    fun `Given completion update failed with user message, When item completion updated, Then throw it as is`() = runTest {
+        val origin = genUserMessageException()
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                updateScheduleCompletion = genUpdateScheduleCompletionUseCase(ScheduleJobResult.Failure(origin)),
+                userMessageFactory = genUserMessageFactory(
+                    genUserMessageExceptionSource(message = null, priority = null)
+                )
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess())
+            .actionToDispatch(genItemCompletionUpdated())
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.errors(), equalTo(listOf<Throwable>(origin)))
+    }
+
+    @Test
+    fun `Given completion update retrying, When item completion updated, Then do not throw`() = runTest {
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                updateScheduleCompletion = genUpdateScheduleCompletionUseCase(ScheduleJobResult.Retrying)
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess())
+            .actionToDispatch(genItemCompletionUpdated())
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.errors(), equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given completion update cancelled, When item completion updated, Then do not throw`() = runTest {
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                updateScheduleCompletion = genUpdateScheduleCompletionUseCase(ScheduleJobResult.Cancelled)
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess())
+            .actionToDispatch(genItemCompletionUpdated())
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.errors(), equalTo(emptyList()))
+    }
 }
 
 private fun genAllReduce(environment: AllEnvironment = genAllEnvironment()): AllReduce = AllReduce(environment)
@@ -774,3 +978,27 @@ private fun List<LaunchedTrace<AllAction, AllUiState, *, *>>.dispatchedActions()
 
 private fun List<LaunchedTrace<*, *, *, *>>.errors(): List<Throwable> =
     mapNotNull { (it as? LaunchedTrace.Error)?.throwable }
+
+private fun genUserMessageFactory(
+    exceptionSource: UserMessageExceptionSource
+): UserMessageFactory = mockk {
+    every { createExceptionSource() } returns exceptionSource
+}
+
+private fun genUpdateScheduleCompletionUseCase(result: ScheduleJobResult): UpdateScheduleCompletionUseCase = mockk {
+    coEvery { this@mockk(scheduleId = any(), targetCompleted = any()) } returns result
+}
+
+private fun genItemCompletionUpdated(): AllAction.ItemCompletionUpdated = AllAction.ItemCompletionUpdated(
+    scheduleId = ScheduleId(rawId = genInt().toLong()),
+    targetCompleted = genBoolean()
+)
+
+private fun assertUserMessageException(
+    actualTraces: List<LaunchedTrace<*, *, *, *>>,
+    expected: UserMessageException
+) {
+    val actual = actualTraces.errors().single() as UserMessageException
+    assertThat(actual.origin, sameInstance(expected.origin))
+    assertThat(actual.userMessage, equalTo(expected.userMessage))
+}
