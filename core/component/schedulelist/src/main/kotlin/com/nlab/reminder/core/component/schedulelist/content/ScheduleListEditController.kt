@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.Tag
+import com.nlab.reminder.core.kotlin.NonBlankString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -97,6 +99,8 @@ internal class ScheduleListEditController(
         saveJobs.remove(edit)?.cancel()
         edit.savePending = false
         edit.rowFocused = false
+        edit.groupFocused = false
+        edit.detailViewFocused = false
         edit.focusedField = null
         edit.pressGuarded = false
         if (focusedKey == edit.key) {
@@ -111,6 +115,9 @@ internal class ScheduleListEditController(
 
     /** Whether [key]'s note is focused with a selected range (the contract's range selection). */
     fun noteHasRangeSelection(key: Any): Boolean = rows[key]?.noteHasRangeSelection() ?: false
+
+    /** Whether [key]'s detail field has focus (the contract: swipe and drag cannot start, #962). */
+    fun detailFocused(key: Any): Boolean = rows[key]?.focusedField == ScheduleListEditField.Detail
 
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
@@ -156,8 +163,10 @@ internal class ScheduleListEditController(
             id = edit.id,
             title = edit.title.text,
             note = edit.note.text,
-            tagNames = edit.tags.mapTo(LinkedHashSet()) { it.name }
+            tagNames = scheduleListSavedTagNames(typedTagNames = edit.detailTagNames, tags = edit.tags)
         )
+        // Saved or dropped, the typed detail is done with: the next list values are shown again (#962).
+        edit.clearDetailEdit()
         if (simpleEdit == null) edit.restoreTitle() else onSave(simpleEdit)
     }
 }
@@ -200,6 +209,30 @@ internal class ScheduleListRowEdit(
     var focusedField: ScheduleListEditField? by mutableStateOf(null)
         internal set
 
+    /** The row's focus group has focus (Compose's report). */
+    internal var groupFocused: Boolean = false
+
+    /** The detail field's View has focus (the View's report, #962). */
+    internal var detailViewFocused: Boolean = false
+
+    /**
+     * The detail field's tag names since it was last typed in, or null when it was not typed in since the last save
+     * (#962). Read only when saving.
+     */
+    var detailTagNames: Set<NonBlankString>? = null
+        private set
+
+    /** A copy of the typed detail text, for the drag mirror only (#962); null when not typed in since the last save. */
+    var detailTypedText: CharSequence? by mutableStateOf(null)
+        private set
+
+    /** Whether the detail was typed in since the last save; changes only when that flips, so typing recomposes nothing. */
+    val detailUserEdited: Boolean by derivedStateOf { detailTypedText != null }
+
+    /** Counts the times the detail must show the list's values again (a blank title restored, #962). */
+    var detailResetCount: Int by mutableIntStateOf(0)
+        private set
+
     /** Whether the note shows; the row writes it. */
     var noteVisible: Boolean by mutableStateOf(scheduleListContentNoteVisible(note = note, rowFocused = false))
 
@@ -217,6 +250,12 @@ internal class ScheduleListRowEdit(
 
     /** Focused, or the save of a lost focus still waits: typed text is kept. */
     val editing: Boolean get() = rowFocused || savePending
+
+    /**
+     * Whether the detail field stays shown although the schedule no longer has a detail line: while its View has focus
+     * or holds typed text, so tags removed elsewhere do not take the field away under the finger (#962).
+     */
+    val detailKeptShown: Boolean get() = detailViewFocused || detailUserEdited
 
     /** Whether the fields may take focus now: not while the row is dragged or a press guard is on. */
     fun canFocus(): Boolean = pressGuarded.not() && owner?.isDragged(key) != true
@@ -289,13 +328,45 @@ internal class ScheduleListRowEdit(
         else if (focusedField == field) focusedField = null
     }
 
+    /** The row's focus group reports whether it has focus. */
     fun onRowFocusChanged(focused: Boolean) {
+        if (detached) return
+        groupFocused = focused
+        updateRowFocus()
+    }
+
+    /**
+     * The detail field's View reports its focus (#962). The row counts as focused while the group or the View has
+     * focus, so a lag between the two reports is not a focus loss; the save's 100 ms wait absorbs the rest.
+     */
+    fun onDetailViewFocusChanged(focused: Boolean) {
+        if (detached) return
+        detailViewFocused = focused
+        onFieldFocusChanged(ScheduleListEditField.Detail, focused)
+        updateRowFocus()
+    }
+
+    /** The detail field was typed in: its current [tagNames] and a copy of its [text] (#962). */
+    fun onDetailUserEdit(tagNames: Set<NonBlankString>, text: CharSequence) {
+        if (detached) return
+        detailTagNames = tagNames
+        detailTypedText = text
+    }
+
+    private fun updateRowFocus() {
+        val focused = scheduleListRowFocused(groupFocused = groupFocused, detailViewFocused = detailViewFocused)
         if (owner != null) owner.onRowFocusChanged(this, focused)
         else rowFocused = focused
     }
 
+    internal fun clearDetailEdit() {
+        detailTagNames = null
+        detailTypedText = null
+    }
+
     internal fun restoreTitle() {
         title = TextFieldValue(lastExternalTitle)
+        detailResetCount++
     }
 
     private fun acceptedValue(

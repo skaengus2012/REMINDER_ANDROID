@@ -39,11 +39,13 @@ import kotlin.time.Instant
  * The detail line (timing and tags) of a Content row, built off the main thread (#964, D5 of #932).
  *
  * [text] carries only the styles that do not depend on the theme: the bold, shifted repeat symbol and the bold tags.
- * Colours are added while drawing by [scheduleListDetailStyledText], from [overdueRange] and [tagRanges].
+ * Colours are added at render time from [overdueRange] and [tagRanges]: by [scheduleListDetailViewTextOf] for the
+ * detail field (#962), or by [scheduleListDetailStyledText] for a Compose text.
  *
  * @property overdueRange the whole timing text when the schedule is overdue, whatever its completion; null otherwise.
  * @property repeatSymbolRange the repeat symbol `↩`, when the timing repeats.
  * @property tagRanges each `#name`, without the space that follows it.
+ * @property timingLength the length of the timing part before the tags (the View field's fixed prefix, #962).
  *
  * @author Thalys
  */
@@ -53,6 +55,7 @@ internal data class ScheduleListDetailText(
     val overdueRange: TextRange?,
     val repeatSymbolRange: TextRange?,
     val tagRanges: List<TextRange>,
+    val timingLength: Int,
 )
 
 /**
@@ -103,6 +106,7 @@ internal fun scheduleListDetailTextOf(
         overdueRange = if (overdue && timingLength > 0) TextRange(0, timingLength) else null,
         repeatSymbolRange = repeatSymbolRange,
         tagRanges = tagRanges,
+        timingLength = timingLength,
     )
 }
 

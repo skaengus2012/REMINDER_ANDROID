@@ -42,11 +42,12 @@ internal object ScheduleListEditRules {
 }
 
 /**
- * A text field of a Content row. The detail field (#962) joins the row's focus group but is not edited here.
+ * A text field of a Content row. The detail field (#962) is the View list's field in an `AndroidView`; its text stays
+ * in the View, and the row edit keeps only what it saves and what the drag mirror shows.
  *
  * @author Thalys
  */
-internal enum class ScheduleListEditField { Title, Note }
+internal enum class ScheduleListEditField { Title, Note, Detail }
 
 /**
  * What a change of the title field comes to: the [value] to keep and whether focus moves to the note.
