@@ -34,13 +34,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.rememberTextMeasurer
-||||||| 6e447702
-=======
 import androidx.compose.ui.res.dimensionResource
->>>>>>> origin/feature/issue953
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -67,13 +63,9 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatP
 import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
-<<<<<<< HEAD
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
-||||||| 6e447702
-=======
 import com.nlab.reminder.core.designsystem.theme.DimenIds
->>>>>>> origin/feature/issue953
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.ui.LocalTimeZone
 import kotlinx.collections.immutable.PersistentSet
@@ -173,20 +165,6 @@ internal fun ScheduleListLazyContent(
             .flowWithLifecycle(lifecycle)
             .collect { newDisplay ->
                 // TODO #956: wait for a running drag to end before the items change, as the View list does.
-<<<<<<< HEAD
-                // The same rows again (a replay seen again after returning from the background) need no restore.
-                val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
-                    (newDisplay as? ScheduleListDisplay.Shown)?.items
-                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
-                    currentTimingFormatter.releaseCache()
-                }
-                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
-||||||| 6e447702
-                // The same rows again (a replay seen again after returning from the background) need no restore.
-                val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
-                    (newDisplay as? ScheduleListDisplay.Shown)?.items
-                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
-=======
                 // The same display collected again (after returning from the background) needs no restore. A new
                 // replay usually brings the same items instance, so the stamp tells the two apart.
                 val previous = display as? ScheduleListDisplay.Shown
@@ -194,8 +172,10 @@ internal fun ScheduleListLazyContent(
                     previous != null &&
                     previous.items === newDisplay.items &&
                     previous.replayStamp == newDisplay.replayStamp
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
+                    currentTimingFormatter.releaseCache()
+                }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
->>>>>>> origin/feature/issue953
                     val index = listState.firstVisibleItemIndex
                     val offset = listState.firstVisibleItemScrollOffset
                     display = newDisplay
@@ -213,28 +193,6 @@ internal fun ScheduleListLazyContent(
     // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
     // through rememberUpdatedState, so a new lambda from the caller never restarts a forwarder.
     LaunchedEffect(userInteractionSync, lifecycle) {
-<<<<<<< HEAD
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                }
-||||||| 6e447702
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                }
-=======
         launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 snapshotFlow { currentAdaptation }
@@ -243,6 +201,7 @@ internal fun ScheduleListLazyContent(
                     .flowOn(Dispatchers.Default)
                     .collect { interaction ->
                         userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
+                        if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
                         userInteractionSync.syncSelected(interaction.selectedIds)
                     }
             }
@@ -257,35 +216,12 @@ internal fun ScheduleListLazyContent(
                 started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
                 consumers = snapshotFlow { currentOnSelectionUpdated }
             )
->>>>>>> origin/feature/issue953
         }
-<<<<<<< HEAD
     }
     LaunchedEffect(completionCheckedIds) {
         snapshotFlow { awaitedCompletionIds.let { awaited -> awaited != null && awaited == completionCheckedIds.value } }
             .first { shown -> shown }
         completionSynced = true
-    }
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
-    }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
-||||||| 6e447702
-    }
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
-    }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
-=======
->>>>>>> origin/feature/issue953
     }
 
     if (toolbarState != null) {
@@ -366,16 +302,12 @@ internal fun ScheduleListLazyContent(
                 ScheduleListLazyItem(
                     item = items[index],
                     theme = theme,
-<<<<<<< HEAD
+                    horizontalPadding = horizontalPadding,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
                     timingTextOf = timingTextOf,
                     titleFirstLineHeight = titleFirstLineHeight,
                     contentRowResources = contentRowResources,
-||||||| 6e447702
-=======
-                    horizontalPadding = horizontalPadding,
->>>>>>> origin/feature/issue953
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = Modifier.animateItem()
                 )
