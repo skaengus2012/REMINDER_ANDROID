@@ -135,7 +135,6 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
-<<<<<<< HEAD
     // The same for selection (#955): until the first selection sync, rows show the selection of their item.
     var selectionSynced by remember { mutableStateOf(false) }
     val selectedIds = userInteractionSync.selectedIds.collectAsState()
@@ -154,33 +153,17 @@ internal fun ScheduleListLazyContent(
             }
         }
     }
-    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
-    // cache whenever new items are shown, because every list update brings new timing objects.
-    val dateTimeFormatPool = remember { DateTimeFormatPool() }
-    val timingFormatter = remember(triggerAtFormatPatterns) {
-        ScheduleTimingDisplayFormatter(
-            triggerAtFormatPatterns = triggerAtFormatPatterns,
-            dateTimeFormatPool = dateTimeFormatPool
-        )
-||||||| 254e8615
-    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
-    // cache whenever new items are shown, because every list update brings new timing objects.
-    val dateTimeFormatPool = remember { DateTimeFormatPool() }
-    val timingFormatter = remember(triggerAtFormatPatterns) {
-        ScheduleTimingDisplayFormatter(
-            triggerAtFormatPatterns = triggerAtFormatPatterns,
-            dateTimeFormatPool = dateTimeFormatPool
-        )
-=======
     // Detail texts are built off the main thread together with each display (#964).
     val detailEnvironment = rememberScheduleListDetailEnvironment(entryAt, triggerAtFormatPatterns)
     val currentDetailEnvironment by rememberUpdatedState(detailEnvironment)
     var detailTexts by remember { mutableStateOf(ScheduleListDetailTexts.Empty) }
+    // The texts built with the latest list from outside. A drag can hold that list back until the drop (#956), so the
+    // texts are shown when the list is, not when they are built.
+    val builtDetailTexts = remember { ScheduleListBuiltDetailTexts() }
     // A row whose text is missing builds it at once with this factory, which only the main thread uses.
     val mainThreadDetailTextFactory = remember { ScheduleListDetailTextFactory() }
     val buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText = remember {
         { timing, tags -> mainThreadDetailTextFactory.build(timing, tags, currentDetailEnvironment) }
->>>>>>> origin/feature/issue965
     }
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
@@ -192,10 +175,7 @@ internal fun ScheduleListLazyContent(
     val currentAdaptation by rememberUpdatedState(scheduleListItemsAdaptation)
     val currentOnSelectionUpdated by rememberUpdatedState(onSelectionUpdated)
     val currentOnCompletionUpdated by rememberUpdatedState(onCompletionUpdated)
-<<<<<<< HEAD
     val currentOnItemPositionUpdated by rememberUpdatedState(onItemPositionUpdated)
-||||||| 254e8615
-=======
     val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
     // One gate for the list, keyed by schedule, so each row keeps the View's 500 ms throttle (#965).
     val completionToggleGate = remember(coroutineScope) { ScheduleListThrottleGate<ScheduleId>(scope = coroutineScope) }
@@ -210,43 +190,14 @@ internal fun ScheduleListLazyContent(
             )
         }
     }
->>>>>>> origin/feature/issue965
 
-<<<<<<< HEAD
     val dragController = remember(listState, coroutineScope) {
         ScheduleListDragController(
             listState = listState,
             scope = coroutineScope,
             onShow = { previous, newDisplay ->
-||||||| 254e8615
-    LaunchedEffect(listState, lifecycle) {
-        snapshotFlow { currentAdaptation }
-            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
-            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
-            .flowOn(Dispatchers.Default)
-            .flowWithLifecycle(lifecycle)
-            .collect { newDisplay ->
-                // TODO #956: wait for a running drag to end before the items change, as the View list does.
-=======
-    LaunchedEffect(listState, lifecycle) {
-        // Owned by this pipeline, which builds one text at a time on the background dispatcher.
-        val detailTextFactory = ScheduleListDetailTextFactory()
-        snapshotFlow { currentAdaptation }
-            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
-            .withScheduleListDetailTexts(
-                environments = snapshotFlow { currentDetailEnvironment },
-                build = detailTextFactory::build,
-                // A collection starts again after the background, and then builds only what changed since.
-                initialDetailTexts = { detailTexts }
-            )
-            // The duplicate check compares every row and the texts are formatted, so both run off the main thread.
-            .flowOn(Dispatchers.Default)
-            .flowWithLifecycle(lifecycle)
-            .collect { (newDisplay, newDetailTexts) ->
-                // Written with the display, so new rows and their texts are shown in the same frame.
-                detailTexts = newDetailTexts
-                // TODO #956: wait for a running drag to end before the items change, as the View list does.
->>>>>>> origin/feature/issue965
+                // Written with the display, so new rows and their texts are shown in the same frame (#964).
+                detailTexts = builtDetailTexts.value
                 // The same rows again (a replay seen again after returning from the background) need no restore.
                 val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
                     (newDisplay as? ScheduleListDisplay.Shown)?.items
@@ -294,14 +245,25 @@ internal fun ScheduleListLazyContent(
     SideEffect { dragSelectController.minHotspotHeight = minDragSelectHotspot }
 
     LaunchedEffect(dragController, lifecycle) {
+        // Owned by this pipeline, which builds one text at a time on the background dispatcher.
+        val detailTextFactory = ScheduleListDetailTextFactory()
         snapshotFlow { currentAdaptation }
             .toScheduleListDisplays(isShown = { dragController.reorder.display is ScheduleListDisplay.Shown })
-            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .withScheduleListDetailTexts(
+                environments = snapshotFlow { currentDetailEnvironment },
+                build = detailTextFactory::build,
+                // A collection starts again after the background, and then builds only what changed since.
+                initialDetailTexts = { builtDetailTexts.value }
+            )
+            // The duplicate check compares every row and the texts are formatted, so both run off the main thread.
             .flowOn(Dispatchers.Default)
             .flowWithLifecycle(lifecycle)
             // During a drag a new list ends the drag and waits for the drop (the View list's stopDragging); of the
-            // lists that arrive meanwhile only the latest is shown.
-            .collect(dragController::offer)
+            // lists that arrive meanwhile only the latest is shown, with the texts built last.
+            .collect { (newDisplay, newDetailTexts) ->
+                builtDetailTexts.value = newDetailTexts
+                dragController.offer(newDisplay)
+            }
     }
 
     LaunchedEffect(userInteractionSync, lifecycle) {
@@ -390,7 +352,6 @@ internal fun ScheduleListLazyContent(
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The gesture is not restarted on recomposition, so it reads these through State.
-        val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
         val currentItems by rememberUpdatedState(items)
         val currentKeys by rememberUpdatedState(keys)
         // The rows drag-to-select reads, in the shown order (#959); set before the layout that follows them.
@@ -424,29 +385,17 @@ internal fun ScheduleListLazyContent(
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
-<<<<<<< HEAD
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
-||||||| 254e8615
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
-=======
                     detailTexts = detailTexts,
                     buildDetailTextNow = buildDetailTextNow,
->>>>>>> origin/feature/issue965
                     titleFirstLineHeight = titleFirstLineHeight,
-<<<<<<< HEAD
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
-||||||| 254e8615
-=======
                     onCompletionToggle = onCompletionToggle,
->>>>>>> origin/feature/issue965
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = itemModifier
                 )
@@ -593,3 +542,9 @@ private val ScrollGuardMargin = 24.dp
 private val DragSelectMinHotspot = 120.dp
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
+
+/** The detail texts last built by the list pipeline; read when its list is shown. */
+private class ScheduleListBuiltDetailTexts {
+    @Volatile
+    var value: ScheduleListDetailTexts = ScheduleListDetailTexts.Empty
+}

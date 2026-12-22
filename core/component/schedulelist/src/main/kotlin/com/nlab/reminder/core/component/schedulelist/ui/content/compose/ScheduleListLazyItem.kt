@@ -27,13 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.platform.LocalContext
-||||||| 254e8615
-import androidx.compose.ui.platform.LocalContext
-=======
->>>>>>> origin/feature/issue965
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -60,7 +54,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
-<<<<<<< HEAD
+ * @param detailTexts the detail texts built off the main thread for the shown items (#964).
+ * @param buildDetailTextNow builds a detail text on the main thread when [detailTexts] has none for a row.
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a DOWN on a Content row's selection button, with its pointer (#959).
@@ -71,13 +66,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
  * a row must keep what it shows in its parameters, not in state only the list's copy has. Side effects that belong
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
-||||||| 254e8615
-=======
- * @param detailTexts the detail texts built off the main thread for the shown items (#964).
- * @param buildDetailTextNow builds a detail text on the main thread when [detailTexts] has none for a row.
  * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
  * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
->>>>>>> origin/feature/issue965
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -85,29 +75,17 @@ internal fun ScheduleListLazyItem(
     theme: ScheduleListTheme,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
-<<<<<<< HEAD
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (PointerId) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
     onHandlePress: (PointerId) -> Unit,
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-||||||| 254e8615
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-=======
     detailTexts: ScheduleListDetailTexts,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
->>>>>>> origin/feature/issue965
     titleFirstLineHeight: Int,
-<<<<<<< HEAD
     rowDragging: Boolean,
     listDragging: Boolean,
     isMirror: Boolean,
-||||||| 254e8615
-=======
     onCompletionToggle: (ScheduleId, Boolean) -> Unit,
->>>>>>> origin/feature/issue965
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

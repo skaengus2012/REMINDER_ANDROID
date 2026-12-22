@@ -58,16 +58,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-<<<<<<< HEAD
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-||||||| 254e8615
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
-=======
->>>>>>> origin/feature/issue965
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -106,26 +100,20 @@ import kotlin.math.roundToInt
  * attributes as listed in `docs/spec/issue954/plan.md` (D12): `bg_2` → `bg2`, `bg_line_1` → `bgLine1`, `content_1/2/3`
  * → `content1/2/3`, `content_2_hint` → `content2Hint`, `point_1/2/3` → `point1/2/3`.
  *
-<<<<<<< HEAD
  * Selection mode (#955): the selection button takes the complete button's place, a drag handle ends the row and the
  * texts end 50 dp before the row end at once. Where these sit comes from one selection fraction
  * ([scheduleListContentSelectionGeometryOf]), read only in layout and drawing, so #957 animates it without
  * recomposing the row. A slot is composed only while it is visible; input and semantics follow [selectionMode].
  *
- * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959),
- * swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card (#966).
-||||||| 254e8615
- * Not here yet: the click of the complete button (#965), selection mode (#955), drag (#956), swipe (#960), editing and
- * focus (#961, #962), detail text styling (#964) and the link card (#966).
-=======
- * Not here yet: selection mode (#955), drag (#956), swipe (#960), editing and focus (#961, #962) and the link card
+ * Not here yet: the selection transition (#957), swipe (#960), editing and focus (#961, #962) and the link card
  * (#966).
->>>>>>> origin/feature/issue965
  *
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
-<<<<<<< HEAD
+ * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
+ * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
+ * throttles it.
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
  * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
@@ -138,12 +126,6 @@ import kotlin.math.roundToInt
  * @param onSelectionClick the selection button's accessibility click (TalkBack), which has no pointer: flips the
  * selection (#955).
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
-||||||| 254e8615
-=======
- * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
- * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
- * throttles it.
->>>>>>> origin/feature/issue965
  *
  * @author Thalys
  */
@@ -174,22 +156,14 @@ internal fun ScheduleListContentRow(
     val rowFocused = false
     val editingAvailable = false
 
-<<<<<<< HEAD
-    val interaction = remember(selectionMode, rowDragging, listDragging) {
+    val interaction = remember(selectionMode, rowDragging, listDragging, completionPending) {
         scheduleListContentInteractionOf(
             ScheduleListContentConditions(
                 selectionMode = selectionMode,
                 rowDragging = rowDragging,
-                listDragging = listDragging || rowDragging
+                listDragging = listDragging || rowDragging,
+                completionPending = completionPending
             )
-||||||| 254e8615
-    val interaction = remember(selectionMode) {
-        scheduleListContentInteractionOf(ScheduleListContentConditions(selectionMode = selectionMode))
-=======
-    val interaction = remember(selectionMode, completionPending) {
-        scheduleListContentInteractionOf(
-            ScheduleListContentConditions(selectionMode = selectionMode, completionPending = completionPending)
->>>>>>> origin/feature/issue965
         )
     }
     val tones = scheduleListContentTonesOf(completionChecked)
@@ -234,12 +208,12 @@ internal fun ScheduleListContentRow(
             .clipToBounds()
             .background(PlaneatTheme.colors.bg2),
         content = {
-<<<<<<< HEAD
             if (completeShown) {
                 CompleteButton(
                     checked = completionChecked,
                     enabled = interaction.completeButtonEnabled && isMirror.not(),
                     theme = theme,
+                    onToggle = onCompletionToggle,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
                         .graphicsLayer { alpha = geometry().completeAlpha }
@@ -266,22 +240,6 @@ internal fun ScheduleListContentRow(
                         .graphicsLayer { alpha = geometry().handleAlpha }
                 )
             }
-||||||| 254e8615
-            CompleteButton(
-                checked = completionChecked,
-                enabled = interaction.completeButtonEnabled,
-                theme = theme,
-                modifier = Modifier.layoutId(ContentRowSlot.Complete)
-            )
-=======
-            CompleteButton(
-                checked = completionChecked,
-                enabled = interaction.completeButtonEnabled,
-                theme = theme,
-                onToggle = onCompletionToggle,
-                modifier = Modifier.layoutId(ContentRowSlot.Complete)
-            )
->>>>>>> origin/feature/issue965
             ContentTextField(
                 text = title,
                 style = PlaneatTheme.typography.bodyLarge,
