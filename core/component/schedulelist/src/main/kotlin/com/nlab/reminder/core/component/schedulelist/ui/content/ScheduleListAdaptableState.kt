@@ -17,7 +17,6 @@
 package com.nlab.reminder.core.component.schedulelist.ui.content
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -29,18 +28,6 @@ import com.nlab.reminder.core.kotlin.collections.IdentityList
 import com.nlab.reminder.core.kotlin.collections.toIdentityList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/**
- * @author Doohyun
- */
-@Immutable
-sealed class ScheduleListItemsAdaptation {
-    internal data object Absent : ScheduleListItemsAdaptation()
-    internal data class Exist(
-        val items: IdentityList<ScheduleListItem>,
-        val replayStamp: Long
-    ) : ScheduleListItemsAdaptation()
-}
 
 @Composable
 fun <T : ScheduleListElement> rememberScheduleListItemsAdaptationState(
