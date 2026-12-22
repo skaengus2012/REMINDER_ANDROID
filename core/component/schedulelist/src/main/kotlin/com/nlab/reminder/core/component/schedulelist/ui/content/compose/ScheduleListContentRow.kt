@@ -83,14 +83,10 @@ import kotlin.math.roundToInt
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
-<<<<<<< HEAD
  * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
  * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
  * throttles it.
-||||||| 44d92eb
-=======
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
->>>>>>> origin/feature/issue964
  *
  * @author Thalys
  */
@@ -105,13 +101,9 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
-<<<<<<< HEAD
     completionPending: Boolean,
     onCompletionToggle: (Boolean) -> Unit,
-||||||| 44d92eb
-=======
     resources: ScheduleListContentRowResources,
->>>>>>> origin/feature/issue964
     modifier: Modifier = Modifier,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
@@ -144,12 +136,8 @@ internal fun ScheduleListContentRow(
                 checked = completionChecked,
                 enabled = interaction.completeButtonEnabled,
                 theme = theme,
-<<<<<<< HEAD
                 onToggle = onCompletionToggle,
-||||||| 44d92eb
-=======
                 label = resources.completeToggleLabel,
->>>>>>> origin/feature/issue964
                 modifier = Modifier.layoutId(ContentRowSlot.Complete)
             )
             ContentTextField(
@@ -263,12 +251,8 @@ private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
-<<<<<<< HEAD
     onToggle: (Boolean) -> Unit,
-||||||| 44d92eb
-=======
     label: String,
->>>>>>> origin/feature/issue964
     modifier: Modifier = Modifier,
 ) {
     val color = if (checked) theme.pointColor() else PlaneatTheme.colors.content3
@@ -276,7 +260,6 @@ private fun CompleteButton(
         modifier = modifier
             .size(ButtonSize)
             .testTag("button_complete")
-<<<<<<< HEAD
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -286,25 +269,8 @@ private fun CompleteButton(
                 onValueChange = onToggle
             )
             .semantics { contentDescription = label }
-            .drawBehind {
-||||||| 44d92eb
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
-            .drawBehind {
-=======
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
             .drawWithCache {
                 // Built when the size or the read values change, not on every draw.
->>>>>>> origin/feature/issue964
                 val strokeWidth = CheckStrokeWidth.toPx()
                 val stroke = Stroke(width = strokeWidth)
                 val ringRadius = CheckSize.toPx() / 2 - strokeWidth / 2
@@ -475,14 +441,9 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
-<<<<<<< HEAD
                 completionPending = false,
-                onCompletionToggle = {}
-||||||| 44d92eb
-                titleFirstLineHeight = 49
-=======
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
->>>>>>> origin/feature/issue964
             )
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
@@ -494,14 +455,9 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
-<<<<<<< HEAD
                 completionPending = false,
-                onCompletionToggle = {}
-||||||| 44d92eb
-                titleFirstLineHeight = 49
-=======
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
->>>>>>> origin/feature/issue964
             )
         }
     }

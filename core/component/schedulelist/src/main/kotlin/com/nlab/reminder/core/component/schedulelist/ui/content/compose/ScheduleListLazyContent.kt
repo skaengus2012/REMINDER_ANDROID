@@ -320,12 +320,8 @@ internal fun ScheduleListLazyContent(
                     },
                     buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
-<<<<<<< HEAD
                     onCompletionToggle = onCompletionToggle,
-||||||| 44d92eb
-=======
                     contentRowResources = contentRowResources,
->>>>>>> origin/feature/issue964
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = Modifier.animateItem()
                 )

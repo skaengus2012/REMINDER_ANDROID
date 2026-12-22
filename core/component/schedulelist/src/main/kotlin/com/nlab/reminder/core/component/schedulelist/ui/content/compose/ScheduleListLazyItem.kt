@@ -54,14 +54,10 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
  * when there is none.
  * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
-<<<<<<< HEAD
  * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
  * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
-||||||| 44d92eb
-=======
  *
  * @author Thalys
->>>>>>> origin/feature/issue964
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -73,12 +69,8 @@ internal fun ScheduleListLazyItem(
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
     titleFirstLineHeight: Int,
-<<<<<<< HEAD
     onCompletionToggle: (ScheduleId, Boolean) -> Unit,
-||||||| 44d92eb
-=======
     contentRowResources: ScheduleListContentRowResources,
->>>>>>> origin/feature/issue964
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,16 +122,12 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 theme = theme,
                 titleFirstLineHeight = titleFirstLineHeight,
-<<<<<<< HEAD
                 completionPending = scheduleListContentCompletionPending(
                     completionChecked = completionChecked,
                     savedComplete = schedule.isComplete
                 ),
                 onCompletionToggle = onRowCompletionToggle,
-||||||| 44d92eb
-=======
                 resources = contentRowResources,
->>>>>>> origin/feature/issue964
                 modifier = modifier
             )
         }
