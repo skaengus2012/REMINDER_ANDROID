@@ -196,5 +196,6 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | requirements.md |
-| 2026-12-22 | Code review round 1 (opus): drop in `finally` when the detector restarts, mirror shown and hidden by the controller in the same frame as the row, mirror locals read through State, mirror focus and complete button off, keys cached | Code review |
 | 2026-12-22 | Design review (opus): gesture keys, hit test, pointers, forced end (D2); list lifecycle gate, owner token, other roots (D3); inert mirror, role, accessibility (D4); ties, key-checked moves, check after measure (D5); scroll request only around the first visible row (D6); dispose, Hidden, selection mode (D7); settle on the animation end, zIndex, pin (D8); FR-18 | Review |
+| 2026-12-22 | Code review round 1 (opus): drop in `finally` when the detector restarts, mirror shown and hidden by the controller in the same frame as the row, mirror locals read through State, mirror focus and complete button off, keys cached | Code review |
+| 2026-12-22 | Code review round 2 (opus, ready): presenter cleared only by its owner, recover offset set before the swap, one key list per shown list | Code review |

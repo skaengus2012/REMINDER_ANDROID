@@ -258,7 +258,8 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
-        val keys = dragController.reorder.shownKeys
+        // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
+        val keys = remember(items) { dragController.reorder.shownKeys }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         val haptic = LocalHapticFeedback.current

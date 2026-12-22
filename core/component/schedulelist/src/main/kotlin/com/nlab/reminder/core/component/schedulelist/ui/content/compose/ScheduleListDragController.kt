@@ -228,9 +228,10 @@ internal class ScheduleListDragController(
                 visibleItems.firstOrNull { it.key == key }?.offset?.toFloat() ?: Float.NaN
             }
         }.first { it != null }!!
-        hideMirror()
         if (slotTop.isNaN().not()) {
+            // The offset first, while the row is still invisible, then the row and the mirror swap in one frame.
             recoverOffset.snapTo(drawnTop - slotTop)
+            hideMirror()
             try {
                 recoverOffset.animateTo(
                     targetValue = 0f,
@@ -243,7 +244,7 @@ internal class ScheduleListDragController(
             }
         } else {
             // Not laid out: nothing to animate (the View's NO_POSITION case).
-            recoverOffset.snapTo(0f)
+            hideMirror()
         }
         dispatch(reorder.settle())
     }

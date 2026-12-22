@@ -71,7 +71,7 @@ private fun DragMirrorRegistration(
     DisposableEffect(overlay, dragController, owner, visible) {
         // The controller shows and hides the mirror from the gesture and the drop, outside composition, so the
         // overlay draws it in the same frame in which the row turns invisible (and back).
-        dragController.mirrorPresenter = { key ->
+        val presenter: (String?) -> Unit = { key ->
             if (key == null || visible.not()) {
                 overlay.hide(owner)
             } else {
@@ -87,8 +87,10 @@ private fun DragMirrorRegistration(
                 )
             }
         }
+        dragController.mirrorPresenter = presenter
         onDispose {
-            dragController.mirrorPresenter = null
+            // Only its own presenter: a newer registration may already be in place.
+            if (dragController.mirrorPresenter === presenter) dragController.mirrorPresenter = null
             overlay.hide(owner)
         }
     }
