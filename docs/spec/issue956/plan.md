@@ -30,7 +30,8 @@ a row, the gesture goes on when the dragged row leaves the composition (FR-5).
   `Initial` pass until all pointers are up, also after the first pointer lifts and after a forced end (FR-14), so
   neither the fields nor the list scroll see the rest of the gesture.
 - A platform `ACTION_CANCEL` arrives as a release (`pressed = false`) and drops normally, as `ItemTouchHelper` treats
-  it. Coroutine cancellation (the list leaves the composition) ends the drag in `finally` (D7 `dispose`).
+  it. Coroutine cancellation drops the row in `finally` (the detector can restart while the list stays, on a density
+  or view configuration change); when the list leaves the composition, D7 `dispose` follows.
 - `pointerInput(Unit)`; callbacks and state are read through `rememberUpdatedState`, so nothing restarts the
   gesture mid-drag. Placed as `modifier.then(detector)` before the scrollbar drawing.
 - Hit test: `pointer y + layoutInfo.viewportStartOffset` against `LazyListItemInfo.offset`.
@@ -56,8 +57,10 @@ a row, the gesture goes on when the dragged row leaves the composition (FR-5).
 
 ### D4. Mirror (FR-3, FR-4)
 - The list registers the dragged row's content in the overlay while a drag runs: the same item composable the
-  `LazyColumn` calls, with the same arguments, under the list's `currentCompositionLocalContext`, so theme, time zone
-  and lifecycle owner are the list's.
+  `LazyColumn` calls, with the same arguments, under the list's `currentCompositionLocalContext` (read through
+  State, so a change during the drag reaches the mirror), so theme, time zone and lifecycle owner are the list's.
+- The drag controller shows and hides the mirror itself, from the gesture and the drop, outside composition and in
+  the same snapshot change as the row's visibility, so the row and the mirror swap in the same frame.
 - The overlay places it with `Modifier.layout`/`graphicsLayer` lambdas that read the drag position in the layout and
   draw phases, so a finger move does not recompose the mirror. Size: the list width; height: its own content.
 - `graphicsLayer { alpha = 0.8f; shadowElevation = 8.dp; shape = RectangleShape }`.
@@ -69,7 +72,7 @@ a row, the gesture goes on when the dragged row leaves the composition (FR-5).
 - The original stays laid out with `graphicsLayer { alpha = 0 }` while dragging and is hidden from accessibility
   (View: `INVISIBLE`), so a uiautomator dump has one copy of each id.
 - The mirror is inert: a container `pointerInput` consumes everything (a second finger must not press its complete
-  button), `focusProperties { canFocus = false }`, its fields are disabled, and it is composed with
+  button), `focusProperties { canFocus = false }`, its fields and complete button are disabled, and it is composed with
   `LocalSaveableStateRegistry provides null` (the captured registry belongs to the list, not the item).
 - Rows get a role (`List` or `Mirror`), so a row skips its side effects in the mirror (focus reporting,
   `bringIntoView`, later the selection button and edit state of #955 and #961).
@@ -127,6 +130,8 @@ caller.
   so a reorder is not lost. A judgement call; the View clears its resources and loses the order.
 - Selection mode turning on during a drag does not end it (View: `isLongPressDragEnabled` only gates the start).
 - `isLineVisible` in the local order stays as it was until the echo arrives, as in the View.
+- The keys of the shown order are computed once per value (`shownKeys`) and used by the list, the move check and
+  the settle.
 
 ### D8. Drop and settle
 - On the drop the mirror is removed and the original is drawn again, offset by `drawn top - slot top`, and animates
@@ -191,4 +196,5 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | requirements.md |
+| 2026-12-22 | Code review round 1 (opus): drop in `finally` when the detector restarts, mirror shown and hidden by the controller in the same frame as the row, mirror locals read through State, mirror focus and complete button off, keys cached | Code review |
 | 2026-12-22 | Design review (opus): gesture keys, hit test, pointers, forced end (D2); list lifecycle gate, owner token, other roots (D3); inert mirror, role, accessibility (D4); ties, key-checked moves, check after measure (D5); scroll request only around the first visible row (D6); dispose, Hidden, selection mode (D7); settle on the animation end, zIndex, pin (D8); FR-18 | Review |

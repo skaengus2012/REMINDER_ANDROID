@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -63,24 +64,33 @@ private fun DragMirrorRegistration(
     visible: Boolean,
     mirrorContent: @Composable (draggedKey: String) -> Unit,
 ) {
-    val draggedKey = dragController.reorder.draggedKey
-    if (draggedKey == null || dragController.mirrorShown.not() || visible.not()) return
-
     val localContext = currentCompositionLocalContext
+    val currentLocalContext by rememberUpdatedState(localContext)
     val currentMirrorContent by rememberUpdatedState(mirrorContent)
-    DisposableEffect(overlay, dragController, draggedKey) {
-        val owner = Any()
-        overlay.show(
-            ScheduleListDragMirror(
-                owner = owner,
-                localContext = localContext,
-                listCoordinates = { dragController.listCoordinates },
-                position = { Offset(x = dragController.dragX, y = dragController.drawnTopInList()) },
-                width = { dragController.draggedWidth },
-                content = { currentMirrorContent(draggedKey) }
-            )
-        )
-        onDispose { overlay.hide(owner) }
+    val owner = remember { Any() }
+    DisposableEffect(overlay, dragController, owner, visible) {
+        // The controller shows and hides the mirror from the gesture and the drop, outside composition, so the
+        // overlay draws it in the same frame in which the row turns invisible (and back).
+        dragController.mirrorPresenter = { key ->
+            if (key == null || visible.not()) {
+                overlay.hide(owner)
+            } else {
+                overlay.show(
+                    ScheduleListDragMirror(
+                        owner = owner,
+                        localContext = { currentLocalContext },
+                        listCoordinates = { dragController.listCoordinates },
+                        position = { Offset(x = dragController.dragX, y = dragController.drawnTopInList()) },
+                        width = { dragController.draggedWidth },
+                        content = { currentMirrorContent(key) }
+                    )
+                )
+            }
+        }
+        onDispose {
+            dragController.mirrorPresenter = null
+            overlay.hide(owner)
+        }
     }
 }
 

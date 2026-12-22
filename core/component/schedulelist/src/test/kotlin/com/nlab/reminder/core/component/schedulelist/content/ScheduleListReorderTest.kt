@@ -248,4 +248,11 @@ class ScheduleListReorderTest {
         assertThat(settling.draggedKey, equalTo(keyA))
         assertThat(idle.draggedKey, nullValue())
     }
+
+    @Test
+    fun `Given a shown list, When keys read, Then they are the list keys of the shown order`() {
+        val moved = idleWith(headline, a, b).startDrag(keyA)!!.move(key = keyA, targetKey = keyB)!!
+        assertThat(moved.shownKeys, equalTo(scheduleListItemKeys(listOf(headline, b, a))))
+        assertThat(ScheduleListReorder().shownKeys, equalTo(emptyList()))
+    }
 }

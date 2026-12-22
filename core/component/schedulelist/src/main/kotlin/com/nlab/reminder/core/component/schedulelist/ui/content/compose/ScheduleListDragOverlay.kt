@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,7 +88,8 @@ internal val LocalScheduleListDragOverlay: ProvidableCompositionLocal<ScheduleLi
  * What a list asks the overlay to draw while one of its rows is dragged.
  *
  * @property owner the list that registered it; only the owner can remove it.
- * @property localContext the list's CompositionLocals, so the mirror is composed as the row is.
+ * @property localContext the list's CompositionLocals, so the mirror is composed as the row is. Read in
+ * composition, so a change during a drag reaches the mirror.
  * @property listCoordinates the list's coordinates, read when the mirror is placed.
  * @property position where the mirror's top left is, relative to the list, read in the placement phase.
  * @property width the mirror's width in pixels, read in the measure phase.
@@ -97,7 +99,7 @@ internal val LocalScheduleListDragOverlay: ProvidableCompositionLocal<ScheduleLi
  */
 internal class ScheduleListDragMirror(
     val owner: Any,
-    val localContext: CompositionLocalContext,
+    val localContext: () -> CompositionLocalContext,
     val listCoordinates: () -> LayoutCoordinates?,
     val position: () -> Offset,
     val width: () -> Int,
@@ -159,6 +161,7 @@ private fun DragMirrorLayer(
                 shape = RectangleShape
             }
             .testTag("scheduleList:dragMirror")
+            .focusProperties { canFocus = false }
             // The mirror takes no input: a second finger must not press its buttons.
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -168,7 +171,7 @@ private fun DragMirrorLayer(
                 }
             }
     ) {
-        CompositionLocalProvider(mirror.localContext) {
+        CompositionLocalProvider(mirror.localContext()) {
             // The list's registry belongs to the list, not to the row, so the mirror saves nothing.
             CompositionLocalProvider(LocalSaveableStateRegistry provides null, content = mirror.content)
         }

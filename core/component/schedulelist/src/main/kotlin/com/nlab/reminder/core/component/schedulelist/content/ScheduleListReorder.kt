@@ -83,6 +83,9 @@ internal data class ScheduleListReorder(
     val drag: ScheduleListReorderDrag? = null,
     val pending: ScheduleListDisplay? = null,
 ) {
+    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per value. */
+    val shownKeys: List<String> by lazy(LazyThreadSafetyMode.NONE) { scheduleListItemKeys(shownItems().orEmpty()) }
+
     val isIdle: Boolean get() = drag == null
     val isDragging: Boolean get() = drag != null && drag.settling.not()
     val draggedKey: String? get() = drag?.key
@@ -103,7 +106,7 @@ internal data class ScheduleListReorder(
     fun startDrag(key: String): ScheduleListReorder? {
         if (drag != null) return null
         val items = shownItems() ?: return null
-        val index = scheduleListItemKeys(items).indexOf(key)
+        val index = shownKeys.indexOf(key)
         if (items.getOrNull(index) !is ScheduleListItem.Content) return null
         return copy(drag = ScheduleListReorderDrag(key = key, settling = false, moved = false))
     }
@@ -112,9 +115,8 @@ internal data class ScheduleListReorder(
     fun move(key: String, targetKey: String): ScheduleListReorder? {
         if (drag == null || drag.settling || drag.key != key) return null
         val items = shownItems() ?: return null
-        val keys = scheduleListItemKeys(items)
-        val from = keys.indexOf(key)
-        val to = keys.indexOf(targetKey)
+        val from = shownKeys.indexOf(key)
+        val to = shownKeys.indexOf(targetKey)
         if (from < 0 || to < 0 || from == to || isScheduleListItemMovable(items[to]).not()) return null
         val movedItems = items.toMutableList().apply { add(to, removeAt(from)) }
         return copy(

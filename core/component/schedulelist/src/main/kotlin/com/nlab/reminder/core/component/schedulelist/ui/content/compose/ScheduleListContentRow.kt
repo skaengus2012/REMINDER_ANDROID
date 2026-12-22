@@ -136,7 +136,7 @@ internal fun ScheduleListContentRow(
         content = {
             CompleteButton(
                 checked = completionChecked,
-                enabled = interaction.completeButtonEnabled,
+                enabled = interaction.completeButtonEnabled && isMirror.not(),
                 theme = theme,
                 modifier = Modifier.layoutId(ContentRowSlot.Complete)
             )

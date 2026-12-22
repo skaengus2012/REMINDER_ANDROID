@@ -41,10 +41,12 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorder
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.isScheduleListItemMovable
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragTargetKey
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListItemKeys
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -74,6 +76,19 @@ internal class ScheduleListDragController(
     /** The mirror is drawn (from the long press to the drop). */
     var mirrorShown: Boolean by mutableStateOf(false)
         private set
+
+    /**
+     * Shows the mirror of a key in the overlay, or hides it with `null`. Called outside composition, in the same
+     * snapshot change as [mirrorShown], so the row and its mirror swap in the same frame.
+     */
+    var mirrorPresenter: ((key: String?) -> Unit)? = null
+        set(value) {
+            field = value
+            value?.invoke(mirrorKey)
+        }
+
+    /** The key whose mirror is drawn, or `null`. */
+    val mirrorKey: String? get() = if (mirrorShown) reorder.draggedKey else null
 
     /** How far the finger moved sideways since the long press. */
     var dragX: Float by mutableFloatStateOf(0f)
@@ -125,8 +140,8 @@ internal class ScheduleListDragController(
         dragX = 0f
         drawnTop = startTop
         draggedWidth = listState.layoutInfo.viewportSize.width
-        scope.launch { recoverOffset.snapTo(0f) }
         mirrorShown = true
+        mirrorPresenter?.invoke(key)
         return true
     }
 
@@ -146,7 +161,7 @@ internal class ScheduleListDragController(
     /** The list leaves the composition. */
     fun dispose() {
         settleJob?.cancel()
-        mirrorShown = false
+        hideMirror()
         dispatch(reorder.dispose(), applyShow = false)
     }
 
@@ -157,7 +172,7 @@ internal class ScheduleListDragController(
     fun moveIfNeeded() {
         val key = reorder.takeIf { it.isDragging }?.draggedKey ?: return
         val items = (reorder.display as? ScheduleListDisplay.Shown)?.items ?: return
-        val keys = scheduleListItemKeys(items)
+        val keys = reorder.shownKeys
         val layoutInfo = listState.layoutInfo
         val visibleItems = layoutInfo.visibleItemsInfo
         // Wait until the last move is laid out, as ItemTouchHelper waits while a layout is requested.
@@ -203,7 +218,7 @@ internal class ScheduleListDragController(
      */
     private suspend fun settle() {
         val key = reorder.draggedKey
-        val keys = (reorder.display as? ScheduleListDisplay.Shown)?.items?.let(::scheduleListItemKeys).orEmpty()
+        val keys = reorder.shownKeys
         // The slot of the last move must be laid out before its top is read.
         val slotTop = snapshotFlow {
             val visibleItems = listState.layoutInfo.visibleItemsInfo
@@ -213,18 +228,29 @@ internal class ScheduleListDragController(
                 visibleItems.firstOrNull { it.key == key }?.offset?.toFloat() ?: Float.NaN
             }
         }.first { it != null }!!
-        mirrorShown = false
+        hideMirror()
         if (slotTop.isNaN().not()) {
             recoverOffset.snapTo(drawnTop - slotTop)
-            recoverOffset.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(durationMillis = RECOVER_DURATION_MILLIS, easing = RecoverEasing)
-            )
+            try {
+                recoverOffset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = RECOVER_DURATION_MILLIS, easing = RecoverEasing)
+                )
+            } catch (e: CancellationException) {
+                // Only this job's own cancellation stops the settle; an interrupted animation still settles.
+                currentCoroutineContext().ensureActive()
+                recoverOffset.snapTo(0f)
+            }
         } else {
             // Not laid out: nothing to animate (the View's NO_POSITION case).
             recoverOffset.snapTo(0f)
         }
         dispatch(reorder.settle())
+    }
+
+    private fun hideMirror() {
+        mirrorShown = false
+        mirrorPresenter?.invoke(null)
     }
 }
 
@@ -264,24 +290,32 @@ internal fun Modifier.scheduleListLongPressDrag(
         onStarted()
 
         var followsPointer = true
-        do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (followsPointer) {
-                val change = event.changes.firstOrNull { it.id == down.id }
-                when {
-                    dragController.isDragging.not() -> followsPointer = false
-                    change == null || change.pressed.not() -> {
-                        followsPointer = false
-                        dragController.drop()
-                    }
-                    else -> {
-                        dragController.dragTo(change.position)
-                        dragController.moveIfNeeded()
+        try {
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (followsPointer) {
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    when {
+                        dragController.isDragging.not() -> followsPointer = false
+                        change == null || change.pressed.not() -> {
+                            followsPointer = false
+                            dragController.drop()
+                        }
+                        else -> {
+                            dragController.dragTo(change.position)
+                            dragController.moveIfNeeded()
+                        }
                     }
                 }
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        } finally {
+            // The gesture can be restarted while the list stays (a density or view configuration change); drop
+            // then, so the list does not stay in a drag. drop() does not suspend.
+            if (followsPointer && dragController.isDragging && dragController.reorder.draggedKey == key) {
+                dragController.drop()
             }
-            event.changes.forEach { it.consume() }
-        } while (event.changes.any { it.pressed })
+        }
     }
 }
 
