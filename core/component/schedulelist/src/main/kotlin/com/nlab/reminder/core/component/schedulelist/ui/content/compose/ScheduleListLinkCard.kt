@@ -68,8 +68,9 @@ import kotlin.math.max
  * metadata has one, and the url with the browser icon. Placement comes from [scheduleListLinkCardPlacementOf].
  *
  * The MaterialCardView draws its stroke over its content, which is not inset, and clips it to the corners; so does
- * the border here. TalkBack reads the card as one "Open link" element, as the View's `contentDescription` with
- * `blocksDescendants` (thumbnail and icon are not important for accessibility). It has no click (#932 D2).
+ * the border here. TalkBack reads the card as one "Open link" element, as #966 asks. The View sets the same label but
+ * leaves its link title and url accessible (`blocksDescendants` blocks input focus only; only the thumbnail and the
+ * icon are not important for accessibility). It has no click (#932 D2).
  *
  * @param thumbnailHeight the fixed thumbnail height for the card width; see `ScheduleListLinkThumbnailHeights`.
  * @param textWidth the width of the link title and the url for the card width, or null for
