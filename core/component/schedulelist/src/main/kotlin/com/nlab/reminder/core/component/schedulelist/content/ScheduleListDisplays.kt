@@ -35,11 +35,13 @@ internal sealed class ScheduleListDisplay {
     data object Hidden : ScheduleListDisplay()
 
     /**
-     * [items] are shown. When [restoreScrollPosition] is true, the first visible position from before this update
-     * is kept (an undo replay puts the same rows back and the list must not move).
+     * [items] are shown with [keys] (see [scheduleListItemKeys]), worked out off the main thread. When
+     * [restoreScrollPosition] is true, the first visible position from before this update is kept (an undo replay
+     * puts the same rows back and the list must not move).
      */
     data class Shown(
         val items: List<ScheduleListItem>,
+        val keys: List<Any>,
         val restoreScrollPosition: Boolean,
     ) : ScheduleListDisplay()
 }
@@ -76,7 +78,11 @@ internal fun Flow<ScheduleListItemsAdaptation>.toScheduleListDisplays(
             if (isReplay) {
                 delay(replayDelay)
             }
-            ScheduleListDisplay.Shown(items = adaptation.items, restoreScrollPosition = isReplay)
+            ScheduleListDisplay.Shown(
+                items = adaptation.items,
+                keys = scheduleListItemKeys(adaptation.items),
+                restoreScrollPosition = isReplay
+            )
         }
     }
 }

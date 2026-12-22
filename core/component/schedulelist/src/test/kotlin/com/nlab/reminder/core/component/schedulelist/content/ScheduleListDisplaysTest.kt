@@ -210,6 +210,7 @@ class ScheduleListDisplaysTest {
 
     private fun shown(adaptation: ScheduleListItemsAdaptation.Exist, restore: Boolean) = ScheduleListDisplay.Shown(
         items = adaptation.items,
+        keys = scheduleListItemKeys(adaptation.items),
         restoreScrollPosition = restore
     )
 

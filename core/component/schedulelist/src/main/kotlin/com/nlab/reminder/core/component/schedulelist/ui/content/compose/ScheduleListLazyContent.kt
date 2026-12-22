@@ -44,7 +44,6 @@ import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerat
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListBottomAppbarTargetAlpha
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListItemContentType
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListItemKeys
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbarBackgroundAlpha
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbarTitleVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserInteractionOf
@@ -200,7 +199,7 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
-        val keys = remember(items) { scheduleListItemKeys(items) }
+        val keys = currentDisplay.keys
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         LazyColumn(
