@@ -61,10 +61,13 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDi
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -102,8 +105,10 @@ internal fun ScheduleListLazyContent(
     val coroutineScope = rememberCoroutineScope()
     val userInteractionSync = remember(coroutineScope) { ScheduleListUserInteractionSync(scope = coroutineScope) }
     var display by remember { mutableStateOf<ScheduleListDisplay>(ScheduleListDisplay.Hidden) }
-    // Until the first completion sync, rows show the completion of their item, so completed rows never flash unchecked.
+    // Until the list shows a synced completion value, rows show the completion of their item, so completed rows never
+    // flash unchecked. Asking for a sync is not enough: the value reaches the state through SyncableState's coroutines.
     var completionSynced by remember { mutableStateOf(false) }
+    var awaitedCompletionIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val completionCheckedIds = userInteractionSync.completionCheckedIds.collectAsState()
     val isCompletionChecked: (ScheduleListItem.Content) -> Boolean = remember(completionCheckedIds) {
         { item ->
@@ -169,10 +174,15 @@ internal fun ScheduleListLazyContent(
                 .flowOn(Dispatchers.Default)
                 .collect { interaction ->
                     userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    completionSynced = true
+                    if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
                     userInteractionSync.syncSelected(interaction.selectedIds)
                 }
         }
+    }
+    LaunchedEffect(completionCheckedIds) {
+        snapshotFlow { awaitedCompletionIds.let { awaited -> awaited != null && awaited == completionCheckedIds.value } }
+            .first { shown -> shown }
+        completionSynced = true
     }
     LaunchedEffect(userInteractionSync) {
         userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
