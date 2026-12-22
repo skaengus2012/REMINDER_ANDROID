@@ -35,7 +35,10 @@ show the final layout at once (FR-9).
 
 - The row takes `selectionFraction: () -> Float` and reads it only in measure, placement and `graphicsLayer`, so an
   animated fraction (#957) does not recompose rows every frame.
-- A slot is composed only while its alpha is above 0 (`derivedStateOf`): in #955 the complete button only outside
+- A slot is composed while its alpha is above 0 or the mode moves towards it (`derivedStateOf` on the target mode and
+  the fraction; performance review): a transition (#957) then composes or drops the slots in the pass that changes
+  the mode, not in extra passes when the fraction leaves 0 or reaches 1. Alphas are read through scalar functions in
+  `graphicsLayer`, and the whole geometry only in placement. In #955 the complete button is composed only outside
   selection mode, the selection button and handle only in it. So nothing hidden is hit-tested or read by TalkBack
   (FR-3), and Maestro I1's `assertNotVisible … enabled: true` holds.
 - Input and semantics follow `selectionMode` (the target), not the alpha: the View enables the selection button and
@@ -80,8 +83,9 @@ selected row never flashes unselected. The value is a row parameter, so the mirr
   at once). Nothing is consumed (consuming a down would not stop the list from scrolling anyway), so a vertical drag
   from the button still scrolls the list until #959. #959 claims the gesture by consuming the down in the `Initial`
   pass from the list, so the button then does not fire.
-- No flip while the list is scrolling (`isScrollInProgress`): the View's `RecyclerView` takes a down that stops a
-  fling, so such a tap never reached the button.
+- No flip on a touch while the list is scrolling (`isScrollInProgress`): the View's `RecyclerView` takes a down that
+  stops a fling, so such a tap never reached the button. The accessibility click is no touch and always flips, so the
+  row takes two callbacks: the touch press (#959 replaces it) and the accessibility click.
 - Flip: the row calls the list's `onSelectionPress(item)`; the list calls the new
   `ScheduleListUserInteractionSync.toggleSelected(id)`, which reads the latest decided value (not the collected state,
   which lags), so two quick presses do not set the same value twice. Shown at once, `SelectionUpdate` only when the set
@@ -137,3 +141,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Design review (opus): fraction as a lambda read in layout and draw, input follows the mode, per-row fraction and clip mask noted for #957, `clipToBounds` (D2); only the link card rules, no empty slot (D5); unconsumed downs only, no flip while scrolling, toggle from the sync snapshot, ignored before the first sync, `selectionButtonEnabled`, mirror without the action (D7) | Review |
 | 2026-12-22 | Code review round 1 (opus, not ready): `selected` is reported as checked, so I2 reads `checked` on Compose through a shared flow step (D7); positions in pixels from the rounded sizes (D2); handle disabled outside selection mode and in the mirror (D8); KDoc and test fixes | Code review |
 | 2026-12-22 | Code review round 2 (opus, ready): D7 wording, Maestro version note, comment on the press and the action | Code review |
+| 2026-12-22 | PR reviews (code, performance): first sync in the snapshot, accessibility click outside the fling rule (D7); slots from the target mode and the fraction, scalar alphas (D2); cached ring stroke and mark filter | PR review |

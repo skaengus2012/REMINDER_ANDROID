@@ -437,6 +437,22 @@ class ScheduleListUserInteractionSyncTest {
     }
 
     @Test
+    fun `Given first selection sync not collected yet, When toggled, Then the update keeps the synced selection`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            val received = mutableListOf<SelectionUpdate>()
+            forwardSelectionUpdates(sync, started = MutableStateFlow(true), MutableStateFlow { received += it })
+            runCurrent()
+
+            sync.syncSelected(persistentSetOf(ID_2))
+            sync.toggleSelected(ID_1)
+            runCurrent()
+
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_1, ID_2)))
+            assertThat(received, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_1, ID_2)))))
+        }
+
+    @Test
     fun `Given selection synced, When a selected plan toggled, Then it is deselected at once and emitted`() = runTest {
         val sync = createSync(backgroundScope)
         val received = mutableListOf<SelectionUpdate>()

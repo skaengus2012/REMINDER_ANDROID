@@ -55,8 +55,15 @@ import kotlin.time.Instant
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
+<<<<<<< HEAD
  * @param onSelectionPress a DOWN on a Content row's selection button, with its pointer (#959).
  * @param onSelectionClick the accessibility click of a Content row's selection button (#955).
+||||||| dd585843
+ * @param onSelectionPress a press on a Content row's selection button.
+=======
+ * @param onSelectionPress a touch press on a Content row's selection button.
+ * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
+>>>>>>> origin/feature/issue958
  * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
@@ -71,7 +78,13 @@ internal fun ScheduleListLazyItem(
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
+<<<<<<< HEAD
     onSelectionPress: (PointerId) -> Unit,
+||||||| dd585843
+    onSelectionPress: (ScheduleListItem.Content) -> Unit,
+=======
+    onSelectionPress: (ScheduleListItem.Content) -> Unit,
+>>>>>>> origin/feature/issue958
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
     onHandlePress: (PointerId) -> Unit,
     timingFormatter: ScheduleTimingDisplayFormatter,
@@ -101,6 +114,12 @@ internal fun ScheduleListLazyItem(
                 derivedStateOf { isCompletionChecked(item) }
             }
             val selected by remember(item, isSelected) { derivedStateOf { isSelected(item) } }
+<<<<<<< HEAD
+||||||| dd585843
+            val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
+=======
+            val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
+>>>>>>> origin/feature/issue958
             val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
@@ -123,7 +142,13 @@ internal fun ScheduleListLazyItem(
                 completionChecked = completionChecked,
                 selectionMode = selectionMode,
                 selected = selected,
+<<<<<<< HEAD
                 onSelectionPress = onSelectionPress,
+||||||| dd585843
+                onSelectionPress = { currentOnSelectionPress(item) },
+=======
+                onSelectionPress = { currentOnSelectionPress(item) },
+>>>>>>> origin/feature/issue958
                 onSelectionClick = { currentOnSelectionClick(item) },
                 onHandlePress = onHandlePress,
                 rowDragging = rowDragging,
