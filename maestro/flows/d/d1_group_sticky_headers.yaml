@@ -80,20 +80,25 @@ tags:
             - text: "(Group [0-9]+|Dummy group [0-9]+|Sub group [0-9]+-[0-9]+)"
 - stopRecording
 - takeScreenshot: "d1_scrolled_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
-# The sticky header stays after a rotation; the screenshots show it is the same one.
+# The same header stays pinned after a rotation.
+- copyTextFrom:
+    text: "(Group [0-9]+|Sub group [0-9]+-[0-9]+)"
+    childOf:
+      id: "(.*:id/)?container_stickyHeader"
 - takeScreenshot: "d1_rotate_before_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd
 - assertVisible:
     id: "(.*:id/)?container_stickyHeader"
     containsDescendants:
-      - text: "(Group [0-9]+|Dummy group [0-9]+|Sub group [0-9]+-[0-9]+)"
+      - text: ${maestro.copiedText}
+- takeScreenshot: "d1_rotate_landscape_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd
 - assertVisible:
     id: "(.*:id/)?container_stickyHeader"
     containsDescendants:
-      - text: "(Group [0-9]+|Dummy group [0-9]+|Sub group [0-9]+-[0-9]+)"
+      - text: ${maestro.copiedText}
 - takeScreenshot: "d1_rotate_after_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
 # Compose only: a tap on the sticky header does not reach the row under it, so no field gets focus.
 # The View list lets the tap through (intended difference, #967).

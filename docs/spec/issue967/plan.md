@@ -27,8 +27,9 @@ Pure functions in `content`:
 - `ScheduleListLazyContent` wraps the `LazyColumn` in a `Box` (the caller's modifier moves to the Box) and adds
   `ScheduleListStickyHeaderOverlay` after it, in its own file.
 - The pinned index comes from `derivedStateOf` over `firstVisibleItemIndex`, so the overlay recomposes only when the
-  header changes; a new pinned header therefore shows one frame after the first visible row changes. The offset is read in the placement block of `Modifier.layout` from `layoutInfo` and the overlay's
-  own height, so scrolling only re-places it.
+  header changes; a new pinned header therefore shows one frame after the first visible row changes. The offset is read
+  in the placement block of `Modifier.layout` from `layoutInfo` and the overlay's own height, so scrolling only
+  re-places it.
 - Drawn above the scrollbar, as the View container covers the RecyclerView's scrollbar.
 - Rotation: the list state restores the first visible index, so the first frame pins the right header.
 
