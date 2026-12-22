@@ -43,6 +43,8 @@ sleep 1.5
 "$ADB" shell input text a || { echo "M2: input text failed" >&2; exit 3; }
 sleep 0.5
 keyboard_up "after focusing M-02"
+typed="$(on_screen M-02a)"
+[[ "$typed" == yes ]] || { echo "M2: typing a did not reach M-02's title" >&2; exit 2; }
 
 # The list's upper part stays above the keyboard: swipe between 40% and 10% of its height.
 list_edges="$(bash "$SCRIPTS/bounds.sh" --id recyclerview_schedule --edges)" \
@@ -58,7 +60,7 @@ while :; do
   visible="$(on_screen M-02a)"
   [[ "$visible" == yes ]] || break
   [[ $swipes -lt 8 ]] || { echo "M2: M-02 still on screen after 8 swipes" >&2; exit 3; }
-  "$ADB" shell input swipe "$x" "$lower_y" "$x" "$upper_y" 400
+  "$ADB" shell input swipe "$x" "$lower_y" "$x" "$upper_y" 400 || { echo "M2: input swipe failed" >&2; exit 3; }
   swipes=$((swipes + 1))
   sleep 0.8
 done
@@ -74,7 +76,7 @@ while :; do
   visible="$(on_screen M-02ab)"
   [[ "$visible" == no ]] || break
   [[ $swipes -lt 8 ]] || { echo "M2: M-02ab not back on screen after 8 swipes" >&2; exit 2; }
-  "$ADB" shell input swipe "$x" "$upper_y" "$x" "$lower_y" 400
+  "$ADB" shell input swipe "$x" "$upper_y" "$x" "$lower_y" 400 || { echo "M2: input swipe failed" >&2; exit 3; }
   swipes=$((swipes + 1))
   sleep 0.8
 done
