@@ -23,14 +23,23 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import com.nlab.reminder.core.component.displayformat.ScheduleTimingDisplayResource
+import com.nlab.reminder.core.data.model.Repeat
+import com.nlab.reminder.core.data.model.ScheduleTiming
+import com.nlab.reminder.core.data.model.Tag
+import com.nlab.reminder.core.data.model.genDateOnlyRepeat
+import com.nlab.reminder.core.data.model.genRepeat
+import com.nlab.reminder.core.data.model.genTag
+import com.nlab.reminder.core.kotlin.toNonBlankString
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 import kotlin.math.ceil
+import kotlin.time.Instant
 
 /**
  * @author Thalys
@@ -111,6 +120,66 @@ class ScheduleListDetailTextTest {
     @Test
     fun `Given overdue without timing text, When built, Then there is no overdue range`() {
         assertThat(detailOf(overdue = true, tagTexts = listOf("#a")).overdueRange, nullValue())
+    }
+
+    @Test
+    fun `Given no timing, When built from a schedule, Then only the tags are written and nothing is formatted`() {
+        val formats = RecordingFormats()
+
+        val detail = detailOf(timing = null, tags = listOf(genTag(name = "a".toNonBlankString())), formats = formats)
+
+        assertThat(detail.text.text, equalTo("#a "))
+        assertThat(formats.calls, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a repeating date time, When built from a schedule, Then the local trigger and its date are formatted`() {
+        val formats = RecordingFormats()
+        val repeat = genRepeat()
+
+        val detail = detailOf(
+            timing = ScheduleTiming.DateTime(triggerAt = Instant.parse("2026-12-24T00:30:00Z"), repeat = repeat),
+            formats = formats
+        )
+
+        assertThat(
+            formats.calls,
+            equalTo(listOf("dateTime 2026-12-24T09:30 2026-12-24T09:00", "repeat $repeat 2026-12-24"))
+        )
+        assertThat(detail.text.text, equalTo("dateTime  ↩ repeat  "))
+        assertThat(detail.overdueRange, nullValue())
+    }
+
+    @Test
+    fun `Given a date time without repeat before entry, When built from a schedule, Then it is overdue`() {
+        val formats = RecordingFormats()
+
+        val detail = detailOf(
+            timing = ScheduleTiming.DateTime(triggerAt = Instant.parse("2026-12-23T23:59:00Z"), repeat = null),
+            formats = formats
+        )
+
+        assertThat(formats.calls, equalTo(listOf("dateTime 2026-12-24T08:59 2026-12-24T09:00")))
+        assertThat(detail.text.text, equalTo("dateTime "))
+        assertThat(detail.overdueRange, equalTo(TextRange(0, "dateTime ".length)))
+    }
+
+    @Test
+    fun `Given a repeating date, When built from a schedule, Then the stored date and the same date are formatted`() {
+        val formats = RecordingFormats()
+        val repeat = genDateOnlyRepeat()
+
+        val detail = detailOf(
+            timing = ScheduleTiming.Date(triggerAt = Instant.parse("2026-12-24T00:00:00Z"), dateOnlyRepeat = repeat),
+            timeZone = TimeZone.of("America/New_York"),
+            formats = formats
+        )
+
+        assertThat(
+            formats.calls,
+            equalTo(listOf("date 2026-12-24 2026-12-23T19:00", "repeat $repeat 2026-12-24"))
+        )
+        assertThat(detail.text.text, equalTo("date  ↩ repeat  "))
     }
 
     @Test
@@ -232,6 +301,40 @@ class ScheduleListDetailTextTest {
         tagTexts = tagTexts,
         repeatSymbolBaselineShift = shift
     )
+
+    private fun detailOf(
+        timing: ScheduleTiming?,
+        tags: List<Tag> = emptyList(),
+        timeZone: TimeZone = TimeZone.of("Asia/Seoul"),
+        formats: ScheduleListTimingFormats,
+    ): ScheduleListDetailText = scheduleListDetailTextOf(
+        timing = timing,
+        tags = tags,
+        timeZone = timeZone,
+        // 2026-12-24 09:00 in Seoul.
+        entryAt = Instant.parse("2026-12-24T00:00:00Z"),
+        formats = formats,
+        repeatSymbolBaselineShift = BaselineShift.None
+    )
+
+    private class RecordingFormats : ScheduleListTimingFormats {
+        val calls = mutableListOf<String>()
+
+        override fun dateTime(triggerAt: LocalDateTime, entryAt: LocalDateTime): String {
+            calls += "dateTime $triggerAt $entryAt"
+            return "dateTime"
+        }
+
+        override fun date(triggerAt: LocalDate, entryAt: LocalDateTime): String {
+            calls += "date $triggerAt $entryAt"
+            return "date"
+        }
+
+        override fun repeat(repeat: Repeat, triggerAt: LocalDate): String {
+            calls += "repeat $repeat $triggerAt"
+            return "repeat"
+        }
+    }
 
     private fun dateTimeResource(triggerMinute: Int, entryMinute: Int) = ScheduleTimingDisplayResource.DateTime(
         triggerAt = LocalDateTime(year = 2026, month = 12, day = 24, hour = 9, minute = triggerMinute),

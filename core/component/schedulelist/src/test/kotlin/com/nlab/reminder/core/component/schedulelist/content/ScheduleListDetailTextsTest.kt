@@ -25,11 +25,14 @@ import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.genScheduleId
 import com.nlab.reminder.core.data.model.genTag
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
@@ -90,6 +93,31 @@ class ScheduleListDetailTextsTest {
 
         assertThat(builds.size, equalTo(1))
         assertThat(second.find(id, timingAt(1), tags), sameInstance(first.find(id, timingAt(1), tags)))
+    }
+
+    @Test
+    fun `Given the same schedules and environment, When next built, Then the same cache is returned`() {
+        val sources = listOf(contentItem(timing = timingAt(1)).source(), contentItem(timing = timingAt(2)).source())
+        val first = ScheduleListDetailTexts.Empty.next(sources, "env", recording(mutableListOf()))
+
+        val second = first.next(sources.map { it.copy(tags = it.tags.toList()) }, "env", recording(mutableListOf()))
+
+        assertThat(second, sameInstance(first))
+    }
+
+    @Test
+    fun `Given one schedule less, When next built, Then a new cache keeps the texts of the others`() {
+        val kept = contentItem(timing = timingAt(1)).source()
+        val removed = contentItem(timing = timingAt(2)).source()
+        val first = ScheduleListDetailTexts.Empty.next(listOf(kept, removed), "env", recording(mutableListOf()))
+
+        val second = first.next(listOf(kept), "env", recording(mutableListOf()))
+
+        assertThat(second, not(sameInstance(first)))
+        assertThat(
+            second.find(kept.id, kept.timing, kept.tags),
+            sameInstance(first.find(kept.id, kept.timing, kept.tags))
+        )
     }
 
     @Test
@@ -154,6 +182,52 @@ class ScheduleListDetailTextsTest {
         assertThat(results.single().display, sameInstance(shown))
         assertThat(results.single().detailTexts.findText(item), equalTo("${item.source().timing}|env"))
     }
+
+    @Test
+    fun `Given displays arriving while the collector is busy, When collected, Then every display arrives in order`() =
+        runTest {
+            val displays = List(3) { index ->
+                ScheduleListDisplay.Shown(items = listOf(contentItem()), restoreScrollPosition = index == 1)
+            }
+            val results = mutableListOf<ScheduleListDisplayWithDetails>()
+            val job = launch {
+                displays.asFlow()
+                    .withScheduleListDetailTexts(
+                        environments = MutableStateFlow("env"),
+                        build = recording(mutableListOf())
+                    )
+                    .collect { result ->
+                        results += result
+                        // A slow collector lets the next displays queue up, as a busy main thread does.
+                        delay(100)
+                    }
+            }
+            advanceUntilIdle()
+            job.cancel()
+
+            assertThat(results.map { it.display }, equalTo(displays))
+        }
+
+    @Test
+    fun `Given displays before the first environment, When it arrives, Then each display arrives with it`() =
+        runTest {
+            val first = ScheduleListDisplay.Shown(items = listOf(contentItem()), restoreScrollPosition = false)
+            val second = ScheduleListDisplay.Shown(items = listOf(contentItem()), restoreScrollPosition = true)
+            val environments = MutableSharedFlow<String>()
+            val results = mutableListOf<ScheduleListDisplayWithDetails>()
+            backgroundScope.launch {
+                flowOf<ScheduleListDisplay>(first, second)
+                    .withScheduleListDetailTexts(environments = environments, build = recording(mutableListOf()))
+                    .collect { results += it }
+            }
+            runCurrent()
+            assertThat(results, equalTo(emptyList()))
+
+            environments.emit("env")
+            runCurrent()
+
+            assertThat(results.map { it.display }, equalTo(listOf<ScheduleListDisplay>(first, second)))
+        }
 
     @Test
     fun `Given a shown display, When the environment changes, Then the same display arrives with new texts`() = runTest {

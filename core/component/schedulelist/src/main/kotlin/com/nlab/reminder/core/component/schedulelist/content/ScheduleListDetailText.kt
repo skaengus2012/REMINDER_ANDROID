@@ -26,6 +26,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
 import com.nlab.reminder.core.component.displayformat.ScheduleTimingDisplayResource
+import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
+import com.nlab.reminder.core.data.model.Repeat
+import com.nlab.reminder.core.data.model.ScheduleTiming
+import com.nlab.reminder.core.data.model.Tag
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 /**
  * The detail line (timing and tags) of a Content row, built off the main thread (#964, D5 of #932).
@@ -95,6 +103,63 @@ internal fun scheduleListDetailTextOf(
         overdueRange = if (overdue && timingLength > 0) TextRange(0, timingLength) else null,
         repeatSymbolRange = repeatSymbolRange,
         tagRanges = tagRanges,
+    )
+}
+
+/**
+ * The parts of the detail line that need Android resources: the formatted trigger and the repeat text.
+ *
+ * @author Thalys
+ */
+internal interface ScheduleListTimingFormats {
+    fun dateTime(triggerAt: LocalDateTime, entryAt: LocalDateTime): String
+    fun date(triggerAt: LocalDate, entryAt: LocalDateTime): String
+    fun repeat(repeat: Repeat, triggerAt: LocalDate): String
+}
+
+/**
+ * The detail line of a schedule, as the View's `ScheduleTimingDisplayFormatter` and `TagsDisplayFormatter` write it:
+ * the trigger in [timeZone] (a date-only trigger as it is stored, in UTC), its repeat for the trigger's date, the
+ * overdue state against [entryAt], then the tags.
+ */
+internal fun scheduleListDetailTextOf(
+    timing: ScheduleTiming?,
+    tags: List<Tag>,
+    timeZone: TimeZone,
+    entryAt: Instant,
+    formats: ScheduleListTimingFormats,
+    repeatSymbolBaselineShift: BaselineShift,
+): ScheduleListDetailText {
+    val tagTexts = tags.map(::tagDisplayText)
+    if (timing == null) {
+        return scheduleListDetailTextOf(
+            dateTimeText = "",
+            repeatText = "",
+            overdue = false,
+            tagTexts = tagTexts,
+            repeatSymbolBaselineShift = repeatSymbolBaselineShift
+        )
+    }
+    val resource = ScheduleTimingDisplayResource(timing, timeZone, entryAt)
+    val dateTimeText: String
+    val repeatText: String
+    when (resource) {
+        is ScheduleTimingDisplayResource.DateTime -> {
+            dateTimeText = formats.dateTime(triggerAt = resource.triggerAt, entryAt = resource.entryAt)
+            repeatText = resource.repeat?.let { formats.repeat(it, triggerAt = resource.triggerAt.date) }.orEmpty()
+        }
+
+        is ScheduleTimingDisplayResource.Date -> {
+            dateTimeText = formats.date(triggerAt = resource.triggerAt, entryAt = resource.entryAt)
+            repeatText = resource.repeat?.let { formats.repeat(it, triggerAt = resource.triggerAt) }.orEmpty()
+        }
+    }
+    return scheduleListDetailTextOf(
+        dateTimeText = dateTimeText,
+        repeatText = repeatText,
+        overdue = scheduleTimingOverdue(resource),
+        tagTexts = tagTexts,
+        repeatSymbolBaselineShift = repeatSymbolBaselineShift
     )
 }
 
