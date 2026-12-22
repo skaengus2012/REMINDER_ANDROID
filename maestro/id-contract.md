@@ -34,6 +34,11 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 | `all:menuSelect` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllScreen.kt` |
 | `all:menuCompletedVisibility` | All menu, show or hide completed item (popup) | same |
 
+## Compose test tags in the list
+| Tag | Element | Set in |
+|-----|---------|------------|
+| `container_stickyHeader` | The sticky header (same name as the View container, which holds the View sticky header) | `core/component/schedulelist/.../ui/content/compose/ScheduleListStickyHeaderOverlay.kt` |
+
 ## View ids in the schedule list
 From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
 
@@ -61,15 +66,17 @@ Notes:
 `home:categoryAll`, `scheduleList:toolbarMenu`, `scheduleList:toolbarSelectionComplete`,
 `scheduleList:toolbarEditComplete`, `all:menuSelect`, `all:menuCompletedVisibility`,
 `recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
-`button_complete`, `button_selection`.
+`button_complete`, `button_selection`, `container_stickyHeader`.
 
 ## Launch arguments
 | Argument | Values | Default | Read by |
 |----------|--------|---------|---------|
 | `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953 (`ScheduleListImplementationSetting` in `app/src/debug`). The debug app saves the value and keeps it until another value or a data clear; a release build ignores it and always shows the View list. |
+| `scheduleListDummy` | `none`, `groupHeaders` | `none` | The debug dummy list from #967 (`ScheduleListDebugDummySetting` in `app/src/debug`). `groupHeaders` adds 8 group headers with 2 sub group headers each and spreads the plans over them, in both lists. Read from the launch intent only, not saved; a release build ignores it. |
 
-`flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value
-(`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given.
+`flows/common/launch.yaml` passes `scheduleListImpl` from the `SCHEDULE_LIST_IMPL` env value
+(`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given. It always
+passes `scheduleListDummy: none`; `flows/d/d1_group_sticky_headers.yaml` relaunches with `groupHeaders`.
 
 ## State the flows rely on
 - `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.
