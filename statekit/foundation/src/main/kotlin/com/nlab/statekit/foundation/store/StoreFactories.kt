@@ -40,7 +40,9 @@ fun <A : Any, S : Any> StoreMaterialScope.createStore(
 ): Store<A, S> = createStoreOrigin(
     coroutineScope = createStoreMaterialCoroutineScope(
         coroutineScope = baseCoroutineScope,
-        preferredCoroutineDispatcher = configuration.preferredCoroutineDispatcher,
+        preferredCoroutineDispatcher = configuration.preferredCoroutineDispatcherFactory
+            ?.invoke()
+            ?: configuration.preferredCoroutineDispatcher,
         defaultCoroutineExceptionHandler = configuration.defaultCoroutineExceptionHandler
     ),
     initState = initState,

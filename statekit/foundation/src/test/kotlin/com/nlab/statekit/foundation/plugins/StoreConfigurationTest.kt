@@ -16,6 +16,8 @@
 
 package com.nlab.statekit.foundation.plugins
 
+import io.mockk.mockk
+import kotlinx.coroutines.CoroutineDispatcher
 import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.trueValue
@@ -29,8 +31,24 @@ class StoreConfigurationTest {
     fun `Default StoreConfiguration has empty value`() {
         val storeConfiguration = StoreConfiguration()
         assertThat(storeConfiguration.preferredCoroutineDispatcher, nullValue())
+        assertThat(storeConfiguration.preferredCoroutineDispatcherFactory, nullValue())
         assertThat(storeConfiguration.defaultCoroutineExceptionHandler, nullValue())
         assertThat(storeConfiguration.defaultEffects.isEmpty(), trueValue())
         assertThat(storeConfiguration.defaultSuspendEffects.isEmpty(), trueValue())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `Given dispatcher and dispatcher factory, When create configuration, Then throw exception`() {
+        StoreConfiguration(
+            preferredCoroutineDispatcher = mockk(),
+            preferredCoroutineDispatcherFactory = { mockk<CoroutineDispatcher>() }
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `Given configuration with dispatcher, When copy with dispatcher factory, Then throw exception`() {
+        StoreConfiguration(preferredCoroutineDispatcher = mockk()).copy(
+            preferredCoroutineDispatcherFactory = { mockk<CoroutineDispatcher>() }
+        )
     }
 }

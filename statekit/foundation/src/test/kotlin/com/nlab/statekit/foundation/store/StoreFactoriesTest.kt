@@ -26,6 +26,7 @@ import com.nlab.statekit.reduce.Reduce
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.MatcherAssert.assertThat
+import org.hamcrest.trueValue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * @author Thalys
@@ -57,6 +65,70 @@ class StoreFactoriesTest {
         )
         store.dispatch(TestAction).join()
         verify(exactly = 1) { launchOn.invoke(eq(expectedDispatcher)) }
+    }
+
+    @Test
+    fun `Given dispatcher factory, When create two stores, Then each store runs on its own dispatcher`() = runTest {
+        val createdDispatchers = mutableListOf<CoroutineDispatcher>()
+        val storeMaterialScope = StoreMaterialScope(
+            baseCoroutineScope = this,
+            configuration = StoreConfiguration(
+                preferredCoroutineDispatcherFactory = {
+                    Dispatchers.Default.limitedParallelism(parallelism = 1).also { createdDispatchers += it }
+                }
+            )
+        )
+        val executedDispatchers = mutableListOf<CoroutineDispatcher>()
+        val stores = List(size = 2) {
+            storeMaterialScope.createStore(
+                initState = TestState,
+                reduce = Reduce(
+                    effect = Effect.SuspendNode<TestAction, TestState> { _, _, _ ->
+                        executedDispatchers += currentCoroutineContext()[CoroutineDispatcher]!!
+                    }
+                )
+            )
+        }
+        assertThat(createdDispatchers.size, equalTo(2))
+        assertThat(createdDispatchers[0] !== createdDispatchers[1], trueValue())
+
+        stores.forEach { store -> store.dispatch(TestAction).join() }
+        assertThat(executedDispatchers, equalTo(createdDispatchers))
+    }
+
+    @Test
+    fun `Given serial dispatcher factory, When one store is blocked, Then other store dispatch completes`() = runTest {
+        val storeMaterialScope = StoreMaterialScope(
+            // Shared serial fallback: without the factory, both stores would wait on one thread.
+            baseCoroutineScope = CoroutineScope(Dispatchers.Default.limitedParallelism(parallelism = 1)),
+            configuration = StoreConfiguration(
+                preferredCoroutineDispatcherFactory = { Dispatchers.Default.limitedParallelism(parallelism = 1) }
+            )
+        )
+        val blockStarted = CompletableDeferred<Unit>()
+        val releaseBlock = CountDownLatch(1)
+        val blockedStore = storeMaterialScope.createStore(
+            initState = TestState,
+            reduce = Reduce(
+                effect = Effect.Node<TestAction, TestState> { _, _ ->
+                    blockStarted.complete(Unit)
+                    releaseBlock.await()
+                }
+            )
+        )
+        val otherStore = storeMaterialScope.createStore<TestAction, TestState>(initState = TestState)
+
+        val blockedJob = blockedStore.dispatch(TestAction)
+        try {
+            blockStarted.await()
+            val otherCompleted = withContext(Dispatchers.Default) {
+                withTimeoutOrNull(timeout = 5.seconds) { otherStore.dispatch(TestAction).join() } != null
+            }
+            assertThat(otherCompleted, trueValue())
+        } finally {
+            releaseBlock.countDown()
+        }
+        blockedJob.join()
     }
 
     @Test(expected = IllegalStateException::class)
