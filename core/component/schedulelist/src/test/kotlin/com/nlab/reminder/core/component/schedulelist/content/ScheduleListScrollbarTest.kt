@@ -158,6 +158,40 @@ class ScheduleListScrollbarTest {
         assertThat(visibilities, equalTo(listOf(true)))
     }
 
+    @Test
+    fun `Given no content space, When thumb computed, Then there is no thumb`() {
+        val items = rows(firstIndex = 0, count = 10, size = 100)
+
+        assertThat(thumb(items = items, totalItemCount = 100, contentEnd = 0), equalTo(null))
+    }
+
+    @Test
+    fun `Given only rows outside the content space, When thumb computed, Then there is no thumb`() {
+        val items = listOf(
+            ScrollbarItem(index = 0, offset = -100, size = 100),
+            ScrollbarItem(index = 11, offset = 1000, size = 100),
+        )
+
+        assertThat(thumb(items = items, totalItemCount = 100), equalTo(null))
+    }
+
+    @Test
+    fun `Given default hide delay, When scrolling stops, Then scrollbar hides after 300 ms`() = runTest {
+        val scrolling = MutableStateFlow(true)
+        val visibilities = mutableListOf<Boolean>()
+        backgroundScope.launch { scrolling.toScrollbarVisibility().collect(visibilities::add) }
+        runCurrent()
+
+        scrolling.value = false
+        advanceTimeBy(299.milliseconds)
+        runCurrent()
+        assertThat(visibilities, equalTo(listOf(true)))
+
+        advanceTimeBy(1.milliseconds)
+        runCurrent()
+        assertThat(visibilities, equalTo(listOf(true, false)))
+    }
+
     private fun rows(firstIndex: Int, count: Int, size: Int, firstOffset: Int = 0): List<ScrollbarItem> =
         List(count) { i -> ScrollbarItem(index = firstIndex + i, offset = firstOffset + i * size, size = size) }
 

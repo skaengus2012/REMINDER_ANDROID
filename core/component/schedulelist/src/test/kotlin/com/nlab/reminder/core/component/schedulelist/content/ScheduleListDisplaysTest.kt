@@ -156,6 +156,38 @@ class ScheduleListDisplaysTest {
         assertThat(displays, equalTo(listOf(shown(replay, restore = true))))
     }
 
+    @Test
+    fun `Given items shown, When same stamp with different items arrives, Then the new items are shown`() = runTest {
+        val (input, displays) = collectDisplays()
+        val first = exist(stamp = 0)
+        val changed = exist(stamp = 0)
+        input.emit(first)
+        runCurrent()
+
+        input.emit(changed)
+        runCurrent()
+
+        assertThat(displays, equalTo(listOf(shown(first, restore = false), shown(changed, restore = false))))
+    }
+
+    @Test
+    fun `Given default replay delay, When replay arrives while shown, Then it is shown after 500 ms`() = runTest {
+        val input = MutableSharedFlow<ScheduleListItemsAdaptation>()
+        val displays = mutableListOf<ScheduleListDisplay>()
+        backgroundScope.launch { input.toScheduleListDisplays(isShown = { true }).collect(displays::add) }
+        runCurrent()
+        val replay = exist(stamp = 1)
+
+        input.emit(replay)
+        advanceTimeBy(499.milliseconds)
+        runCurrent()
+        assertThat(displays, equalTo(emptyList()))
+
+        advanceTimeBy(1.milliseconds)
+        runCurrent()
+        assertThat(displays, equalTo(listOf(shown(replay, restore = true))))
+    }
+
     private fun TestScope.collectDisplays(): Pair<MutableSharedFlow<ScheduleListItemsAdaptation>, List<ScheduleListDisplay>> {
         val input = MutableSharedFlow<ScheduleListItemsAdaptation>()
         val displays = mutableListOf<ScheduleListDisplay>()
