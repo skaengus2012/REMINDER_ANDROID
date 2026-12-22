@@ -68,7 +68,7 @@ class StoreFactoriesTest {
     }
 
     @Test
-    fun `Given dispatcher factory, When create stores and dispatch, Then each store executes on its own dispatcher`() = runTest {
+    fun `Given dispatcher factory, When create two stores, Then each store runs on its own dispatcher`() = runTest {
         val createdDispatchers = mutableListOf<CoroutineDispatcher>()
         val storeMaterialScope = StoreMaterialScope(
             baseCoroutineScope = this,
