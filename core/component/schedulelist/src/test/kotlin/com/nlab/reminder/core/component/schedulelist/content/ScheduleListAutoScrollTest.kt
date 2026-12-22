@@ -17,7 +17,7 @@ package com.nlab.reminder.core.component.schedulelist.content
 
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.hamcrest.number.IsCloseTo.closeTo
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
@@ -96,19 +96,19 @@ class ScheduleListAutoScrollTest {
 
     @Test
     fun `Given a frame of a 60 Hz screen, When the distance is taken, Then it is the per-frame value`() {
-        assertThat(scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 1000f / 60).toDouble(), closeTo(20.0, EPS))
+        assertEquals(20.0, scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 1000f / 60).toDouble(), EPS)
     }
 
     @Test
     fun `Given a frame of a 120 Hz screen, When the distance is taken, Then it is half the per-frame value`() {
-        assertThat(scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 1000f / 120).toDouble(), closeTo(10.0, EPS))
-        assertThat(scheduleListAutoScrollDistance(perFrame = -1, frameMillis = 1000f / 120).toDouble(), closeTo(-0.5, EPS))
+        assertEquals(10.0, scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 1000f / 120).toDouble(), EPS)
+        assertEquals(-0.5, scheduleListAutoScrollDistance(perFrame = -1, frameMillis = 1000f / 120).toDouble(), EPS)
     }
 
     @Test
     fun `Given a long frame, When the distance is taken, Then it counts for at most three 60 Hz frames`() {
-        assertThat(scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 3000f / 60).toDouble(), closeTo(60.0, EPS))
-        assertThat(scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 200f).toDouble(), closeTo(60.0, EPS))
+        assertEquals(60.0, scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 3000f / 60).toDouble(), EPS)
+        assertEquals(60.0, scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 200f).toDouble(), EPS)
     }
 
     @Test
