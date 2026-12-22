@@ -83,7 +83,10 @@ internal class ScheduleListEditController(
     private val rows = HashMap<Any, ScheduleListRowEdit>()
     private val forms = HashMap<Any, ScheduleListFormEdit>()
 
-    /** The waiting saves of rows and adds of forms, by their edit. */
+    /**
+     * The waiting saves of rows and adds of forms, by their edit. The edits compare by identity (keep them plain
+     * classes, not data classes), so a new entry for the same key never cancels the old one's job.
+     */
     private val saveJobs = HashMap<Any, Job>()
     private var editCompleteHideJob: Job? = null
 
@@ -249,7 +252,10 @@ internal class ScheduleListEditController(
         if (simpleEdit == null) edit.restoreTitle() else onSave(simpleEdit)
     }
 
-    /** As the View: a blank title adds nothing and keeps the text; otherwise the fields clear, then the plan is added. */
+    /**
+     * As the View: a blank title adds nothing and keeps the text; otherwise the fields clear, then the plan is
+     * added.
+     */
     private fun confirmForm(form: ScheduleListFormEdit) {
         if (isShown(form.key).not()) return
         val simpleAdd = scheduleListSimpleAddOf(title = form.title.text, note = form.note.text) ?: return

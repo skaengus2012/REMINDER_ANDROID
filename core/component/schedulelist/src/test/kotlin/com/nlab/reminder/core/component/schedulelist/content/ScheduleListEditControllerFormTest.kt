@@ -278,6 +278,53 @@ class ScheduleListEditControllerFormTest {
     }
 
     @Test
+    fun `Given a form whose add waits, When it leaves for a configuration change, Then nothing is added`() = runTest {
+        val controller = controller()
+        val form = controller.form()
+        form.focus()
+        form.typeTitle("title")
+        form.blur()
+
+        controller.isChangingConfigurations = { true }
+        controller.detachForm(form)
+        waitConfirm()
+
+        assertThat(added, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a form whose add waits, When the item changes, Then the text stays and is added`() = runTest {
+        val form = controller().form(item = FORM_TYPE1)
+        form.focus()
+        form.typeTitle("title")
+        form.blur()
+
+        form.syncItem(FORM_NONE)
+        assertThat(form.title.text, equalTo("title"))
+        waitConfirm()
+
+        assertThat(added.single().title, equalTo("title".toNonBlankString()))
+        assertThat(form.title, equalTo(TextFieldValue()))
+    }
+
+    @Test
+    fun `Given a focused form, When focus moves to another form, Then the first adds its plan and the second is focused`() = runTest {
+        val controller = controller()
+        val first = controller.form(key = "Form:0", item = FORM_TYPE1)
+        val second = controller.form(key = "Form:1", item = FORM_NONE)
+        first.focus()
+        first.typeTitle("first")
+
+        first.blur()
+        second.focus()
+        waitConfirm()
+
+        assertThat(controller.focusedKey, equalTo("Form:1"))
+        assertThat(controller.editCompleteVisible, equalTo(true))
+        assertThat(added.single().title, equalTo("first".toNonBlankString()))
+    }
+
+    @Test
     fun `Given a form that is not edited, When it leaves, Then nothing is added`() = runTest {
         val controller = controller()
         val form = controller.form()

@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -142,6 +143,7 @@ internal fun ScheduleListFormRow(
     val onTitleFocusChanged: (Boolean) -> Unit = remember(form) {
         { focused -> form.onFieldFocusChanged(ScheduleListEditField.Title, focused) }
     }
+    val onNoteValueChange: (TextFieldValue) -> Unit = remember(form) { { value -> form.onNoteValueChange(value) } }
     val onNoteFocusChanged: (Boolean) -> Unit = remember(form) {
         { focused -> form.onFieldFocusChanged(ScheduleListEditField.Note, focused) }
     }
@@ -178,7 +180,7 @@ internal fun ScheduleListFormRow(
                 if (noteVisible) {
                     FormTextField(
                         value = noteValue,
-                        onValueChange = form::onNoteValueChange,
+                        onValueChange = onNoteValueChange,
                         onFocusChanged = onNoteFocusChanged,
                         style = PlaneatTheme.typography.bodyMedium,
                         color = colors.content2,
@@ -277,7 +279,9 @@ internal fun ScheduleListFormRow(
             .bringIntoViewRequester(form.bringIntoViewRequester)
             .onSizeChanged { size -> form.height = size.height }
     }
-    val focusGroupModifier = remember(form) { Modifier.scheduleListEditFocusGroup(onFocusChanged = form::onRowFocusChanged) }
+    val focusGroupModifier = remember(form) {
+        Modifier.scheduleListEditFocusGroup(onFocusChanged = form::onRowFocusChanged)
+    }
     if (footer) {
         // The whole footer is brought into view, so its space shows above the keyboard too.
         Column(modifier = modifier.then(editModifier)) {
@@ -314,20 +318,17 @@ private fun DashedCircle(
     Box(
         modifier = modifier
             .size(resources.touchableSize)
-            .drawBehind {
+            // The stroke and its dash effect are made once per size, not on every frame the list draws.
+            .drawWithCache {
                 val strokeWidth = resources.checkStrokeWidth.toPx()
                 // A shape drawable insets its stroke by half its width, inside the padded bounds.
                 val radius = size.minDimension / 2 - resources.checkPadding.toPx() - strokeWidth / 2
-                if (radius > 0f) {
-                    drawCircle(
-                        color = color,
-                        radius = radius,
-                        center = center,
-                        style = Stroke(
-                            width = strokeWidth,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashWidth.toPx(), DashGap.toPx()))
-                        )
-                    )
+                val stroke = Stroke(
+                    width = strokeWidth,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashWidth.toPx(), DashGap.toPx()))
+                )
+                onDrawBehind {
+                    if (radius > 0f) drawCircle(color = color, radius = radius, center = center, style = stroke)
                 }
             }
     )

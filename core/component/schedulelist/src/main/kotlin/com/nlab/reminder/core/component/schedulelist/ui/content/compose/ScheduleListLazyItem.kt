@@ -256,6 +256,8 @@ private fun FormItem(
     modifier: Modifier = Modifier,
 ) {
     val form = checkNotNull(formEdit) { "A form needs its edit state" }
+    // In composition, not in a SideEffect, so a cleared form never shows its old text for a frame (#963 F8). The
+    // write is not observed and is thrown away with a composition that is.
     form.syncItem(item)
     ScheduleListFormRow(
         form = form,

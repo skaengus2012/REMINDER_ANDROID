@@ -353,7 +353,8 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(editController) {
         onDispose { editController.dispose() }
     }
-    val hostActivity = LocalContext.current.findActivity()
+    val context = LocalContext.current
+    val hostActivity = remember(context) { context.findActivity() }
     SideEffect {
         // A key that left a shown list is a schedule that is gone; a hidden list still saves (#961 FR-10).
         editController.isShown = { key ->
