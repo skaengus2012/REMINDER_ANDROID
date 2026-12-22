@@ -590,7 +590,16 @@ internal fun ScheduleListLazyContent(
                             }
                         }
                     }
-<<<<<<< HEAD
+                    // A row that leaves the composition (scrolled away, faded out, the list hidden) drops its clamp,
+                    // as the View resets it on attach and detach. Not for the mirror, whose disposal at the drop
+                    // must not reset the real row.
+                    DisposableEffect(key, swipeController) {
+                        onDispose { swipeController.reset(key) }
+                    }
+                } else {
+                    swipeOffset = NoSwipeOffset
+                    swiping = false
+                    onClampDeleteClick = NoClampClick
                 }
                 // The edit state of a Content row (#961), kept by the list. The real row creates it and drops it when
                 // it leaves, which saves an edit in progress; the mirror reads the dragged row's.
@@ -614,23 +623,6 @@ internal fun ScheduleListLazyContent(
                         edit
                     }
                 } else null
-                if (isMirror.not()) {
-||||||| bc24345f0
-                }
-                if (isMirror.not()) {
-=======
->>>>>>> origin/feature/issue960
-                    // A row that leaves the composition (scrolled away, faded out, the list hidden) drops its clamp,
-                    // as the View resets it on attach and detach. Not for the mirror, whose disposal at the drop
-                    // must not reset the real row.
-                    DisposableEffect(key, swipeController) {
-                        onDispose { swipeController.reset(key) }
-                    }
-                } else {
-                    swipeOffset = NoSwipeOffset
-                    swiping = false
-                    onClampDeleteClick = NoClampClick
-                }
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
