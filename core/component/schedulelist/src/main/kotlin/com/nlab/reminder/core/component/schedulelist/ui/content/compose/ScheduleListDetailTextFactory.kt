@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.BaselineShift
 import com.nlab.reminder.core.android.content.res.primaryLocale
 import com.nlab.reminder.core.component.displayformat.ui.repeatDisplayText
@@ -59,17 +59,21 @@ internal data class ScheduleListDetailEnvironment(
     val repeatSymbolBaselineShift: BaselineShift,
 )
 
+/**
+ * @param textMeasurer used once to measure the ascent of the detail text; the list's own measurer.
+ */
 @Composable
 internal fun rememberScheduleListDetailEnvironment(
     entryAt: Instant,
     triggerAtFormatPatterns: TriggerAtFormatPatterns,
+    textMeasurer: TextMeasurer,
 ): ScheduleListDetailEnvironment {
     val resources = LocalResources.current
     // The same primary locale the resources hold, which DateTimeFormatPool formats with, read from the configuration
     // so that a change recomposes and starts a new pool.
     val locale = LocalConfiguration.current.primaryLocale
     val timeZone = LocalTimeZone.current
-    val repeatSymbolBaselineShift = rememberRepeatSymbolBaselineShift()
+    val repeatSymbolBaselineShift = rememberRepeatSymbolBaselineShift(textMeasurer)
     return remember(entryAt, timeZone, triggerAtFormatPatterns, locale, resources, repeatSymbolBaselineShift) {
         ScheduleListDetailEnvironment(
             entryAt = entryAt,
@@ -87,11 +91,10 @@ internal fun rememberScheduleListDetailEnvironment(
  * ascent of the bold detail text, measured once.
  */
 @Composable
-private fun rememberRepeatSymbolBaselineShift(): BaselineShift {
+private fun rememberRepeatSymbolBaselineShift(textMeasurer: TextMeasurer): BaselineShift {
     val resources = LocalResources.current
     val density = LocalDensity.current
     val style = PlaneatTheme.typography.bodySmall
-    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     return remember(resources, density, style, textMeasurer) {
         // A Latin letter needs no fallback font, so its first baseline is the paint's ascent (no font padding).
         val ascentPx = textMeasurer
