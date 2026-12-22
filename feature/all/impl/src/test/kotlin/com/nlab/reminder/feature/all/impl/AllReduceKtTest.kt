@@ -445,6 +445,24 @@ class AllReduceKtTest {
     }
 
     @Test
+    fun `Given no cleanup confirmation, When cleanup confirmed, Then do not delete`() = runTest {
+        val deleteSchedule: DeleteScheduleUseCase = mockk()
+        val traces = genAllReduce(environment = genAllEnvironment(deleteSchedule = deleteSchedule))
+            .test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    completedSchedulesCleanupConfirmation = CompletedSchedulesCleanupConfirmation.Absent
+                )
+            )
+            .actionToDispatch(AllAction.CleanupConfirmAnswered(confirmed = true))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        coVerify(exactly = 0) { deleteSchedule(scheduleIds = any()) }
+        assertThat(traces.errors(), equalTo(emptyList()))
+    }
+
+    @Test
     fun `Given cleanup confirmation, When cleanup not confirmed, Then do not delete`() = runTest {
         val deleteSchedule: DeleteScheduleUseCase = mockk()
         genAllReduce(environment = genAllEnvironment(deleteSchedule = deleteSchedule))

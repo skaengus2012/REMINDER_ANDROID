@@ -96,13 +96,16 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
         }
 
         suspendEffect<CleanupConfirmAnswered> {
-            if (action.confirmed) {
-                environment.deleteSchedule(
-                    scheduleIds = current.scheduleResources.mapToScheduleIds {
-                        it.schedule.isComplete
-                    }
-                ).throwMessageIfFailure(environment.userMessageFactory)
+            if (action.confirmed.not()) {
+                return@suspendEffect
             }
+            if (current.completedSchedulesCleanupConfirmation !is CompletedSchedulesCleanupConfirmation.Present) {
+                return@suspendEffect
+            }
+
+            environment
+                .deleteSchedule(scheduleIds = current.scheduleResources.mapToScheduleIds { it.schedule.isComplete })
+                .throwMessageIfFailure(environment.userMessageFactory)
         }
 
         suspendEffect<StateSyncCompleted> {
