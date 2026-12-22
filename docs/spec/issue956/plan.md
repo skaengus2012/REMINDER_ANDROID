@@ -131,8 +131,9 @@ caller.
   so a reorder is not lost. A judgement call; the View clears its resources and loses the order.
 - Selection mode turning on during a drag does not end it (View: `isLongPressDragEnabled` only gates the start).
 - `isLineVisible` in the local order stays as it was until the echo arrives, as in the View.
-- The keys are computed once per shown list (`ScheduleListDisplay.Shown.keys`) and used by the list, the move
-  check and the settle.
+- The keys come with each shown list (`ScheduleListDisplay.Shown.keys`, worked out off the main thread since the #953
+  review; a schedule's key is its id as a `Long`) and are used by the list, the move check and the settle; a move
+  computes the keys of the moved list once. Keys are `Any`.
 - A schedule shown twice gets its key suffix by position, so a move that would give the dragged row its twin's key
   is rejected (the drag would otherwise follow the twin).
 
@@ -203,3 +204,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Code review round 1 (opus): drop in `finally` when the detector restarts, mirror shown and hidden by the controller in the same frame as the row, mirror locals read through State, mirror focus and complete button off, keys cached | Code review |
 | 2026-12-22 | Code review round 2 (opus, ready): presenter cleared only by its owner, recover offset set before the swap, one key list per shown list | Code review |
 | 2026-12-22 | PR review (code, performance): twin key check in `move`, keys per shown list, one move check per finger move with an early return, no start hook until #958, function name | PR review |
+| 2026-12-22 | Merged the #952 to #954 review fixes: keys are `Any` and come with `Shown`, a replay is told apart by its stamp | Parent branches |

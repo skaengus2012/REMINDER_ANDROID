@@ -40,10 +40,14 @@ class ScheduleListReorderTest {
     private val keyB = keyOf(b)
     private val keyC = keyOf(c)
 
-    private fun keyOf(item: ScheduleListItem.Content): String = scheduleListItemKeys(listOf(item)).single()
+    private fun keyOf(item: ScheduleListItem.Content): Any = scheduleListItemKeys(listOf(item)).single()
 
-    private fun shown(vararg items: ScheduleListItem, restore: Boolean = false) =
-        ScheduleListDisplay.Shown(items = items.toList(), restoreScrollPosition = restore)
+    private fun shown(vararg items: ScheduleListItem, restore: Boolean = false) = ScheduleListDisplay.Shown(
+        items = items.toList(),
+        keys = scheduleListItemKeys(items.toList()),
+        replayStamp = 0,
+        restoreScrollPosition = restore
+    )
 
     private fun idleWith(vararg items: ScheduleListItem): ScheduleListReorder =
         ScheduleListReorder().offer(shown(*items)).reorder
