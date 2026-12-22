@@ -16,14 +16,9 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
-<<<<<<< HEAD
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
-=======
->>>>>>> origin/feature/issue962
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
