@@ -22,8 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 
 /**
@@ -36,11 +34,11 @@ fun <T, R> StateFlow<T>.rememberAccumulatedStateStream(
 ): StateFlow<R> {
     val coroutineScope = rememberCoroutineScope()
     return remember(this, coroutineScope) {
-        val initialValue = initialValueTransform(value)
-        scan(initial = initialValue, operation = accumulator).stateIn(
+        accumulatedStateIn(
             scope = coroutineScope + Dispatchers.Default,
             started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
-            initialValue = initialValue
+            accumulator = accumulator,
+            initialValueTransform = initialValueTransform
         )
     }
 }
