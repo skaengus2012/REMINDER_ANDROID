@@ -97,6 +97,11 @@ internal class ScheduleListUserInteractionSync(
         completionUpdates.trySend(update)
     }
 
+    /**
+     * Whether [id] is selected, including a change that [selectedIds] has not emitted yet.
+     */
+    fun isSelected(id: ScheduleId): Boolean = id in selectedState.snapshot()
+
     fun setSelected(id: ScheduleId, selected: Boolean) {
         val current = selectedState.snapshot()
         val updated = if (selected) current.add(id) else current.remove(id)

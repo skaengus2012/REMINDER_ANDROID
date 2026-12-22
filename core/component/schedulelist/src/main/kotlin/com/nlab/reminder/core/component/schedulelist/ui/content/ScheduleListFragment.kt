@@ -178,7 +178,7 @@ internal class ScheduleListFragment : Fragment() {
                 }
 
                 override fun findSelected(scheduleId: ScheduleId): Boolean {
-                    return scheduleId in userInteractionSync.selectedIds.value
+                    return userInteractionSync.isSelected(scheduleId)
                 }
             },
             onSelectedStateChanged = { scheduleId, selected ->

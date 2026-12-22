@@ -137,6 +137,21 @@ class ScheduleListUserInteractionSyncTest {
     }
 
     @Test
+    fun `Given selection changed but not yet emitted, When isSelected invoked, Then latest selection is returned`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            sync.syncSelected(persistentSetOf(ID_1))
+            runCurrent()
+
+            sync.setSelected(ID_1, selected = false)
+            sync.setSelected(ID_2, selected = true)
+
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_1)))
+            assertThat(sync.isSelected(ID_1), equalTo(false))
+            assertThat(sync.isSelected(ID_2), equalTo(true))
+        }
+
+    @Test
     fun `Given completion events made before first sync, When first sync applied, Then every event is forwarded in order`() =
         runTest {
             val sync = createSync(backgroundScope)
