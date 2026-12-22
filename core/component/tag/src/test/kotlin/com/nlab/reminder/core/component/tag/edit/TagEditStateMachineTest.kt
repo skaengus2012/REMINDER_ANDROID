@@ -333,6 +333,25 @@ class TagEditStateMachineTest {
     }
 
     @Test
+    fun `Given referred tags renamed in synced tags, When reconcile, Then return same state`() {
+        val tag = genTag()
+        val to = genTag(id = TagId(rawId = tag.id.rawId + 1))
+        val renamedTags = listOf(tag, to).map { it.copy(name = "${it.name.value}-renamed".toNonBlankString()) }
+        listOf(
+            TagEditState.AwaitTaskSelection(tag),
+            genRenameState(tag = tag),
+            genMergeState(from = tag, to = to),
+            genDeleteState(tag = tag),
+            TagEditState.Processing(genRenameState(tag = tag)),
+            TagEditState.Processing(genMergeState(from = tag, to = to)),
+            TagEditState.Processing(genDeleteState(tag = tag)),
+        ).forEach { current ->
+            val actualState = genTagEditStateMachine().reconcile(current, renamedTags)
+            assertThat(actualState, equalTo(current))
+        }
+    }
+
+    @Test
     fun `Given task selection with missing tag, When reconcile, Then return none`() {
         val tags = genTags()
         val current = TagEditState.AwaitTaskSelection(genMissingTag(tags))
