@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.apps.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.FrameLayout
 import androidx.activity.compose.setContent
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.android.widget.Toast
 import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResourceId
 import com.nlab.reminder.core.ui.LocalTimeZone
+import com.nlab.reminder.core.component.schedulelist.ui.content.LocalScheduleListImplementation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListHolderActivity
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -52,6 +54,10 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val scheduleListImplementation = ScheduleListImplementationSetting.onCreate(
+            activity = this,
+            savedInstanceState = savedInstanceState
+        )
         setContent {
             val appState = rememberPlaneatAppState(
                 timeZoneMonitor = timeZoneMonitor,
@@ -62,6 +68,7 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
 
             CompositionLocalProvider(
                 LocalTimeZone provides currentTimeZone,
+                LocalScheduleListImplementation provides scheduleListImplementation,
                 // TODO Review whether testTagsAsResourceId should be turned off in the release build variant.
                 LocalTestTagsAsResourceId provides true,
             ) {
@@ -84,6 +91,15 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
                 isVisible = false
             }
             .also { overlay -> addContentView(/*view=*/ overlay, /*params=*/ overlay.layoutParams) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // A debug build can switch the schedule list; the change applies by recreating the Activity.
+        if (ScheduleListImplementationSetting.onNewIntent(activity = this, intent = intent)) {
+            recreate()
+        }
     }
 
     override fun requireScheduleListDragAnchorOverlay(): FrameLayout {
