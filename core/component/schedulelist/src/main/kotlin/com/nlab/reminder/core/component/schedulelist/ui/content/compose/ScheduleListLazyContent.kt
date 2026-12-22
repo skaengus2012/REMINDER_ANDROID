@@ -16,8 +16,6 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -46,8 +44,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
+import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFocusScrollInput
@@ -380,23 +380,17 @@ internal fun ScheduleListLazyContent(
     }
     // The detail field is a View, and a View that loses focus leaves the keyboard up (#962); Compose has no input
     // session of its own to hide then. As ScheduleListFragment, the keyboard hides once no row has been focused for
-    // 100 ms, but only after the detail had focus (the Compose fields hide it themselves) and only when no other text
-    // field took the focus meanwhile.
+    // 100 ms, but only after the detail had focus (scheduleListKeyboardHideStepOf; the Compose fields hide it
+    // themselves) and only when no text editor, a View or a Compose field, took the focus meanwhile.
     val hostView = LocalView.current
     LaunchedEffect(editController, hostView) {
-        var detailHadFocus = false
+        var armed = false
         snapshotFlow { editController.focusedKey?.let(editController::detailFocused) }.collectLatest { detailFocused ->
-            if (detailFocused != null) {
-                detailHadFocus = detailFocused
-                return@collectLatest
-            }
-            if (detailHadFocus.not()) return@collectLatest
+            val step = scheduleListKeyboardHideStepOf(armed = armed, detailFocused = detailFocused)
+            armed = step.armed
+            if (step.waitToHide.not()) return@collectLatest
             delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
-            detailHadFocus = false
-            if (hostView.rootView.findFocus() !is EditText) {
-                hostView.context.getSystemService(InputMethodManager::class.java)
-                    ?.hideSoftInputFromWindow(hostView.windowToken, 0)
-            }
+            if (hostView.rootView.findFocus()?.onCheckIsTextEditor() != true) hostView.hideSoftInputFromWindow()
         }
     }
 

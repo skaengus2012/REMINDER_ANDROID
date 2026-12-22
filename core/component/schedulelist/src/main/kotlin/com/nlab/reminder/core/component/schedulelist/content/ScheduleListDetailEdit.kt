@@ -16,7 +16,6 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextRange
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.kotlin.NonBlankString
@@ -38,7 +37,6 @@ import com.nlab.reminder.core.kotlin.NonBlankString
  *
  * @author Thalys
  */
-@Immutable
 internal data class ScheduleListDetailViewText(
     val prefix: String,
     val prefixColor: Int?,
@@ -125,3 +123,35 @@ internal fun scheduleListSavedTagNames(typedTagNames: Set<NonBlankString>?, tags
  */
 internal fun scheduleListRowFocused(groupFocused: Boolean, detailViewFocused: Boolean): Boolean =
     groupFocused || detailViewFocused
+
+/**
+ * Whether the detail field's View may take focus: not in the mirror, only while fields are enabled, and only with tags
+ * (the View's `setInputAvailable`), except that a focused field stays focusable, so tags removed elsewhere do not take
+ * the focus away from the finger.
+ */
+internal fun scheduleListDetailFocusable(
+    isMirror: Boolean,
+    enabled: Boolean,
+    hasTags: Boolean,
+    detailFocused: Boolean,
+): Boolean = isMirror.not() && enabled && (hasTags || detailFocused)
+
+/**
+ * One step of the keyboard hide after the detail field (#962): a View that loses focus leaves the keyboard up, so as
+ * `ScheduleListFragment` the keyboard hides once no row has been focused for 100 ms, but only when the detail had focus
+ * last (the Compose fields hide it themselves).
+ *
+ * @property armed the detail of the focused row had focus at the last value.
+ * @property waitToHide no row is focused and the detail had focus: hide after the wait, unless a row is focused again.
+ *
+ * @author Thalys
+ */
+internal data class ScheduleListKeyboardHideStep(val armed: Boolean, val waitToHide: Boolean)
+
+/**
+ * The next [ScheduleListKeyboardHideStep] after [armed], for [detailFocused]: whether the focused row's detail has focus,
+ * or null when no row is focused.
+ */
+internal fun scheduleListKeyboardHideStepOf(armed: Boolean, detailFocused: Boolean?): ScheduleListKeyboardHideStep =
+    if (detailFocused != null) ScheduleListKeyboardHideStep(armed = detailFocused, waitToHide = false)
+    else ScheduleListKeyboardHideStep(armed = false, waitToHide = armed)

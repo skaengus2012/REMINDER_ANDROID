@@ -17,7 +17,6 @@
 package com.nlab.reminder.core.component.schedulelist.content
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -39,8 +38,8 @@ import kotlin.time.Instant
  * The detail line (timing and tags) of a Content row, built off the main thread (#964, D5 of #932).
  *
  * [text] carries only the styles that do not depend on the theme: the bold, shifted repeat symbol and the bold tags.
- * Colours are added at render time from [overdueRange] and [tagRanges]: by [scheduleListDetailViewTextOf] for the
- * detail field (#962), or by [scheduleListDetailStyledText] for a Compose text.
+ * Colours are added at render time from [overdueRange] and [tagRanges], by [scheduleListDetailViewTextOf] for the
+ * detail field (#962).
  *
  * @property overdueRange the whole timing text when the schedule is overdue, whatever its completion; null otherwise.
  * @property repeatSymbolRange the repeat symbol `↩`, when the timing repeats.
@@ -174,26 +173,6 @@ internal fun scheduleListDetailTextOf(
 internal fun scheduleTimingOverdue(resource: ScheduleTimingDisplayResource): Boolean = when (resource) {
     is ScheduleTimingDisplayResource.DateTime -> resource.triggerAt < resource.entryAt
     is ScheduleTimingDisplayResource.Date -> resource.triggerAt < resource.entryAt.date
-}
-
-/**
- * Adds the colours to [detail] while drawing: [overdueColor] over the overdue timing unless [completed], and
- * [tagColor] over every tag, completed or not (the View's `TagStyleSpan`).
- */
-internal fun scheduleListDetailStyledText(
-    detail: ScheduleListDetailText,
-    completed: Boolean,
-    overdueColor: Color,
-    tagColor: Color,
-): AnnotatedString {
-    val overdueRange = detail.overdueRange?.takeUnless { completed }
-    if (overdueRange == null && detail.tagRanges.isEmpty()) return detail.text
-    return AnnotatedString.Builder(detail.text).apply {
-        if (overdueRange != null) {
-            addStyle(SpanStyle(color = overdueColor), overdueRange.start, overdueRange.end)
-        }
-        detail.tagRanges.forEach { range -> addStyle(SpanStyle(color = tagColor), range.start, range.end) }
-    }.toAnnotatedString()
 }
 
 /**

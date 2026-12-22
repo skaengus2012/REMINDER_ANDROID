@@ -427,11 +427,13 @@ class ScheduleListEditControllerTest {
         val edit = controller.attach(key = KEY, id = id, title = "title", note = "", tags = listOf(genTag()))
         val typed = setOf("typed".toNonBlankString())
         edit.onDetailViewFocusChanged(focused = true)
-        edit.onDetailUserEdit(tagNames = typed, text = "#typed ")
+        edit.onDetailUserEdit(tagNames = typed)
         assertThat(edit.detailUserEdited, equalTo(true))
         assertThat(edit.detailKeptShown, equalTo(true))
 
+        edit.onDetailTextCopy("#typed ")
         edit.onDetailViewFocusChanged(focused = false)
+        assertThat(edit.detailTypedText.toString(), equalTo("#typed "))
         waitConfirm()
 
         assertThat(saved.single().tagNames, equalTo(typed))
@@ -446,7 +448,7 @@ class ScheduleListEditControllerTest {
         val edit = controller().row(title = "title")
         edit.focus()
         edit.type(" ")
-        edit.onDetailUserEdit(tagNames = emptySet(), text = "")
+        edit.onDetailUserEdit(tagNames = emptySet())
         val resetCount = edit.detailResetCount
 
         edit.blur()
@@ -464,7 +466,7 @@ class ScheduleListEditControllerTest {
         controller.detach(edit)
 
         edit.onDetailViewFocusChanged(focused = true)
-        edit.onDetailUserEdit(tagNames = setOf("a".toNonBlankString()), text = "#a ")
+        edit.onDetailUserEdit(tagNames = setOf("a".toNonBlankString()))
 
         assertThat(edit.rowFocused, equalTo(false))
         assertThat(edit.detailTagNames, nullValue())
@@ -477,11 +479,20 @@ class ScheduleListEditControllerTest {
         val edit = controller.row()
         val typed = setOf("typed".toNonBlankString())
         edit.onDetailViewFocusChanged(focused = true)
-        edit.onDetailUserEdit(tagNames = typed, text = "#typed ")
+        edit.onDetailUserEdit(tagNames = typed)
 
         controller.detach(edit)
 
         assertThat(saved.single().tagNames, equalTo(typed))
+    }
+
+    @Test
+    fun `Given nothing typed in the detail, When a text copy arrives, Then the mirror gets none`() = runTest {
+        val edit = controller().row()
+
+        edit.onDetailTextCopy("#a ")
+
+        assertThat(edit.detailTypedText, nullValue())
     }
 
     private companion object {

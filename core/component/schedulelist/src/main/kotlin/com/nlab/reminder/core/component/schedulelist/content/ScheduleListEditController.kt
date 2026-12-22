@@ -17,7 +17,6 @@
 package com.nlab.reminder.core.component.schedulelist.content
 
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -223,12 +222,16 @@ internal class ScheduleListRowEdit(
     var detailTagNames: Set<NonBlankString>? = null
         private set
 
-    /** A copy of the typed detail text, for the drag mirror only (#962); null when not typed in since the last save. */
-    var detailTypedText: CharSequence? by mutableStateOf(null)
+    /** Whether the detail was typed in since the last save (#962); written only when it flips. */
+    var detailUserEdited: Boolean by mutableStateOf(false)
         private set
 
-    /** Whether the detail was typed in since the last save; changes only when that flips, so typing recomposes nothing. */
-    val detailUserEdited: Boolean by derivedStateOf { detailTypedText != null }
+    /**
+     * A copy of the typed detail text, for the drag mirror only (#962), taken when the detail loses focus (a focused
+     * detail cannot be dragged) or gets a new prefix; null when not typed in since the last save.
+     */
+    var detailTypedText: CharSequence? by mutableStateOf(null)
+        private set
 
     /** Counts the times the detail must show the list's values again (a blank title restored, #962). */
     var detailResetCount: Int by mutableIntStateOf(0)
@@ -347,10 +350,16 @@ internal class ScheduleListRowEdit(
         updateRowFocus()
     }
 
-    /** The detail field was typed in: its current [tagNames] and a copy of its [text] (#962). */
-    fun onDetailUserEdit(tagNames: Set<NonBlankString>, text: CharSequence) {
+    /** The detail field was typed in: its current [tagNames], for the save (#962). */
+    fun onDetailUserEdit(tagNames: Set<NonBlankString>) {
         if (detached) return
         detailTagNames = tagNames
+        if (detailUserEdited.not()) detailUserEdited = true
+    }
+
+    /** A copy of the typed detail [text], for the drag mirror; kept only while the detail has typed text (#962). */
+    fun onDetailTextCopy(text: CharSequence) {
+        if (detached || detailUserEdited.not()) return
         detailTypedText = text
     }
 
@@ -363,6 +372,7 @@ internal class ScheduleListRowEdit(
     internal fun clearDetailEdit() {
         detailTagNames = null
         detailTypedText = null
+        if (detailUserEdited) detailUserEdited = false
     }
 
     internal fun restoreTitle() {

@@ -16,7 +16,6 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -35,7 +34,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.nullValue
-import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 import kotlin.math.ceil
@@ -205,69 +203,6 @@ class ScheduleListDetailTextTest {
     }
 
     @Test
-    fun `Given overdue and not completed, When styled, Then the timing is red and tags take the tag colour`() {
-        val detail = detailOf(dateTimeText = "12/24", overdue = true, tagTexts = listOf("#a"))
-
-        val styled = scheduleListDetailStyledText(detail, completed = false, overdueColor = Red, tagColor = Green)
-
-        assertThat(
-            styled.spanStyles,
-            equalTo(
-                listOf(
-                    AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 6, 8),
-                    AnnotatedString.Range(SpanStyle(color = Red), 0, 6),
-                    AnnotatedString.Range(SpanStyle(color = Green), 6, 8),
-                )
-            )
-        )
-        assertThat(styled.text, equalTo(detail.text.text))
-    }
-
-    @Test
-    fun `Given overdue and completed, When styled, Then the timing is not red and tags keep the tag colour`() {
-        val detail = detailOf(dateTimeText = "12/24", overdue = true, tagTexts = listOf("#a"))
-
-        val styled = scheduleListDetailStyledText(detail, completed = true, overdueColor = Red, tagColor = Green)
-
-        assertThat(
-            styled.spanStyles,
-            equalTo(
-                listOf(
-                    AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 6, 8),
-                    AnnotatedString.Range(SpanStyle(color = Green), 6, 8),
-                )
-            )
-        )
-    }
-
-    @Test
-    fun `Given tags and no overdue timing, When styled, Then only the tags take a colour`() {
-        val detail = detailOf(dateTimeText = "12/24", tagTexts = listOf("#a"))
-
-        val styled = scheduleListDetailStyledText(detail, completed = false, overdueColor = Red, tagColor = Green)
-
-        assertThat(
-            styled.spanStyles,
-            equalTo(
-                listOf(
-                    AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 6, 8),
-                    AnnotatedString.Range(SpanStyle(color = Green), 6, 8),
-                )
-            )
-        )
-    }
-
-    @Test
-    fun `Given nothing to colour, When styled, Then the text is returned as it is`() {
-        val detail = detailOf(dateTimeText = "12/24", overdue = true)
-
-        assertThat(
-            scheduleListDetailStyledText(detail, completed = true, overdueColor = Red, tagColor = Green),
-            sameInstance(detail.text)
-        )
-    }
-
-    @Test
     fun `Given view shifts and ascents, When converted, Then compose rounding lands on the view shift`() {
         for (shiftPx in listOf(-3, -2, -1, 0, 1)) {
             for (ascent in 20..60) {
@@ -347,9 +282,4 @@ class ScheduleListDetailTextTest {
         entryAt = LocalDateTime(year = 2026, month = 12, day = entryDay, hour = 23, minute = 59),
         repeat = null
     )
-
-    private companion object {
-        val Red = Color(0xFFFF1744)
-        val Green = Color(0xFF4FC498)
-    }
 }
