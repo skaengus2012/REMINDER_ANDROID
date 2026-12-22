@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
@@ -59,10 +60,13 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
+import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
+import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
+import com.nlab.reminder.core.ui.LocalTimeZone
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -126,6 +130,21 @@ internal fun ScheduleListLazyContent(
         )
     }
     val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Read once for the whole list, not in every row that scrolls in.
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
+        { timing, completed ->
+            timingFormatter.format(
+                context = context,
+                scheduleTiming = timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completed
+            ).toString()
+        }
+    }
+    val contentRowResources = rememberScheduleListContentRowResources()
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
@@ -272,9 +291,9 @@ internal fun ScheduleListLazyContent(
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
+                    timingTextOf = timingTextOf,
                     titleFirstLineHeight = titleFirstLineHeight,
+                    contentRowResources = contentRowResources,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = Modifier.animateItem()
                 )
