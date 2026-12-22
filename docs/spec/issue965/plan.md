@@ -44,7 +44,9 @@ in `ScheduleListContentRow.kt`.
 ### D5. `completionPending` (FR-6)
 `scheduleListContentCompletionPending(completionChecked, savedComplete) = completionChecked != savedComplete`, from the
 row's shown completion and `schedule.isComplete`. It covers the local value, the 300 ms sync and the backlog worker's
-debounce, which is the span in which the row can move or disappear. Rejected: shown vs the item's backlog value (ends
+debounce, which is the span in which the row can move or disappear. It is also true for the 300 ms sync delay after a
+completion changed elsewhere or a completed row newly shown (later syncs apply late), so #960 may block swipe on such a
+row for that time; a tap-only rule would need a "local value newer than the last sync" signal from the sync. Rejected: shown vs the item's backlog value (ends
 before the row moves), a time window (time handling), and leaving it unfed (in the issue's scope). If the worker
 fails, swipe stays blocked on that row until the data settles. Today it only changes `canStartSwipe`, read by #960.
 
@@ -64,6 +66,8 @@ once #955 and this branch meet.
 - The throttle window outlives a row that scrolls out or moves (the View restarts it on rebind).
 - If the completion work fails, `completionPending` stays true on that row until the data settles, so swipe stays
   blocked there (#960).
+- A completion changed elsewhere, or a completed row newly shown, is pending for the 300 ms sync delay, so swipe is
+  blocked on it for that time (#960).
 
 ## Tasks
 1. Docs: requirements and plan.
@@ -85,3 +89,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial plan, after the Opus design review | requirements.md, review |
 | 2026-12-22 | D2: undispatched window, key opens on cancel; failed completion work in intended differences | Code review round 1 |
+| 2026-12-22 | D5: pending also during the sync delay without a tap | PR review (code) |

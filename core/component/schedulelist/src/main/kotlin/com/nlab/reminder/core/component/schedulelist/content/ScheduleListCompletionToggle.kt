@@ -78,8 +78,10 @@ internal fun toggleScheduleListCompletion(
 }
 
 /**
- * The completion toggle is waiting to apply (#822 in the #932 contract): the row shows a completion that is not saved
- * on the schedule yet, from the tap until the completion work saves it and the row may move.
+ * The completion toggle is waiting to apply (#822 in the #932 contract): the row shows a completion that differs from
+ * the one saved on the schedule. That is from a tap until the completion work saves it and the row may move, and also
+ * for the sync delay (300 ms) after a completion changed elsewhere or a completed row newly shown, because later syncs
+ * apply late.
  */
 internal fun scheduleListContentCompletionPending(completionChecked: Boolean, savedComplete: Boolean): Boolean =
     completionChecked != savedComplete
