@@ -135,16 +135,6 @@ internal fun scheduleListContentLinkCardWidth(
 ): Float = min(maxWidth, max(0f, rowWidth - dataStart - endPadding))
 
 /**
- * Whether a selection element is composed: always in the mode it belongs to ([inMode]), and in the other mode only
- * while the transition (#957) still shows it ([visible]: its alpha is above 0). Composing it from the mode change
- * itself, not from the first frame its alpha leaves 0, keeps that frame free of a new composition. [visible] is read
- * only outside the element's mode, so a composition observes the fading side alone, which changes only at its end.
- * Input and semantics follow the mode.
- */
-internal inline fun scheduleListContentSlotComposed(inMode: Boolean, visible: () -> Boolean): Boolean =
-    inMode || visible()
-
-/**
  * How much of the complete button, placed at [completeStart], is drawn: the part before [dataStart], clamped to
  * 0..[buttonSize]. The View's `view_complete_overlay` (`bg_2`, from the data start to 96 dp, from the row top to the
  * line) hides the rest while the button moves towards the end (#957); the button is always above the line, and nothing

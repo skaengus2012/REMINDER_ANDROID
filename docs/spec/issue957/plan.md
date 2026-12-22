@@ -37,11 +37,11 @@ graphics layer), so the row does not recompose every frame.
 - A prefetched row is an active composition, so without the shown check it would animate off screen and could scroll
   in during the transition; with it, it takes the target at once. A row already scrolling in at the change is shown,
   so it animates, as an attached ViewHolder does.
-- The slots are composed from the change itself (`selectionMode || alpha > 0` for the selection button and handle,
-  `!selectionMode || alpha > 0` for the complete button), not one frame later, so the first animation frame does not
-  recompose. Only the fading side's derived visibility is read in composition, so the row composes again only when
-  that side has faded out. Input and semantics still follow `selectionMode`, and a slot fading out is hidden from TalkBack (the
-  View's alpha 0 views are not focusable either).
+- The slots are composed from the change itself, not one frame later: #955's `scheduleListContentCompleteShown` and
+  `scheduleListContentSelectionShown` read the target mode and the fraction in one derived state, so the row composes
+  again only when the fading side has faded out (this replaced #957's own slot rule after the #955 review). Input and
+  semantics still follow `selectionMode`, and a slot fading out is hidden from TalkBack (the View's alpha 0 views are
+  not focusable either).
 
 ### D3. Mask over the complete button (FR-3)
 The View's `view_complete_overlay` (`bg_2`, 57 to 96 dp, row top to the line) hides the complete button as it moves
@@ -110,3 +110,4 @@ testStrategy: unit+ui
 | 2026-12-22 | D2 snap for rows not shown, TalkBack hides fading slots; D4 rounding as ConstraintLayout | Code review round 1 |
 | 2026-12-22 | D2 the dragged row counts as shown; D4 rounding as the direct centring, RTL half pixel note | Code review round 2 |
 | 2026-12-22 | D2 first-run snap and fading-side-only reads; D4 lambda wording | GitHub code and performance reviews |
+| 2026-12-22 | D2 slot composition from #955's shown rules after merging feature/issue966 | Merge of the #955 review |

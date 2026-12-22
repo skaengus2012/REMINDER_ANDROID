@@ -224,17 +224,6 @@ class ScheduleListContentSelectionTest {
     }
 
     @Test
-    fun `Given the mode an element belongs to, When composed read, Then it is composed without reading its visibility`() {
-        assertThat(scheduleListContentSlotComposed(inMode = true, visible = { error("not read in its mode") }), equalTo(true))
-    }
-
-    @Test
-    fun `Given the other mode, When composed read, Then it stays composed only while it is visible`() {
-        assertThat(scheduleListContentSlotComposed(inMode = false, visible = { true }), equalTo(true))
-        assertThat(scheduleListContentSlotComposed(inMode = false, visible = { false }), equalTo(false))
-    }
-
-    @Test
     fun `Given a shown row away from the target, When the transition read, Then it animates`() {
         assertThat(
             scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 0f, target = 1f),
