@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -374,14 +375,17 @@ private fun CompleteButton(
                 toggleableState = ToggleableState(checked)
                 if (enabled.not()) disabled()
             }
-            .drawBehind {
-                drawCheckRing(color)
-                if (checked) {
-                    drawCircle(
-                        color = color,
-                        radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                        center = Offset(size.width / 2, size.height / 2)
-                    )
+            .drawWithCache {
+                val stroke = Stroke(width = CheckStrokeWidth.toPx())
+                onDrawBehind {
+                    drawCheckRing(color, stroke)
+                    if (checked) {
+                        drawCircle(
+                            color = color,
+                            radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
+                            center = Offset(size.width / 2, size.height / 2)
+                        )
+                    }
                 }
             }
     )
@@ -442,16 +446,19 @@ private fun SelectionButton(
                     Modifier
                 }
             )
-            .drawBehind {
-                if (selected) {
-                    val markSize = CheckSize.toPx()
-                    translate(left = (size.width - markSize) / 2, top = (size.height - markSize) / 2) {
-                        with(selectedMark) {
-                            draw(size = Size(markSize, markSize), colorFilter = ColorFilter.tint(markColor))
+            .drawWithCache {
+                // Made once per size and colour, not on every draw.
+                val markFilter = ColorFilter.tint(markColor)
+                val ringStroke = Stroke(width = CheckStrokeWidth.toPx())
+                onDrawBehind {
+                    if (selected) {
+                        val markSize = CheckSize.toPx()
+                        translate(left = (size.width - markSize) / 2, top = (size.height - markSize) / 2) {
+                            with(selectedMark) { draw(size = Size(markSize, markSize), colorFilter = markFilter) }
                         }
+                    } else {
+                        drawCheckRing(ringColor, ringStroke)
                     }
-                } else {
-                    drawCheckRing(ringColor)
                 }
             }
     )
@@ -485,14 +492,15 @@ private fun DragHandle(
     )
 }
 
-/** The unchecked complete button and the unselected selection button: a 20 dp ring of 1.5 dp, centred. */
-private fun DrawScope.drawCheckRing(color: Color) {
-    val strokeWidth = CheckStrokeWidth.toPx()
+/**
+ * The ring of the complete button and of the unselected selection button: a 20 dp ring of [stroke] (1.5 dp), centred.
+ */
+private fun DrawScope.drawCheckRing(color: Color, stroke: Stroke) {
     drawCircle(
         color = color,
-        radius = CheckSize.toPx() / 2 - strokeWidth / 2,
+        radius = CheckSize.toPx() / 2 - stroke.width / 2,
         center = Offset(size.width / 2, size.height / 2),
-        style = Stroke(width = strokeWidth)
+        style = stroke
     )
 }
 
