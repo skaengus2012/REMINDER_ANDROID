@@ -130,8 +130,10 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
-    // The same for selection (#955): until the first selection sync, rows show the selection of their item.
+    // The same for selection (#955): until the list shows a synced selection, rows show the selection of their item.
+    // A press can change the selection before the awaited value shows, so any non-empty selection counts as shown too.
     var selectionSynced by remember { mutableStateOf(false) }
+    var awaitedSelectedIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val selectedIds = userInteractionSync.selectedIds.collectAsState()
     val isSelected: (ScheduleListItem.Content) -> Boolean = remember(selectedIds) {
         { item ->
@@ -236,7 +238,7 @@ internal fun ScheduleListLazyContent(
                     userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
                     if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
                     userInteractionSync.syncSelected(interaction.selectedIds)
-                    selectionSynced = true
+                    if (selectionSynced.not()) awaitedSelectedIds = interaction.selectedIds
                 }
         }
     }
@@ -244,6 +246,14 @@ internal fun ScheduleListLazyContent(
         snapshotFlow { awaitedCompletionIds.let { awaited -> awaited != null && awaited == completionCheckedIds.value } }
             .first { shown -> shown }
         completionSynced = true
+    }
+    LaunchedEffect(selectedIds) {
+        snapshotFlow {
+            val awaited = awaitedSelectedIds
+            val shown = selectedIds.value
+            awaited != null && (awaited == shown || shown.isNotEmpty())
+        }.first { shown -> shown }
+        selectionSynced = true
     }
     LaunchedEffect(userInteractionSync) {
         userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })

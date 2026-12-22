@@ -227,6 +227,7 @@ internal fun ScheduleListContentRow(
                     enabled = interaction.selectionButtonEnabled && isMirror.not(),
                     onPress = onSelectionPress,
                     onClick = onSelectionClick,
+                    label = resources.selectLabel,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -236,6 +237,7 @@ internal fun ScheduleListContentRow(
                 DragHandle(
                     // The View enables the handle only in selection mode; #958 starts the drag from it.
                     enabled = selectionMode && isMirror.not(),
+                    label = resources.dragLabel,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -413,9 +415,9 @@ private fun SelectionButton(
     enabled: Boolean,
     onPress: () -> Unit,
     onClick: () -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_select)
     val currentOnPress by rememberUpdatedState(onPress)
     val currentOnClick by rememberUpdatedState(onClick)
     val ringColor = PlaneatTheme.colors.content3
@@ -478,9 +480,9 @@ private fun SelectionButton(
 @Composable
 private fun DragHandle(
     enabled: Boolean,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_drag)
     Image(
         painter = painterResource(DrawableIds.ic_drag_handle),
         contentDescription = null,
@@ -618,6 +620,8 @@ internal class ScheduleListContentRowResources(
     val addNoteHint: String,
     val completeToggleLabel: String,
     val infoLabel: String,
+    val selectLabel: String,
+    val dragLabel: String,
 )
 
 @Composable
@@ -626,12 +630,16 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
     val addNoteHint = stringResource(StringIds.add_note)
     val completeToggleLabel = stringResource(StringIds.content_description_complete_toggle)
     val infoLabel = stringResource(StringIds.content_description_info)
-    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel) {
+    val selectLabel = stringResource(StringIds.content_description_select)
+    val dragLabel = stringResource(StringIds.content_description_drag)
+    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel, selectLabel, dragLabel) {
         ScheduleListContentRowResources(
             horizontalPaddingMedium = horizontalPaddingMedium,
             addNoteHint = addNoteHint,
             completeToggleLabel = completeToggleLabel,
             infoLabel = infoLabel,
+            selectLabel = selectLabel,
+            dragLabel = dragLabel,
         )
     }
 }

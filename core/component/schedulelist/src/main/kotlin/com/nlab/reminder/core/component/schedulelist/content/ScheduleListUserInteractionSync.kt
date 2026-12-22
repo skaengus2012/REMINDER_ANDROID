@@ -122,7 +122,7 @@ internal class ScheduleListUserInteractionSync(
      */
     fun toggleSelected(id: ScheduleId) {
         if (firstSelectionSync.isCompleted.not()) return
-        setSelected(id, selected = id !in selectedState.snapshot())
+        setSelected(id, selected = isSelected(id).not())
     }
 
     /**
