@@ -121,6 +121,24 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
+    // The same for selection (#955): until the first selection sync, rows show the selection of their item.
+    var selectionSynced by remember { mutableStateOf(false) }
+    val selectedIds = userInteractionSync.selectedIds.collectAsState()
+    val isSelected: (ScheduleListItem.Content) -> Boolean = remember(selectedIds) {
+        { item ->
+            if (selectionSynced) item.resource.schedule.id in selectedIds.value
+            else item.resource.selected
+        }
+    }
+    // A press on a selection button flips that plan (#955; #959 replaces this with drag-to-select). Not while the list
+    // scrolls: the View's RecyclerView takes a down that stops a fling, so it never reached the button.
+    val onSelectionPress: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync, listState) {
+        { item ->
+            if (listState.isScrollInProgress.not()) {
+                userInteractionSync.toggleSelected(item.resource.schedule.id)
+            }
+        }
+    }
     // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
     // cache whenever new items are shown, because every list update brings new timing objects.
     val dateTimeFormatPool = remember { DateTimeFormatPool() }
@@ -190,6 +208,7 @@ internal fun ScheduleListLazyContent(
                     userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
                     completionSynced = true
                     userInteractionSync.syncSelected(interaction.selectedIds)
+                    selectionSynced = true
                 }
         }
     }
@@ -277,6 +296,8 @@ internal fun ScheduleListLazyContent(
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
+                    isSelected = isSelected,
+                    onSelectionPress = onSelectionPress,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
                     titleFirstLineHeight = titleFirstLineHeight,
