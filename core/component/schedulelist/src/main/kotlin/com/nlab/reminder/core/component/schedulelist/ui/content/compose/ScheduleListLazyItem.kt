@@ -23,10 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
@@ -37,12 +35,9 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListContent
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
-import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
-import com.nlab.reminder.core.component.schedulelist.ui.content.format
+import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
-import com.nlab.reminder.core.ui.LocalTimeZone
-import kotlin.time.Instant
 
 /**
  * One row of the Compose schedule list.
@@ -51,11 +46,19 @@ import kotlin.time.Instant
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
+<<<<<<< HEAD
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
  * a row must keep what it shows in its parameters, not in state only the list's copy has. Side effects that belong
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
+||||||| 254e8615
+=======
+ * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
+ * composition locals.
+ *
+ * @author Thalys
+>>>>>>> origin/feature/issue954
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -63,12 +66,16 @@ internal fun ScheduleListLazyItem(
     theme: ScheduleListTheme,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
+    timingTextOf: (ScheduleTiming?, Boolean) -> String,
     titleFirstLineHeight: Int,
+<<<<<<< HEAD
     rowDragging: Boolean,
     listDragging: Boolean,
     isMirror: Boolean,
+||||||| 254e8615
+=======
+    contentRowResources: ScheduleListContentRowResources,
+>>>>>>> origin/feature/issue954
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,9 +93,10 @@ internal fun ScheduleListLazyItem(
             modifier = modifier
         )
         is ScheduleListItem.Content -> {
-            val completionChecked by remember(item, isCompletionChecked) {
+            // Read once, so the derived state is observed once per composition.
+            val completionChecked = remember(item, isCompletionChecked) {
                 derivedStateOf { isCompletionChecked(item) }
-            }
+            }.value
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
@@ -101,8 +109,7 @@ internal fun ScheduleListLazyItem(
                     rememberDetailText(
                         schedule = schedule,
                         completionChecked = completionChecked,
-                        timingFormatter = timingFormatter,
-                        entryAt = entryAt
+                        timingTextOf = timingTextOf
                     )
                 } else "",
                 detailVisible = detailVisible,
@@ -114,6 +121,7 @@ internal fun ScheduleListLazyItem(
                 isMirror = isMirror,
                 theme = theme,
                 titleFirstLineHeight = titleFirstLineHeight,
+                resources = contentRowResources,
                 modifier = modifier
             )
         }
@@ -163,21 +171,10 @@ private fun TemporaryTitleRow(
 private fun rememberDetailText(
     schedule: ScheduleListResource,
     completionChecked: Boolean,
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-): String {
-    val context = LocalContext.current
-    val timeZone = LocalTimeZone.current
-    return remember(schedule.timing, schedule.tags, completionChecked, timingFormatter, timeZone, entryAt) {
-        scheduleListContentDetailText(
-            timingText = timingFormatter.format(
-                context = context,
-                scheduleTiming = schedule.timing,
-                timeZone = timeZone,
-                entryAt = entryAt,
-                completed = completionChecked
-            ).toString(),
-            tagTexts = schedule.tags.map(::tagDisplayText)
-        )
-    }
+    timingTextOf: (ScheduleTiming?, Boolean) -> String,
+): String = remember(schedule.timing, schedule.tags, completionChecked, timingTextOf) {
+    scheduleListContentDetailText(
+        timingText = timingTextOf(schedule.timing, completionChecked),
+        tagTexts = schedule.tags.map(::tagDisplayText)
+    )
 }
