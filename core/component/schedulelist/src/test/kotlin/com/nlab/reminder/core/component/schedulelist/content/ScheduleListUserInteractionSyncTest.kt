@@ -343,6 +343,8 @@ class ScheduleListUserInteractionSyncTest {
         started.value = false
         sync.setSelected(ID_1, selected = true)
         runCurrent()
+        assertThat(received, equalTo(emptyList()))
+
         started.value = true
         runCurrent()
 
