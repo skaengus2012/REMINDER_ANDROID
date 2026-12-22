@@ -24,6 +24,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorder
 import com.nlab.reminder.core.kotlin.toNonNegativeInt
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.nullValue
+import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
@@ -279,5 +280,13 @@ class ScheduleListReorderTest {
     fun `Given a drag that is not dropped, When settled, Then nothing happens`() {
         val dragging = idleWith(a, b).startDrag(keyA)!!
         assertThat(dragging.settle(), equalTo(ScheduleListReorderStep(dragging)))
+    }
+
+    @Test
+    fun `Given the same shown list, When the drag starts and drops, Then the keys are not computed again`() {
+        val idle = idleWith(a, b)
+        val dragging = idle.startDrag(keyA)!!
+        assertThat(dragging.shownKeys, sameInstance(idle.shownKeys))
+        assertThat(dragging.drop().reorder.shownKeys, sameInstance(idle.shownKeys))
     }
 }

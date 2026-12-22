@@ -83,8 +83,8 @@ internal data class ScheduleListReorder(
     val drag: ScheduleListReorderDrag? = null,
     val pending: ScheduleListDisplay? = null,
 ) {
-    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per value. */
-    val shownKeys: List<String> by lazy(LazyThreadSafetyMode.NONE) { scheduleListItemKeys(shownItems().orEmpty()) }
+    /** The keys of the shown rows (`scheduleListItemKeys`), computed once per shown list. */
+    val shownKeys: List<String> get() = (display as? ScheduleListDisplay.Shown)?.keys.orEmpty()
 
     val isIdle: Boolean get() = drag == null
     val isDragging: Boolean get() = drag != null && drag.settling.not()
@@ -121,11 +121,9 @@ internal data class ScheduleListReorder(
         val movedItems = items.toMutableList().apply { add(to, removeAt(from)) }
         // A schedule shown twice gets its key suffix by position (`scheduleListItemKeys`), so passing its twin would
         // give the dragged row the twin's key and the drag would follow the other row. Such a move is rejected.
-        if (scheduleListItemKeys(movedItems)[to] != key) return null
-        return copy(
-            display = ScheduleListDisplay.Shown(items = movedItems, restoreScrollPosition = false),
-            drag = drag.copy(moved = true)
-        )
+        val movedDisplay = ScheduleListDisplay.Shown(items = movedItems, restoreScrollPosition = false)
+        if (movedDisplay.keys[to] != key) return null
+        return copy(display = movedDisplay, drag = drag.copy(moved = true))
     }
 
     fun drop(): ScheduleListReorderStep =
