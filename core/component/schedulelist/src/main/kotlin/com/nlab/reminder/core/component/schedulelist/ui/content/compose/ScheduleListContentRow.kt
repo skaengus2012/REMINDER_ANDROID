@@ -239,11 +239,8 @@ internal fun ScheduleListContentRow(
                 DragHandle(
                     // The View enables the handle only in selection mode.
                     enabled = selectionMode && isMirror.not(),
-<<<<<<< HEAD
-                    onPress = onHandlePress,
-=======
                     label = resources.dragLabel,
->>>>>>> origin/feature/issue955
+                    onPress = onHandlePress,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -487,17 +484,11 @@ private fun SelectionButton(
 @Composable
 private fun DragHandle(
     enabled: Boolean,
-<<<<<<< HEAD
+    label: String,
     onPress: (PointerId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_drag)
     val currentOnPress by rememberUpdatedState(onPress)
-=======
-    label: String,
-    modifier: Modifier = Modifier,
-) {
->>>>>>> origin/feature/issue955
     Image(
         painter = painterResource(DrawableIds.ic_drag_handle),
         contentDescription = null,

@@ -62,12 +62,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-<<<<<<< HEAD
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-=======
 import kotlin.math.abs
->>>>>>> origin/feature/issue955
 
 /**
  * The drag of the Compose list (#956): the shown order ([ScheduleListReorder]), where the dragged row is drawn and
