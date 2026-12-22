@@ -64,7 +64,8 @@ internal fun rememberScheduleListDetailEnvironment(
     triggerAtFormatPatterns: TriggerAtFormatPatterns,
 ): ScheduleListDetailEnvironment {
     val resources = LocalResources.current
-    // The locale DateTimeFormatPool formats with (the resources' primary locale), so that a change starts a new pool.
+    // The same primary locale the resources hold, which DateTimeFormatPool formats with, read from the configuration
+    // so that a change recomposes and starts a new pool.
     val locale = LocalConfiguration.current.primaryLocale
     val timeZone = LocalTimeZone.current
     val repeatSymbolBaselineShift = rememberRepeatSymbolBaselineShift()
