@@ -216,10 +216,9 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(swipeController) {
         onDispose { swipeController.dispose() }
     }
-    // Selection mode closes every clamp, as the View's removeSwipeClamp on entering it.
-    LaunchedEffect(swipeController, multiSelectionEnabled) {
-        if (multiSelectionEnabled) swipeController.closeAll()
-    }
+    // Selection mode closes every clamp, as the View's removeSwipeClamp on entering it, in the apply step of that
+    // composition. A closing clamp keeps its animation, so a later composition in selection mode changes nothing.
+    SideEffect { if (multiSelectionEnabled && swipeController.hasClampOrDeleting) swipeController.closeAll() }
     // A user's drag scroll closes every clamp (the View's IDLE to DRAGGING); a fling or a scroll from code does not.
     LaunchedEffect(swipeController, listState) {
         listState.interactionSource.interactions.collect { interaction ->
