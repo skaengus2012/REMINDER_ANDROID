@@ -122,17 +122,9 @@ import kotlin.math.roundToInt
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
-<<<<<<< HEAD
  * @param onSelectionPress a DOWN on the selection button, with its pointer; the list's drag-to-select gesture starts
  * from it (#959).
- * @param onSelectionClick the selection button's accessibility click (TalkBack), which has no pointer: flips the
- * selection (#955).
-||||||| dd585843
- * @param onSelectionPress a press on the selection button (#955: flips the selection; #959: drag-to-select).
-=======
- * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
->>>>>>> origin/feature/issue958
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
  *
  * @author Thalys
@@ -154,13 +146,7 @@ internal fun ScheduleListContentRow(
     isMirror: Boolean = false,
     selected: Boolean = false,
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
-<<<<<<< HEAD
     onSelectionPress: (PointerId) -> Unit = {},
-||||||| dd585843
-    onSelectionPress: () -> Unit = {},
-=======
-    onSelectionPress: () -> Unit = {},
->>>>>>> origin/feature/issue958
     onSelectionClick: () -> Unit = {},
     onHandlePress: (PointerId) -> Unit = {},
 ) {
@@ -413,23 +399,17 @@ private fun CompleteButton(
  * The View's `button_selection` (#955): a 50 dp target drawing a 20 dp mark, the `content_3` ring when not selected
  * and `ic_schedule_select_on` tinted `point_1` (every theme, as the drawable) when selected. No ripple (D24).
  *
- * A press flips the selection on the down, as the View's `ACTION_DOWN` does. Only unconsumed downs count, so #959 can
- * take the gesture from the list; nothing is consumed, so a drag from the button still scrolls the list until then.
- * TalkBack's double tap uses the `onClick` action (D26). Label, role, `selected` and the action sit on one node, with
- * the mark drawn behind it. Compose reports `selected` as checked (`isChecked`, with a "Selected" state description)
- * for any role but a tab, not as the View's `isSelected`, so the Maestro flows read `checked` on the Compose list.
+ * A touch reports its down with the pointer, and the list's drag-to-select gesture (#959) starts from it and flips the
+ * selection first, as the View's `ACTION_DOWN` does; the button consumes nothing. TalkBack's double tap uses the
+ * `onClick` action (D26). Label, role, `selected` and the action sit on one node, with the mark drawn behind it.
+ * Compose reports `selected` as checked (`isChecked`, with a "Selected" state description) for any role but a tab, not
+ * as the View's `isSelected`, so the Maestro flows read `checked` on the Compose list.
  */
 @Composable
 private fun SelectionButton(
     selected: Boolean,
     enabled: Boolean,
-<<<<<<< HEAD
     onPress: (PointerId) -> Unit,
-||||||| dd585843
-    onPress: () -> Unit,
-=======
-    onPress: () -> Unit,
->>>>>>> origin/feature/issue958
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
