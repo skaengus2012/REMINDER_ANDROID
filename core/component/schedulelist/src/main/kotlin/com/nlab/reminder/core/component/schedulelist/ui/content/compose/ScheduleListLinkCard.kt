@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -86,6 +87,9 @@ internal fun ScheduleListLinkCard(
     textWidth: ((cardWidth: Int) -> Int)? = null,
 ) {
     val label = stringResource(StringIds.content_description_open_link)
+    // Once per density, not on every measure: the card measures every frame while its width animates (#957).
+    val density = LocalDensity.current
+    val metrics = remember(density) { density.linkCardMetrics() }
     Layout(
         modifier = modifier
             .clip(CardShape)
@@ -129,7 +133,6 @@ internal fun ScheduleListLinkCard(
     ) { measurables, constraints ->
         require(constraints.hasBoundedWidth) { "The link card needs a bounded width." }
         val cardWidth = constraints.maxWidth
-        val metrics = linkCardMetrics()
         val textConstraints = Constraints.fixedWidth(
             textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
         )
