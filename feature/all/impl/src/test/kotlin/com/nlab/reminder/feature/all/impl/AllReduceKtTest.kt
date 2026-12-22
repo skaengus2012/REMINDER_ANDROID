@@ -498,11 +498,14 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given no selection, When selected schedules deletion clicked, Then confirmation is absent`() = runTest {
-        genAllReduce().test()
+    fun `Given empty store, When selected schedules deletion clicked, Then confirmation is absent`() = runTest {
+        genAllReduce(
+            environment = genAllEnvironment(userSelectedSchedulesStore = genUserSelectedSchedulesStore(emptySet()))
+        ).test()
             .givenCurrent(
                 genAllUiStateSuccess(
-                    scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(false, false, false)),
+                    // Stale flags of the list must not be used.
+                    scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, true, true)),
                     schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
                         targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
                     )
@@ -516,19 +519,68 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given selection, When selected schedules deletion clicked, Then confirmation has selected ids`() = runTest {
-        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, false, true))
-        genAllReduce().test()
+    fun `Given selection store, When selected schedules deletion clicked, Then confirm ids from store`() = runTest {
+        // Stale flags of the list must not be used.
+        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(false, true, false))
+        val selectedIds = setOf(scheduleResources[0].schedule.id, scheduleResources[2].schedule.id)
+        genAllReduce(
+            environment = genAllEnvironment(userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds))
+        ).test()
             .givenCurrent(genAllUiStateSuccess(scheduleResources = scheduleResources))
             .actionToDispatch(AllAction.SelectedSchedulesDeletionClicked)
             .transitionScenario()
             .expectedNextState {
                 current.copy(
                     schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
-                        targetIds = setOf(scheduleResources[0].schedule.id, scheduleResources[2].schedule.id)
-                            .toNonEmptySet()
+                        targetIds = selectedIds.toNonEmptySet()
                     )
                 )
+            }
+    }
+
+    @Test
+    fun `Given store ids not in list, When selected schedules deletion clicked, Then drop those ids`() = runTest {
+        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(false, false, false))
+        val listedId = scheduleResources[1].schedule.id
+        val missingId = ScheduleId(rawId = scheduleResources.maxOf { it.schedule.id.rawId } + 1)
+        genAllReduce(
+            environment = genAllEnvironment(
+                userSelectedSchedulesStore = genUserSelectedSchedulesStore(setOf(listedId, missingId))
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess(scheduleResources = scheduleResources))
+            .actionToDispatch(AllAction.SelectedSchedulesDeletionClicked)
+            .transitionScenario()
+            .expectedNextState {
+                current.copy(
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(listedId).toNonEmptySet()
+                    )
+                )
+            }
+    }
+
+    @Test
+    fun `Given only ids not in list, When selected deletion clicked, Then confirmation is absent`() = runTest {
+        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, true, true))
+        val missingId = ScheduleId(rawId = scheduleResources.maxOf { it.schedule.id.rawId } + 1)
+        genAllReduce(
+            environment = genAllEnvironment(
+                userSelectedSchedulesStore = genUserSelectedSchedulesStore(setOf(missingId))
+            )
+        ).test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    scheduleResources = scheduleResources,
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
+                    )
+                )
+            )
+            .actionToDispatch(AllAction.SelectedSchedulesDeletionClicked)
+            .transitionScenario()
+            .expectedNextState {
+                current.copy(schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Absent)
             }
     }
 
