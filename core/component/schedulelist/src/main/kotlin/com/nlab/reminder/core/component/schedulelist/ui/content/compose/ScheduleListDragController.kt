@@ -17,7 +17,6 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
@@ -32,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -64,7 +62,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
 /**
@@ -163,13 +160,7 @@ internal class ScheduleListDragController(
     }
 
     /** The key of the row under [position] (list pixels), or `null`. */
-    fun keyAt(position: Offset): String? {
-        val layoutInfo = listState.layoutInfo
-        val y = position.y + layoutInfo.viewportStartOffset
-        return layoutInfo.visibleItemsInfo
-            .firstOrNull { y >= it.offset && y < it.offset + it.size }
-            ?.key as? String
-    }
+    fun keyAt(position: Offset): String? = listState.layoutInfo.scheduleListItemKeyAt(position.y)
 
     /** A DOWN on the drag handle of [key]'s row (#958), taken by the list's gesture in the same event. */
     fun reportHandlePress(key: String, pointerId: PointerId) {
@@ -375,11 +366,11 @@ internal class ScheduleListDragController(
      * edge, then scrolls every frame by [scheduleListAutoScrollPerFrame], scaled to the frame's length, until the row
      * is back in bounds. Any frame with the row in bounds restarts the acceleration, as `ItemTouchHelper` does.
      *
-     * The elapsed time comes from a linear animation whose value is its played time, so the animation system keeps
-     * the clock. A long frame adds all of its time to the acceleration, as `ItemTouchHelper` measures real time; only
-     * the distance of one frame is capped ([scheduleListAutoScrollDistance]). It runs with a duration scale of 1: `ItemTouchHelper` measures real time, so the developer animator
-     * scale does not change the speed. The guard skips the scroll while the elapsed time goes on, as the View's
-     * guard reverts the scroll while `ItemTouchHelper` keeps accelerating.
+     * The elapsed time comes from [awaitScheduleListFrames], so the animation system keeps the clock and the developer
+     * animator scale does not change the speed. A long frame adds all of its time to the acceleration, as
+     * `ItemTouchHelper` measures real time; only the distance of one frame is capped ([scheduleListAutoScrollDistance]).
+     * The guard skips the scroll while the elapsed time goes on, as the View's guard reverts the scroll while
+     * `ItemTouchHelper` keeps accelerating.
      */
     private suspend fun autoScroll() {
         var elapsedMillis = 0f
@@ -389,43 +380,33 @@ internal class ScheduleListDragController(
                 elapsedMillis = 0f
                 return@collectLatest
             }
-            withContext(UnscaledMotionDurationScale) {
-                while (true) {
-                    try {
-                        // Above user input, so the stop that a move's requestScrollToItem sends does not end it.
-                        listState.scroll(MutatePriority.PreventUserInput) {
-                            var playedMillis = 0f
-                            animate(
-                                initialValue = 0f,
-                                targetValue = AUTO_SCROLL_SEGMENT_MILLIS.toFloat(),
-                                animationSpec = AutoScrollClockSpec
-                            ) { value, _ ->
-                                val frameMillis = value - playedMillis
-                                playedMillis = value
-                                if (frameMillis <= 0f) return@animate
-                                val outOfBounds = autoScrollOutOfBounds()
-                                if (outOfBounds == 0) {
-                                    elapsedMillis = 0f
-                                    return@animate
-                                }
-                                // The guard skips the step only; the acceleration goes on, as in the View.
-                                elapsedMillis += frameMillis
-                                if (scrollGuardBlocked()) return@animate
-                                val perFrame = scheduleListAutoScrollPerFrame(
-                                    outOfBounds = outOfBounds,
-                                    rowHeight = draggedHeight,
-                                    maxScrollPerFrame = metrics.maxAutoScrollPerFrame,
-                                    elapsedMillis = elapsedMillis
-                                )
-                                scrollBy(scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis))
+            while (true) {
+                try {
+                    // Above user input, so the stop that a move's requestScrollToItem sends does not end it.
+                    listState.scroll(MutatePriority.PreventUserInput) {
+                        awaitScheduleListFrames { frameMillis ->
+                            val outOfBounds = autoScrollOutOfBounds()
+                            if (outOfBounds == 0) {
+                                elapsedMillis = 0f
+                                return@awaitScheduleListFrames
                             }
+                            // The guard skips the step only; the acceleration goes on, as in the View.
+                            elapsedMillis += frameMillis
+                            if (scrollGuardBlocked()) return@awaitScheduleListFrames
+                            val perFrame = scheduleListAutoScrollPerFrame(
+                                outOfBounds = outOfBounds,
+                                rowHeight = draggedHeight,
+                                maxScrollPerFrame = metrics.maxAutoScrollPerFrame,
+                                elapsedMillis = elapsedMillis
+                            )
+                            scrollBy(scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis))
                         }
-                    } catch (e: CancellationException) {
-                        // Another scroll stopped this one; go on unless the auto scroll itself ended. Yield, so a
-                        // scroll that keeps the lock cannot make this loop spin.
-                        currentCoroutineContext().ensureActive()
-                        yield()
                     }
+                } catch (e: CancellationException) {
+                    // Another scroll stopped this one; go on unless the auto scroll itself ended. Yield, so a scroll
+                    // that keeps the lock cannot make this loop spin.
+                    currentCoroutineContext().ensureActive()
+                    yield()
                 }
             }
         }
@@ -494,7 +475,9 @@ internal fun Modifier.scheduleListDrag(
                 var stillDown = true
                 while (stillDown) {
                     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-                    stillDown = change != null && change.pressed &&
+                    // A change consumed by a detector before this one (drag-to-select, #959) cancels the long press,
+                    // so a finger resting after drag-to-select ended cannot start a drag in the same gesture.
+                    stillDown = change != null && change.pressed && change.isConsumed.not() &&
                         (change.position - down.position).getDistance() <= touchSlop
                 }
             }
@@ -547,13 +530,3 @@ private val DragScaleSpec = tween<Float>(
     easing = Easing { fraction -> overshootEasing(fraction) }
 )
 
-/** The auto scroll's clock runs in segments of this length; each segment only adds its played time. */
-private const val AUTO_SCROLL_SEGMENT_MILLIS = 60_000
-
-/** A linear animation whose value is its played time in milliseconds: the auto scroll's stopwatch. */
-private val AutoScrollClockSpec = tween<Float>(durationMillis = AUTO_SCROLL_SEGMENT_MILLIS, easing = LinearEasing)
-
-/** Real-time animation for the auto scroll, whatever the developer animator scale. */
-private object UnscaledMotionDurationScale : MotionDurationScale {
-    override val scaleFactor: Float = 1f
-}
