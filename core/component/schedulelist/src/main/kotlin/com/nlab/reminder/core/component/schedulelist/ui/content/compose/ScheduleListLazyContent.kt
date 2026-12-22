@@ -20,7 +20,11 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -40,6 +44,8 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartDragSelect
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartHandleDrag
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
@@ -93,6 +99,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
+import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
@@ -101,6 +108,9 @@ import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -119,6 +129,7 @@ import kotlin.time.Instant
  *
  * @author Thalys
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScheduleListLazyContent(
     scheduleListItemsAdaptation: ScheduleListItemsAdaptation,
@@ -132,6 +143,7 @@ internal fun ScheduleListLazyContent(
     onItemPositionUpdated: (ItemPositionUpdate) -> Unit,
     onDeleteRequested: (Delete) -> Unit,
     onOpenDetailRequested: (OpenDetail) -> Unit,
+    onSimpleEdit: (SimpleEdit) -> Unit,
     listBottomScrollPadding: Dp,
     toolbarState: ScheduleListToolbarState?,
     bottomAppbarState: ScheduleListBottomAppbarState?,
@@ -310,6 +322,40 @@ internal fun ScheduleListLazyContent(
     val minDragSelectHotspot = with(density) { DragSelectMinHotspot.toPx() }
     SideEffect { dragSelectController.minHotspotHeight = minDragSelectHotspot }
 
+    // Editing of the rows' title and note (#961). Saves wait in the list's scope; leaving while editing saves at once.
+    val currentOnSimpleEdit by rememberUpdatedState(onSimpleEdit)
+    val editController = remember(coroutineScope) {
+        ScheduleListEditController(scope = coroutineScope, onSave = { edit -> currentOnSimpleEdit(edit) })
+    }
+    DisposableEffect(editController) {
+        onDispose { editController.dispose() }
+    }
+    SideEffect {
+        editController.isShown = { key -> key in dragController.reorder.shownKeys }
+        editController.isDragged = { key -> dragController.reorder.draggedKey == key }
+    }
+    // The focused row is brought fully into view (the View's scrollToPosition after the focus): when it gets focus,
+    // when its size changes while it fits the list (the note appears with the focus), and once the keyboard has
+    // settled, because the list shrinks with it (#950 C7). Read in snapshots, so the keyboard animation recomposes
+    // nothing.
+    val imeInsets = WindowInsets.ime
+    val imeTargetInsets = WindowInsets.imeAnimationTarget
+    LaunchedEffect(editController, listState, imeInsets, imeTargetInsets, density) {
+        snapshotFlow { editController.focusedKey }.collectLatest { key ->
+            val edit = key?.let(editController::rowEdit) ?: return@collectLatest
+            snapshotFlow {
+                val imeBottom = imeInsets.getBottom(density)
+                val imeSettled = imeBottom == imeTargetInsets.getBottom(density)
+                val height = edit.height
+                val fittingHeight = if (height <= listState.layoutInfo.viewportSize.height) height else -1
+                if (imeSettled) imeBottom to fittingHeight else null
+            }
+                .filter { it != null }
+                .distinctUntilChanged()
+                .collectLatest { edit.bringIntoView?.invoke() }
+        }
+    }
+
     LaunchedEffect(dragController, lifecycle) {
         // Owned by this pipeline, which builds one text at a time on the background dispatcher.
         val detailTextFactory = ScheduleListDetailTextFactory()
@@ -385,8 +431,17 @@ internal fun ScheduleListLazyContent(
     }
 
     if (toolbarState != null) {
-        LaunchedEffect(toolbarState, listState, lifecycle) {
+        // A list that leaves while a row is edited (the implementation toggle) leaves no Done button behind.
+        DisposableEffect(toolbarState) {
+            onDispose { toolbarState.editCompleteVisible = false }
+        }
+        LaunchedEffect(toolbarState, listState, lifecycle, editController) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // The Done button while a row is edited (#961); it clears the focus itself.
+                launch {
+                    snapshotFlow { editController.editCompleteVisible }
+                        .collect { toolbarState.editCompleteVisible = it }
+                }
                 launch {
                     snapshotFlow {
                         val shown = dragController.reorder.display as? ScheduleListDisplay.Shown
@@ -465,6 +520,27 @@ internal fun ScheduleListLazyContent(
         SideEffect { dragSelectController.rows = dragSelectRows }
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
+        // Whether a long press on a row starts a drag now: the drag's check, and the rows' press guard (#961, #950 C4).
+        val canStartLongPress: (Any) -> Boolean = remember(
+            dragController,
+            dragSelectController,
+            swipeController,
+            editController
+        ) {
+            { key ->
+                dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
+                    item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                    reorderIdle = dragController.reorder.isIdle,
+                    conditions = ScheduleListContentConditions(
+                        selectionMode = currentMultiSelectionEnabled,
+                        listSwiping = swipeController.ownsGesture,
+                        titleHasRangeSelection = editController.titleHasRangeSelection(key),
+                        noteHasRangeSelection = editController.noteHasRangeSelection(key)
+                    )
+                )
+            }
+        }
+        SideEffect { editController.canStartLongPressDrag = canStartLongPress }
         val itemContent: @Composable (
             key: Any,
             item: ScheduleListItem,
@@ -494,6 +570,28 @@ internal fun ScheduleListLazyContent(
                         }
                     }
                 }
+                // The edit state of a Content row (#961), kept by the list. The real row creates it and drops it when
+                // it leaves, which saves an edit in progress; the mirror reads the dragged row's.
+                val rowEdit: ScheduleListRowEdit? = if (item is ScheduleListItem.Content) {
+                    if (isMirror) {
+                        editController.rowEdit(key) ?: remember(key) { item.toDetachedRowEdit(key) }
+                    } else {
+                        val schedule = item.resource.schedule
+                        val edit = remember(key, editController) {
+                            editController.attach(
+                                key = key,
+                                id = schedule.id,
+                                title = schedule.title.value,
+                                note = schedule.note?.value.orEmpty(),
+                                tags = schedule.tags
+                            )
+                        }
+                        DisposableEffect(edit) {
+                            onDispose { editController.detach(edit) }
+                        }
+                        edit
+                    }
+                } else null
                 if (isMirror.not()) {
                     // A row that leaves the composition (scrolled away, faded out, the list hidden) drops its clamp,
                     // as the View resets it on attach and detach. Not for the mirror, whose disposal at the drop
@@ -527,7 +625,8 @@ internal fun ScheduleListLazyContent(
                     swipeOffset = swipeOffset,
                     swiping = swiping,
                     onClampDetailsClick = onClampDetailsClick,
-                    onClampDeleteClick = onClampDeleteClick
+                    onClampDeleteClick = onClampDeleteClick,
+                    rowEdit = rowEdit
                 )
             }
 
@@ -567,26 +666,18 @@ internal fun ScheduleListLazyContent(
                     )
                     .scheduleListDrag(
                         controller = { dragController },
-                        canStartLongPress = { key ->
-                            dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
-                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
-                                reorderIdle = dragController.reorder.isIdle,
-                                // TODO #961: the row's range selections, detail focus (#962).
-                                conditions = ScheduleListContentConditions(
-                                    selectionMode = currentMultiSelectionEnabled,
-                                    listSwiping = swipeController.ownsGesture
-                                )
-                            )
-                        },
+                        canStartLongPress = canStartLongPress,
                         canStartFromHandle = { key, scrollInProgress ->
                             dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 scrollInProgress = scrollInProgress,
-                                // TODO #961: the row's range selections, detail focus (#962).
+                                // The detail field's focus joins with #962.
                                 conditions = ScheduleListContentConditions(
                                     selectionMode = currentMultiSelectionEnabled,
-                                    listSwiping = swipeController.ownsGesture
+                                    listSwiping = swipeController.ownsGesture,
+                                    titleHasRangeSelection = editController.titleHasRangeSelection(key),
+                                    noteHasRangeSelection = editController.noteHasRangeSelection(key)
                                 )
                             )
                         },
@@ -617,9 +708,11 @@ internal fun ScheduleListLazyContent(
                                 reorderIdle = dragController.reorder.isIdle,
                                 dragSelectOwnsGesture = dragSelectController.ownsGesture,
                                 scrollingAtDown = scrollingAtDown,
-                                // TODO #961: the row's range selections, detail focus (#962).
+                                // The detail field's focus joins with #962.
                                 conditions = ScheduleListContentConditions(
                                     selectionMode = currentMultiSelectionEnabled,
+                                    titleHasRangeSelection = editController.titleHasRangeSelection(key),
+                                    noteHasRangeSelection = editController.noteHasRangeSelection(key),
                                     // Read here, when a swipe would start, so a save does not recompose the row.
                                     completionPending = content != null && scheduleListContentCompletionPending(
                                         completionChecked = isCompletionChecked(content),
@@ -679,6 +772,19 @@ internal fun ScheduleListLazyContent(
             }
         }
     }
+}
+
+/** An edit state for a mirror whose row has none (not expected: the dragged row is pinned); it writes nowhere. */
+private fun ScheduleListItem.Content.toDetachedRowEdit(key: Any): ScheduleListRowEdit {
+    val schedule = resource.schedule
+    return ScheduleListRowEdit(
+        owner = null,
+        key = key,
+        id = schedule.id,
+        title = schedule.title.value,
+        note = schedule.note?.value.orEmpty(),
+        tags = schedule.tags
+    )
 }
 
 private fun LazyListState.toolbarBackgroundAlpha(): Float? {

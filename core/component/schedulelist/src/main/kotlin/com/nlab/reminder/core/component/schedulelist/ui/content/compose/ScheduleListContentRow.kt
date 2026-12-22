@@ -25,9 +25,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
@@ -38,7 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -52,6 +61,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -65,6 +75,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -75,6 +86,8 @@ import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionGeometry
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentTone
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditField
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentInteractionOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentLineTop
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompleteAlphaOf
@@ -90,10 +103,15 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListContent
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentTitleEndPadding
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentTonesOf
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
+import com.nlab.reminder.core.component.schedulelist.ui.content.collectWithHiddenDebounce
+import com.nlab.reminder.core.data.model.ScheduleId
+import com.nlab.reminder.core.designsystem.component.PlaneatTextField
 import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.runtime.snapshotFlow
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -111,9 +129,14 @@ import kotlin.math.roundToInt
  * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
  * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
- * Not here yet: the selection transition (#957), editing and focus (#961, #962) and the link card (#966). The swipe
- * clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
+ * Editing (#961): title and note are always text fields (#950), read-only while the row is not focused, and take
+ * their values from [edit], which the list keeps, so the drag mirror shows the typed text. The fields form one focus
+ * group; the info button and the note hint show while it has focus. The detail field joins the group but takes no
+ * focus until #962. A press that could become a long-press drag keeps the fields from taking focus (#950 C4).
  *
+ * Not here yet: the link card (#966). The swipe clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
+ *
+ * @param edit the row's title, note, focus and note visibility, kept by the list (#961).
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
@@ -121,8 +144,8 @@ import kotlin.math.roundToInt
  * throttles it.
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
- * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
- * press or accessibility action.
+ * @param isMirror this is the drag mirror (#956); its fields never take input or focus, its selection button takes no
+ * press or accessibility action, and it writes nothing into [edit].
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
@@ -138,8 +161,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun ScheduleListContentRow(
-    title: String,
-    note: String?,
+    edit: ScheduleListRowEdit,
     detailText: AnnotatedString,
     detailVisible: Boolean,
     isLineVisible: Boolean,
@@ -160,10 +182,7 @@ internal fun ScheduleListContentRow(
     onHandlePress: (PointerId) -> Unit = {},
     swiping: Boolean = false,
 ) {
-    // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
-    val rowFocused = false
-    val editingAvailable = false
-
+    val rowFocused = isMirror.not() && edit.rowFocused
     val interaction = remember(selectionMode, rowDragging, listDragging, swiping) {
         scheduleListContentInteractionOf(
             ScheduleListContentConditions(
@@ -175,10 +194,38 @@ internal fun ScheduleListContentRow(
         )
     }
     val tones = scheduleListContentTonesOf(completionChecked)
-    val noteVisible = scheduleListContentNoteVisible(note = note, rowFocused = rowFocused)
-    // Disabled, not only read-only, until #961: otherwise a long press would select text and show the copy toolbar
-    // on a row that is meant to be static. The look does not change, because the colours come from the text style.
-    val fieldsEnabled = editingAvailable && interaction.fieldsEnabled && isMirror.not()
+    // Disabling a focused field ends editing, which saves (#932 contract: selection mode, a drag or a swipe of the
+    // row). The look does not change, because the colours come from the text style.
+    val fieldsEnabled = interaction.fieldsEnabled && isMirror.not()
+    if (isMirror.not()) {
+        // The note shows with text or while the row is focused; hiding waits, so moving between fields does not blink.
+        LaunchedEffect(edit) {
+            snapshotFlow { scheduleListContentNoteVisible(note = edit.note.text, rowFocused = edit.rowFocused) }
+                .distinctUntilChanged()
+                .collectWithHiddenDebounce { visible -> edit.noteVisible = visible }
+        }
+    }
+    val noteVisible = edit.noteVisible
+    val noteFocusRequester = remember { FocusRequester() }
+    val currentNoteVisible by rememberUpdatedState(noteVisible)
+    val moveToNote: () -> Unit = remember(noteFocusRequester) {
+        { if (currentNoteVisible) noteFocusRequester.requestFocus() }
+    }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    if (isMirror.not()) {
+        DisposableEffect(edit, bringIntoViewRequester) {
+            edit.bringIntoView = { bringIntoViewRequester.bringIntoView() }
+            onDispose { edit.bringIntoView = null }
+        }
+    }
+    val rowCanFocus: () -> Boolean = remember(edit) { { edit.canFocus() } }
+    // The mirror writes nothing into the edit: its own fields report no focus while the row's may still have it.
+    val onTitleFocusChanged: (Boolean) -> Unit = remember(edit, isMirror) {
+        if (isMirror) NoFocusChange else { focused -> edit.onFieldFocusChanged(ScheduleListEditField.Title, focused) }
+    }
+    val onNoteFocusChanged: (Boolean) -> Unit = remember(edit, isMirror) {
+        if (isMirror) NoFocusChange else { focused -> edit.onFieldFocusChanged(ScheduleListEditField.Note, focused) }
+    }
     val goneMargin = resources.horizontalPaddingMedium
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
@@ -219,7 +266,8 @@ internal fun ScheduleListContentRow(
             .testTag("layout_content")
             // As the View's ConstraintLayout, so selection elements outside the row (#957) are never drawn.
             .clipToBounds()
-            .background(PlaneatTheme.colors.bg2),
+            .background(PlaneatTheme.colors.bg2)
+            .then(if (isMirror) Modifier else rememberEditModifier(edit, bringIntoViewRequester)),
         content = {
             if (completeShown) {
                 CompleteButton(
@@ -257,37 +305,49 @@ internal fun ScheduleListContentRow(
                 )
             }
             ContentTextField(
-                text = title,
+                value = edit.title,
+                onValueChange = { value -> if (isMirror.not() && edit.onTitleValueChange(value)) moveToNote() },
+                onFocusChanged = onTitleFocusChanged,
                 style = PlaneatTheme.typography.bodyLarge,
                 color = tones.title.color(),
                 readOnly = rowFocused.not(),
                 enabled = fieldsEnabled,
-                canFocus = fieldsEnabled,
+                canFocus = { fieldsEnabled && rowCanFocus() },
+                // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
+                keyboardOptions = TitleKeyboardOptions,
+                keyboardActions = remember(moveToNote) { KeyboardActions(onNext = { moveToNote() }) },
                 modifier = Modifier
                     .layoutId(ContentRowSlot.Title)
                     .testTag("edittext_title")
             )
             if (noteVisible) {
                 ContentTextField(
-                    text = note.orEmpty(),
+                    value = edit.note,
+                    onValueChange = { value -> if (isMirror.not()) edit.onNoteValueChange(value) },
+                    onFocusChanged = onNoteFocusChanged,
                     style = PlaneatTheme.typography.bodyMedium,
                     color = tones.note.color(),
                     readOnly = rowFocused.not(),
                     enabled = fieldsEnabled,
-                    canFocus = fieldsEnabled,
+                    canFocus = { fieldsEnabled && rowCanFocus() },
+                    // The View's note: multi-line, so Enter inserts a line break (#932 spec corrections).
+                    keyboardOptions = KeyboardOptions.Default,
+                    keyboardActions = KeyboardActions.Default,
                     hint = resources.addNoteHint,
                     hintColor = tones.noteHint.color(),
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Note)
                         .testTag("edittext_note")
+                        .focusRequester(noteFocusRequester)
                 )
             }
             if (detailVisible) {
                 ScheduleDetailField(
                     text = detailText,
                     color = tones.detail.color(),
-                    enabled = fieldsEnabled,
-                    canFocus = fieldsEnabled,
+                    // Inside the row's focus group, but not editable until #962.
+                    enabled = false,
+                    canFocus = false,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Detail)
                         .testTag("edittext_detail")
@@ -597,29 +657,43 @@ private fun ScheduleDetailField(
 }
 
 /**
- * A row text field (#950: always a `BasicTextField`, read-only while the row is not focused).
+ * A row text field (#950: always a `BasicTextField`, read-only while the row is not focused), with the cursor colour
+ * of the design system.
+ *
+ * @param canFocus read when the field asks for focus, so a drag or a press guard that started since the last
+ * composition already refuses it (#950 C4).
  */
 @Composable
 private fun ContentTextField(
-    text: String,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
     style: TextStyle,
     color: Color,
     readOnly: Boolean,
     enabled: Boolean,
-    canFocus: Boolean,
+    canFocus: () -> Boolean,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
     hint: String? = null,
     hintColor: Color = Color.Unspecified,
 ) {
-    BasicTextField(
-        value = text,
-        onValueChange = {},
-        modifier = modifier.focusProperties { this.canFocus = canFocus },
+    val currentCanFocus by rememberUpdatedState(canFocus)
+    val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
+    PlaneatTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .focusProperties { this.canFocus = currentCanFocus() }
+            .onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
         readOnly = readOnly,
         enabled = enabled,
         textStyle = style.copy(color = color),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         decorationBox = { innerTextField ->
-            if (hint != null && text.isEmpty()) {
+            if (hint != null && value.text.isEmpty()) {
                 Box {
                     Text(text = hint, style = style, color = hintColor)
                     innerTextField()
@@ -630,6 +704,27 @@ private fun ContentTextField(
         }
     )
 }
+
+/**
+ * The row's part of editing (#961): its focus group, the press guard (#950 C4), its height and the requester that
+ * brings the whole row into view on focus.
+ */
+@Composable
+private fun rememberEditModifier(edit: ScheduleListRowEdit, bringIntoViewRequester: BringIntoViewRequester): Modifier =
+    remember(edit, bringIntoViewRequester) {
+        Modifier
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onSizeChanged { size -> edit.height = size.height }
+            .scheduleListEditPressGuard(
+                shouldGuard = edit::shouldGuardPress,
+                setGuarded = { guarded -> edit.pressGuarded = guarded }
+            )
+            .scheduleListEditFocusGroup(onFocusChanged = edit::onRowFocusChanged)
+    }
+
+private val TitleKeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+
+private val NoFocusChange: (Boolean) -> Unit = {}
 
 @Composable
 @ReadOnlyComposable
@@ -705,8 +800,7 @@ private fun ScheduleListContentRowPreview() {
     PlaneatTheme {
         Column {
             ScheduleListContentRow(
-                title = "Title",
-                note = null,
+                edit = rememberPreviewEdit(title = "Title", note = ""),
                 detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
@@ -718,8 +812,10 @@ private fun ScheduleListContentRowPreview() {
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
-                title = "A title long enough to wrap onto a second line in the preview",
-                note = "Note",
+                edit = rememberPreviewEdit(
+                    title = "A title long enough to wrap onto a second line in the preview",
+                    note = "Note"
+                ),
                 detailText = AnnotatedString("12/24 #tag "),
                 detailVisible = true,
                 isLineVisible = false,
@@ -731,8 +827,7 @@ private fun ScheduleListContentRowPreview() {
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
-                title = "Selection mode, not selected",
-                note = "Note",
+                edit = rememberPreviewEdit(title = "Selection mode, not selected", note = "Note"),
                 detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
@@ -744,8 +839,7 @@ private fun ScheduleListContentRowPreview() {
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
-                title = "Selection mode, selected",
-                note = null,
+                edit = rememberPreviewEdit(title = "Selection mode, selected", note = ""),
                 detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
@@ -759,4 +853,9 @@ private fun ScheduleListContentRowPreview() {
             )
         }
     }
+}
+
+@Composable
+private fun rememberPreviewEdit(title: String, note: String): ScheduleListRowEdit = remember(title, note) {
+    ScheduleListRowEdit(owner = null, key = title, id = ScheduleId(0), title = title, note = note, tags = emptyList())
 }

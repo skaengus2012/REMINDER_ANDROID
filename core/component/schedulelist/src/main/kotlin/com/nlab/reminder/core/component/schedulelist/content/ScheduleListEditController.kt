@@ -81,7 +81,9 @@ internal class ScheduleListEditController(
 
     /** The entry of [key], created from the row's values the first time. */
     fun attach(key: Any, id: ScheduleId, title: String, note: String, tags: List<Tag>): ScheduleListRowEdit =
-        rows.getOrPut(key) { ScheduleListRowEdit(owner = this, key = key, id = id, title = title, note = note, tags = tags) }
+        rows.getOrPut(key) {
+            ScheduleListRowEdit(owner = this, key = key, id = id, title = title, note = note, tags = tags)
+        }
 
     /** The row of [edit] left the composition: a pending or running edit is saved at once. */
     fun detach(edit: ScheduleListRowEdit) {
@@ -101,8 +103,11 @@ internal class ScheduleListEditController(
         if (wasEditing) confirm(edit)
     }
 
-    /** Whether the focused field of [key]'s row has a selected range (the contract's range selection). */
-    fun hasRangeSelection(key: Any): Boolean = rows[key]?.hasRangeSelection() ?: false
+    /** Whether [key]'s title is focused with a selected range (the contract's range selection). */
+    fun titleHasRangeSelection(key: Any): Boolean = rows[key]?.titleHasRangeSelection() ?: false
+
+    /** Whether [key]'s note is focused with a selected range (the contract's range selection). */
+    fun noteHasRangeSelection(key: Any): Boolean = rows[key]?.noteHasRangeSelection() ?: false
 
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
@@ -194,8 +199,8 @@ internal class ScheduleListRowEdit(
     /** Whether the note shows; the row writes it. */
     var noteVisible: Boolean by mutableStateOf(scheduleListContentNoteVisible(note = note, rowFocused = false))
 
-    /** The row's height while it fits the list, for the focus scroll (#961); 0 when unknown or taller. */
-    var fittingHeight: Int by mutableIntStateOf(0)
+    /** The row's height in pixels, for the focus scroll; the real row writes it. */
+    var height: Int by mutableIntStateOf(0)
 
     /** Brings the whole row into view; set by the real row. */
     var bringIntoView: (suspend () -> Unit)? = null
@@ -218,9 +223,11 @@ internal class ScheduleListRowEdit(
         canStartLongPressDrag = owner?.canStartLongPressDrag(key) == true
     )
 
-    fun hasRangeSelection(): Boolean =
-        scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Title, value = title) ||
-            scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Note, value = note)
+    fun titleHasRangeSelection(): Boolean =
+        scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Title, value = title)
+
+    fun noteHasRangeSelection(): Boolean =
+        scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Note, value = note)
 
     /** Takes the row's values from the list ([scheduleListSyncedFieldValue]). Writes nothing when nothing changed. */
     fun syncExternal(id: ScheduleId, title: String, note: String, tags: List<Tag>) {

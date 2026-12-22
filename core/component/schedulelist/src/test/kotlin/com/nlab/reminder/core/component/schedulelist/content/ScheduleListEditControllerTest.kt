@@ -303,10 +303,28 @@ class ScheduleListEditControllerTest {
         edit.focus()
 
         edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(0, 2)))
-        assertThat(controller.hasRangeSelection(KEY), equalTo(true))
+        assertThat(controller.titleHasRangeSelection(KEY), equalTo(true))
+        assertThat(controller.noteHasRangeSelection(KEY), equalTo(false))
 
         edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(2)))
-        assertThat(controller.hasRangeSelection(KEY), equalTo(false))
+        assertThat(controller.titleHasRangeSelection(KEY), equalTo(false))
+    }
+
+    @Test
+    fun `Given a range selected in the focused note, Then the note has a range selection`() = runTest {
+        val controller = controller()
+        val edit = controller.row(note = "note")
+        edit.focus(ScheduleListEditField.Note)
+
+        edit.onNoteValueChange(TextFieldValue("note", selection = TextRange(1, 3)))
+
+        assertThat(controller.noteHasRangeSelection(KEY), equalTo(true))
+        assertThat(controller.titleHasRangeSelection(KEY), equalTo(false))
+    }
+
+    @Test
+    fun `Given a row that is not composed, Then it has no range selection`() = runTest {
+        assertThat(controller().titleHasRangeSelection(KEY), equalTo(false))
     }
 
     @Test
