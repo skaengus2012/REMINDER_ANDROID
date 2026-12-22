@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -73,7 +72,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -86,6 +84,7 @@ import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionGeometry
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentTone
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditField
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentInteractionOf
@@ -131,13 +130,14 @@ import kotlin.math.roundToInt
  *
  * Editing (#961): title and note are always text fields (#950), read-only while the row is not focused, and take
  * their values from [edit], which the list keeps, so the drag mirror shows the typed text. The fields form one focus
- * group; the info button and the note hint show while it has focus. The detail field joins the group but takes no
- * focus until #962. A press that could become a long-press drag keeps the fields from taking focus (#950 C4).
+ * group; the info button and the note hint show while it has focus. The detail field (#962) is the View list's field
+ * in an `AndroidView` ([ScheduleListDetailField]) inside the same group. A press that could become a long-press drag
+ * keeps the fields from taking focus (#950 C4).
  *
  * Not here yet: the link card (#966). The swipe clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
  *
  * @param edit the row's title, note, focus and note visibility, kept by the list (#961).
- * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
+ * @param detail the detail line (#964) as the detail field shows it (#962); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
  * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
@@ -162,7 +162,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun ScheduleListContentRow(
     edit: ScheduleListRowEdit,
-    detailText: AnnotatedString,
+    detail: ScheduleListDetailViewText,
     detailVisible: Boolean,
     isLineVisible: Boolean,
     completionChecked: Boolean,
@@ -343,13 +343,15 @@ internal fun ScheduleListContentRow(
                         .focusRequester(noteFocusRequester)
                 )
             }
-            if (detailVisible) {
-                ScheduleDetailField(
-                    text = detailText,
+            // Kept while the detail is focused or typed in, even when the list no longer has a detail line (#962).
+            if (detailVisible || (isMirror.not() && edit.detailKeptShown)) {
+                ScheduleListDetailField(
+                    text = detail,
+                    tags = edit.tags,
+                    edit = edit,
                     color = tones.detail.color(),
-                    // Inside the row's focus group, but not editable until #962.
-                    enabled = false,
-                    canFocus = false,
+                    enabled = fieldsEnabled,
+                    isMirror = isMirror,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Detail)
                         .testTag("edittext_detail")
@@ -633,32 +635,6 @@ private fun InfoIcon(
 }
 
 /**
- * The detail (timing and tags) field. Kept apart from the title and note so that #962 can replace the editing field
- * (#949 may keep it a View) without changing the row layout.
- *
- * Its value carries the span styles of [text] (#964), which a `TextFieldValue` draws over [color]. Edits would drop
- * them, so #962 may move the styles to a `visualTransformation`.
- */
-@Composable
-private fun ScheduleDetailField(
-    text: AnnotatedString,
-    color: Color,
-    enabled: Boolean,
-    canFocus: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val value = remember(text) { TextFieldValue(text) }
-    BasicTextField(
-        value = value,
-        onValueChange = {},
-        modifier = modifier.focusProperties { this.canFocus = canFocus },
-        readOnly = true,
-        enabled = enabled,
-        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color),
-    )
-}
-
-/**
  * A row text field (#950: always a `BasicTextField`, read-only while the row is not focused), with the cursor colour
  * of the design system.
  *
@@ -803,7 +779,7 @@ private fun ScheduleListContentRowPreview() {
         Column {
             ScheduleListContentRow(
                 edit = rememberPreviewEdit(title = "Title", note = ""),
-                detailText = AnnotatedString(""),
+                detail = PreviewEmptyDetail,
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
@@ -818,7 +794,7 @@ private fun ScheduleListContentRowPreview() {
                     title = "A title long enough to wrap onto a second line in the preview",
                     note = "Note"
                 ),
-                detailText = AnnotatedString("12/24 #tag "),
+                detail = PreviewDetail,
                 detailVisible = true,
                 isLineVisible = false,
                 completionChecked = true,
@@ -830,7 +806,7 @@ private fun ScheduleListContentRowPreview() {
             )
             ScheduleListContentRow(
                 edit = rememberPreviewEdit(title = "Selection mode, not selected", note = "Note"),
-                detailText = AnnotatedString(""),
+                detail = PreviewEmptyDetail,
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
@@ -842,7 +818,7 @@ private fun ScheduleListContentRowPreview() {
             )
             ScheduleListContentRow(
                 edit = rememberPreviewEdit(title = "Selection mode, selected", note = ""),
-                detailText = AnnotatedString(""),
+                detail = PreviewEmptyDetail,
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = true,
@@ -861,3 +837,13 @@ private fun ScheduleListContentRowPreview() {
 private fun rememberPreviewEdit(title: String, note: String): ScheduleListRowEdit = remember(title, note) {
     ScheduleListRowEdit(owner = null, key = title, id = ScheduleId(0), title = title, note = note, tags = emptyList())
 }
+
+private val PreviewEmptyDetail = ScheduleListDetailViewText(
+    prefix = "",
+    prefixColor = null,
+    repeatSymbolRange = null,
+    tagTexts = emptyList(),
+    tagColor = 0
+)
+
+private val PreviewDetail = PreviewEmptyDetail.copy(prefix = "12/24 ", tagTexts = listOf("#tag"), tagColor = 0xFF4A90E2.toInt())

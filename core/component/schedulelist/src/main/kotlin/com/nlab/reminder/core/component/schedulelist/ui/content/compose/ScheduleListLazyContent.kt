@@ -37,12 +37,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFocusScrollInput
@@ -110,6 +112,7 @@ import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
@@ -372,6 +375,23 @@ internal fun ScheduleListLazyContent(
                 }
         }
     }
+    // A View field that loses focus leaves the keyboard up (the detail field, #962). As ScheduleListFragment, the
+    // keyboard hides once no row has been focused for 100 ms after one was; for the Compose fields, which hide it
+    // themselves, this changes nothing.
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(editController, keyboardController) {
+        var wasFocused = false
+        snapshotFlow { editController.focusedKey != null }.collectLatest { focused ->
+            if (focused) {
+                wasFocused = true
+                return@collectLatest
+            }
+            if (wasFocused.not()) return@collectLatest
+            delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
+            wasFocused = false
+            keyboardController?.hide()
+        }
+    }
 
     LaunchedEffect(dragController, lifecycle) {
         // Owned by this pipeline, which builds one text at a time on the background dispatcher.
@@ -552,7 +572,8 @@ internal fun ScheduleListLazyContent(
                         selectionMode = currentMultiSelectionEnabled,
                         listSwiping = swipeController.ownsGesture,
                         titleHasRangeSelection = editController.titleHasRangeSelection(key),
-                        noteHasRangeSelection = editController.noteHasRangeSelection(key)
+                        noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                        detailFocused = editController.detailFocused(key)
                     )
                 )
             }
@@ -695,12 +716,12 @@ internal fun ScheduleListLazyContent(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 scrollInProgress = scrollInProgress,
-                                // The detail field's focus joins with #962.
                                 conditions = ScheduleListContentConditions(
                                     selectionMode = currentMultiSelectionEnabled,
                                     listSwiping = swipeController.ownsGesture,
                                     titleHasRangeSelection = editController.titleHasRangeSelection(key),
-                                    noteHasRangeSelection = editController.noteHasRangeSelection(key)
+                                    noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                                    detailFocused = editController.detailFocused(key)
                                 )
                             )
                         },
@@ -731,11 +752,11 @@ internal fun ScheduleListLazyContent(
                                 reorderIdle = dragController.reorder.isIdle,
                                 dragSelectOwnsGesture = dragSelectController.ownsGesture,
                                 scrollingAtDown = scrollingAtDown,
-                                // The detail field's focus joins with #962.
                                 conditions = ScheduleListContentConditions(
                                     selectionMode = currentMultiSelectionEnabled,
                                     titleHasRangeSelection = editController.titleHasRangeSelection(key),
                                     noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                                    detailFocused = editController.detailFocused(key),
                                     // Read here, when a swipe would start, so a save does not recompose the row.
                                     completionPending = content != null && scheduleListContentCompletionPending(
                                         completionChecked = isCompletionChecked(content),

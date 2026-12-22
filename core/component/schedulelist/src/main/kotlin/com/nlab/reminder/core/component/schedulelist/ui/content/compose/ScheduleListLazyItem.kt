@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
@@ -39,7 +39,8 @@ import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailViewTextOf
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
@@ -171,14 +172,16 @@ internal fun ScheduleListLazyItem(
                 }
                 ScheduleListContentRow(
                     edit = edit,
-                    detailText = if (detailVisible) {
-                        rememberDetailText(
+                    detail = if (detailVisible) {
+                        rememberDetailViewText(
                             schedule = schedule,
                             completionChecked = completionChecked,
                             detailText = detailText,
                             buildDetailTextNow = buildDetailTextNow
                         )
-                    } else EmptyDetailText,
+                    } else {
+                        rememberEmptyDetailViewText()
+                    },
                     detailVisible = detailVisible,
                     isLineVisible = item.isLineVisible,
                     completionChecked = completionChecked,
@@ -250,16 +253,17 @@ private fun TemporaryTitleRow(
 }
 
 /**
- * The detail line of [schedule] (#964): the text built off the main thread, with its colours added here, so a row
- * that scrolls back in only adds colours. The completion state is the synced one, as the View's `bindCompleted`.
+ * The detail line of [schedule] (#964) as the detail field shows it (#962): the text built off the main thread, with
+ * its colours added here, so a row that scrolls back in only adds colours. The completion state is the synced one, as
+ * the View's `bindCompleted`.
  */
 @Composable
-private fun rememberDetailText(
+private fun rememberDetailViewText(
     schedule: ScheduleListResource,
     completionChecked: Boolean,
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
-): AnnotatedString {
+): ScheduleListDetailViewText {
     val detail = detailText ?: remember(schedule.timing, schedule.tags) {
         // A miss would mean the texts and the items were not published together; building here keeps the row right.
         buildDetailTextNow(schedule.timing, schedule.tags)
@@ -267,13 +271,26 @@ private fun rememberDetailText(
     val overdueColor = PlaneatTheme.colors.red1
     val tagColor = PlaneatTheme.colors.point1Sub
     return remember(detail, completionChecked, overdueColor, tagColor) {
-        scheduleListDetailStyledText(
+        scheduleListDetailViewTextOf(
             detail = detail,
             completed = completionChecked,
-            overdueColor = overdueColor,
-            tagColor = tagColor
+            overdueColor = overdueColor.toArgb(),
+            tagColor = tagColor.toArgb()
         )
     }
 }
 
-private val EmptyDetailText = AnnotatedString("")
+/** No detail line; only shown while the row keeps the field for an edit in progress (#962). */
+@Composable
+private fun rememberEmptyDetailViewText(): ScheduleListDetailViewText {
+    val tagColor = PlaneatTheme.colors.point1Sub
+    return remember(tagColor) {
+        ScheduleListDetailViewText(
+            prefix = "",
+            prefixColor = null,
+            repeatSymbolRange = null,
+            tagTexts = emptyList(),
+            tagColor = tagColor.toArgb()
+        )
+    }
+}
