@@ -375,11 +375,13 @@ internal class ScheduleListDragController(
      * edge, then scrolls every frame by [scheduleListAutoScrollPerFrame], scaled to the frame's length, until the row
      * is back in bounds. Any frame with the row in bounds restarts the acceleration, as `ItemTouchHelper` does.
      *
-     * The elapsed time comes from a linear animation whose value is its played time, so the animation system keeps
-     * the clock. A long frame adds all of its time to the acceleration, as `ItemTouchHelper` measures real time; only
-     * the distance of one frame is capped ([scheduleListAutoScrollDistance]). It runs with a duration scale of 1: `ItemTouchHelper` measures real time, so the developer animator
-     * scale does not change the speed. The guard skips the scroll while the elapsed time goes on, as the View's
-     * guard reverts the scroll while `ItemTouchHelper` keeps accelerating.
+     * Timing: this code handles no time value itself. It uses an animation as an internal timer: a linear animation
+     * whose value is its played time, which the animation system computes from the frame times, so the timer depends
+     * on the frame clock indirectly. It runs with a duration scale of 1, because `ItemTouchHelper` measures real time
+     * and the developer animator scale must not change the speed. A long frame adds all of its time to the
+     * acceleration; only the distance of one frame is capped ([scheduleListAutoScrollDistance]). The guard skips the
+     * scroll while the elapsed time goes on, as the View's guard reverts the scroll while `ItemTouchHelper` keeps
+     * accelerating.
      */
     private suspend fun autoScroll() {
         var elapsedMillis = 0f
