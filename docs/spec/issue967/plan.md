@@ -54,11 +54,12 @@ header branches.
   (static, default `None`). #963 can add `Forms` (#932 D17).
 - `ScheduleListContent` maps the adaptation once, before the implementation branch, with
   `remember(adaptation, dummy)`, keeping `replayStamp`; `Absent` and `None` pass through unchanged.
-- Pure, `content`: `withDebugGroupHeaders(items)`: always 8 groups, each a GroupHeader (`Group <n>`, subtitle
-  `Dummy group <n>`) and 2 SubGroupHeaders (`Sub group <n>-<m>`); the real plan rows are spread over the 16 sub
-  groups in order. Inserted after `HeadlinePadding` (or at the start without one) and before the first trailing
-  non-plan row (ClearableCompletedSubHeadline, FooterForm, BottomAppbarPadding). The plan row before each inserted
-  header gets `isLineVisible = false`, like the last row of a real group. Keys stay schedule ids.
+- Pure, `content`: `withDebugGroupHeaders(items)`: always 8 groups, each a GroupHeader (`Group <n>`, subtitle `Dummy
+  group <n>`) and 2 SubGroupHeaders (`Sub group <n>-<m>`); the real plan rows are spread over the 16 sub groups in
+  order. The headers wrap the rows from the first plan row to the last one; rows above (headline, headline padding,
+  clearable completed) and below (footer form, bottom padding) stay where they are. Without plans the headers go before
+  the first footer form or bottom padding, or at the end. The plan row before each inserted header gets `isLineVisible =
+  false`, like the last row of a real group. Keys stay schedule ids.
 - App: `ScheduleListDebugDummySetting` in `app/src/debug` reads the string extra `scheduleListDummy`
   (`groupHeaders`; `none` or anything else is `None`, any case) from the Activity intent in every `onCreate`, so
   rotation and process death keep it and a launcher start turns it off. `onNewIntent` compares the old and new intent
@@ -102,3 +103,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
 | 2026-12-22 | Review round 1: next header searched from the first visible row (a pinned index can be a frame old), one offset function with lambdas, Maestro rotation value and screenshots, note that the Compose tap check needs #954 | Code review |
 | 2026-12-22 | CI coverage: the offset function is no longer inline (Jacoco could not see inlined lines); dummy list tests for the remaining branches | CI |
+| 2026-12-22 | Review (code, performance): D5 insertion place matches the code; the overlay clips at the list top, keeps its touch node across header kinds and moves on a layer | PR review |
