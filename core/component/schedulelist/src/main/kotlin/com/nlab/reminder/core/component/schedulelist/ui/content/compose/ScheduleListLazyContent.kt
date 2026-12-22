@@ -175,6 +175,12 @@ internal fun ScheduleListLazyContent(
                     (newDisplay as? ScheduleListDisplay.Shown)?.items
                 if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
                     currentTimingFormatter.releaseCache()
+                    // Only for a list from outside: a drag move reorders the same ids and never comes here.
+                    linkThumbnailHeights.retain(
+                        keys = newDisplay.items.mapNotNullTo(HashSet()) { item ->
+                            (item as? ScheduleListItem.Content)?.resource?.schedule?.id
+                        }
+                    )
                 }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
@@ -283,11 +289,6 @@ internal fun ScheduleListLazyContent(
         val items = currentDisplay.items
         // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
         val keys = remember(items) { dragController.reorder.shownKeys }
-        LaunchedEffect(items) {
-            linkThumbnailHeights.retain(
-                keys = items.mapNotNullTo(HashSet()) { (it as? ScheduleListItem.Content)?.resource?.schedule?.id }
-            )
-        }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         val haptic = LocalHapticFeedback.current
