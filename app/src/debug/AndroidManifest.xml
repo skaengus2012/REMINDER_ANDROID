@@ -35,6 +35,16 @@
                 android:value="androidx.startup" />
         </provider>
 
+        <!-- Maestro baseline seed (maestro/scripts/seed.sh). DUMP: only adb's shell can send to it. -->
+        <receiver
+            android:name="com.nlab.reminder.apps.maestro.MaestroSeedReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.nlab.reminder.debug.action.MAESTRO_SEED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>
