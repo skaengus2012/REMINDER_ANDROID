@@ -19,6 +19,7 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,17 +27,23 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.schedulelist.content.SCROLLBAR_NOT_SCROLLING
-import com.nlab.reminder.core.component.schedulelist.content.ScrollbarItem
+import com.nlab.reminder.core.component.schedulelist.content.NO_SCROLLBAR_THUMB
+import com.nlab.reminder.core.component.schedulelist.content.ScrollbarItems
 import com.nlab.reminder.core.component.schedulelist.content.computeScrollbarThumb
 import com.nlab.reminder.core.component.schedulelist.content.scrollbarScrollPosition
+import com.nlab.reminder.core.component.schedulelist.content.scrollbarThumbLength
+import com.nlab.reminder.core.component.schedulelist.content.scrollbarThumbOffset
 import com.nlab.reminder.core.component.schedulelist.content.toScrollbarVisibility
 import kotlinx.coroutines.flow.collectLatest
 
@@ -76,36 +83,97 @@ internal fun rememberScrollbarAlpha(state: LazyListState): State<Float> {
 /**
  * Draws a vertical scrollbar thumb for [state] at the end edge (the left edge in RTL), with the geometry of the View
  * list's scrollbar. The track ends above [bottomContentPadding], as the View list's does above its bottom padding.
- * Only drawing reads the scroll position, so scrolling does not recompose.
+ *
+ * A modifier node: only drawing reads the scroll position and [alpha], so scrolling neither recomposes nor creates
+ * a new modifier, and drawing a frame allocates nothing.
  *
  * @author Thalys
  */
 internal fun Modifier.drawVerticalScrollbar(
     state: LazyListState,
-    alpha: () -> Float,
+    alpha: State<Float>,
     color: Color,
     bottomContentPadding: Dp,
     thickness: Dp = 4.dp,
-): Modifier = drawWithContent {
-    drawContent()
-    val currentAlpha = alpha()
-    if (currentAlpha <= 0f) return@drawWithContent
+): Modifier = this then VerticalScrollbarElement(
+    state = state,
+    alpha = alpha,
+    color = color,
+    bottomContentPadding = bottomContentPadding,
+    thickness = thickness
+)
 
-    val layoutInfo = state.layoutInfo
-    val thicknessPx = thickness.roundToPx()
-    val thumb = computeScrollbarThumb(
-        visibleItems = layoutInfo.visibleItemsInfo.map { ScrollbarItem(index = it.index, offset = it.offset, size = it.size) },
-        totalItemCount = layoutInfo.totalItemsCount,
-        contentEnd = size.height.toInt() - bottomContentPadding.roundToPx(),
-        thickness = thicknessPx
-    ) ?: return@drawWithContent
-    val x = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - thicknessPx
-    drawRect(
+private data class VerticalScrollbarElement(
+    val state: LazyListState,
+    val alpha: State<Float>,
+    val color: Color,
+    val bottomContentPadding: Dp,
+    val thickness: Dp,
+) : ModifierNodeElement<VerticalScrollbarNode>() {
+    override fun create(): VerticalScrollbarNode = VerticalScrollbarNode(
+        state = state,
+        alpha = alpha,
         color = color,
-        topLeft = Offset(x = x, y = thumb.offset.toFloat()),
-        size = Size(width = thicknessPx.toFloat(), height = thumb.length.toFloat()),
-        alpha = currentAlpha
+        bottomContentPadding = bottomContentPadding,
+        thickness = thickness
     )
+
+    override fun update(node: VerticalScrollbarNode) {
+        node.state = state
+        node.alpha = alpha
+        node.color = color
+        node.bottomContentPadding = bottomContentPadding
+        node.thickness = thickness
+        node.invalidateDraw()
+    }
+}
+
+private class VerticalScrollbarNode(
+    var state: LazyListState,
+    var alpha: State<Float>,
+    var color: Color,
+    var bottomContentPadding: Dp,
+    var thickness: Dp,
+) : Modifier.Node(), DrawModifierNode {
+    private val visibleItems = LazyListScrollbarItems()
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        val currentAlpha = alpha.value
+        if (currentAlpha <= 0f) return
+
+        val layoutInfo = state.layoutInfo
+        val thicknessPx = thickness.roundToPx()
+        visibleItems.items = layoutInfo.visibleItemsInfo
+        val thumb = computeScrollbarThumb(
+            items = visibleItems,
+            totalItemCount = layoutInfo.totalItemsCount,
+            contentEnd = size.height.toInt() - bottomContentPadding.roundToPx(),
+            thickness = thicknessPx
+        )
+        visibleItems.items = emptyList()
+        if (thumb == NO_SCROLLBAR_THUMB) return
+
+        val x = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - thicknessPx
+        drawRect(
+            color = color,
+            topLeft = Offset(x = x, y = scrollbarThumbOffset(thumb).toFloat()),
+            size = Size(width = thicknessPx.toFloat(), height = scrollbarThumbLength(thumb).toFloat()),
+            alpha = currentAlpha
+        )
+    }
+}
+
+/**
+ * Reads the list's own row info in place for [computeScrollbarThumb].
+ */
+private class LazyListScrollbarItems : ScrollbarItems {
+    var items: List<LazyListItemInfo> = emptyList()
+
+    override val count: Int get() = items.size
+    override fun index(position: Int): Int = items[position].index
+    override fun offset(position: Int): Int = items[position].offset
+    override fun size(position: Int): Int = items[position].size
 }
 
 private const val SCROLLBAR_FADE_DURATION_MILLIS = 250

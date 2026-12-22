@@ -209,7 +209,7 @@ internal fun ScheduleListLazyContent(
         LazyColumn(
             modifier = modifier.drawVerticalScrollbar(
                 state = listState,
-                alpha = { scrollbarAlpha.value },
+                alpha = scrollbarAlpha,
                 color = scrollbarColor,
                 bottomContentPadding = listBottomScrollPadding
             ),

@@ -240,14 +240,29 @@ class ScheduleListScrollbarTest {
         totalItemCount: Int,
         contentEnd: Int = 1000,
         thickness: Int = 4,
-    ): ScrollbarThumb? = computeScrollbarThumb(
-        visibleItems = items,
-        totalItemCount = totalItemCount,
-        contentEnd = contentEnd,
-        thickness = thickness
-    )
+    ): ScrollbarThumb? {
+        val thumb = computeScrollbarThumb(
+            items = ListScrollbarItems(items),
+            totalItemCount = totalItemCount,
+            contentEnd = contentEnd,
+            thickness = thickness
+        )
+        return if (thumb == NO_SCROLLBAR_THUMB) null
+        else ScrollbarThumb(offset = scrollbarThumbOffset(thumb), length = scrollbarThumbLength(thumb))
+    }
 
     companion object {
         private val HIDE_DELAY = 300.milliseconds
     }
+}
+
+private data class ScrollbarItem(val index: Int, val offset: Int, val size: Int)
+
+private data class ScrollbarThumb(val offset: Int, val length: Int)
+
+private class ListScrollbarItems(private val items: List<ScrollbarItem>) : ScrollbarItems {
+    override val count: Int get() = items.size
+    override fun index(position: Int): Int = items[position].index
+    override fun offset(position: Int): Int = items[position].offset
+    override fun size(position: Int): Int = items[position].size
 }
