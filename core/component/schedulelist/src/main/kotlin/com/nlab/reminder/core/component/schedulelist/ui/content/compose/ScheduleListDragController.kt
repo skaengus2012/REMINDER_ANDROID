@@ -82,14 +82,14 @@ internal class ScheduleListDragController(
      * Shows the mirror of a key in the overlay, or hides it with `null`. Called outside composition, in the same
      * snapshot change as [mirrorShown], so the row and its mirror swap in the same frame.
      */
-    var mirrorPresenter: ((key: String?) -> Unit)? = null
+    var mirrorPresenter: ((key: Any?) -> Unit)? = null
         set(value) {
             field = value
             value?.invoke(mirrorKey)
         }
 
     /** The key whose mirror is drawn, or `null`. */
-    val mirrorKey: String? get() = if (mirrorShown) reorder.draggedKey else null
+    val mirrorKey: Any? get() = if (mirrorShown) reorder.draggedKey else null
 
     /** How far the finger moved sideways since the long press. */
     var dragX: Float by mutableFloatStateOf(0f)
@@ -122,16 +122,16 @@ internal class ScheduleListDragController(
     }
 
     /** The key of the row under [position] (list pixels), or `null`. */
-    fun keyAt(position: Offset): String? {
+    fun keyAt(position: Offset): Any? {
         val layoutInfo = listState.layoutInfo
         val y = position.y + layoutInfo.viewportStartOffset
         return layoutInfo.visibleItemsInfo
             .firstOrNull { y >= it.offset && y < it.offset + it.size }
-            ?.key as? String
+            ?.key
     }
 
     /** Starts dragging [key] from a long press at [position] (list pixels). False when the drag cannot start. */
-    fun start(key: String, position: Offset): Boolean {
+    fun start(key: Any, position: Offset): Boolean {
         val itemInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return false
         val next = reorder.startDrag(key) ?: return false
         settleJob?.cancel()
@@ -184,7 +184,7 @@ internal class ScheduleListDragController(
         val targetKey = scheduleListDragTargetKey(
             draggedKey = key,
             drawnTop = drawnTop,
-            rows = visibleItems.map { ScheduleListDragRowBounds(key = it.key as String, top = it.offset, size = it.size) },
+            rows = visibleItems.map { ScheduleListDragRowBounds(key = it.key, top = it.offset, size = it.size) },
             fullyVisibleStart = 0,
             fullyVisibleEnd = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding,
             isMovable = { candidate -> items.getOrNull(keys.indexOf(candidate))?.let(::isScheduleListItemMovable) == true }
@@ -272,7 +272,7 @@ internal class ScheduleListDragController(
  */
 internal fun Modifier.scheduleListLongPressDrag(
     controller: () -> ScheduleListDragController,
-    canStart: (key: String) -> Boolean,
+    canStart: (key: Any) -> Boolean,
     onStarted: () -> Unit,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {

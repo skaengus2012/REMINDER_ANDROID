@@ -27,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
@@ -38,13 +38,14 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableComplet
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.data.model.ScheduleTiming
-import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * One row of the Compose schedule list.
  *
- * Group headers show only their title until #967, and forms are empty until #963.
+ * Group headers show only their title until #967, and forms are empty until #963. Values that every row shares,
+ * such as [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling
+ * reads no resource or composition local for them.
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
@@ -66,6 +67,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 internal fun ScheduleListLazyItem(
     item: ScheduleListItem,
     theme: ScheduleListTheme,
+    horizontalPadding: Dp,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
@@ -81,7 +83,12 @@ internal fun ScheduleListLazyItem(
     modifier: Modifier = Modifier,
 ) {
     when (item) {
-        is ScheduleListItem.Headline -> Headline(text = item.text, theme = theme, modifier = modifier)
+        is ScheduleListItem.Headline -> Headline(
+            text = item.text,
+            theme = theme,
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
         is ScheduleListItem.HeadlinePadding -> Spacer(modifier = modifier.fillMaxWidth().height(15.dp))
         is ScheduleListItem.BottomAppbarPadding -> Spacer(
             modifier = modifier
@@ -132,8 +139,16 @@ internal fun ScheduleListLazyItem(
                 modifier = modifier
             )
         }
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(title = item.title, modifier = modifier)
-        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(title = item.title.toString(), modifier = modifier)
+        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
+            title = item.title,
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
+        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(
+            title = item.title.toString(),
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
         is ScheduleListItem.Form,
         is ScheduleListItem.FooterForm -> Spacer(modifier = modifier.fillMaxWidth())
     }
@@ -143,12 +158,13 @@ internal fun ScheduleListLazyItem(
 private fun Headline(
     text: String,
     theme: ScheduleListTheme,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = dimensionResource(DimenIds.horizontal_padding_medium)),
+            .padding(horizontal = horizontalPadding),
         text = text,
         color = theme.pointColor(),
         style = PlaneatTheme.typography.titleXlarge
@@ -158,12 +174,13 @@ private fun Headline(
 @Composable
 private fun TemporaryTitleRow(
     title: String,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = dimensionResource(DimenIds.horizontal_padding_medium), vertical = 12.dp),
+            .padding(horizontal = horizontalPadding, vertical = 12.dp),
         text = title,
         color = PlaneatTheme.colors.content1,
         style = PlaneatTheme.typography.bodyLarge
