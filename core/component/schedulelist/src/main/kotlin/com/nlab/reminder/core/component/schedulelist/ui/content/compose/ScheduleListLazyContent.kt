@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,8 +53,12 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserInt
 import com.nlab.reminder.core.component.schedulelist.content.toScheduleListDisplays
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
 import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
+import com.nlab.reminder.core.component.schedulelist.ui.content.DateTimeFormatPool
+import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItemsAdaptation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
+import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
+import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -62,6 +68,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Instant
 
 /**
  * The Compose schedule list (#932), shown instead of the View list when `LocalScheduleListImplementation` provides
@@ -76,6 +83,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ScheduleListLazyContent(
     scheduleListItemsAdaptation: ScheduleListItemsAdaptation,
+    entryAt: Instant,
+    multiSelectionEnabled: Boolean,
+    triggerAtFormatPatterns: TriggerAtFormatPatterns,
     theme: ScheduleListTheme,
     onSelectionUpdated: (SelectionUpdate) -> Unit,
     onCompletionUpdated: (CompletionUpdate) -> Unit,
@@ -92,6 +102,31 @@ internal fun ScheduleListLazyContent(
     val coroutineScope = rememberCoroutineScope()
     val userInteractionSync = remember(coroutineScope) { ScheduleListUserInteractionSync(scope = coroutineScope) }
     var display by remember { mutableStateOf<ScheduleListDisplay>(ScheduleListDisplay.Hidden) }
+    // Until the first completion sync, rows show the completion of their item, so completed rows never flash unchecked.
+    var completionSynced by remember { mutableStateOf(false) }
+    val completionCheckedIds = userInteractionSync.completionCheckedIds.collectAsState()
+    val isCompletionChecked: (ScheduleListItem.Content) -> Boolean = remember(completionCheckedIds) {
+        { item ->
+            if (completionSynced) item.resource.schedule.id in completionCheckedIds.value
+            else item.resource.completionChecked
+        }
+    }
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    val titleStyle = PlaneatTheme.typography.bodyLarge
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    // One line of title text, with Hangul and Latin so that fallback line spacing is included.
+    val titleFirstLineHeight = remember(textMeasurer, titleStyle) {
+        textMeasurer.measure(text = "가A", style = titleStyle, maxLines = 1).size.height
+    }
 
     val currentAdaptation by rememberUpdatedState(scheduleListItemsAdaptation)
     val currentOnSelectionUpdated by rememberUpdatedState(onSelectionUpdated)
@@ -108,6 +143,9 @@ internal fun ScheduleListLazyContent(
                 // The same rows again (a replay seen again after returning from the background) need no restore.
                 val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
                     (newDisplay as? ScheduleListDisplay.Shown)?.items
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
+                    currentTimingFormatter.releaseCache()
+                }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
                     val index = listState.firstVisibleItemIndex
                     val offset = listState.firstVisibleItemScrollOffset
@@ -131,6 +169,7 @@ internal fun ScheduleListLazyContent(
                 .flowOn(Dispatchers.Default)
                 .collect { interaction ->
                     userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
+                    completionSynced = true
                     userInteractionSync.syncSelected(interaction.selectedIds)
                 }
         }
@@ -221,6 +260,11 @@ internal fun ScheduleListLazyContent(
                 ScheduleListLazyItem(
                     item = items[index],
                     theme = theme,
+                    selectionMode = multiSelectionEnabled,
+                    isCompletionChecked = isCompletionChecked,
+                    timingFormatter = timingFormatter,
+                    entryAt = entryAt,
+                    titleFirstLineHeight = titleFirstLineHeight,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = Modifier.animateItem()
                 )
