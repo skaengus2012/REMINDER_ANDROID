@@ -266,4 +266,18 @@ class ScheduleListReorderTest {
         assertThat(dragging.move(key = keyA, targetKey = keyTwin), nullValue())
         assertThat(dragging.move(key = keyA, targetKey = keyOf(x))?.shownItems(), equalTo(listOf(x, a, twin)))
     }
+
+    @Test
+    fun `Given a forced end, When the finger is lifted, Then nothing is emitted again`() {
+        val forcedEnd = idleWith(a, b).startDrag(keyA)!!.offer(shown(b, a)).reorder
+        val step = forcedEnd.drop()
+        assertThat(step.reorder, equalTo(forcedEnd))
+        assertThat(step.effects, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a drag that is not dropped, When settled, Then nothing happens`() {
+        val dragging = idleWith(a, b).startDrag(keyA)!!
+        assertThat(dragging.settle(), equalTo(ScheduleListReorderStep(dragging)))
+    }
 }
