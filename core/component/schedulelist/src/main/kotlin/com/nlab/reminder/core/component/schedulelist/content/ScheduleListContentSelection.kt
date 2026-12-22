@@ -115,10 +115,11 @@ internal fun scheduleListContentLinkCardWidth(
 
 /**
  * Whether a selection element is composed: always in the mode it belongs to ([inMode]), and in the other mode only
- * while the transition (#957) still shows it ([alpha] above 0). Composing it from the mode change itself, not from the
- * first frame its alpha leaves 0, keeps that frame free of a new composition. Input and semantics follow the mode.
+ * while the transition (#957) still shows it ([visible]: its alpha is above 0). Composing it from the mode change
+ * itself, not from the first frame its alpha leaves 0, keeps that frame free of a new composition. Input and semantics
+ * follow the mode.
  */
-internal fun scheduleListContentSlotComposed(inMode: Boolean, alpha: Float): Boolean = inMode || alpha > 0f
+internal fun scheduleListContentSlotComposed(inMode: Boolean, visible: Boolean): Boolean = inMode || visible
 
 /**
  * How much of the complete button, placed at [completeStart], is drawn: the part before [dataStart], clamped to
@@ -142,3 +143,34 @@ internal data class ScheduleListContentClip(val left: Float, val right: Float)
 internal fun scheduleListContentStartClip(visibleWidth: Float, width: Float, isLtr: Boolean): ScheduleListContentClip =
     if (isLtr) ScheduleListContentClip(left = 0f, right = visibleWidth)
     else ScheduleListContentClip(left = width - visibleWidth, right = width)
+
+/**
+ * What a row's selection fraction does when its target changes (#957).
+ *
+ * @author Thalys
+ */
+internal enum class ScheduleListContentSelectionTransition {
+    /** The 250 ms transition from the current value. */
+    Animate,
+
+    /** The target at once. */
+    Snap,
+
+    /** Nothing: the fraction is already at the target. */
+    None,
+}
+
+/**
+ * The transition of a row whose fraction is [value] towards [target]. Only a row shown in the list ([rowShown])
+ * animates; a composed row that is not shown (prefetched, kept for reuse) takes the target at once, as the View applies
+ * the final state to a ViewHolder that is not attached.
+ */
+internal fun scheduleListContentSelectionTransitionOf(
+    rowShown: Boolean,
+    value: Float,
+    target: Float,
+): ScheduleListContentSelectionTransition = when {
+    value == target -> ScheduleListContentSelectionTransition.None
+    rowShown -> ScheduleListContentSelectionTransition.Animate
+    else -> ScheduleListContentSelectionTransition.Snap
+}

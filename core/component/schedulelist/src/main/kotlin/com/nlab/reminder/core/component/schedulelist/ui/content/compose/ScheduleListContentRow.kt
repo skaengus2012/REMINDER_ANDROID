@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -109,8 +110,9 @@ import kotlin.math.roundToInt
  * texts end 50 dp before the row end at once. Where these sit comes from one selection fraction
  * ([scheduleListContentSelectionGeometryOf]), read only in layout and drawing, so the transition (#957) animates it
  * without recomposing the row. A slot is composed in its mode and, in the other mode, while it still fades out
- * ([scheduleListContentSlotComposed]); input and semantics follow [selectionMode]. The complete button is clipped at
- * the data start while it moves towards the end, as under the View's `view_complete_overlay`.
+ * ([scheduleListContentSlotComposed]), hidden from TalkBack while it fades out; input and semantics follow
+ * [selectionMode]. The complete button is clipped at the data start while it moves towards the end, as under the
+ * View's `view_complete_overlay`.
  *
  * Link card (#966): [linkCard] is placed 10 dp below the last text, from the data start to the link card end of the
  * selection geometry (at most 500 dp), and the line follows it. Unlike the other selection values, that end is read
@@ -203,26 +205,13 @@ internal fun ScheduleListContentRow(
         { geometryAt(currentSelectionFraction()) }
     }
     val density = LocalDensity.current
+    val completeVisible by remember(geometry, density) { derivedStateOf { density.geometry().completeAlpha > 0f } }
+    val selectionVisible by remember(geometry, density) { derivedStateOf { density.geometry().selectionAlpha > 0f } }
+    val handleVisible by remember(geometry, density) { derivedStateOf { density.geometry().handleAlpha > 0f } }
     // Composed from the mode change itself, so the first transition frame (#957) composes nothing new.
-    val currentSelectionMode by rememberUpdatedState(selectionMode)
-    val completeShown by remember(geometry, density) {
-        derivedStateOf {
-            scheduleListContentSlotComposed(
-                inMode = currentSelectionMode.not(),
-                alpha = density.geometry().completeAlpha
-            )
-        }
-    }
-    val selectionShown by remember(geometry, density) {
-        derivedStateOf {
-            scheduleListContentSlotComposed(inMode = currentSelectionMode, alpha = density.geometry().selectionAlpha)
-        }
-    }
-    val handleShown by remember(geometry, density) {
-        derivedStateOf {
-            scheduleListContentSlotComposed(inMode = currentSelectionMode, alpha = density.geometry().handleAlpha)
-        }
-    }
+    val completeShown = scheduleListContentSlotComposed(inMode = selectionMode.not(), visible = completeVisible)
+    val selectionShown = scheduleListContentSlotComposed(inMode = selectionMode, visible = selectionVisible)
+    val handleShown = scheduleListContentSlotComposed(inMode = selectionMode, visible = handleVisible)
     // The target card width, known only in measure: written there just before the card is measured, and read in the
     // card's measure. The lambda changes with the target, so the card is measured again on the change itself.
     val linkCardTarget = remember { LinkCardTargetWidth() }
@@ -242,6 +231,8 @@ internal fun ScheduleListContentRow(
                     theme = theme,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
+                        // Fading out after entering selection mode (#957): not for TalkBack, as the alpha 0 View.
+                        .semantics { if (selectionMode) hideFromAccessibility() }
                         .graphicsLayer { alpha = geometry().completeAlpha }
                         // The View's view_complete_overlay: nothing past the data start is drawn (#957).
                         .drawWithContent {
@@ -266,6 +257,7 @@ internal fun ScheduleListContentRow(
                     onPress = onSelectionPress,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
+                        .semantics { if (selectionMode.not()) hideFromAccessibility() }
                         .graphicsLayer { alpha = geometry().selectionAlpha }
                 )
             }
@@ -275,6 +267,7 @@ internal fun ScheduleListContentRow(
                     enabled = selectionMode && isMirror.not(),
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
+                        .semantics { if (selectionMode.not()) hideFromAccessibility() }
                         .graphicsLayer { alpha = geometry().handleAlpha }
                 )
             }

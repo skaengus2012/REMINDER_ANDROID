@@ -47,7 +47,13 @@ class ScheduleListLinkCardRulesTest {
     @Test
     fun `Given texts wider than the card, When text start read, Then they start before the text start`() {
         assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 234, metrics = Metrics), equalTo(5))
-        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 254, metrics = Metrics), equalTo(-5))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 254, metrics = Metrics), equalTo(-4))
+    }
+
+    @Test
+    fun `Given a start past the card start with a half pixel, When text start read, Then it rounds towards 0`() {
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 315, metrics = Metrics), equalTo(-35))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 314, metrics = Metrics), equalTo(-34))
     }
 
     @Test

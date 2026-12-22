@@ -16,11 +16,11 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionTransition
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionTransitionOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionFraction
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
@@ -389,14 +391,10 @@ internal fun ScheduleListLazyContent(
                     val key = keys[index]
                     val item = items[index]
                     val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
-                    // The selection transition (#957), per Content row as the View's per ViewHolder animator: it
-                    // starts at its target, so a row composed for the first time (scrolled in, recreated) shows the
-                    // final state, and a change during the transition continues from the current value.
                     val selectionFractionState = if (item is ScheduleListItem.Content) {
-                        animateFloatAsState(
-                            targetValue = scheduleListContentSelectionFraction(multiSelectionEnabled),
-                            animationSpec = SelectionTransitionSpec,
-                            label = "selectionFraction"
+                        rememberSelectionFraction(
+                            selectionMode = multiSelectionEnabled,
+                            rowShown = { listState.layoutInfo.visibleItemsInfo.any { it.key == key } }
                         )
                     } else {
                         null
@@ -456,11 +454,35 @@ private fun LazyListState.toolbarBackgroundAlpha(): Float {
     )
 }
 
+/**
+ * The selection fraction of one Content row (#957), as the View's per ViewHolder animator. It starts at its target, so
+ * a row composed for the first time (scrolled in, recreated) shows the final state. On a change a row shown in the list
+ * animates from its current value, also in the middle of a transition, and a composed row that is not shown
+ * (prefetched) takes the target at once, as a ViewHolder that is not attached
+ * ([scheduleListContentSelectionTransitionOf]). The state is read only in layout and drawing.
+ */
+@Composable
+private fun rememberSelectionFraction(selectionMode: Boolean, rowShown: () -> Boolean): State<Float> {
+    val target = scheduleListContentSelectionFraction(selectionMode)
+    val fraction = remember { Animatable(target) }
+    val currentRowShown by rememberUpdatedState(rowShown)
+    LaunchedEffect(fraction, target) {
+        when (scheduleListContentSelectionTransitionOf(currentRowShown(), fraction.value, target)) {
+            ScheduleListContentSelectionTransition.Animate -> fraction.animateTo(target, SelectionTransitionSpec)
+            ScheduleListContentSelectionTransition.Snap -> fraction.snapTo(target)
+            ScheduleListContentSelectionTransition.None -> Unit
+        }
+    }
+    return fraction.asState()
+}
+
 private const val BOTTOM_APPBAR_ALPHA_DURATION_MILLIS = 300
+
+private const val SELECTION_TRANSITION_DURATION_MILLIS = 250
 
 /** The View's `ContentSelectionAnimDelegate`: 250 ms with FastOutSlowIn, the cubic (0.4, 0, 0.2, 1) (#957). */
 private val SelectionTransitionSpec: AnimationSpec<Float> = tween(
-    durationMillis = 250,
+    durationMillis = SELECTION_TRANSITION_DURATION_MILLIS,
     easing = FastOutSlowInEasing
 )
 

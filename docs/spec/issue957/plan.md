@@ -18,8 +18,11 @@ is `epic/issue932` while CI runs, then goes back. Parent updates come in with a 
 resolve-conflict flow). #958 changes the drag code at the same time, so the drag files are not touched.
 
 ### D2. The fraction animation (FR-1, FR-2, FR-7)
-`animateFloatAsState(targetValue = scheduleListContentSelectionFraction(selectionMode), tween(250,
-FastOutSlowInEasing))`, kept as a `State` and read only through the row's `selectionFraction` lambda (layout and
+An `Animatable` per Content row (`rememberSelectionFraction` in the list), started at
+`scheduleListContentSelectionFraction(selectionMode)`; on a change a `LaunchedEffect` keyed by the target animates it
+with `tween(250, FastOutSlowInEasing)` when the row is shown in the list, snaps it when the row is composed but not
+shown (prefetched, the View's not-attached path), and does nothing at the target
+(`scheduleListContentSelectionTransitionOf`). It is read only through the row's `selectionFraction` lambda (layout and
 graphics layer), so the row does not recompose every frame.
 - First composition: the state starts at its target, so a new row, a row scrolled in (Lazy item reuse resets
   `remember`) and a recreated list show the final state, as the View's `isFirstAnimate` and its not-attached path.
@@ -29,12 +32,13 @@ graphics layer), so the row does not recompose every frame.
   Compose applies the system animator duration scale, so the D12 10x recording works.
 - Where it lives: in the list's `items` block for Content rows of the list copy, passed down as
   `selectionFraction: () -> Float` (a row keeps what it shows in its parameters), so the mirror can read it (D5).
-- A prefetched or precomposed row is an active composition: if it was composed before the change, it animates while
-  off screen and may scroll in during the transition. The View is the same (a recycled holder attached after the change
-  animates from its stale state), so FR-7 means "first composed". Not judged on the recording.
+- A prefetched row is an active composition, so without the shown check it would animate off screen and could scroll
+  in during the transition; with it, it takes the target at once. A row already scrolling in at the change is shown,
+  so it animates, as an attached ViewHolder does.
 - The slots are composed from the change itself (`selectionMode || alpha > 0` for the selection button and handle,
   `!selectionMode || alpha > 0` for the complete button), not one frame later, so the first animation frame does not
-  recompose. Input and semantics still follow `selectionMode`.
+  recompose. Input and semantics still follow `selectionMode`, and a slot fading out is hidden from TalkBack (the
+  View's alpha 0 views are not focusable either).
 
 ### D3. Mask over the complete button (FR-3)
 The View's `view_complete_overlay` (`bg_2`, 57 to 96 dp, row top to the line) hides the complete button as it moves
@@ -55,8 +59,8 @@ transition, and Compose skips measuring a child whose constraints did not change
 - The View centres the locked texts: `textview_link` has a fixed width between its start (10 dp) and end (6 dp before
   the icon) constraints with the default bias 0.5, and the title follows its start and end. So the text start moves by
   half the difference (entering +15 dp easing to 0, leaving −15 dp, past the card start, easing to 0). The card copies
-  it: `scheduleListLinkCardTextStart(cardWidth, textWidth, metrics)`, rounded half up as ConstraintLayout; equal to the
-  text start when not animating, mirrored by `placeRelative` in RTL.
+  it: `scheduleListLinkCardTextStart(cardWidth, textWidth, metrics)`, rounded as ConstraintLayout (add half a pixel,
+  truncate); equal to the text start when not animating, mirrored by `placeRelative` in RTL.
 - Intended differences: the View locks at `card width ± 30 dp`, so an interrupted transition locks a wrong width and
   jumps at the end, and at the 500 dp cap it narrows the texts though the card keeps its width. The real target is
   used here.
@@ -97,3 +101,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial plan | Issue, View code |
 | 2026-12-22 | D2 slot composition and prefetch note; D4 text centring and intended differences; D5 one dragged slot instead of a registry | Design review (Opus) |
+| 2026-12-22 | D2 snap for rows not shown, TalkBack hides fading slots; D4 rounding as ConstraintLayout | Code review round 1 |
