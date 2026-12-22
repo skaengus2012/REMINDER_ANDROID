@@ -65,7 +65,10 @@ class ScheduleListDebugDummyTest {
         assertThat(result.take(3), equalTo(listOf(headline, ScheduleListItem.HeadlinePadding, clearable)))
         assertThat(result.takeLast(2), equalTo(listOf(footerForm, ScheduleListItem.BottomAppbarPadding)))
         val body = result.drop(3).dropLast(2)
-        assertThat(body.filterIsInstance<ScheduleListItem.Content>().map { it.resource }, equalTo(contents.map { it.resource }))
+        assertThat(
+            body.filterIsInstance<ScheduleListItem.Content>().map { it.resource },
+            equalTo(contents.map { it.resource })
+        )
         assertThat(body.filter { it !is ScheduleListItem.Content }, equalTo(expectedHeaders()))
         // Sub group s gets plans [s * 20 / 16, (s + 1) * 20 / 16): 1, 1, 1, 2, ... in order.
         val subGroupSizes = body
