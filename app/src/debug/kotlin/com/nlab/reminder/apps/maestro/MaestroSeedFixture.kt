@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.apps.maestro
 
+import java.util.Locale
 import kotlin.time.Instant
 
 /**
@@ -47,7 +48,7 @@ internal enum class MaestroSeedFixture(val key: String, val plans: List<MaestroS
     /** The M area (focus and IME scroll): 20 plain plans, `M-01` to `M-20`, enough to scroll the list. */
     ManyPlans(
         key = "many",
-        plans = (1..20).map { MaestroSeedPlan(title = "M-%02d".format(it)) }
+        plans = (1..20).map { MaestroSeedPlan(title = String.format(Locale.ROOT, "M-%02d", it)) }
     );
 
     companion object {

@@ -35,6 +35,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -72,6 +73,9 @@ class MaestroSeedReceiver : BroadcastReceiver() {
                 }
                 resultCode = Activity.RESULT_OK
                 resultData = "seeded ${fixture.key} ${fixture.plans.size}"
+            } catch (e: CancellationException) {
+                resultData = "failed: ${fixture.key}: cancelled"
+                throw e
             } catch (e: Exception) {
                 resultData = "failed: ${fixture.key}: ${e.message}"
             } finally {
