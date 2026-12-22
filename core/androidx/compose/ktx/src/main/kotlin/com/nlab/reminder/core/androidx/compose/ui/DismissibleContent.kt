@@ -21,6 +21,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 
 /**
@@ -28,7 +29,8 @@ import androidx.compose.runtime.setValue
  * after [value] becomes null, so that the content can animate out.
  *
  * While [value] is null, `isDismissing` is true. The content must call `onDismissed`
- * when its exit animation ends, which removes it.
+ * when its exit animation ends, which removes it. Calling `onDismissed` while [value] is not null
+ * does nothing.
  *
  * @author Doohyun
  */
@@ -38,11 +40,17 @@ fun <T : Any> DismissibleContent(
     content: @Composable (value: T, isDismissing: Boolean, onDismissed: () -> Unit) -> Unit
 ) {
     var lastValue by remember { mutableStateOf<T?>(null) }
+    // Read the latest value, so that a stale onDismissed does not drop a value that came back.
+    val currentValue by rememberUpdatedState(value)
     SideEffect {
         if (value != null) {
             lastValue = value
         }
     }
     val displayValue = value ?: lastValue ?: return
-    content(displayValue, value == null) { lastValue = null }
+    content(displayValue, value == null) {
+        if (currentValue == null) {
+            lastValue = null
+        }
+    }
 }
