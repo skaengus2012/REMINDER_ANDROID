@@ -49,7 +49,7 @@ internal fun scheduleListStickyHeaderIndex(headerIndices: List<Int>, firstVisibl
  * the top. Same rule as the View list (`StickyHeaderHelper.adjustTranslation`).
  *
  * The visible rows are read through [indexAt] and [offsetAt], so the caller does not build a list on every layout
- * pass. They may be a frame newer than [stickyIndex], so the next header is looked up from the first visible row too.
+ * pass. Not inline, so the coverage report can see its lines. They may be a frame newer than [stickyIndex], so the next header is looked up from the first visible row too.
  *
  * @param stickyIndex from [scheduleListStickyHeaderIndex]
  * @param headerIndices from [scheduleListStickyHeaderIndices]
@@ -57,7 +57,7 @@ internal fun scheduleListStickyHeaderIndex(headerIndices: List<Int>, firstVisibl
  * @param stickyHeight the measured height of the sticky header
  * @author Thalys
  */
-internal inline fun scheduleListStickyHeaderOffset(
+internal fun scheduleListStickyHeaderOffset(
     stickyIndex: Int,
     headerIndices: List<Int>,
     visibleRowCount: Int,

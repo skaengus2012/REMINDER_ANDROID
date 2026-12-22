@@ -53,6 +53,34 @@ class ScheduleListDebugDummyTest {
     }
 
     @Test
+    fun `Given no plans and no footer form, When group headers added, Then the headers go before the bottom padding`() {
+        val items = listOf(headline, ScheduleListItem.HeadlinePadding, ScheduleListItem.BottomAppbarPadding)
+
+        val result = withDebugGroupHeaders(items)
+
+        assertThat(result, equalTo(items.take(2) + expectedHeaders() + ScheduleListItem.BottomAppbarPadding))
+    }
+
+    @Test
+    fun `Given no plans and no rows below them, When group headers added, Then the headers go at the end`() {
+        val items = listOf(headline, ScheduleListItem.HeadlinePadding)
+
+        val result = withDebugGroupHeaders(items)
+
+        assertThat(result, equalTo(items + expectedHeaders()))
+    }
+
+    @Test
+    fun `Given a plan that already hides its line, When group headers added, Then it still hides it`() {
+        val hidden = genContentItem(id = ScheduleId(1)).copy(isLineVisible = false)
+        val items = listOf(hidden) + (2..16).map { genContentItem(id = ScheduleId(it.toLong())) }
+
+        val result = withDebugGroupHeaders(items)
+
+        assertThat(result.filterIsInstance<ScheduleListItem.Content>().first(), equalTo(hidden))
+    }
+
+    @Test
     fun `Given plans, When group headers added, Then the plans are spread in order over the sub groups`() {
         val contents = (1..20).map { genContentItem(id = ScheduleId(it.toLong())) }
         val clearable = ScheduleListItem.ClearableCompletedSubHeadline(completedScheduleCount = 2.toNonNegativeInt())

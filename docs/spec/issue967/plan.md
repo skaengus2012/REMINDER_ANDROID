@@ -101,3 +101,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
 | 2026-12-22 | Review round 1: next header searched from the first visible row (a pinned index can be a frame old), one offset function with lambdas, Maestro rotation value and screenshots, note that the Compose tap check needs #954 | Code review |
+| 2026-12-22 | CI coverage: the offset function is no longer inline (Jacoco could not see inlined lines); dummy list tests for the remaining branches | CI |
