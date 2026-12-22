@@ -16,19 +16,14 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -41,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.schedulelist.content.ScrollbarItem
 import com.nlab.reminder.core.component.schedulelist.content.computeScrollbarThumb
 import com.nlab.reminder.core.component.schedulelist.content.toScrollbarVisibility
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * The alpha of the scrollbar: 1 at once while [state] scrolls, then a 250 ms linear fade that starts 300 ms after the
@@ -50,19 +46,23 @@ import com.nlab.reminder.core.component.schedulelist.content.toScrollbarVisibili
  */
 @Composable
 internal fun rememberScrollbarAlpha(state: LazyListState): State<Float> {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(state) {
+    // Driven inside the effect, so a scroll start or stop changes only this state, which only drawing reads.
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(state, alpha) {
         snapshotFlow { state.isScrollInProgress }
             .toScrollbarVisibility()
-            .collect { visible = it }
+            .collectLatest { visible ->
+                if (visible) {
+                    alpha.snapTo(1f)
+                } else {
+                    alpha.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(durationMillis = SCROLLBAR_FADE_DURATION_MILLIS, easing = LinearEasing)
+                    )
+                }
+            }
     }
-    val animationSpec: AnimationSpec<Float> =
-        if (visible) snap() else tween(durationMillis = SCROLLBAR_FADE_DURATION_MILLIS, easing = LinearEasing)
-    return animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = animationSpec,
-        label = "ScheduleListScrollbarAlpha"
-    )
+    return alpha.asState()
 }
 
 /**
