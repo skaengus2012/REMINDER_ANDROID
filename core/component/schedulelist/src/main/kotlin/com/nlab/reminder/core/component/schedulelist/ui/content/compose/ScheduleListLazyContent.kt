@@ -312,11 +312,8 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
-<<<<<<< HEAD
-                    linkThumbnailHeights = linkThumbnailHeights,
-=======
                     onSelectionClick = onSelectionClick,
->>>>>>> origin/feature/issue955
+                    linkThumbnailHeights = linkThumbnailHeights,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
                     titleFirstLineHeight = titleFirstLineHeight,

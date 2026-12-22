@@ -56,13 +56,9 @@ import kotlin.time.Instant
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
-<<<<<<< HEAD
- * @param onSelectionPress a press on a Content row's selection button.
- * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
-=======
  * @param onSelectionPress a touch press on a Content row's selection button.
  * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
->>>>>>> origin/feature/issue955
+ * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
@@ -77,11 +73,8 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
-<<<<<<< HEAD
-    linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
-=======
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
->>>>>>> origin/feature/issue955
+    linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
     timingFormatter: ScheduleTimingDisplayFormatter,
     entryAt: Instant,
     titleFirstLineHeight: Int,
@@ -146,11 +139,8 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
-<<<<<<< HEAD
-                linkCard = linkCard,
-=======
                 onSelectionClick = { currentOnSelectionClick(item) },
->>>>>>> origin/feature/issue955
+                linkCard = linkCard,
                 rowDragging = rowDragging,
                 listDragging = listDragging,
                 isMirror = isMirror,
