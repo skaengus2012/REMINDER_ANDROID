@@ -140,6 +140,7 @@ internal fun scheduleListDragSelectScrollVelocity(y: Float, listHeight: Int, hot
     val bottomStart = listHeight - hotspot
     return when {
         y >= 0f && y <= hotspot -> -((hotspot.toFloat() - y).toInt() / 2)
+        // The View's expression as written (`MultiSelectTouchListener`), so the float rounds the same as there.
         y >= bottomStart && y <= listHeight -> ((y + listHeight) - (bottomStart + listHeight).toFloat()).toInt() / 2
         else -> 0
     }

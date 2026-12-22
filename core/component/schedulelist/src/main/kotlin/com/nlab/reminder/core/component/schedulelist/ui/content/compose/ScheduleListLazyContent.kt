@@ -139,8 +139,7 @@ internal fun ScheduleListLazyContent(
         }
     }
     // TalkBack's click on a selection button flips that plan (#955); a touch starts drag-to-select instead (#959),
-    // which flips the start plan first. Not while the list scrolls: the View's RecyclerView takes a down that stops a
-    // fling, so it never reached the button.
+    // which flips the start plan first. The click keeps #955's guard against a scrolling list, as a touch has it.
     val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync, listState) {
         { item ->
             if (listState.isScrollInProgress.not()) {

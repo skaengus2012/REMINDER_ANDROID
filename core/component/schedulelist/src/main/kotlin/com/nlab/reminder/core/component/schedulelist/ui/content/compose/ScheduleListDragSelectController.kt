@@ -216,7 +216,8 @@ private class ScheduleListSelectionPress(val key: String, val pointerId: Pointer
  * no long press starts; also after an end (leaving selection mode, a new list without the start plan). Only the first
  * pointer moves the range; releasing or cancelling it ends drag-to-select.
  *
- * Callbacks are read when called, so they may change between compositions without restarting the gesture.
+ * The gesture is not restarted on recomposition, so it keeps the lambdas of the first composition: they read what
+ * changes ([controller], the items, selection mode) through `State` when called.
  *
  * @param canStart whether a press on the selection button of a key starts drag-to-select; `scrollInProgress` tells
  * whether the list was scrolling when the press arrived.

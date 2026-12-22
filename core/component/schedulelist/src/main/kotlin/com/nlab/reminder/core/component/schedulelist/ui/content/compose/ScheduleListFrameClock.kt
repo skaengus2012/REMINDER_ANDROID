@@ -18,7 +18,6 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.withContext
 
@@ -29,7 +28,8 @@ import kotlinx.coroutines.withContext
  *
  * The time comes from a linear animation whose value is its played time, so the animation system keeps the clock and
  * no code reads a time stamp. It runs with a duration scale of 1: the View's auto scrolls measure real time, so the
- * developer animator scale does not change their speed. The first frame, of length 0, is not reported.
+ * developer animator scale does not change their speed. The first frame, of length 0, is not reported, so a caller
+ * that restarts the clock (after another scroll stopped it) skips one frame each time.
  */
 internal suspend fun awaitScheduleListFrames(onFrame: (frameMillis: Float) -> Unit) {
     withContext(UnscaledMotionDurationScale) {
@@ -44,17 +44,6 @@ internal suspend fun awaitScheduleListFrames(onFrame: (frameMillis: Float) -> Un
             if (frameMillis > 0f) onFrame(frameMillis)
         }
     }
-}
-
-/**
- * The key of the item under [y] (the list's own pixels; the content padding before the first item is added), or
- * `null` when no item is there.
- */
-internal fun LazyListLayoutInfo.scheduleListItemKeyAt(y: Float): String? {
-    val itemY = y + viewportStartOffset
-    return visibleItemsInfo
-        .firstOrNull { itemY >= it.offset && itemY < it.offset + it.size }
-        ?.key as? String
 }
 
 /** The clock runs in segments of this length; each segment only adds its played time. */
