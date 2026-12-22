@@ -25,8 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
@@ -49,7 +49,8 @@ import kotlin.time.Instant
  *
  * Group headers show only their title until #967, and forms are empty until #963.
  *
- * @param isCompletionChecked the synced completion state of a Content row. Read through `derivedStateOf`, so a change
+ * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
+ * sync). Read through `derivedStateOf`, so a change
  * for one schedule recomposes only its row.
  *
  * @author Thalys

@@ -25,7 +25,7 @@ Compose list until #965 (not a regression).
 ### D3. Detail text until #964
 - A plain `String`, built in composition from the existing `ScheduleTimingDisplayFormatter` (`.toString()`) and
   `tagDisplayText(tag) + " "` per tag, concatenated as the View does (`content.scheduleListContentDetailText`).
-- `remember` keys: the schedule's timing and tags (identity), the synced completion `Boolean` (D6), time zone,
+- `remember` keys (compared with `equals`): the schedule's timing and tags, the synced completion `Boolean` (D6), time zone,
   entry time and formatter. The completion flag is the synced one, as the View's `bindCompleted`.
 - The formatter and a `DateTimeFormatPool` are remembered at list level (formatter keyed by
   `triggerAtFormatPatterns`); both formatter caches are released whenever new items are shown, as the View adapter
@@ -34,9 +34,11 @@ Compose list until #965 (not a regression).
   colour. Line breaks of the detail may differ until then (vertical only).
 
 ### D4. Fields
-- Title, note and detail are `BasicTextField`s (#950 Field decision) with `readOnly = !rowFocused` and
-  `focusProperties { canFocus = editingAvailable && fieldsEnabled }`. `editingAvailable` is `false` in this issue, so
-  the row is static, and a dragged row's fields can never take focus (#950 C4 rule). #961 flips the inputs.
+- Title, note and detail are `BasicTextField`s (#950 Field decision) with `readOnly = !rowFocused`, and
+  `enabled` and `focusProperties { canFocus }` both `editingAvailable && fieldsEnabled`. `editingAvailable` is `false`
+  in this issue, so the row is static: read-only alone would still let a long press select text and show the copy
+  toolbar. A dragged row's fields can never take focus (#950 C4 rule). #961 flips the inputs. The look does not
+  change, because the colours come from the text style.
 - The detail field sits behind a private `ScheduleDetailField(...)` seam: #949 found that the editing field may stay a
   View, and #962 requires no height or baseline change between read-only and editing, so #962 can replace it without
   touching the row layout. #962 and #964 decide how AnnotatedString text and that field fit together.
@@ -45,10 +47,12 @@ Compose list until #965 (not a regression).
 
 ### D5. Title placement
 The View aligns the title's baseline to an invisible 50 dp `Button` and gives the title a 22 dp minimum height,
-centred. Compose (D23): the first line is centred on the 50 dp complete button, keeping the 22 dp minimum:
-`top = max(0, (50 dp − max(firstLineHeight, 22 dp)) / 2)`, with `firstLineHeight` measured once per style and density
-with `rememberTextMeasurer` on a Hangul and Latin probe (`"가A"`, fallback line spacing). The arithmetic is the pure
-`scheduleListContentTitleTop(...)`. The title box has `heightIn(min = 22 dp)` and centres a single line in it.
+centred. Compose (D23): the pure `scheduleListContentTitleBox(...)` gives a box at least 22 dp high, centres text
+shorter than that in it, and otherwise centres the first line on the 50 dp complete button (never above the row).
+The first line height is measured once per style and density with `rememberTextMeasurer` on a Hangul and Latin probe
+(`"가A"`, fallback line spacing), capped by the title's own height. The 22 dp box exists only in the arithmetic: the
+tagged field is as high as its text, so its bounds are shorter than the View `EditText` for one line (vertical
+metrics may differ).
 
 ### D6. Per-row values
 The list collects `userInteractionSync.completionCheckedIds` once into a `State`. Each item reads
@@ -78,8 +82,11 @@ Device check: completed rows must not flash unchecked before the first sync.
 | `completeButtonEnabled` | not selection mode (no visual change, as the View; click gating and `disabled()` only) |
 | `clampAllowed` | not selection mode (an open clamp closes when it turns false; #960 also closes it on drag start) |
 
-One unit test per contract row (6) plus edges (handle drag needs selection mode, a cursor alone is interactable,
-another row's swipe does not block swipe).
+One unit test per contract row (6) plus edges (handle drag needs selection mode, another row's swipe does not block
+swipe, this row's open clamp can be swiped closed). A cursor alone is the default (the model has no cursor input).
+Decisions beyond the table: a completion waiting to apply or a delete animation blocks only the swipe, not a drag;
+an open clamp at rest counts as swiping, so no drag starts anywhere while a clamp is open (the View's `swipingState`,
+to confirm in #960).
 
 ### D8. Complete button
 `Canvas` (resource shapes with theme attributes cannot be painted in Compose). View geometry: 50 dp `ImageButton`,
@@ -169,3 +176,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
+| 2026-12-22 | Review round 1: fields disabled until #961 (no text selection on a static row), first line capped by the title height, D5 and D7 wording | Code review |

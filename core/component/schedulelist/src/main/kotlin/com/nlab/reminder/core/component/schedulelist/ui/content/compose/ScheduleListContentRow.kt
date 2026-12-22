@@ -107,7 +107,9 @@ internal fun ScheduleListContentRow(
     }
     val tones = scheduleListContentTonesOf(completionChecked)
     val noteVisible = scheduleListContentNoteVisible(note = note, rowFocused = rowFocused)
-    val fieldsCanFocus = editingAvailable && interaction.fieldsEnabled
+    // Disabled, not only read-only, until #961: otherwise a long press would select text and show the copy toolbar
+    // on a row that is meant to be static. The look does not change, because the colours come from the text style.
+    val fieldsEnabled = editingAvailable && interaction.fieldsEnabled
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
         infoButtonSize = ButtonSize.value,
@@ -124,17 +126,17 @@ internal fun ScheduleListContentRow(
                 checked = completionChecked,
                 enabled = interaction.completeButtonEnabled,
                 theme = theme,
-                modifier = Modifier.layoutId(LayoutId.Complete)
+                modifier = Modifier.layoutId(ContentRowSlot.Complete)
             )
             ContentTextField(
                 text = title,
                 style = PlaneatTheme.typography.bodyLarge,
                 color = tones.title.color(),
                 readOnly = rowFocused.not(),
-                enabled = interaction.fieldsEnabled,
-                canFocus = fieldsCanFocus,
+                enabled = fieldsEnabled,
+                canFocus = fieldsEnabled,
                 modifier = Modifier
-                    .layoutId(LayoutId.Title)
+                    .layoutId(ContentRowSlot.Title)
                     .testTag("edittext_title")
             )
             if (noteVisible) {
@@ -143,12 +145,12 @@ internal fun ScheduleListContentRow(
                     style = PlaneatTheme.typography.bodyMedium,
                     color = tones.note.color(),
                     readOnly = rowFocused.not(),
-                    enabled = interaction.fieldsEnabled,
-                    canFocus = fieldsCanFocus,
+                    enabled = fieldsEnabled,
+                    canFocus = fieldsEnabled,
                     hint = stringResource(StringIds.add_note),
                     hintColor = tones.noteHint.color(),
                     modifier = Modifier
-                        .layoutId(LayoutId.Note)
+                        .layoutId(ContentRowSlot.Note)
                         .testTag("edittext_note")
                 )
             }
@@ -156,19 +158,19 @@ internal fun ScheduleListContentRow(
                 ScheduleDetailField(
                     text = detailText,
                     color = tones.detail.color(),
-                    enabled = interaction.fieldsEnabled,
-                    canFocus = fieldsCanFocus,
+                    enabled = fieldsEnabled,
+                    canFocus = fieldsEnabled,
                     modifier = Modifier
-                        .layoutId(LayoutId.Detail)
+                        .layoutId(ContentRowSlot.Detail)
                         .testTag("edittext_detail")
                 )
             }
             if (rowFocused) {
-                InfoIcon(theme = theme, modifier = Modifier.layoutId(LayoutId.Info))
+                InfoIcon(theme = theme, modifier = Modifier.layoutId(ContentRowSlot.Info))
             }
             Box(
                 modifier = Modifier
-                    .layoutId(LayoutId.Line)
+                    .layoutId(ContentRowSlot.Line)
                     .testTag("view_line")
                     .drawBehind { if (isLineVisible) drawRect(lineColor) }
             )
@@ -178,21 +180,22 @@ internal fun ScheduleListContentRow(
         val dataStartPx = DataStart.roundToPx()
         val textWidth = (constraints.maxWidth - dataStartPx - textEndPadding.roundToPx()).coerceAtLeast(0)
         val textConstraints = Constraints(minWidth = textWidth, maxWidth = textWidth)
-        fun measure(id: LayoutId, measureConstraints: Constraints): Placeable? =
+        fun measure(id: ContentRowSlot, measureConstraints: Constraints): Placeable? =
             measurables.firstOrNull { it.layoutId == id }?.measure(measureConstraints)
 
-        val complete = measure(LayoutId.Complete, Constraints.fixed(buttonSizePx, buttonSizePx))
-        val info = measure(LayoutId.Info, Constraints.fixed(buttonSizePx, buttonSizePx))
-        val titleField = measure(LayoutId.Title, textConstraints)
-        val noteField = measure(LayoutId.Note, textConstraints)
-        val detail = measure(LayoutId.Detail, textConstraints)
+        val complete = measure(ContentRowSlot.Complete, Constraints.fixed(buttonSizePx, buttonSizePx))
+        val info = measure(ContentRowSlot.Info, Constraints.fixed(buttonSizePx, buttonSizePx))
+        val titleField = measure(ContentRowSlot.Title, textConstraints)
+        val noteField = measure(ContentRowSlot.Note, textConstraints)
+        val detail = measure(ContentRowSlot.Detail, textConstraints)
 
         val gap = TextGap.toPx()
         val titleBox = scheduleListContentTitleBox(
             centerY = buttonSizePx / 2f,
             minHeight = TitleMinHeight.toPx(),
             textHeight = titleField?.height?.toFloat() ?: 0f,
-            firstLineHeight = titleFirstLineHeight.toFloat()
+            // The probe line holds Hangul; a Latin-only single line can be shorter, so never more than the text.
+            firstLineHeight = minOf(titleFirstLineHeight, titleField?.height ?: 0).toFloat()
         )
         var bottom = titleBox.top + titleBox.height
         val noteTop = noteField?.let { placeable -> (bottom + gap).also { bottom = it + placeable.height } }
@@ -204,7 +207,7 @@ internal fun ScheduleListContentRow(
         ).roundToInt()
         val lineHeight = max(1, LineThickness.roundToPx())
         val line = measure(
-            LayoutId.Line,
+            ContentRowSlot.Line,
             Constraints.fixed((constraints.maxWidth - dataStartPx).coerceAtLeast(0), lineHeight)
         )
         val height = (lineTop + lineHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
@@ -361,7 +364,7 @@ internal fun ScheduleListTheme.pointColor(): Color = when (this) {
     ScheduleListTheme.Point3 -> PlaneatTheme.colors.point3
 }
 
-private enum class LayoutId { Complete, Title, Note, Detail, Info, Line }
+private enum class ContentRowSlot { Complete, Title, Note, Detail, Info, Line }
 
 // From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
 private val ButtonSize = 50.dp // schedule_checkbox_touchable_size

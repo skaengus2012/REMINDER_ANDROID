@@ -59,7 +59,7 @@ class ScheduleListContentInteractionTest {
         }
     }
 
-    // Contract row 2: only a cursor in title or note.
+    // Contract row 2: only a cursor in title or note. The model has no cursor input: a cursor alone is the default.
     @Test
     fun `Given only a cursor, When a drag or swipe of this row starts, Then it could start and the fields turn disabled`() {
         val beforeStart = scheduleListContentInteractionOf(ScheduleListContentConditions())
@@ -139,7 +139,16 @@ class ScheduleListContentInteractionTest {
         assertThat(interaction.canStartSwipe, equalTo(true))
     }
 
-    // Contract row 6: completion toggle waiting to apply, delete animation running.
+    @Test
+    fun `Given this row's clamp open, When interaction read, Then it can still be swiped closed`() {
+        val interaction = scheduleListContentInteractionOf(
+            ScheduleListContentConditions(rowSwiping = true, listSwiping = true)
+        )
+        assertThat(interaction.canStartSwipe, equalTo(true))
+    }
+
+    // Contract row 6: completion toggle waiting to apply, delete animation running. The contract blocks only the
+    // swipe, so a drag stays possible (decision D7 of #954).
     @Test
     fun `Given a completion waiting to apply or a delete animation, When interaction read, Then swipe cannot start but drag can`() {
         listOf(
