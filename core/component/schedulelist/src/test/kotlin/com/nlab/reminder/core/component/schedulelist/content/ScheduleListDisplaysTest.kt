@@ -135,11 +135,37 @@ class ScheduleListDisplaysTest {
         )
     }
 
+    @Test
+    fun `Given the caller already shows items, When the flow is collected again and a replay arrives, Then it waits and restores`() = runTest {
+        val input = MutableSharedFlow<ScheduleListItemsAdaptation>()
+        val displays = mutableListOf<ScheduleListDisplay>()
+        val replay = exist(stamp = 5)
+        backgroundScope.launch {
+            input
+                .toScheduleListDisplays(isShown = { true }, replayDelay = REPLAY_DELAY)
+                .collect(displays::add)
+        }
+        runCurrent()
+
+        input.emit(replay)
+        runCurrent()
+        assertThat(displays, equalTo(emptyList()))
+
+        advanceTimeBy(REPLAY_DELAY)
+        runCurrent()
+        assertThat(displays, equalTo(listOf(shown(replay, restore = true))))
+    }
+
     private fun TestScope.collectDisplays(): Pair<MutableSharedFlow<ScheduleListItemsAdaptation>, List<ScheduleListDisplay>> {
         val input = MutableSharedFlow<ScheduleListItemsAdaptation>()
         val displays = mutableListOf<ScheduleListDisplay>()
         backgroundScope.launch {
-            input.toScheduleListDisplays(replayDelay = REPLAY_DELAY).collect(displays::add)
+            input
+                .toScheduleListDisplays(
+                    isShown = { displays.lastOrNull() is ScheduleListDisplay.Shown },
+                    replayDelay = REPLAY_DELAY
+                )
+                .collect(displays::add)
         }
         runCurrent()
         return input to displays

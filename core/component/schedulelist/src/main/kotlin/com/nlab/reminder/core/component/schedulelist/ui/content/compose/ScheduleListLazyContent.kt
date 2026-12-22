@@ -99,7 +99,9 @@ internal fun ScheduleListLazyContent(
 
     LaunchedEffect(listState, lifecycle) {
         snapshotFlow { currentAdaptation }
-            .toScheduleListDisplays()
+            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
+            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .flowOn(Dispatchers.Default)
             .flowWithLifecycle(lifecycle)
             .collect { newDisplay ->
                 // TODO #956: wait for a running drag to end before the items change, as the View list does.
@@ -145,9 +147,10 @@ internal fun ScheduleListLazyContent(
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     snapshotFlow {
-                        if (display !is ScheduleListDisplay.Shown) null
+                        val shown = display as? ScheduleListDisplay.Shown
+                        if (shown == null) null
                         else scheduleListToolbarTitleVisible(
-                            itemCount = listState.layoutInfo.totalItemsCount,
+                            itemCount = shown.items.size,
                             firstVisibleIndex = listState.firstVisibleItemIndex
                         )
                     }.filterNotNull().collect { toolbarState.titleVisible = it }

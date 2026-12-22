@@ -21,10 +21,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -54,32 +51,31 @@ internal sealed class ScheduleListDisplay {
  * - An adaptation whose replay stamp is greater than 0 is an undo replay: it is shown after [replayDelay], so the
  *   revert is smooth, and the scroll position is restored. A newer adaptation during the wait replaces it.
  *
- * Unlike the View list, a replay is shown at once and without restore when the list shows nothing yet (for example
- * the first items after a rotation): there is nothing to revert.
+ * Unlike the View list, a replay is shown at once and without restore when [isShown] says the list shows nothing
+ * (for example the first items after a rotation): there is nothing to revert. [isShown] is read from the caller's
+ * state, so the answer stays right when the flow is collected again (for example after returning from the
+ * background).
  *
  * @author Thalys
  */
 internal fun Flow<ScheduleListItemsAdaptation>.toScheduleListDisplays(
-    replayDelay: Duration = 500.milliseconds
-): Flow<ScheduleListDisplay> = flow {
-    var current: ScheduleListDisplay = ScheduleListDisplay.Hidden
-    val displays = distinctUntilChanged { prev, next ->
-        if (prev is ScheduleListItemsAdaptation.Exist && next is ScheduleListItemsAdaptation.Exist) {
-            prev.replayStamp == next.replayStamp && prev.items.value == next.items.value
-        } else {
-            prev == next
-        }
-    }.mapLatest { adaptation ->
-        when (adaptation) {
-            is ScheduleListItemsAdaptation.Absent -> ScheduleListDisplay.Hidden
-            is ScheduleListItemsAdaptation.Exist -> {
-                val isReplay = adaptation.replayStamp > 0 && current is ScheduleListDisplay.Shown
-                if (isReplay) {
-                    delay(replayDelay)
-                }
-                ScheduleListDisplay.Shown(items = adaptation.items, restoreScrollPosition = isReplay)
+    isShown: () -> Boolean,
+    replayDelay: Duration = 500.milliseconds,
+): Flow<ScheduleListDisplay> = distinctUntilChanged { prev, next ->
+    if (prev is ScheduleListItemsAdaptation.Exist && next is ScheduleListItemsAdaptation.Exist) {
+        prev.replayStamp == next.replayStamp && prev.items.value == next.items.value
+    } else {
+        prev == next
+    }
+}.mapLatest { adaptation ->
+    when (adaptation) {
+        is ScheduleListItemsAdaptation.Absent -> ScheduleListDisplay.Hidden
+        is ScheduleListItemsAdaptation.Exist -> {
+            val isReplay = adaptation.replayStamp > 0 && isShown()
+            if (isReplay) {
+                delay(replayDelay)
             }
+            ScheduleListDisplay.Shown(items = adaptation.items, restoreScrollPosition = isReplay)
         }
-    }.onEach { current = it }
-    emitAll(displays)
+    }
 }
