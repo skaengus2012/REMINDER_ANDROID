@@ -512,6 +512,43 @@ class FlowBootstrapTest {
         assertThat(cancelledWithinStopTimeout, equalTo(false))
         assertThat(dispatchCancelled, equalTo(true))
     }
+
+    @Test
+    fun `Given upstream fails with suspended dispatch and While subscribed, When resubscribed after stop, Then collected again`() = runTest {
+        val reportedExceptions = mutableListOf<Throwable>()
+        var collectCount = 0
+        var dispatchCancelled = false
+        val actionDispatcher = mockk<ActionDispatcher<TestAction>>(relaxed = true)
+        coEvery { actionDispatcher.dispatch(TestAction.Action1) } coAnswers {
+            try {
+                awaitCancellation()
+            } finally {
+                dispatchCancelled = true
+            }
+        }
+        val actionFlow = flow {
+            collectCount++
+            emit(TestAction.Action1)
+            throw RuntimeException()
+        }
+        val stateSubscriptionCount = MutableStateFlow(value = 1)
+
+        FlowBootstrap(actionFlow, DeliveryStarted.WhileSubscribed(stopTimeoutMillis = 1_000)).fetch(
+            coroutineScope = backgroundUnconfinedScope + reportingHandler(reportedExceptions),
+            actionDispatcher = actionDispatcher,
+            stateSubscriptionCount = stateSubscriptionCount
+        )
+        advanceUntilIdle()
+        stateSubscriptionCount.update { 0 }
+        advanceTimeBy(1_500)
+        val cancelledAfterStop = dispatchCancelled
+        stateSubscriptionCount.update { 1 }
+        advanceUntilIdle()
+
+        assertThat(reportedExceptions.size, equalTo(2))
+        assertThat(cancelledAfterStop, equalTo(true))
+        assertThat(collectCount, equalTo(2))
+    }
 }
 
 private fun reportingHandler(reportedExceptions: MutableList<Throwable>) =
