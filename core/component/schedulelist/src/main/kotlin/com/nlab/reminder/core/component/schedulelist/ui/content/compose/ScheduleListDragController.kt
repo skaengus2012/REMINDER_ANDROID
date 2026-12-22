@@ -62,8 +62,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+<<<<<<< HEAD
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+=======
+import kotlin.math.abs
+>>>>>>> origin/feature/issue955
 
 /**
  * The drag of the Compose list (#956): the shown order ([ScheduleListReorder]), where the dragged row is drawn and
@@ -255,6 +259,9 @@ internal class ScheduleListDragController(
         val keys = reorder.shownKeys
         val layoutInfo = listState.layoutInfo
         val visibleItems = layoutInfo.visibleItemsInfo
+        // Most events stay under the move threshold; leave before anything is allocated.
+        val slot = visibleItems.firstOrNull { it.key == key } ?: return
+        if (abs(drawnTop - slot.offset) < slot.size * MOVE_THRESHOLD) return
         // Wait until the last move is laid out, as ItemTouchHelper waits while a layout is requested.
         if (visibleItems.any { it.key != keys.getOrNull(it.index) }) return
         val targetKey = scheduleListDragTargetKey(
@@ -535,6 +542,9 @@ internal fun Modifier.scheduleListDrag(
 }
 
 private const val RECOVER_DURATION_MILLIS = 250
+
+/** The same threshold as `scheduleListDragTargetKey` (`ItemTouchHelper.Callback.getMoveThreshold`). */
+private const val MOVE_THRESHOLD = 0.5f
 
 private val RecoverEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
 
