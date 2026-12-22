@@ -25,6 +25,8 @@ decides whether to delete `maestro/` or keep the flows as regression tests renam
   curl -fsSL "https://get.maestro.mobile.dev" | bash
   maestro --version
   ```
+  `flows/common/wait_row_button_state.yaml` uses `runFlow` with inline `commands:` and `when`, which needs
+  Maestro 1.25 or later.
 - The debug build installed. The flows target `com.nlab.reminder.debug`.
   ```bash
   ./gradlew installDebug

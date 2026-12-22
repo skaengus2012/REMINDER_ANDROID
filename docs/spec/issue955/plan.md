@@ -96,12 +96,13 @@ selected row never flashes unselected. The value is a row parameter, so the mirr
   `checked` on the Compose list; I2 uses it now, B1, A2 and I3 move with #965 and #959.
 - No `clickable`, so there is no ripple and no second flip from a click.
 - Testtag, label, role, `selected` and the action are on one node, with the mark drawn in `drawBehind`, so Maestro's
-  `childOf layout_content` and the `selected` check find one element.
+  `childOf layout_content` and the `selected` / `checked` check of `wait_row_button_state.yaml` find one element.
 - The mirror is inert to pointers (#956), but not to semantics actions: it has no `onClick` and is marked disabled.
 
 ### D8. Handle (FR-2, FR-11)
 `ic_drag_handle` (designsystem), 13 dp padding in a 50 dp target, `content_3` tint, label `content_description_drag`,
-test tag `button_dragHandle`, disabled outside selection mode and in the mirror (the View's `isEnabled`). No action in #955: #958 starts the drag on its press, and TalkBack's double tap and hold
+test tag `button_dragHandle`, disabled outside selection mode and in the mirror (the View's `isEnabled`).
+No action in #955: #958 starts the drag on its press, and TalkBack's double tap and hold
 passes that press through. TalkBack reaches and reads it now.
 
 ### D9. Selection mark drawing (FR-6)
@@ -135,3 +136,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Initial draft | requirements.md |
 | 2026-12-22 | Design review (opus): fraction as a lambda read in layout and draw, input follows the mode, per-row fraction and clip mask noted for #957, `clipToBounds` (D2); only the link card rules, no empty slot (D5); unconsumed downs only, no flip while scrolling, toggle from the sync snapshot, ignored before the first sync, `selectionButtonEnabled`, mirror without the action (D7) | Review |
 | 2026-12-22 | Code review round 1 (opus, not ready): `selected` is reported as checked, so I2 reads `checked` on Compose through a shared flow step (D7); positions in pixels from the rounded sizes (D2); handle disabled outside selection mode and in the mirror (D8); KDoc and test fixes | Code review |
+| 2026-12-22 | Code review round 2 (opus, ready): D7 wording, Maestro version note, comment on the press and the action | Code review |

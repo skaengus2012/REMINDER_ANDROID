@@ -414,6 +414,8 @@ private fun SelectionButton(
                     disabled()
                 }
             }
+            // A touch flips through the down only and TalkBack through the action only, so adding `clickable` here
+            // would flip twice on a tap.
             .then(
                 if (enabled) {
                     Modifier.pointerInput(Unit) {
