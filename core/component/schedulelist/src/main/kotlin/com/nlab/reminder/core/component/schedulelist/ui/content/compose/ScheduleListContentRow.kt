@@ -105,13 +105,12 @@ import kotlin.math.roundToInt
  * ([scheduleListContentSelectionGeometryOf]), read only in layout and drawing, so #957 animates it without
  * recomposing the row. A slot is composed only while it is visible; input and semantics follow [selectionMode].
  *
- * Not here yet: the selection transition (#957), swipe (#960), editing and focus (#961, #962) and the link card
- * (#966).
+ * Not here yet: the selection transition (#957), editing and focus (#961, #962) and the link card (#966). The swipe
+ * clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
  *
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
- * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
  * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
  * throttles it.
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
@@ -126,6 +125,8 @@ import kotlin.math.roundToInt
  * @param onSelectionClick the selection button's accessibility click (TalkBack), which has no pointer: flips the
  * selection (#955).
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
+ * @param swiping the row's clamp is not closed (#960); its fields are disabled. The clamp and the row's offset are
+ * drawn around the row by the caller.
  *
  * @author Thalys
  */
@@ -140,7 +141,6 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
-    completionPending: Boolean,
     onCompletionToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     rowDragging: Boolean = false,
@@ -151,18 +151,19 @@ internal fun ScheduleListContentRow(
     onSelectionPress: (PointerId) -> Unit = {},
     onSelectionClick: () -> Unit = {},
     onHandlePress: (PointerId) -> Unit = {},
+    swiping: Boolean = false,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
     val editingAvailable = false
 
-    val interaction = remember(selectionMode, rowDragging, listDragging, completionPending) {
+    val interaction = remember(selectionMode, rowDragging, listDragging, swiping) {
         scheduleListContentInteractionOf(
             ScheduleListContentConditions(
                 selectionMode = selectionMode,
                 rowDragging = rowDragging,
                 listDragging = listDragging || rowDragging,
-                completionPending = completionPending
+                rowSwiping = swiping
             )
         )
     }
@@ -654,7 +655,6 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
-                completionPending = false,
                 onCompletionToggle = {}
             )
             ScheduleListContentRow(
@@ -667,7 +667,6 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
-                completionPending = false,
                 onCompletionToggle = {}
             )
             ScheduleListContentRow(

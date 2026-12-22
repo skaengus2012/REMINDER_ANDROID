@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.AnnotatedString
@@ -34,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompletionPending
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
@@ -68,6 +69,10 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
  * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
  * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
+ * @param swipeOffset the swipe offset of a Content row (#960), read only in drawing and placement.
+ * @param swiping the row's clamp is not closed; the clamp is composed behind the row only then.
+ * @param onClampDetailsClick a tap on the clamp's details button, with the row's schedule.
+ * @param onClampDeleteClick a tap on the clamp's delete button, with the row's schedule.
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -88,6 +93,10 @@ internal fun ScheduleListLazyItem(
     onCompletionToggle: (ScheduleId, Boolean) -> Unit,
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
+    swipeOffset: () -> Float = { 0f },
+    swiping: Boolean = false,
+    onClampDetailsClick: (ScheduleId) -> Unit = {},
+    onClampDeleteClick: (ScheduleId) -> Unit = {},
 ) {
     when (item) {
         is ScheduleListItem.Headline -> Headline(text = item.text, theme = theme, modifier = modifier)
@@ -116,37 +125,52 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
-            ScheduleListContentRow(
-                title = schedule.title.value,
-                note = schedule.note?.value,
-                detailText = if (detailVisible) {
-                    rememberDetailText(
-                        schedule = schedule,
-                        completionChecked = completionChecked,
-                        detailText = detailText,
-                        buildDetailTextNow = buildDetailTextNow
+            // The clamp sits behind the row, which moves over it (#960); the mirror never shows it.
+            Box(modifier = modifier) {
+                if (swiping && isMirror.not()) {
+                    val onDetailsClick: () -> Unit = remember(schedule.id, onClampDetailsClick) {
+                        { onClampDetailsClick(schedule.id) }
+                    }
+                    val onDeleteClick: () -> Unit = remember(schedule.id, onClampDeleteClick) {
+                        { onClampDeleteClick(schedule.id) }
+                    }
+                    ScheduleListSwipeClamp(
+                        offset = swipeOffset,
+                        onDetailsClick = onDetailsClick,
+                        onDeleteClick = onDeleteClick,
+                        modifier = Modifier.matchParentSize()
                     )
-                } else EmptyDetailText,
-                detailVisible = detailVisible,
-                isLineVisible = item.isLineVisible,
-                completionChecked = completionChecked,
-                selectionMode = selectionMode,
-                selected = selected,
-                onSelectionPress = onSelectionPress,
-                onSelectionClick = { currentOnSelectionClick(item) },
-                onHandlePress = onHandlePress,
-                rowDragging = rowDragging,
-                listDragging = listDragging,
-                isMirror = isMirror,
-                theme = theme,
-                titleFirstLineHeight = titleFirstLineHeight,
-                completionPending = scheduleListContentCompletionPending(
+                }
+                ScheduleListContentRow(
+                    title = schedule.title.value,
+                    note = schedule.note?.value,
+                    detailText = if (detailVisible) {
+                        rememberDetailText(
+                            schedule = schedule,
+                            completionChecked = completionChecked,
+                            detailText = detailText,
+                            buildDetailTextNow = buildDetailTextNow
+                        )
+                    } else EmptyDetailText,
+                    detailVisible = detailVisible,
+                    isLineVisible = item.isLineVisible,
                     completionChecked = completionChecked,
-                    savedComplete = schedule.isComplete
-                ),
-                onCompletionToggle = onRowCompletionToggle,
-                modifier = modifier
-            )
+                    selectionMode = selectionMode,
+                    selected = selected,
+                    onSelectionPress = onSelectionPress,
+                    onSelectionClick = { currentOnSelectionClick(item) },
+                    onHandlePress = onHandlePress,
+                    rowDragging = rowDragging,
+                    listDragging = listDragging,
+                    isMirror = isMirror,
+                    theme = theme,
+                    titleFirstLineHeight = titleFirstLineHeight,
+                    onCompletionToggle = onRowCompletionToggle,
+                    swiping = swiping,
+                    // Moved in drawing only, so a swipe neither recomposes nor measures the row.
+                    modifier = if (swiping) Modifier.graphicsLayer { translationX = swipeOffset() } else Modifier
+                )
+            }
         }
         is ScheduleListItem.GroupHeader -> TemporaryTitleRow(title = item.title, modifier = modifier)
         is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(title = item.title.toString(), modifier = modifier)

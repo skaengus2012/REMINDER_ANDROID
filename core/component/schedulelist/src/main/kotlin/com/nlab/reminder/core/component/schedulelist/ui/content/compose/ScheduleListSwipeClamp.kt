@@ -246,7 +246,7 @@ internal fun Modifier.scheduleListSwipe(
                 }
             }
         }
-        val swipedKey: String = key
+        val swipedKey: String = key ?: return@awaitEachGesture
         var followsPointer = true
         try {
             do {

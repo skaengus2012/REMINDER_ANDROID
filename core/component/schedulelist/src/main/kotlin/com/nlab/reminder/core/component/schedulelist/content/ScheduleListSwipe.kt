@@ -175,7 +175,11 @@ internal fun scheduleListCanStartSwipe(
  * there, and also, for every row, while such a row has left the list ([shownKeys]) but still fades out, because rows
  * then move into its place.
  */
-internal fun scheduleListSwipeDeleteRunning(key: String, deletingKeys: Set<String>, shownKeys: Collection<String>): Boolean =
+internal fun scheduleListSwipeDeleteRunning(
+    key: String,
+    deletingKeys: Set<String>,
+    shownKeys: Collection<String>,
+): Boolean =
     key in deletingKeys || deletingKeys.any { it !in shownKeys }
 
 /**
