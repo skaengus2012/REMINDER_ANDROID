@@ -56,9 +56,16 @@ import kotlin.time.Instant
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
+<<<<<<< HEAD
  * @param onSelectionPress a press on a Content row's selection button.
  * @param selectionFraction the selection fraction of a Content row (#957), animated by the list and read only in
  * layout and drawing.
+||||||| ef567832
+ * @param onSelectionPress a press on a Content row's selection button.
+=======
+ * @param onSelectionPress a touch press on a Content row's selection button.
+ * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
+>>>>>>> origin/feature/issue966
  * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
@@ -74,7 +81,12 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
+<<<<<<< HEAD
     selectionFraction: () -> Float,
+||||||| ef567832
+=======
+    onSelectionClick: (ScheduleListItem.Content) -> Unit,
+>>>>>>> origin/feature/issue966
     linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
     timingFormatter: ScheduleTimingDisplayFormatter,
     entryAt: Instant,
@@ -104,6 +116,7 @@ internal fun ScheduleListLazyItem(
             }
             val selected by remember(item, isSelected) { derivedStateOf { isSelected(item) } }
             val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
+            val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
@@ -140,7 +153,12 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
+<<<<<<< HEAD
                 selectionFraction = selectionFraction,
+||||||| ef567832
+=======
+                onSelectionClick = { currentOnSelectionClick(item) },
+>>>>>>> origin/feature/issue966
                 linkCard = linkCard,
                 rowDragging = rowDragging,
                 listDragging = listDragging,

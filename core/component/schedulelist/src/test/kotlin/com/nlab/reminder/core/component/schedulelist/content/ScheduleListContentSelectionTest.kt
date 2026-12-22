@@ -91,6 +91,40 @@ class ScheduleListContentSelectionTest {
     }
 
     @Test
+    fun `Given a fraction, When alphas read alone, Then they match the geometry and are clamped`() {
+        listOf(-0.5f, 0f, 0.25f, 1f, 1.5f).forEach { fraction ->
+            val geometry = geometryOf(fraction)
+            assertThat(scheduleListContentCompleteAlphaOf(fraction), equalTo(geometry.completeAlpha))
+            assertThat(scheduleListContentSelectionAlphaOf(fraction), equalTo(geometry.selectionAlpha))
+            assertThat(scheduleListContentSelectionAlphaOf(fraction), equalTo(geometry.handleAlpha))
+        }
+    }
+
+    @Test
+    fun `Given the mode and the fraction at rest, When slots read, Then only the mode's buttons are shown`() {
+        assertThat(scheduleListContentCompleteShown(selectionMode = false, fraction = 0f), equalTo(true))
+        assertThat(scheduleListContentSelectionShown(selectionMode = false, fraction = 0f), equalTo(false))
+        assertThat(scheduleListContentCompleteShown(selectionMode = true, fraction = 1f), equalTo(false))
+        assertThat(scheduleListContentSelectionShown(selectionMode = true, fraction = 1f), equalTo(true))
+    }
+
+    @Test
+    fun `Given the mode changed before the fraction moved, When slots read, Then both buttons are shown`() {
+        assertThat(scheduleListContentCompleteShown(selectionMode = true, fraction = 0f), equalTo(true))
+        assertThat(scheduleListContentSelectionShown(selectionMode = true, fraction = 0f), equalTo(true))
+        assertThat(scheduleListContentCompleteShown(selectionMode = false, fraction = 1f), equalTo(true))
+        assertThat(scheduleListContentSelectionShown(selectionMode = false, fraction = 1f), equalTo(true))
+    }
+
+    @Test
+    fun `Given a fraction between, When slots read, Then both buttons are shown in either mode`() {
+        listOf(false, true).forEach { selectionMode ->
+            assertThat(scheduleListContentCompleteShown(selectionMode, fraction = 0.5f), equalTo(true))
+            assertThat(scheduleListContentSelectionShown(selectionMode, fraction = 0.5f), equalTo(true))
+        }
+    }
+
+    @Test
     fun `Given a selection mode, When the fraction read, Then it is 1 in selection mode and 0 outside`() {
         assertThat(scheduleListContentSelectionFraction(selectionMode = true), equalTo(1f))
         assertThat(scheduleListContentSelectionFraction(selectionMode = false), equalTo(0f))
