@@ -106,6 +106,12 @@ class ScheduleListAutoScrollTest {
     }
 
     @Test
+    fun `Given a long frame, When the distance is taken, Then it counts for at most three 60 Hz frames`() {
+        assertThat(scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 3000f / 60).toDouble(), closeTo(60.0, EPS))
+        assertThat(scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 200f).toDouble(), closeTo(60.0, EPS))
+    }
+
+    @Test
     fun `Given the mirror centre within 24 dp of the list, When guarded, Then scrolling goes on`() {
         assertThat(scheduleListScrollGuardBlocked(mirrorCenterY = -24f, listHeight = 1000, margin = 24f), equalTo(false))
         assertThat(scheduleListScrollGuardBlocked(mirrorCenterY = 500f, listHeight = 1000, margin = 24f), equalTo(false))

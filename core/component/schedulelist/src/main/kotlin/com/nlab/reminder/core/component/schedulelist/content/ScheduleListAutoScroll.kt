@@ -78,12 +78,13 @@ internal fun scheduleListAutoScrollPerFrame(
 
 /**
  * The distance to scroll in a frame that lasted [frameMillis], for a speed of [perFrame] pixels per 60 Hz frame, so
- * every refresh rate scrolls as far in the same time.
+ * every refresh rate scrolls as far in the same time. A frame counts for at most three 60 Hz frames, so a long pause
+ * (a dropped frame or a GC) does not jump the list far ahead of the dragged row's moves.
  *
  * @author Thalys
  */
 internal fun scheduleListAutoScrollDistance(perFrame: Int, frameMillis: Float): Float =
-    perFrame * frameMillis / FRAME_MILLIS_60HZ
+    perFrame * frameMillis.coerceAtMost(MAX_FRAME_MILLIS) / FRAME_MILLIS_60HZ
 
 /**
  * The View list's `ScrollGuard`: scrolling stops while the mirror's centre is more than [margin] above or below the
@@ -108,3 +109,4 @@ private fun dragScrollAcceleration(t: Float): Float = t * t * t * t * t
 
 private const val DRAG_SCROLL_ACCELERATION_LIMIT_TIME_MILLIS = 2000f
 private const val FRAME_MILLIS_60HZ = 1000f / 60f
+private const val MAX_FRAME_MILLIS = FRAME_MILLIS_60HZ * 3

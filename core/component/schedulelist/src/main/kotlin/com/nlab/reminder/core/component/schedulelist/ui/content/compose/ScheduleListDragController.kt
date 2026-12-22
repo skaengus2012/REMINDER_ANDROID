@@ -32,8 +32,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,13 +58,14 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpda
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 /**
  * The drag of the Compose list (#956): the shown order ([ScheduleListReorder]), where the dragged row is drawn and
@@ -372,7 +373,7 @@ internal class ScheduleListDragController(
     /**
      * The edge auto scroll of `ItemTouchHelper` (#958), for the whole drag. It waits until the drawn row is past an
      * edge, then scrolls every frame by [scheduleListAutoScrollPerFrame], scaled to the frame's length, until the row
-     * is back in bounds; the next time the acceleration starts again.
+     * is back in bounds. Any frame with the row in bounds restarts the acceleration, as `ItemTouchHelper` does.
      *
      * The elapsed time comes from a linear animation whose value is its played time, so the animation system keeps
      * the clock. It runs with a duration scale of 1: `ItemTouchHelper` measures real time, so the developer animator
@@ -381,9 +382,12 @@ internal class ScheduleListDragController(
      */
     private suspend fun autoScroll() {
         var elapsedMillis = 0f
+        // Only decides when to start: the frames reset the acceleration themselves, also for a single in-bounds frame.
         snapshotFlow { autoScrollOutOfBounds() != 0 }.collectLatest { needed ->
-            elapsedMillis = 0f
-            if (needed.not()) return@collectLatest
+            if (needed.not()) {
+                elapsedMillis = 0f
+                return@collectLatest
+            }
             withContext(UnscaledMotionDurationScale) {
                 while (true) {
                     try {
@@ -393,27 +397,33 @@ internal class ScheduleListDragController(
                             animate(
                                 initialValue = 0f,
                                 targetValue = AUTO_SCROLL_SEGMENT_MILLIS.toFloat(),
-                                animationSpec = tween(durationMillis = AUTO_SCROLL_SEGMENT_MILLIS, easing = LinearEasing)
+                                animationSpec = AutoScrollClockSpec
                             ) { value, _ ->
                                 val frameMillis = value - playedMillis
                                 playedMillis = value
                                 if (frameMillis <= 0f) return@animate
-                                elapsedMillis += frameMillis
                                 val outOfBounds = autoScrollOutOfBounds()
-                                if (outOfBounds != 0 && scrollGuardBlocked().not()) {
-                                    val perFrame = scheduleListAutoScrollPerFrame(
-                                        outOfBounds = outOfBounds,
-                                        rowHeight = draggedHeight,
-                                        maxScrollPerFrame = metrics.maxAutoScrollPerFrame,
-                                        elapsedMillis = elapsedMillis
-                                    )
-                                    scrollBy(scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis))
+                                if (outOfBounds == 0) {
+                                    elapsedMillis = 0f
+                                    return@animate
                                 }
+                                // The guard skips the step only; the acceleration goes on, as in the View.
+                                elapsedMillis += frameMillis
+                                if (scrollGuardBlocked()) return@animate
+                                val perFrame = scheduleListAutoScrollPerFrame(
+                                    outOfBounds = outOfBounds,
+                                    rowHeight = draggedHeight,
+                                    maxScrollPerFrame = metrics.maxAutoScrollPerFrame,
+                                    elapsedMillis = elapsedMillis
+                                )
+                                scrollBy(scheduleListAutoScrollDistance(perFrame = perFrame, frameMillis = frameMillis))
                             }
                         }
                     } catch (e: CancellationException) {
-                        // A scroll of higher priority stopped this one; go on unless the auto scroll itself ended.
+                        // Another scroll stopped this one; go on unless the auto scroll itself ended. Yield, so a
+                        // scroll that keeps the lock cannot make this loop spin.
                         currentCoroutineContext().ensureActive()
+                        yield()
                     }
                 }
             }
@@ -538,6 +548,9 @@ private val DragScaleSpec = tween<Float>(
 
 /** The auto scroll's clock runs in segments of this length; each segment only adds its played time. */
 private const val AUTO_SCROLL_SEGMENT_MILLIS = 60_000
+
+/** A linear animation whose value is its played time in milliseconds: the auto scroll's stopwatch. */
+private val AutoScrollClockSpec = tween<Float>(durationMillis = AUTO_SCROLL_SEGMENT_MILLIS, easing = LinearEasing)
 
 /** Real-time animation for the auto scroll, whatever the developer animator scale. */
 private object UnscaledMotionDurationScale : MotionDurationScale {

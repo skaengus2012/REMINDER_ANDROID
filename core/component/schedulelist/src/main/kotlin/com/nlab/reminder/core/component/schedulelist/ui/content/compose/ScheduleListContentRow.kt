@@ -104,8 +104,8 @@ import kotlin.math.roundToInt
  * ([scheduleListContentSelectionGeometryOf]), read only in layout and drawing, so #957 animates it without
  * recomposing the row. A slot is composed only while it is visible; input and semantics follow [selectionMode].
  *
- * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959), swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card
- * (#966).
+ * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959),
+ * swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card (#966).
  *
  * @param detailText the detail line as plain text; empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the

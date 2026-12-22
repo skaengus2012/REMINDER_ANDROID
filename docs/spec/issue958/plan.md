@@ -25,8 +25,8 @@ resolve-conflict flow). The PR stays a Draft.
   The list's detector (`Initial` pass) already got the same DOWN; it then awaits that event's `Final` pass (the
   pattern `waitForUpOrCancellation` uses), when the handle's `Main` pass has run, takes the record for `down.id` and
   starts the drag at once with the LONG_PRESS haptic. Without a record it goes on to the long-press wait as before.
-- The record is cleared when it is read and at the end of every gesture, and matched by pointer id, so a second
-  finger on a handle mid-drag or a cancelled DOWN cannot start a later gesture.
+- The record is cleared whenever a gesture reads it and is matched by pointer id, so a second finger on a handle
+  mid-drag or a cancelled DOWN cannot start a later gesture.
 - `scheduleListCanStartHandleDrag(item, reorderIdle, scrollInProgress, conditions)`: a Content row, no drag running
   or settling, not scrolling when the DOWN arrived (read at the `Initial` pass, before the list's scroll handles the
   DOWN: the View's RecyclerView takes a DOWN that stops a fling), and `canStartHandleDrag` of the contract.
@@ -60,9 +60,9 @@ resolve-conflict flow). The PR stays a Draft.
   View's scroll ignores it too).
 - The controller owns the job: started with the drag, cancelled in the same call that ends it (drop, forced end,
   dispose). It waits until the row is out of bounds (`snapshotFlow`), then scrolls inside
-  `listState.scroll(MutatePriority.PreventUserInput)`; when the row is back in bounds the scroll ends and the elapsed
-  time restarts at 0. A cancelled scroll (for example `requestScrollToItem` of a move) restarts the loop with the
-  elapsed time kept.
+  `listState.scroll(MutatePriority.PreventUserInput)`; any frame with the row in bounds restarts the elapsed time at
+  0. A cancelled scroll restarts the loop with the elapsed time kept.
+- A frame counts for at most three 60 Hz frames, so a long pause does not jump the list ahead of the moves.
 - Moves are checked after every measure by the existing `snapshotFlow` (FR-10).
 - Rejected: frame time stamps (`withFrameNanos` deltas; the user's no-clock rule), frame counting with the refresh
   rate (wrong under dropped frames and variable rates), `delay` loops (not frame aligned), `dispatchRawDelta`
