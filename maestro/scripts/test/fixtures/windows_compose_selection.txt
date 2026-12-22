@@ -1,0 +1,24 @@
+WINDOW MANAGER WINDOWS (dumpsys window windows)
+  Window #6 Window{4b1c2d0 u0 팝업 창}:
+    mDisplayId=0 rootTaskId=27 mSession=Session{8a0c3e1 21450:u0a11430} mClient=android.os.BinderProxy@6f0e2b
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(148,702)(wrapxwrap) gr=TOP START CENTER ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    isVisible=true
+  Window #7 Window{9d3e5a1 u0 Pop-Up Window}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(412,702)(wrapxwrap) gr=TOP START CENTER ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    isVisible=true
+  Window #8 Window{2c7f0b9 u0 com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(0,0)(fillxfill) sim={adjust=resize} ty=BASE_APPLICATION fmt=TRANSPARENT}
+    isVisible=true
+  Window #9 Window{7a1d4e2 u0 com.nlab.reminder.debug/com.nlab.reminder.apps.ui.MainActivity}:
+    mOwnerUid=11430 showForAllUsers=false package=com.nlab.reminder.debug appop=NONE
+    mAttrs={(0,0)(wrapxwrap) gr=CENTER ty=APPLICATION fmt=TRANSLUCENT}
+    isVisible=true
+  Window #10 Window{620cbf3 u0 InputMethod}:
+    mOwnerUid=10150 showForAllUsers=false package=com.google.android.inputmethod.latin appop=NONE
+    mAttrs={(0,0)(fillxwrap) gr=BOTTOM CENTER_VERTICAL ty=INPUT_METHOD fmt=TRANSPARENT}
+    isVisible=true
