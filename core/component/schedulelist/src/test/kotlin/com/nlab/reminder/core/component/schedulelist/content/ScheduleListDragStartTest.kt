@@ -16,12 +16,15 @@
 package com.nlab.reminder.core.component.schedulelist.content
 
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
+import com.nlab.reminder.core.data.model.LinkMetadata
+import com.nlab.reminder.core.kotlin.toNonBlankString
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
 /**
- * The contract rows of #932 that decide whether a long press starts a drag.
+ * The contract rows of #932 that decide whether a long press (#956) or a handle press (#958) starts a drag, and
+ * whether the dragged row scales (#958).
  *
  * @author Thalys
  */
@@ -68,5 +71,73 @@ class ScheduleListDragStartTest {
     fun `Given a row that is not a schedule or no row, When long pressed, Then no drag starts`() {
         assertThat(canStart(item = ScheduleListItem.SubGroupHeader(title = "S")), equalTo(false))
         assertThat(canStart(item = null), equalTo(false))
+    }
+    private fun canStartFromHandle(
+        item: ScheduleListItem? = genContentItem(),
+        reorderIdle: Boolean = true,
+        scrollInProgress: Boolean = false,
+        conditions: ScheduleListContentConditions = ScheduleListContentConditions(selectionMode = true),
+    ): Boolean = scheduleListCanStartHandleDrag(
+        item = item,
+        reorderIdle = reorderIdle,
+        scrollInProgress = scrollInProgress,
+        conditions = conditions
+    )
+
+    @Test
+    fun `Given selection mode and an idle list, When the handle is pressed, Then a drag starts`() {
+        assertThat(canStartFromHandle(), equalTo(true))
+    }
+
+    @Test
+    fun `Given not selection mode, When the handle is pressed, Then no drag starts`() {
+        assertThat(canStartFromHandle(conditions = ScheduleListContentConditions()), equalTo(false))
+    }
+
+    @Test
+    fun `Given a drag running or settling, When the handle is pressed, Then no drag starts`() {
+        assertThat(canStartFromHandle(reorderIdle = false), equalTo(false))
+    }
+
+    @Test
+    fun `Given the list scrolling when the press arrives, When the handle is pressed, Then no drag starts`() {
+        assertThat(canStartFromHandle(scrollInProgress = true), equalTo(false))
+    }
+
+    @Test
+    fun `Given a swipe, a range selection or the detail focused, When the handle is pressed, Then no drag starts`() {
+        listOf(
+            ScheduleListContentConditions(selectionMode = true, listSwiping = true),
+            ScheduleListContentConditions(selectionMode = true, titleHasRangeSelection = true),
+            ScheduleListContentConditions(selectionMode = true, noteHasRangeSelection = true),
+            ScheduleListContentConditions(selectionMode = true, detailFocused = true),
+        ).forEach { conditions -> assertThat(canStartFromHandle(conditions = conditions), equalTo(false)) }
+    }
+
+    @Test
+    fun `Given a row that is not a schedule or no row, When the handle is pressed, Then no drag starts`() {
+        assertThat(canStartFromHandle(item = ScheduleListItem.SubGroupHeader(title = "S")), equalTo(false))
+        assertThat(canStartFromHandle(item = null), equalTo(false))
+    }
+
+    @Test
+    fun `Given a schedule with a link thumbnail, When dragged, Then it scales`() {
+        assertThat(scheduleListDragScaleNeeded(genContentItemWithImage(imageUrl = "https://image")), equalTo(true))
+    }
+
+    @Test
+    fun `Given a schedule without a link thumbnail, When dragged, Then it does not scale`() {
+        assertThat(scheduleListDragScaleNeeded(genContentItemWithImage(imageUrl = null)), equalTo(false))
+    }
+
+    private fun genContentItemWithImage(imageUrl: String?): ScheduleListItem.Content = genContentItem().let { item ->
+        val schedule = item.resource.schedule
+        item.copy(
+            resource = item.resource.copy(
+                schedule = schedule.copy(
+                    linkMetadata = LinkMetadata(title = null, imageUrl = imageUrl?.toNonBlankString())
+                )
+            )
+        )
     }
 }
