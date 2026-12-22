@@ -329,18 +329,10 @@ internal fun ScheduleListLazyContent(
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
-<<<<<<< HEAD
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
-||||||| f2ea5b74
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
-=======
                     timingTextOf = timingTextOf,
->>>>>>> origin/feature/issue956
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,

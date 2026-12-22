@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -67,18 +68,10 @@ internal fun ScheduleListLazyItem(
     theme: ScheduleListTheme,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
-<<<<<<< HEAD
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-||||||| f2ea5b74
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-=======
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
->>>>>>> origin/feature/issue956
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
     listDragging: Boolean,
@@ -104,16 +97,10 @@ internal fun ScheduleListLazyItem(
             // Read once, so the derived state is observed once per composition.
             val completionChecked = remember(item, isCompletionChecked) {
                 derivedStateOf { isCompletionChecked(item) }
-<<<<<<< HEAD
-            }
-            val selected by remember(item, isSelected) { derivedStateOf { isSelected(item) } }
+            }.value
+            val selected = remember(item, isSelected) { derivedStateOf { isSelected(item) } }.value
             val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
             val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
-||||||| f2ea5b74
-            }
-=======
-            }.value
->>>>>>> origin/feature/issue956
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
