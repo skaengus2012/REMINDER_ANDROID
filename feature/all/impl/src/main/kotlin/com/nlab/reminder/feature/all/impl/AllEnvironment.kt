@@ -23,6 +23,7 @@ import com.nlab.reminder.core.component.schedule.UpdateScheduleCompletionUseCase
 import com.nlab.reminder.core.component.schedulelist.IsScheduleListResourceChangedUseCase
 import com.nlab.reminder.core.component.schedulelist.EditScheduleListResourceUseCase
 import com.nlab.reminder.core.component.schedulelist.UserSelectedSchedulesStore
+import com.nlab.reminder.core.component.usermessage.UserMessageFactory
 import com.nlab.reminder.core.data.qualifiers.ScheduleData
 import com.nlab.reminder.core.data.qualifiers.ScheduleDataOption.All
 import com.nlab.reminder.core.data.repository.CompletedScheduleShownRepository
@@ -43,5 +44,6 @@ internal class AllEnvironment @Inject constructor(
     val updateScheduleCompletion: UpdateScheduleCompletionUseCase,
     val userSelectedSchedulesStore: UserSelectedSchedulesStore,
     val editScheduleListResource: EditScheduleListResourceUseCase,
-    val isScheduleListResourceChanged: IsScheduleListResourceChangedUseCase
+    val isScheduleListResourceChanged: IsScheduleListResourceChangedUseCase,
+    val userMessageFactory: UserMessageFactory
 ) : ViewModel()

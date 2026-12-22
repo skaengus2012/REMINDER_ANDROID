@@ -28,6 +28,7 @@ import com.nlab.reminder.core.component.schedulelist.CompletedSchedulesCleanupCo
 import com.nlab.reminder.core.component.schedulelist.ScheduleDeletionConfirmation
 import com.nlab.reminder.core.component.schedulelist.UserScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.genUserScheduleListResources
+import com.nlab.reminder.core.component.usermessage.UserMessageFactory
 import com.nlab.reminder.core.kotlin.NonNegativeInt
 import com.nlab.reminder.core.kotlin.PositiveInt
 import com.nlab.reminder.core.kotlin.faker.genNonNegativeInt
@@ -49,7 +50,8 @@ internal fun genAllEnvironment(
     updateScheduleCompletion: UpdateScheduleCompletionUseCase = mockk(),
     userSelectedSchedulesStore: UserSelectedSchedulesStore = mockk(),
     editScheduleListResource: EditScheduleListResourceUseCase = mockk(),
-    isScheduleListResourceChanged: IsScheduleListResourceChangedUseCase = mockk()
+    isScheduleListResourceChanged: IsScheduleListResourceChangedUseCase = mockk(),
+    userMessageFactory: UserMessageFactory = mockk()
 ): AllEnvironment = AllEnvironment(
     deleteSchedule = deleteSchedule,
     scheduleRepository = scheduleRepository,
@@ -59,7 +61,8 @@ internal fun genAllEnvironment(
     updateScheduleCompletion = updateScheduleCompletion,
     userSelectedSchedulesStore = userSelectedSchedulesStore,
     editScheduleListResource = editScheduleListResource,
-    isScheduleListResourceChanged = isScheduleListResourceChanged
+    isScheduleListResourceChanged = isScheduleListResourceChanged,
+    userMessageFactory = userMessageFactory
 )
 
 internal fun genInstant(): Instant = Instant.fromEpochMilliseconds(genLong())
