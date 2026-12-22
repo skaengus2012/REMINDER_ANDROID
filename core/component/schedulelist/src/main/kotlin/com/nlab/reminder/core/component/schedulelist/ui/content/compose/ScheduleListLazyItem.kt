@@ -179,8 +179,9 @@ internal fun ScheduleListLazyItem(
                     resources = contentRowResources,
                     onCompletionToggle = onRowCompletionToggle,
                     swiping = swiping,
-                    // Moved in drawing only, so a swipe neither recomposes nor measures the row.
-                    modifier = if (swiping) Modifier.graphicsLayer { translationX = swipeOffset() } else Modifier
+                    // Moved in drawing only, so a swipe neither recomposes nor measures the row. Always on, so the
+                    // first moved frame already moves and an open or a close adds or drops no layer.
+                    modifier = if (isMirror) Modifier else Modifier.graphicsLayer { translationX = swipeOffset() }
                 )
             }
         }

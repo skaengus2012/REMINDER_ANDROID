@@ -62,6 +62,9 @@ internal class ScheduleListSwipeController(
         onValue: (Float) -> Unit
     ) -> Unit,
 ) {
+    /** Whether a row is in the shown list; a row that is not (fading out) closes at once. */
+    var isShown: (key: Any) -> Boolean = { true }
+
     private val clamps = mutableStateMapOf<Any, Clamp>()
     private val deleting = linkedSetOf<Any>()
 
@@ -92,6 +95,7 @@ internal class ScheduleListSwipeController(
      * that start does not close the clamps: the View's RecyclerView goes from settling, not from idle, to dragging.
      */
     var downStoppedScroll: Boolean = false
+        private set
 
     /** The offset of [key]'s row; 0 when it is closed. Snapshot state. */
     fun offsetOf(key: Any): Float = clamps[key]?.offset ?: 0f
@@ -100,8 +104,11 @@ internal class ScheduleListSwipeController(
      * The first DOWN of a gesture on the row of [key] (`null`: no row there). Closes every clamp unless the DOWN is
      * [inClampArea] of the row swiped last, as the View's `removeSwipeClampWith`. A DOWN where no row is changes
      * nothing, as in the View.
+     *
+     * @param scrollingAtDown the DOWN stopped a scroll; kept as [downStoppedScroll] until the next DOWN.
      */
-    fun onDown(key: Any?, inClampArea: Boolean) {
+    fun onDown(key: Any?, inClampArea: Boolean, scrollingAtDown: Boolean = false) {
+        downStoppedScroll = scrollingAtDown
         if (key == null) return
         if (key == lastSwipedKey && inClampArea) return
         closeAll()
@@ -164,6 +171,12 @@ internal class ScheduleListSwipeController(
     }
 
     private fun close(key: Any) {
+        // A row that left the list (fading out after a delete) drops its clamp at once, as the View resets a holder
+        // without a position instead of animating it.
+        if (isShown(key).not()) {
+            clamps.remove(key)?.stopAnimation()
+            return
+        }
         animateTo(key, 0f, ScheduleListSwipeAnimation.Close)
     }
 

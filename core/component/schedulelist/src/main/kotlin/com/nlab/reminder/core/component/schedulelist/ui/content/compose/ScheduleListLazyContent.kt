@@ -278,6 +278,7 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(dragController) {
         onDispose { dragController.dispose() }
     }
+    SideEffect { swipeController.isShown = { key -> key in dragController.reorder.shownKeys } }
     // Read by drag-to-select when it applies a step, so a step after selection mode ended writes nothing (#959).
     val currentSelectionModeEnabled by rememberUpdatedState(multiSelectionEnabled)
     val dragSelectController = remember(listState, coroutineScope, userInteractionSync) {
@@ -330,7 +331,8 @@ internal fun ScheduleListLazyContent(
                 builtDetailTexts.value = newDetailTexts
                 if (newDisplay === lastOffered) {
                     // The same list again with texts for a new environment (#964): not a new list, so it neither
-                    // ends a drag nor undoes the order of a drop that waits for its saved list.
+                    // ends a drag nor undoes the order of a drop that waits for its saved list. While a drag holds
+                    // an older list back, its rows whose timing or tags differ build their text on the main thread.
                     detailTexts = newDetailTexts
                 } else {
                     lastOffered = newDisplay
@@ -566,7 +568,7 @@ internal fun ScheduleListLazyContent(
                     .scheduleListDrag(
                         controller = { dragController },
                         canStartLongPress = { key ->
-                            dragSelectController.ownsGesture.not() && swipeController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
+                            dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 // TODO #961: the row's range selections, detail focus (#962).
@@ -577,7 +579,7 @@ internal fun ScheduleListLazyContent(
                             )
                         },
                         canStartFromHandle = { key, scrollInProgress ->
-                            dragSelectController.ownsGesture.not() && swipeController.ownsGesture.not() && scheduleListCanStartHandleDrag(
+                            dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 scrollInProgress = scrollInProgress,

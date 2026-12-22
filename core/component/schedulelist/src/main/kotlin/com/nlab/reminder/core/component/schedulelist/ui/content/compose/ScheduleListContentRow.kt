@@ -733,19 +733,20 @@ private fun ScheduleListContentRowPreview() {
             ScheduleListContentRow(
                 title = "Selection mode, not selected",
                 note = "Note",
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
                 selectionMode = true,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "Selection mode, selected",
                 note = null,
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = true,
@@ -753,6 +754,7 @@ private fun ScheduleListContentRowPreview() {
                 selected = true,
                 theme = ScheduleListTheme.Point3,
                 titleFirstLineHeight = 49,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
         }

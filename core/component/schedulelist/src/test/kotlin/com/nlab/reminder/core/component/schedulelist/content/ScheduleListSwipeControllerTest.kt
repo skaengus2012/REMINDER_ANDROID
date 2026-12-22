@@ -323,6 +323,32 @@ class ScheduleListSwipeControllerTest {
         assertThat(controller.ownsGesture, equalTo(false))
     }
 
+    @Test
+    fun `Given an open row that left the list, When every clamp closes, Then it drops at once`() = runTest {
+        val controller = controller()
+        controller.swipe("a", dragX = -400f)
+        controller.release("a", clampWidth = CLAMP, isRtl = false)
+        settle()
+        controller.isShown = { key -> key != "a" }
+        started.clear()
+
+        controller.onDown("b", inClampArea = false)
+
+        assertThat(controller.offsetOf("a"), equalTo(0f))
+        assertThat(started, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a DOWN that stopped a scroll, When reported, Then it is kept until the next DOWN`() = runTest {
+        val controller = controller()
+
+        controller.onDown(null, inClampArea = false, scrollingAtDown = true)
+        assertThat(controller.downStoppedScroll, equalTo(true))
+        controller.onDown("a", inClampArea = false)
+
+        assertThat(controller.downStoppedScroll, equalTo(false))
+    }
+
     private companion object {
         const val CLAMP = 300f
     }

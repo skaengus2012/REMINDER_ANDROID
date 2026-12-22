@@ -162,7 +162,7 @@ internal suspend fun animateScheduleListSwipe(
             durationMillis = ScheduleListSwipeRules.ANIMATION_DURATION_MILLIS,
             easing = SwipeOpenEasing
         )
-        ScheduleListSwipeAnimation.Close -> tween(
+        ScheduleListSwipeAnimation.Close -> tween<Float>(
             durationMillis = ScheduleListSwipeRules.ANIMATION_DURATION_MILLIS,
             delayMillis = ScheduleListSwipeRules.CLOSE_DELAY_MILLIS,
             easing = SwipeCloseEasing
@@ -211,7 +211,6 @@ internal fun Modifier.scheduleListSwipe(
         // Read before the list's scroll handles the DOWN, which stops a fling.
         val scrollingAtDown = isListScrolling()
         val swipeController = controller()
-        swipeController.downStoppedScroll = scrollingAtDown
         val downKey = keyAt(down.position.y)
         swipeController.onDown(
             key = downKey,
@@ -220,7 +219,8 @@ internal fun Modifier.scheduleListSwipe(
                 rowWidth = rowWidth(),
                 touchX = down.position.x,
                 isRtl = isRtl()
-            )
+            ),
+            scrollingAtDown = scrollingAtDown
         )
         if (scrollingAtDown) return@awaitEachGesture
 
