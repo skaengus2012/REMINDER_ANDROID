@@ -16,7 +16,8 @@ run (CI runs only for PRs to `master` and `epic/**`), then switched back.
 
 ### D2. Throttle (FR-2, FR-9)
 `ScheduleListThrottleGate<K>(scope, window = 500 ms)` in `content`: `tryPass(key)` closes the key and reopens it with
-`delay(window)` in the list's coroutine scope. One gate per list, keyed by schedule id, made in
+`delay(window)` in the list's coroutine scope, started undispatched so the window starts at the tap, and opened again
+when the scope is cancelled. One gate per list, keyed by schedule id, made in
 `ScheduleListLazyContent`. Rejected: the shared `throttleClick` composable (reads the wall clock inside
 `throttleFirst`, cannot run under virtual time, one collector per row, and its window is lost when a row leaves
 composition), and a gate per row (a scope per row, same loss). Keying by id keeps the View's per-row behaviour, so two
@@ -61,6 +62,8 @@ once #955 and this branch meet.
 ### Intended differences
 - #822: swipe cannot start while a completion waits to apply (no swipe yet; #960 reads it).
 - The throttle window outlives a row that scrolls out or moves (the View restarts it on rebind).
+- If the completion work fails, `completionPending` stays true on that row until the data settles, so swipe stays
+  blocked there (#960).
 
 ## Tasks
 1. Docs: requirements and plan.
@@ -81,3 +84,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial plan, after the Opus design review | requirements.md, review |
+| 2026-12-22 | D2: undispatched window, key opens on cancel; failed completion work in intended differences | Code review round 1 |

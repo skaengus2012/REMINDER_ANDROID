@@ -100,15 +100,24 @@ class ScheduleListCompletionToggleTest {
     }
 
     @Test
-    fun `Given the scope cancelled, When passed, Then nothing throws and the key stays closed`() = runTest {
+    fun `Given a closed key, When the scope is cancelled, Then the key opens again`() = runTest {
+        val scope = CoroutineScope(coroutineContext + Job())
+        val gate = ScheduleListThrottleGate<ScheduleId>(scope = scope)
+        gate.tryPass(ID_1)
+
+        scope.cancel()
+        runCurrent()
+
+        assertThat(gate.tryPass(ID_1), equalTo(true))
+    }
+
+    @Test
+    fun `Given a cancelled scope, When passed, Then nothing throws`() = runTest {
         val scope = CoroutineScope(coroutineContext + Job())
         val gate = ScheduleListThrottleGate<ScheduleId>(scope = scope)
         scope.cancel()
 
         assertThat(gate.tryPass(ID_1), equalTo(true))
-        advanceTimeBy(WINDOW)
-        runCurrent()
-        assertThat(gate.tryPass(ID_1), equalTo(false))
     }
 
     @Test

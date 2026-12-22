@@ -19,6 +19,7 @@ package com.nlab.reminder.core.component.schedulelist.content
 import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
 import com.nlab.reminder.core.data.model.ScheduleId
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
@@ -27,8 +28,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Lets one pass through per key, then keeps that key closed for [window].
  *
- * The window is waited with [delay] in [scope], so no clock is read and tests run in virtual time. A key closed when
- * [scope] is cancelled stays closed, which is fine because the gate goes with its scope.
+ * The window starts at the pass and is waited with [delay] in [scope], so no clock is read and tests run in virtual
+ * time. When [scope] is cancelled, the waiting ends and the key opens again.
  * Call [tryPass] on the thread of [scope]'s dispatcher (the main thread for a UI scope).
  *
  * @author Thalys
@@ -42,9 +43,13 @@ internal class ScheduleListThrottleGate<K>(
     /** True when [key] is open; the key is then closed for [window]. */
     fun tryPass(key: K): Boolean {
         if (closedKeys.add(key).not()) return false
-        scope.launch {
-            delay(window)
-            closedKeys.remove(key)
+        // Undispatched, so the window starts at the pass and not after the next dispatch.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                delay(window)
+            } finally {
+                closedKeys.remove(key)
+            }
         }
         return true
     }
@@ -59,7 +64,7 @@ internal class ScheduleListThrottleGate<K>(
  * A tap on the complete button of a Content row (#965).
  *
  * Dropped in selection mode, before [gate] is used, and while [gate] is closed for the schedule; otherwise
- * [updateCompletion] gets [update], whose target is the opposite of the completion the row shows.
+ * [updateCompletion] gets [update]. The caller builds [update] with the opposite of the completion the row shows.
  */
 internal fun toggleScheduleListCompletion(
     update: CompletionUpdate,

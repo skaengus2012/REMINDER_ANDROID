@@ -35,7 +35,7 @@ when its completion is waiting to apply, for the #932 interaction contract.
 |----|-------------|--------|
 | FR-1 | A tap on the complete button sends `CompletionUpdate(id, targetCompleted = !shown completion)` to the list's `ScheduleListUserInteractionSync`, which forwards it to `onCompletionUpdated` under the existing rules. | Body; View `ContentViewHolder` |
 | FR-2 | Taps on the same row within 500 ms of a passed tap are dropped; taps on other rows are not affected. | Body; View `throttleClicks()` per row |
-| FR-3 | The row shows the new completion at once: title, note and detail in `content_3`, the overdue red removed from the detail line, the checked circle. A later external value applies 300 ms late. | Body; #952; #954; #964 |
+| FR-3 | The row shows the new completion at once: title, note and detail in `content_3`, the overdue red removed from the detail line, the checked circle. A later external value applies 300 ms late. A tap before the list's first completion sync shows once the saved value comes back (#952: the first sync replaces a local value). | Body; #952; #954; #964 |
 | FR-4 | In selection mode the tap does nothing and the button looks the same. | Body; #932 contract; View `isEnabled` |
 | FR-5 | A TalkBack activation follows the same path (throttle, selection mode). | #932 D26; View `performClick` |
 | FR-6 | `completionPending` is true while the shown completion differs from the saved `isComplete` of the schedule. | #932 contract; #822 |
@@ -76,3 +76,4 @@ when its completion is waiting to apply, for the #932 interaction contract.
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Body, #932, PRs #1025, #1027, #1029, #1031 |
+| 2026-12-22 | FR-3 notes a tap before the first completion sync | Code review round 1 |
