@@ -306,6 +306,85 @@ class TagEditStateMachineTest {
         verify(Result.success(Unit))
         verify(Result.failure(IllegalStateException()))
     }
+
+    @Test
+    fun `Given none, When reconcile, Then return none`() {
+        val actualState = genTagEditStateMachine().reconcile(TagEditState.None, genTags())
+        assertThat(actualState, equalTo(TagEditState.None))
+    }
+
+    @Test
+    fun `Given every referred tag exists, When reconcile, Then return same state`() {
+        val tags = genTags()
+        val tag = tags.first()
+        val to = tags.last()
+        listOf(
+            TagEditState.AwaitTaskSelection(tag),
+            genRenameState(tag = tag),
+            genMergeState(from = tag, to = to),
+            genDeleteState(tag = tag),
+            TagEditState.Processing(genRenameState(tag = tag)),
+            TagEditState.Processing(genMergeState(from = tag, to = to)),
+            TagEditState.Processing(genDeleteState(tag = tag)),
+        ).forEach { current ->
+            val actualState = genTagEditStateMachine().reconcile(current, tags)
+            assertThat(actualState, equalTo(current))
+        }
+    }
+
+    @Test
+    fun `Given task selection with missing tag, When reconcile, Then return none`() {
+        val tags = genTags()
+        val current = TagEditState.AwaitTaskSelection(genMissingTag(tags))
+        assertReconciledToNone(current, tags)
+    }
+
+    @Test
+    fun `Given rename with missing tag, When reconcile, Then return none`() {
+        val tags = genTags()
+        val current = genRenameState(tag = genMissingTag(tags))
+        assertReconciledToNone(current, tags)
+    }
+
+    @Test
+    fun `Given merge with missing from tag, When reconcile, Then return none`() {
+        val tags = genTags()
+        val current = genMergeState(from = genMissingTag(tags), to = tags.first())
+        assertReconciledToNone(current, tags)
+    }
+
+    @Test
+    fun `Given merge with missing to tag, When reconcile, Then return none`() {
+        val tags = genTags()
+        val current = genMergeState(from = tags.first(), to = genMissingTag(tags))
+        assertReconciledToNone(current, tags)
+    }
+
+    @Test
+    fun `Given delete with missing tag, When reconcile, Then return none`() {
+        val tags = genTags()
+        val current = genDeleteState(tag = genMissingTag(tags))
+        assertReconciledToNone(current, tags)
+    }
+
+    @Test
+    fun `Given processing with missing tag in inner state, When reconcile, Then return none`() {
+        val tags = genTags()
+        listOf(
+            TagEditState.Processing(TagEditState.AwaitTaskSelection(genMissingTag(tags))),
+            TagEditState.Processing(genRenameState(tag = genMissingTag(tags))),
+            TagEditState.Processing(genMergeState(from = tags.first(), to = genMissingTag(tags))),
+            TagEditState.Processing(genDeleteState(tag = genMissingTag(tags))),
+        ).forEach { current -> assertReconciledToNone(current, tags) }
+    }
+}
+
+private fun genMissingTag(tags: Collection<Tag>): Tag =
+    genTag(id = TagId(rawId = tags.maxOf { it.id.rawId } + 1))
+
+private fun assertReconciledToNone(current: TagEditState, tags: Collection<Tag>) {
+    val actualState = genTagEditStateMachine().reconcile(current, tags)
+    assertThat(actualState, equalTo(TagEditState.None))
 }
 
 private suspend fun assertTransitionTask(
