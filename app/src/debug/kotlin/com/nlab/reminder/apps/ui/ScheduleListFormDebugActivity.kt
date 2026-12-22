@@ -69,8 +69,10 @@ import kotlin.time.Instant
  * The list holds Content rows with an inline form of each bottom line (Type1, Type2, None) between them and a footer
  * form at the end. Adds append a Content row before the footer form, from any form, as the header key is not known
  * yet; edits change the row; all in memory only (logged with Timber, tag `FormDebug`). Reordering applies too, but
- * the inline forms are placed again by row index, so a row dropped next to a form may land on its other side. Open it with the same list extra as MainActivity, which is read but not
- * saved, so MainActivity keeps its own choice:
+ * the inline forms are placed again by row index, so a row dropped next to a form may land on its other side.
+ *
+ * Open it with the same list extra as MainActivity, which is read but not saved, so MainActivity keeps its own
+ * choice:
  * ```
  * adb shell am start -n com.nlab.reminder.debug/com.nlab.reminder.apps.ui.ScheduleListFormDebugActivity \
  *     --es scheduleListImpl compose
