@@ -759,6 +759,24 @@ class AllReduceKtTest {
     }
 
     @Test
+    fun `When selection mode change requested, Then update selection and clear store only when disabled`() = runTest {
+        listOf(true, false).forEach { enabled ->
+            val selectedIds = setOf(ScheduleId(rawId = 1))
+            val userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds = selectedIds)
+            genAllReduce(environment = genAllEnvironment(userSelectedSchedulesStore = userSelectedSchedulesStore))
+                .test()
+                .givenCurrent(genAllUiStateSuccess(selectionEnabled = enabled.not()))
+                .actionToDispatch(AllAction.SelectionModeChangeRequested(enabled = enabled))
+                .transitionScenario(dispatchWithEffect = true)
+                .expectedNextState { current.copy(selectionEnabled = enabled) }
+            assertThat(
+                userSelectedSchedulesStore.selectedIds.value,
+                equalTo(if (enabled) selectedIds else emptySet())
+            )
+        }
+    }
+
+    @Test
     fun `Given blank note, When schedule addition submitted, Then save schedule without note`() = runTest {
         val title = genNonBlankString()
         val expectedQuery = SaveScheduleQuery.Add(
