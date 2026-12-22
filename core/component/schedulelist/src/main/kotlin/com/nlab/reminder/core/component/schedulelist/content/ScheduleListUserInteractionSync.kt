@@ -1,0 +1,134 @@
+/*
+ * Copyright (C) 2026 The N's lab Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.nlab.reminder.core.component.schedulelist.content
+
+import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
+import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
+import com.nlab.reminder.core.data.model.ScheduleId
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentHashSetOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlin.time.Duration
+
+/**
+ * Completion and selection state of a schedule list, shared by the View and Compose lists.
+ *
+ * Both states are [SyncableState]s: user changes show at once, and synced values from the list items
+ * follow the [SyncableState] rules. Each user change is also queued as an event for the screen's consumer:
+ * - Completion: every event, in order, after the first completion sync, whatever the lifecycle state.
+ *   An event that arrives while no consumer is set is dropped.
+ * - Selection: only the latest event, after the first selection sync, only while started.
+ *   Each event is delivered once, so restarting the screen never delivers an old selection again.
+ *
+ * @author Thalys
+ */
+internal class ScheduleListUserInteractionSync(
+    scope: CoroutineScope,
+    syncDelay: Duration = SyncableState.DEFAULT_SYNC_DELAY,
+) {
+    private val completionChecked = SyncableState<PersistentSet<ScheduleId>>(
+        scope = scope,
+        initialValue = persistentHashSetOf(),
+        syncDelay = syncDelay,
+    )
+    private val selected = SyncableState<PersistentSet<ScheduleId>>(
+        scope = scope,
+        initialValue = persistentHashSetOf(),
+        syncDelay = syncDelay,
+    )
+    private val firstCompletionSync = CompletableDeferred<Unit>()
+    private val firstSelectionSync = CompletableDeferred<Unit>()
+    private val completionUpdates = Channel<CompletionUpdate>(
+        capacity = COMPLETION_UPDATE_CAPACITY,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    private val selectionUpdates = Channel<SelectionUpdate>(capacity = Channel.CONFLATED)
+
+    val completionCheckedIds: StateFlow<PersistentSet<ScheduleId>> = completionChecked.state
+    val selectedIds: StateFlow<PersistentSet<ScheduleId>> = selected.state
+
+    fun syncCompletionChecked(ids: PersistentSet<ScheduleId>) {
+        completionChecked.sync(ids)
+        firstCompletionSync.complete(Unit)
+    }
+
+    fun syncSelected(ids: PersistentSet<ScheduleId>) {
+        selected.sync(ids)
+        firstSelectionSync.complete(Unit)
+    }
+
+    fun updateCompletion(update: CompletionUpdate) {
+        val current = completionChecked.snapshot()
+        completionChecked.set(if (update.targetCompleted) current.add(update.id) else current.remove(update.id))
+        completionUpdates.trySend(update)
+    }
+
+    fun setSelected(id: ScheduleId, selected: Boolean) {
+        val current = this.selected.snapshot()
+        val updated = if (selected) current.add(id) else current.remove(id)
+        if (current != updated) {
+            this.selected.set(updated)
+            selectionUpdates.trySend(SelectionUpdate(selectedIds = updated))
+        }
+    }
+
+    /**
+     * Hands every completion event to the latest consumer from [consumers], once the first completion sync happened.
+     * Suspends until cancelled.
+     */
+    suspend fun forwardCompletionUpdates(consumers: Flow<(CompletionUpdate) -> Unit>) {
+        firstCompletionSync.await()
+        coroutineScope {
+            var currentConsumer: ((CompletionUpdate) -> Unit)? = null
+            // Undispatched, so a consumer that is already set receives the events queued before the first sync.
+            launch(start = CoroutineStart.UNDISPATCHED) { consumers.collect { currentConsumer = it } }
+            for (update in completionUpdates) {
+                currentConsumer?.invoke(update)
+            }
+        }
+    }
+
+    /**
+     * Hands the latest selection event to the latest consumer from [consumers] while [started] is true,
+     * once the first selection sync happened. Suspends until cancelled.
+     */
+    suspend fun forwardSelectionUpdates(started: Flow<Boolean>, consumers: Flow<(SelectionUpdate) -> Unit>) {
+        firstSelectionSync.await()
+        started.distinctUntilChanged().collectLatest { isStarted ->
+            if (isStarted.not()) return@collectLatest
+            consumers.collectLatest { consumer ->
+                for (update in selectionUpdates) {
+                    consumer(update)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val COMPLETION_UPDATE_CAPACITY = 128
+    }
+}
