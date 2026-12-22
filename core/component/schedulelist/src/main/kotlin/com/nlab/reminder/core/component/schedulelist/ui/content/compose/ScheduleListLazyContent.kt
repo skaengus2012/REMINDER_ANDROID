@@ -135,7 +135,6 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
-<<<<<<< HEAD
     // The same for selection (#955): until the first selection sync, rows show the selection of their item.
     var selectionSynced by remember { mutableStateOf(false) }
     val selectedIds = userInteractionSync.selectedIds.collectAsState()
@@ -154,11 +153,8 @@ internal fun ScheduleListLazyContent(
             }
         }
     }
-||||||| 8f8353e9
-=======
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
->>>>>>> origin/feature/issue965
     // Detail texts are built off the main thread together with each display (#964).
     val detailEnvironment = rememberScheduleListDetailEnvironment(entryAt, triggerAtFormatPatterns, textMeasurer)
     val currentDetailEnvironment by rememberUpdatedState(detailEnvironment)
@@ -251,6 +247,7 @@ internal fun ScheduleListLazyContent(
     LaunchedEffect(dragController, lifecycle) {
         // Owned by this pipeline, which builds one text at a time on the background dispatcher.
         val detailTextFactory = ScheduleListDetailTextFactory()
+        var lastOffered: ScheduleListDisplay? = null
         snapshotFlow { currentAdaptation }
             .toScheduleListDisplays(isShown = { dragController.reorder.display is ScheduleListDisplay.Shown })
             .withScheduleListDetailTexts(
@@ -266,7 +263,14 @@ internal fun ScheduleListLazyContent(
             // lists that arrive meanwhile only the latest is shown, with the texts built last.
             .collect { (newDisplay, newDetailTexts) ->
                 builtDetailTexts.value = newDetailTexts
-                dragController.offer(newDisplay)
+                if (newDisplay === lastOffered) {
+                    // The same list again with texts for a new environment (#964): not a new list, so it neither
+                    // ends a drag nor undoes the order of a drop that waits for its saved list.
+                    detailTexts = newDetailTexts
+                } else {
+                    lastOffered = newDisplay
+                    dragController.offer(newDisplay)
+                }
             }
     }
 
@@ -349,19 +353,12 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
-<<<<<<< HEAD
-        // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
-        val keys = remember(items) { dragController.reorder.shownKeys }
-||||||| 8f8353e9
-        val keys = remember(items) { scheduleListItemKeys(items) }
-=======
         // Read here, so that each row gets only its own text and rows whose text did not change are skipped.
         val currentDetailTexts = detailTexts
-        val keys = remember(items) { scheduleListItemKeys(items) }
->>>>>>> origin/feature/issue965
+        // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
+        val keys = remember(items) { dragController.reorder.shownKeys }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
-<<<<<<< HEAD
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The gesture is not restarted on recomposition, so it reads these through State.
@@ -393,58 +390,18 @@ internal fun ScheduleListLazyContent(
                 val onSelectionPress: (PointerId) -> Unit = remember(key, dragSelectController) {
                     { pointerId -> dragSelectController.reportSelectionPress(key, pointerId) }
                 }
-||||||| 8f8353e9
-        LazyColumn(
-            modifier = modifier.drawVerticalScrollbar(
-                state = listState,
-                alpha = { scrollbarAlpha.value },
-                color = scrollbarColor,
-                bottomContentPadding = listBottomScrollPadding
-            ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-=======
-        LazyColumn(
-            modifier = modifier.drawVerticalScrollbar(
-                state = listState,
-                alpha = { scrollbarAlpha.value },
-                color = scrollbarColor,
-                bottomContentPadding = listBottomScrollPadding
-            ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-                val item = items[index]
->>>>>>> origin/feature/issue965
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
-<<<<<<< HEAD
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
-                    detailTexts = detailTexts,
-||||||| 8f8353e9
-                    detailTexts = detailTexts,
-=======
                     detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
                         currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
                     },
->>>>>>> origin/feature/issue965
                     buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
