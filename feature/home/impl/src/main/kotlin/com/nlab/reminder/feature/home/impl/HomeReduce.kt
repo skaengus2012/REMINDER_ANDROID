@@ -49,6 +49,10 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
                 timetableScheduleCount = action.timetableSchedulesCount,
                 allScheduleCount = action.allSchedulesCount,
                 tags = action.sortedTags,
+                tagEditState = environment.tagEditStateMachine.reconcile(
+                    current = current.tagEditState,
+                    tags = action.sortedTags
+                ),
             )
         }
     }
