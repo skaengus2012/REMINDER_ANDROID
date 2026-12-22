@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.fragment.compose.AndroidFragment
+import com.nlab.reminder.core.component.schedulelist.content.withDebugDummy
 import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
@@ -47,7 +48,8 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.compose.Schedule
 import kotlin.time.Instant
 
 /**
- * The schedule list. Shows the View list or the Compose list, as [LocalScheduleListImplementation] provides.
+ * The schedule list. Shows the View list or the Compose list, as [LocalScheduleListImplementation] provides, with the
+ * debug rows [LocalScheduleListDebugDummy] provides.
  *
  * @author Doohyun
  */
@@ -96,12 +98,17 @@ fun ScheduleListContent(
             ret
         }
     ) {
+        // Debug only: both lists get the same dummy rows. None keeps the same adaptation instance.
+        val debugDummy = LocalScheduleListDebugDummy.current
+        val adaptation = remember(scheduleListItemsAdaptation, debugDummy) {
+            scheduleListItemsAdaptation.withDebugDummy(debugDummy)
+        }
         // key() keeps the two implementations apart: switching never keeps any state of the other one.
         val implementation = LocalScheduleListImplementation.current
         key(implementation) {
             when (implementation) {
                 ScheduleListImplementation.View -> ScheduleListFragmentContent(
-                    scheduleListItemsAdaptation = scheduleListItemsAdaptation,
+                    scheduleListItemsAdaptation = adaptation,
                     entryAt = entryAt,
                     multiSelectionEnabled = multiSelectionEnabled,
                     triggerAtFormatPatterns = triggerAtFormatPatterns,
@@ -121,7 +128,7 @@ fun ScheduleListContent(
                 )
 
                 ScheduleListImplementation.Compose -> ScheduleListLazyContent(
-                    scheduleListItemsAdaptation = scheduleListItemsAdaptation,
+                    scheduleListItemsAdaptation = adaptation,
                     theme = theme,
                     onSelectionUpdated = onSelectionUpdated,
                     onCompletionUpdated = onCompletionUpdated,
