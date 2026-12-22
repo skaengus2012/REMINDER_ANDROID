@@ -61,6 +61,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import kotlin.math.abs
 
 /**
  * The drag of the Compose list (#956): the shown order ([ScheduleListReorder]), where the dragged row is drawn and
@@ -93,14 +94,14 @@ internal class ScheduleListDragController(
      * Shows the mirror of a key in the overlay, or hides it with `null`. Called outside composition, in the same
      * snapshot change as [mirrorShown], so the row and its mirror swap in the same frame.
      */
-    var mirrorPresenter: ((key: String?) -> Unit)? = null
+    var mirrorPresenter: ((key: Any?) -> Unit)? = null
         set(value) {
             field = value
             value?.invoke(mirrorKey)
         }
 
     /** The key whose mirror is drawn, or `null`. */
-    val mirrorKey: String? get() = if (mirrorShown) reorder.draggedKey else null
+    val mirrorKey: Any? get() = if (mirrorShown) reorder.draggedKey else null
 
     /** How far the finger moved sideways since the long press. */
     var dragX: Float by mutableFloatStateOf(0f)
@@ -158,10 +159,28 @@ internal class ScheduleListDragController(
     }
 
     /** The key of the row under [position] (list pixels), or `null`. */
+<<<<<<< HEAD
     fun keyAt(position: Offset): String? = listState.layoutInfo.scheduleListItemKeyAt(position.y)
+||||||| 92cc0089
+    fun keyAt(position: Offset): String? {
+        val layoutInfo = listState.layoutInfo
+        val y = position.y + layoutInfo.viewportStartOffset
+        return layoutInfo.visibleItemsInfo
+            .firstOrNull { y >= it.offset && y < it.offset + it.size }
+            ?.key as? String
+    }
+=======
+    fun keyAt(position: Offset): Any? {
+        val layoutInfo = listState.layoutInfo
+        val y = position.y + layoutInfo.viewportStartOffset
+        return layoutInfo.visibleItemsInfo
+            .firstOrNull { y >= it.offset && y < it.offset + it.size }
+            ?.key
+    }
+>>>>>>> origin/feature/issue958
 
     /** A DOWN on the drag handle of [key]'s row (#958), taken by the list's gesture in the same event. */
-    fun reportHandlePress(key: String, pointerId: PointerId) {
+    fun reportHandlePress(key: Any, pointerId: PointerId) {
         handlePress = ScheduleListHandlePress(key = key, pointerId = pointerId)
     }
 
@@ -169,7 +188,7 @@ internal class ScheduleListDragController(
      * The key whose handle the DOWN of [pointerId] pressed, or `null`. Clears the report, so a press that no gesture
      * took (a second finger during a drag) cannot start a later one.
      */
-    fun takeHandlePress(pointerId: PointerId): String? {
+    fun takeHandlePress(pointerId: PointerId): Any? {
         val press = handlePress
         handlePress = null
         return press?.takeIf { it.pointerId == pointerId }?.key
@@ -181,7 +200,7 @@ internal class ScheduleListDragController(
      *
      * @param scaleNeeded the row shrinks while dragged (a link thumbnail, #958).
      */
-    fun start(key: String, position: Offset, scaleNeeded: Boolean = false): Boolean {
+    fun start(key: Any, position: Offset, scaleNeeded: Boolean = false): Boolean {
         val itemInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return false
         val next = reorder.startDrag(key) ?: return false
         settleJob?.cancel()
@@ -246,12 +265,15 @@ internal class ScheduleListDragController(
         val keys = reorder.shownKeys
         val layoutInfo = listState.layoutInfo
         val visibleItems = layoutInfo.visibleItemsInfo
+        // Most events stay under the move threshold; leave before anything is allocated.
+        val slot = visibleItems.firstOrNull { it.key == key } ?: return
+        if (abs(drawnTop - slot.offset) < slot.size * MOVE_THRESHOLD) return
         // Wait until the last move is laid out, as ItemTouchHelper waits while a layout is requested.
         if (visibleItems.any { it.key != keys.getOrNull(it.index) }) return
         val targetKey = scheduleListDragTargetKey(
             draggedKey = key,
             drawnTop = drawnTop,
-            rows = visibleItems.map { ScheduleListDragRowBounds(key = it.key as String, top = it.offset, size = it.size) },
+            rows = visibleItems.map { ScheduleListDragRowBounds(key = it.key, top = it.offset, size = it.size) },
             fullyVisibleStart = 0,
             fullyVisibleEnd = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding,
             isMovable = { candidate -> items.getOrNull(keys.indexOf(candidate))?.let(::isScheduleListItemMovable) == true }
@@ -425,7 +447,7 @@ internal data class ScheduleListDragMetrics(
 )
 
 /** A DOWN on a drag handle, matched to the gesture by its pointer. */
-private class ScheduleListHandlePress(val key: String, val pointerId: PointerId)
+private class ScheduleListHandlePress(val key: Any, val pointerId: PointerId)
 
 /**
  * The drag gesture for the whole list (#956 D2): reads the `Initial` pass, so it sees the pointer before the rows'
@@ -449,9 +471,9 @@ private class ScheduleListHandlePress(val key: String, val pointerId: PointerId)
  */
 internal fun Modifier.scheduleListDrag(
     controller: () -> ScheduleListDragController,
-    canStartLongPress: (key: String) -> Boolean,
-    canStartFromHandle: (key: String, scrollInProgress: Boolean) -> Boolean,
-    scaleNeeded: (key: String) -> Boolean,
+    canStartLongPress: (key: Any) -> Boolean,
+    canStartFromHandle: (key: Any, scrollInProgress: Boolean) -> Boolean,
+    scaleNeeded: (key: Any) -> Boolean,
     onStarted: () -> Unit,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
@@ -518,6 +540,9 @@ internal fun Modifier.scheduleListDrag(
 }
 
 private const val RECOVER_DURATION_MILLIS = 250
+
+/** The same threshold as `scheduleListDragTargetKey` (`ItemTouchHelper.Callback.getMoveThreshold`). */
+private const val MOVE_THRESHOLD = 0.5f
 
 private val RecoverEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
 

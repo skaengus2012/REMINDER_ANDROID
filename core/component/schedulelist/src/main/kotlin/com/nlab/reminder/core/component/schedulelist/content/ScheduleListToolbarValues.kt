@@ -26,17 +26,19 @@ internal fun scheduleListToolbarTitleVisible(itemCount: Int, firstVisibleIndex: 
 
 /**
  * The toolbar background alpha: 0 while the headline (index 0) is the first visible row, the scrolled fraction of
- * the headline padding (index 1) while it is the first visible row, and 1 after that.
+ * the headline padding (index 1) while it is the first visible row, and 1 after that. Null while the headline
+ * padding is first but not measured yet (for example right after a rotation): the current alpha is kept.
  *
  * @param firstVisibleOffset how far the first visible row is scrolled past the top, in pixels.
+ * @param firstVisibleSize the size of the first visible row, or 0 when it is not measured yet.
  * @author Thalys
  */
 internal fun scheduleListToolbarBackgroundAlpha(
     firstVisibleIndex: Int,
     firstVisibleOffset: Int,
     firstVisibleSize: Int,
-): Float = when (firstVisibleIndex) {
+): Float? = when (firstVisibleIndex) {
     0 -> 0f
-    1 -> if (firstVisibleSize <= 0) 1f else (firstVisibleOffset.toFloat() / firstVisibleSize).coerceIn(0f, 1f)
+    1 -> if (firstVisibleSize <= 0) null else (firstVisibleOffset.toFloat() / firstVisibleSize).coerceIn(0f, 1f)
     else -> 1f
 }

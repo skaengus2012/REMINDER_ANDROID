@@ -37,8 +37,8 @@ a row, the gesture goes on when the dragged row leaves the composition (FR-5).
 - Hit test: `pointer y + layoutInfo.viewportStartOffset` against `LazyListItemInfo.offset`.
 - Each event first asks whether the drag is still running; after a forced end it stops moving the drag and only
   consumes.
-- Start hook for #958: the detector asks `startOnDown(key, position)` before waiting; it returns false until the
-  handle exists, then a touch on the handle starts at once.
+- No start hook for the drag handle here: #958 adds one (a touch on the handle starts at once, without the long
+  press) to this detector when the handle exists. Adding it now would be an unused parameter.
 
 ### D3. Overlay host (FR-1)
 - `ScheduleListDragOverlayHost(content)` (public, `ui/content/compose`) is the one new public API. `MainActivity`
@@ -80,7 +80,7 @@ a row, the gesture goes on when the dragged row leaves the composition (FR-5).
   reuses the row ids). The host applies `testTagsAsResourceId()` because it sits outside the `PlaneatApp` root.
 
 ### D5. Swap rule (FR-7, FR-8)
-Pure `scheduleListDragTargetIndex(...)`, a port of `ItemTouchHelper.moveIfNecessary` and `chooseDropTarget` for a
+Pure `scheduleListDragTargetKey(...)`, a port of `ItemTouchHelper.moveIfNecessary` and `chooseDropTarget` for a
 vertical list:
 - Input: the dragged row's slot (index, top, unscaled height), its drawn top (`start top + finger dy`), and the
   visible rows (index, top, height). All in viewport pixels from `LazyListLayoutInfo` (laid-out positions, not the
@@ -94,8 +94,9 @@ vertical list:
   start, bottom at or above the viewport end minus the end content padding), as `onMove` returns false in the View.
 - The move is a real move to the winner's position; the call names the winner by key, and the reducer checks it
   against its own list, so a stale layout cannot move the wrong row.
-- The check runs from a `snapshotFlow` over the drawn top and the layout info, so it also runs after each measure
-  (#958's auto scroll needs that). No new move is checked until the layout shows the dragged key at its new index
+- The gesture checks after every finger move, and a `snapshotFlow` over the layout info checks after each measure
+  (#958's auto scroll needs that). Before anything is allocated, a check returns while the dragged row is less than
+  half its height from its slot. No new move is checked until the layout shows the dragged key at its new index
   (`ItemTouchHelper` skips while a layout is requested). No dragged key in the layout means no move.
 
 ### D6. First visible row (FR-6)
@@ -130,8 +131,11 @@ caller.
   so a reorder is not lost. A judgement call; the View clears its resources and loses the order.
 - Selection mode turning on during a drag does not end it (View: `isLongPressDragEnabled` only gates the start).
 - `isLineVisible` in the local order stays as it was until the echo arrives, as in the View.
-- The keys of the shown order are computed once per value (`shownKeys`) and used by the list, the move check and
-  the settle.
+- The keys come with each shown list (`ScheduleListDisplay.Shown.keys`, worked out off the main thread since the #953
+  review; a schedule's key is its id as a `Long`) and are used by the list, the move check and the settle; a move
+  computes the keys of the moved list once. Keys are `Any`.
+- A schedule shown twice gets its key suffix by position, so a move that would give the dragged row its twin's key
+  is rejected (the drag would otherwise follow the twin).
 
 ### D8. Drop and settle
 - On the drop the mirror is removed and the original is drawn again, offset by `drawn top - slot top`, and animates
@@ -199,3 +203,5 @@ testStrategy: unit+ui
 | 2026-12-22 | Design review (opus): gesture keys, hit test, pointers, forced end (D2); list lifecycle gate, owner token, other roots (D3); inert mirror, role, accessibility (D4); ties, key-checked moves, check after measure (D5); scroll request only around the first visible row (D6); dispose, Hidden, selection mode (D7); settle on the animation end, zIndex, pin (D8); FR-18 | Review |
 | 2026-12-22 | Code review round 1 (opus): drop in `finally` when the detector restarts, mirror shown and hidden by the controller in the same frame as the row, mirror locals read through State, mirror focus and complete button off, keys cached | Code review |
 | 2026-12-22 | Code review round 2 (opus, ready): presenter cleared only by its owner, recover offset set before the swap, one key list per shown list | Code review |
+| 2026-12-22 | PR review (code, performance): twin key check in `move`, keys per shown list, one move check per finger move with an early return, no start hook until #958, function name | PR review |
+| 2026-12-22 | Merged the #952 to #954 review fixes: keys are `Any` and come with `Shown`, a replay is told apart by its stamp | Parent branches |

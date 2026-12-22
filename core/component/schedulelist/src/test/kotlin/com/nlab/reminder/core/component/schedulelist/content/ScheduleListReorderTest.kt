@@ -24,6 +24,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorder
 import com.nlab.reminder.core.kotlin.toNonNegativeInt
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.nullValue
+import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
@@ -39,10 +40,14 @@ class ScheduleListReorderTest {
     private val keyB = keyOf(b)
     private val keyC = keyOf(c)
 
-    private fun keyOf(item: ScheduleListItem.Content): String = scheduleListItemKeys(listOf(item)).single()
+    private fun keyOf(item: ScheduleListItem.Content): Any = scheduleListItemKeys(listOf(item)).single()
 
-    private fun shown(vararg items: ScheduleListItem, restore: Boolean = false) =
-        ScheduleListDisplay.Shown(items = items.toList(), restoreScrollPosition = restore)
+    private fun shown(vararg items: ScheduleListItem, restore: Boolean = false) = ScheduleListDisplay.Shown(
+        items = items.toList(),
+        keys = scheduleListItemKeys(items.toList()),
+        replayStamp = 0,
+        restoreScrollPosition = restore
+    )
 
     private fun idleWith(vararg items: ScheduleListItem): ScheduleListReorder =
         ScheduleListReorder().offer(shown(*items)).reorder
@@ -254,5 +259,38 @@ class ScheduleListReorderTest {
         val moved = idleWith(headline, a, b).startDrag(keyA)!!.move(key = keyA, targetKey = keyB)!!
         assertThat(moved.shownKeys, equalTo(scheduleListItemKeys(listOf(headline, b, a))))
         assertThat(ScheduleListReorder().shownKeys, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a schedule shown twice, When the dragged row would pass its twin, Then the move is rejected`() {
+        val twin = a.copy(isLineVisible = false)
+        val x = genContentItem()
+        val keyTwin = scheduleListItemKeys(listOf(a, x, twin))[2]
+        val dragging = idleWith(a, x, twin).startDrag(keyA)!!
+        // After [x, twin, a] the key of the dragged row would become the twin's, so the drag would follow the twin.
+        assertThat(dragging.move(key = keyA, targetKey = keyTwin), nullValue())
+        assertThat(dragging.move(key = keyA, targetKey = keyOf(x))?.shownItems(), equalTo(listOf(x, a, twin)))
+    }
+
+    @Test
+    fun `Given a forced end, When the finger is lifted, Then nothing is emitted again`() {
+        val forcedEnd = idleWith(a, b).startDrag(keyA)!!.offer(shown(b, a)).reorder
+        val step = forcedEnd.drop()
+        assertThat(step.reorder, equalTo(forcedEnd))
+        assertThat(step.effects, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a drag that is not dropped, When settled, Then nothing happens`() {
+        val dragging = idleWith(a, b).startDrag(keyA)!!
+        assertThat(dragging.settle(), equalTo(ScheduleListReorderStep(dragging)))
+    }
+
+    @Test
+    fun `Given the same shown list, When the drag starts and drops, Then the keys are not computed again`() {
+        val idle = idleWith(a, b)
+        val dragging = idle.startDrag(keyA)!!
+        assertThat(dragging.shownKeys, sameInstance(idle.shownKeys))
+        assertThat(dragging.drop().reorder.shownKeys, sameInstance(idle.shownKeys))
     }
 }
