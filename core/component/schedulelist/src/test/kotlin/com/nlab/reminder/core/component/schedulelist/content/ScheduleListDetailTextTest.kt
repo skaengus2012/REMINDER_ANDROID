@@ -172,6 +172,23 @@ class ScheduleListDetailTextTest {
     }
 
     @Test
+    fun `Given tags and no overdue timing, When styled, Then only the tags take a colour`() {
+        val detail = detailOf(dateTimeText = "12/24", tagTexts = listOf("#a"))
+
+        val styled = scheduleListDetailStyledText(detail, completed = false, overdueColor = Red, tagColor = Green)
+
+        assertThat(
+            styled.spanStyles,
+            equalTo(
+                listOf(
+                    AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 6, 8),
+                    AnnotatedString.Range(SpanStyle(color = Green), 6, 8),
+                )
+            )
+        )
+    }
+
+    @Test
     fun `Given nothing to colour, When styled, Then the text is returned as it is`() {
         val detail = detailOf(dateTimeText = "12/24", overdue = true)
 
