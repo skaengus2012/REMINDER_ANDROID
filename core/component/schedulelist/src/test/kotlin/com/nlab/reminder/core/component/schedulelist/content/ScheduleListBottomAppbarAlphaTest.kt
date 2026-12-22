@@ -208,5 +208,10 @@ class ScheduleListBottomAppbarAlphaTest {
     }
 
     private fun shown(items: List<com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem>) =
-        ScheduleListDisplay.Shown(items = items, restoreScrollPosition = false)
+        ScheduleListDisplay.Shown(
+            items = items,
+            keys = scheduleListItemKeys(items),
+            replayStamp = 0,
+            restoreScrollPosition = false
+        )
 }

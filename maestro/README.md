@@ -67,7 +67,7 @@ The scenario halves have no tags and are not meant to run on their own.
 Running `maestro test` on a whole folder also runs the subflows and the scenario halves on their
 own, so use `run-baseline.sh` or name the files.
 
-Once #953 adds the list toggle, the same flows run against the Compose list with:
+The debug app's list toggle (#953) runs the same flows against the Compose list with:
 ```bash
 maestro test -e SCHEDULE_LIST_IMPL=compose maestro/flows/a/a1_add_items.yaml
 ```
