@@ -45,14 +45,14 @@ import com.nlab.reminder.core.androix.recyclerview.scrollEvent
 import com.nlab.reminder.core.androix.recyclerview.scrollState
 import com.nlab.reminder.core.androix.recyclerview.stickyheader.StickyHeaderHelper
 import com.nlab.reminder.core.androix.recyclerview.verticalScrollRange
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteraction
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserInteractionOf
 import com.nlab.reminder.core.component.schedulelist.databinding.FragmentScheduleListBinding
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.kotlinx.coroutines.flow.withPrev
-import kotlinx.collections.immutable.PersistentSet
-import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
@@ -648,29 +648,11 @@ internal class ScheduleListFragment : Fragment() {
             .launchIn(viewLifecycleScope)
     }
 
-    private fun createUserInteractionSyncFlow(): Flow<UserInteraction> {
-        val resultFlow = MutableLatestSharedFlow<UserInteraction>()
+    private fun createUserInteractionSyncFlow(): Flow<ScheduleListUserInteraction> {
+        val resultFlow = MutableLatestSharedFlow<ScheduleListUserInteraction>()
         scheduleListItemsAdaptationsFlow
             .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-            .map { adaptation ->
-                val completionCheckedSchedulesIds = hashSetOf<ScheduleId>()
-                val selectedSchedulesIds = hashSetOf<ScheduleId>()
-                for (item in adaptation.items) {
-                    if (item !is ScheduleListItem.Content) continue
-                    val userScheduleListResource = item.resource
-                    val scheduleId = userScheduleListResource.schedule.id
-                    if (userScheduleListResource.completionChecked) {
-                        completionCheckedSchedulesIds += scheduleId
-                    }
-                    if (userScheduleListResource.selected) {
-                        selectedSchedulesIds += scheduleId
-                    }
-                }
-                UserInteraction(
-                    completionCheckedIds = completionCheckedSchedulesIds.toPersistentSet(),
-                    selectedIds = selectedSchedulesIds.toPersistentSet()
-                )
-            }
+            .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
             .flowOn(Dispatchers.Default)
             .flowWithLifecycle(viewLifecycle)
             .onEach(resultFlow::tryEmit)
@@ -771,8 +753,3 @@ private suspend inline fun awaitCompleteWith(block: CompletableDeferred<Unit>.()
         .also { it.block() }
         .await()
 }
-
-private data class UserInteraction(
-    val completionCheckedIds: PersistentSet<ScheduleId>,
-    val selectedIds: PersistentSet<ScheduleId>
-)
