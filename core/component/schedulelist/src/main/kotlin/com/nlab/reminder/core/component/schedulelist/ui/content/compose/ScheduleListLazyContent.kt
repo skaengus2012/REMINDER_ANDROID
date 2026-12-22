@@ -117,8 +117,10 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
+    val titleStyle = PlaneatTheme.typography.bodyLarge
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // Detail texts are built off the main thread together with each display (#964).
-    val detailEnvironment = rememberScheduleListDetailEnvironment(entryAt, triggerAtFormatPatterns)
+    val detailEnvironment = rememberScheduleListDetailEnvironment(entryAt, triggerAtFormatPatterns, textMeasurer)
     val currentDetailEnvironment by rememberUpdatedState(detailEnvironment)
     var detailTexts by remember { mutableStateOf(ScheduleListDetailTexts.Empty) }
     // A row whose text is missing builds it at once with this factory, which only the main thread uses.
@@ -126,8 +128,6 @@ internal fun ScheduleListLazyContent(
     val buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText = remember {
         { timing, tags -> mainThreadDetailTextFactory.build(timing, tags, currentDetailEnvironment) }
     }
-    val titleStyle = PlaneatTheme.typography.bodyLarge
-    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
     val titleFirstLineHeight = remember(textMeasurer, titleStyle) {
         textMeasurer.measure(text = "가A", style = titleStyle, maxLines = 1).size.height
@@ -265,6 +265,8 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
+        // Read here, so that each row gets only its own text and rows whose text did not change are skipped.
+        val currentDetailTexts = detailTexts
         val keys = remember(items) { scheduleListItemKeys(items) }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
@@ -283,12 +285,15 @@ internal fun ScheduleListLazyContent(
                 key = { index -> keys[index] },
                 contentType = { index -> scheduleListItemContentType(items[index]) }
             ) { index ->
+                val item = items[index]
                 ScheduleListLazyItem(
-                    item = items[index],
+                    item = item,
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
-                    detailTexts = detailTexts,
+                    detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
+                        currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
+                    },
                     buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
                     onCompletionToggle = onCompletionToggle,
