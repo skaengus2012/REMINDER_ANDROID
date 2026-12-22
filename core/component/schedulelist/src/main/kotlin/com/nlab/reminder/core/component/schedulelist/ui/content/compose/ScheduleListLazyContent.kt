@@ -484,26 +484,32 @@ internal fun ScheduleListLazyContent(
                 val onSelectionPress: (PointerId) -> Unit = remember(key, dragSelectController) {
                     { pointerId -> dragSelectController.reportSelectionPress(key, pointerId) }
                 }
-                // The row's clamp (#960); the mirror shows a closed row, as a drag start closes every clamp.
-                val swipeOffset: () -> Float = remember(key, swipeController, isMirror) {
-                    if (isMirror) ({ 0f }) else ({ swipeController.offsetOf(key) })
-                }
-                val swiping by remember(swipeOffset) { derivedStateOf { swipeOffset() != 0f } }
-                val onClampDeleteClick: (ScheduleId) -> Unit = remember(key, swipeController, clampDeleteGate) {
-                    { id ->
-                        if (clampDeleteGate.tryPass(id)) {
-                            swipeController.markDeleting(key)
-                            currentOnDeleteRequested(Delete(id))
+                // The row's clamp (#960), only for a schedule row; a key keeps its kind of item, so the branch never
+                // changes for a key. The mirror shows a closed row, as a drag start closes every clamp.
+                val swipeOffset: () -> Float
+                val swiping: Boolean
+                val onClampDeleteClick: (ScheduleId) -> Unit
+                if (item is ScheduleListItem.Content && isMirror.not()) {
+                    swipeOffset = remember(key, swipeController) { { swipeController.offsetOf(key) } }
+                    swiping = remember(swipeOffset) { derivedStateOf { swipeOffset() != 0f } }.value
+                    onClampDeleteClick = remember(key, swipeController, clampDeleteGate) {
+                        { id ->
+                            if (clampDeleteGate.tryPass(id)) {
+                                swipeController.markDeleting(key)
+                                currentOnDeleteRequested(Delete(id))
+                            }
                         }
                     }
-                }
-                if (isMirror.not()) {
                     // A row that leaves the composition (scrolled away, faded out, the list hidden) drops its clamp,
                     // as the View resets it on attach and detach. Not for the mirror, whose disposal at the drop
                     // must not reset the real row.
                     DisposableEffect(key, swipeController) {
                         onDispose { swipeController.reset(key) }
                     }
+                } else {
+                    swipeOffset = NoSwipeOffset
+                    swiping = false
+                    onClampDeleteClick = NoClampClick
                 }
                 ScheduleListLazyItem(
                     item = item,
@@ -716,6 +722,12 @@ private val ScrollGuardMargin = 24.dp
 
 /** The smallest drag-to-select hotspot, as the View's `ScheduleListSelectionHelper` (#959). */
 private val DragSelectMinHotspot = 120.dp
+
+/** The offset of an item that has no clamp (#960): not a schedule row, or the dragged row's mirror. */
+private val NoSwipeOffset: () -> Float = { 0f }
+
+/** The clamp button callback of an item that has no clamp (#960). */
+private val NoClampClick: (ScheduleId) -> Unit = {}
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
 
