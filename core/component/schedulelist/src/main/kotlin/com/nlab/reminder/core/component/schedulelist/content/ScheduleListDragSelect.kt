@@ -93,7 +93,8 @@ internal fun scheduleListDragSelectStart(
 /**
  * The range for the row of [endKey] in [rows], the current list: every plan between the start row and that row, in
  * list order. A `null` [endKey] (no row under the finger) keeps the last end row. While the end row is not in [rows],
- * the range stays as it is. When the start row is not in [rows], drag-to-select ends and nothing changes.
+ * the range stays as it is. When the start row is not in [rows], drag-to-select ends and nothing changes. A plan that
+ * is no longer in [rows] (deleted elsewhere) is dropped from the range and never written back.
  *
  * @param isSelected the latest decided selection of a plan, recorded when it enters the range.
  */
@@ -106,13 +107,18 @@ internal fun ScheduleListDragSelect.moveTo(
     if (startIndex < 0) return ScheduleListDragSelectStep(select = null, selection = emptyMap())
     val nextEndKey = endKey ?: this.endKey
     val endIndex = rows.keys.indexOf(nextEndKey)
+    val shownIds = rows.ids.filterNotNullTo(HashSet())
+    val shownRecorded = recorded.filterKeys { it in shownIds }
     if (endIndex < 0) {
-        return ScheduleListDragSelectStep(select = this, selection = range.associateWith { value })
+        return ScheduleListDragSelectStep(
+            select = copy(recorded = shownRecorded),
+            selection = shownRecorded.mapValues { value }
+        )
     }
     val rangeIds = (minOf(startIndex, endIndex)..maxOf(startIndex, endIndex)).mapNotNull { rows.ids[it] }
     val nextRecorded = rangeIds.associateWith { id -> recorded[id] ?: isSelected(id) }
     val selection = buildMap {
-        recorded.forEach { (id, valueBefore) -> if (id !in nextRecorded) put(id, valueBefore) }
+        shownRecorded.forEach { (id, valueBefore) -> if (id !in nextRecorded) put(id, valueBefore) }
         rangeIds.forEach { id -> put(id, value) }
     }
     return ScheduleListDragSelectStep(

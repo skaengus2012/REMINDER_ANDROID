@@ -219,6 +219,24 @@ class ScheduleListDragSelectTest {
     }
 
     @Test
+    fun `Given a plan of the range deleted from the list, When moved, Then it is dropped and never written back`() {
+        val selection = Selection(setOf(id(3)))
+        val select = selection.move(selection.start("p2"), endKey = "p4")!!
+        val without3 = ScheduleListDragSelectRows(
+            keys = listOf("h", "p1", "p2", "p4", "p5", "p6"),
+            ids = listOf(null, id(1), id(2), id(4), id(5), id(6)),
+        )
+
+        var step = select.moveTo(endKey = "p2", rows = without3, isSelected = selection::isSelected)
+        assertThat(step.selection, equalTo(mapOf(id(2) to true, id(4) to false)))
+        assertThat(step.select!!.range, equalTo(setOf(id(2))))
+
+        step = select.moveTo(endKey = "p9", rows = without3, isSelected = selection::isSelected)
+        assertThat(step.selection, equalTo(mapOf(id(2) to true, id(4) to true)))
+        assertThat(step.select!!.range, equalTo(setOf(id(2), id(4))))
+    }
+
+    @Test
     fun `Given the start row removed from the list, When moved, Then drag-to-select ends and nothing changes`() {
         val selection = Selection()
         val select = selection.move(selection.start("p2"), endKey = "p4")!!
