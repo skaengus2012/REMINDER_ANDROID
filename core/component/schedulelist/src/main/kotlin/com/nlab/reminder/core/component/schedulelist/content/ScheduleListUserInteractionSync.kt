@@ -110,6 +110,16 @@ internal class ScheduleListUserInteractionSync(
     }
 
     /**
+     * Flips the selection of [id] from the latest decided value (not the collected state, which lags), as a press on
+     * a selection button does (#955). Ignored before the first selection sync: until then the decided value is empty,
+     * not the selection the rows show.
+     */
+    fun toggleSelected(id: ScheduleId) {
+        if (firstSelectionSync.isCompleted.not()) return
+        setSelected(id, selected = id !in selectedState.snapshot())
+    }
+
+    /**
      * Hands every completion event to the latest consumer from [consumers], once the first completion sync happened.
      * Suspends until cancelled.
      */

@@ -1,0 +1,114 @@
+/*
+ * Copyright (C) 2026 The N's lab Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.nlab.reminder.core.component.schedulelist.content
+
+import kotlin.math.max
+import kotlin.math.min
+
+/*
+ * Selection mode layout rules of the Compose Content row (#955), taken from the View row
+ * (`layout_schedule_adapter_item_content.xml`, `ContentSelectionAnimDelegate`). Sizes are in any one unit (pixels in
+ * the row), so the rules stay plain numbers. Horizontal values are measured from the row start and mirrored by
+ * `placeRelative` in RTL.
+ */
+
+/**
+ * Where the selection mode elements sit for one selection fraction.
+ *
+ * @property completeStart the start of the complete button.
+ * @property completeAlpha the alpha of the complete button.
+ * @property selectionStart the start of the selection button; negative while it is outside the row.
+ * @property selectionAlpha the alpha of the selection button.
+ * @property handleEndInset how far the drag handle starts before the row end; 0 while it is just past the end.
+ * @property handleAlpha the alpha of the drag handle.
+ * @property linkCardEndPadding the space after the link card (#966), the View's `guideline_extraContentEnd`.
+ *
+ * @author Thalys
+ */
+internal data class ScheduleListContentSelectionGeometry(
+    val completeStart: Float,
+    val completeAlpha: Float,
+    val selectionStart: Float,
+    val selectionAlpha: Float,
+    val handleEndInset: Float,
+    val handleAlpha: Float,
+    val linkCardEndPadding: Float,
+) {
+    /** The start of the drag handle in a row [rowWidth] wide. */
+    fun handleStart(rowWidth: Float): Float = rowWidth - handleEndInset
+}
+
+/**
+ * The selection mode geometry for [fraction], from 0 (normal) to 1 (selection mode); values outside are clamped.
+ * Every value moves linearly, as the View's animators do, so the transition (#957) animates only the fraction.
+ *
+ * - The complete button ends at [dataStart] and moves [completeShift] towards the end while it fades out (the View's
+ *   `translationX` to `schedule_data_start_complete_selection`). #957 clips what passes [dataStart], as the View's
+ *   `view_complete_overlay` hides it.
+ * - The selection button starts just before the row start and moves [dataStart] in, so it ends at [dataStart] where
+ *   the complete button was.
+ * - The drag handle starts just past the row end and moves [buttonSize] in.
+ * - The link card end moves from [linkCardEndPadding] to [selectionLinkCardEndPadding].
+ */
+internal fun scheduleListContentSelectionGeometryOf(
+    fraction: Float,
+    buttonSize: Float,
+    dataStart: Float,
+    completeShift: Float,
+    linkCardEndPadding: Float,
+    selectionLinkCardEndPadding: Float,
+): ScheduleListContentSelectionGeometry {
+    val f = fraction.coerceIn(0f, 1f)
+    return ScheduleListContentSelectionGeometry(
+        completeStart = dataStart - buttonSize + completeShift * f,
+        completeAlpha = 1f - f,
+        selectionStart = -buttonSize + dataStart * f,
+        selectionAlpha = f,
+        handleEndInset = buttonSize * f,
+        handleAlpha = f,
+        linkCardEndPadding = linkCardEndPadding + (selectionLinkCardEndPadding - linkCardEndPadding) * f,
+    )
+}
+
+/**
+ * The selection fraction without a transition: 1 in selection mode, 0 outside. Until #957 animates it, the first
+ * state, a row scrolled in and a rotation all show the final layout at once.
+ */
+internal fun scheduleListContentSelectionFraction(selectionMode: Boolean): Float = if (selectionMode) 1f else 0f
+
+/**
+ * The top of the selection button: centred between the row top and the top of the bottom line (the View constrains
+ * it to the parent top and `view_line`), and never above the row.
+ */
+internal fun scheduleListContentSelectionButtonTop(lineTop: Float, buttonSize: Float): Float =
+    max(0f, (lineTop - buttonSize) / 2)
+
+/**
+ * The top of the drag handle: centred in the whole row (the View constrains it to the parent top and bottom).
+ */
+internal fun scheduleListContentHandleTop(rowHeight: Float, buttonSize: Float): Float = (rowHeight - buttonSize) / 2
+
+/**
+ * The width of the link card (#966): from [dataStart] to [endPadding] before the row end, at most [maxWidth] (the
+ * View's `layout_constraintWidth_max`, the card staying at the start), never below 0.
+ */
+internal fun scheduleListContentLinkCardWidth(
+    rowWidth: Float,
+    dataStart: Float,
+    endPadding: Float,
+    maxWidth: Float,
+): Float = min(maxWidth, max(0f, rowWidth - dataStart - endPadding))

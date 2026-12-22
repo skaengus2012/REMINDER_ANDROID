@@ -126,12 +126,38 @@ class ScheduleListContentRulesTest {
     @Test
     fun `Given info visibility, When title end padding read, Then it is the info button while shown, else the gone margin`() {
         assertThat(
-            scheduleListContentTitleEndPadding(infoVisible = true, infoButtonSize = 50f, goneMargin = 20f),
+            scheduleListContentTitleEndPadding(
+                infoVisible = true,
+                selectionMode = false,
+                infoButtonSize = 50f,
+                selectionEndPadding = 50f,
+                goneMargin = 20f
+            ),
             equalTo(50f)
         )
         assertThat(
-            scheduleListContentTitleEndPadding(infoVisible = false, infoButtonSize = 50f, goneMargin = 20f),
+            scheduleListContentTitleEndPadding(
+                infoVisible = false,
+                selectionMode = false,
+                infoButtonSize = 50f,
+                selectionEndPadding = 50f,
+                goneMargin = 20f
+            ),
             equalTo(20f)
+        )
+    }
+
+    @Test
+    fun `Given selection mode without the info button, When title end padding read, Then it is the selection end padding`() {
+        assertThat(
+            scheduleListContentTitleEndPadding(
+                infoVisible = false,
+                selectionMode = true,
+                infoButtonSize = 50f,
+                selectionEndPadding = 48f,
+                goneMargin = 20f
+            ),
+            equalTo(48f)
         )
     }
 

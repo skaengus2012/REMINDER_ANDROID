@@ -37,6 +37,7 @@ class ScheduleListContentInteractionTest {
                     canStartHandleDrag = false,
                     fieldsEnabled = true,
                     completeButtonEnabled = true,
+                    selectionButtonEnabled = false,
                     clampAllowed = true,
                 )
             )
@@ -100,7 +101,7 @@ class ScheduleListContentInteractionTest {
 
     // Contract row 4: selection mode.
     @Test
-    fun `Given selection mode, When interaction read, Then only handle drag can start, no clamp and the complete button is disabled`() {
+    fun `Given selection mode, When interaction read, Then only handle drag can start, no clamp and the selection button replaces the complete button`() {
         val interaction = scheduleListContentInteractionOf(ScheduleListContentConditions(selectionMode = true))
         assertThat(
             interaction,
@@ -111,6 +112,7 @@ class ScheduleListContentInteractionTest {
                     canStartHandleDrag = true,
                     fieldsEnabled = false,
                     completeButtonEnabled = false,
+                    selectionButtonEnabled = true,
                     clampAllowed = false,
                 )
             )
