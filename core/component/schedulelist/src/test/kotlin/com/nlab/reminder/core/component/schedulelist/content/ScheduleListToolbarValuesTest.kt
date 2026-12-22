@@ -68,10 +68,10 @@ class ScheduleListToolbarValuesTest {
     }
 
     @Test
-    fun `Given headline padding has no size, When background alpha read, Then alpha is 1`() {
+    fun `Given headline padding not measured yet, When background alpha read, Then alpha is unknown`() {
         assertThat(
             scheduleListToolbarBackgroundAlpha(firstVisibleIndex = 1, firstVisibleOffset = 0, firstVisibleSize = 0),
-            equalTo(1f)
+            equalTo(null)
         )
     }
 

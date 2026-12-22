@@ -21,7 +21,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 /**
  * Creates one key for each row of a lazy list, in the same order as [items].
  *
- * - Content rows use the schedule id.
+ * - Content rows use the schedule id as a [Long], so each update creates no key strings for them.
  * - Group headers, sub group headers and forms use their type, their title and how many earlier rows had the same
  *   type and title. The count is used instead of the list position, so a key stays the same when unrelated rows are
  *   added or removed above it.
@@ -31,7 +31,8 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
  *
  * @author Thalys
  */
-internal fun scheduleListItemKeys(items: List<ScheduleListItem>): List<String> {
+internal fun scheduleListItemKeys(items: List<ScheduleListItem>): List<Any> {
+    val seenScheduleIds = HashSet<Long>()
     val occurrences = HashMap<String, Int>()
     fun nextOccurrence(base: String): Int {
         val occurrence = occurrences[base] ?: 0
@@ -42,9 +43,9 @@ internal fun scheduleListItemKeys(items: List<ScheduleListItem>): List<String> {
     return items.map { item ->
         when (item) {
             is ScheduleListItem.Content -> {
-                val base = "Content:${item.resource.schedule.id.rawId}"
-                val occurrence = nextOccurrence(base)
-                if (occurrence == 0) base else "$base#$occurrence"
+                val rawId = item.resource.schedule.id.rawId
+                if (seenScheduleIds.add(rawId)) rawId
+                else "Content:$rawId#${nextOccurrence(base = "Content:$rawId")}"
             }
             is ScheduleListItem.GroupHeader -> {
                 val base = "GroupHeader:${item.title}"
