@@ -25,15 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.AnnotatedString
-||||||| 254e86158
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
-=======
 import androidx.compose.ui.unit.Dp
->>>>>>> origin/feature/issue954
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
@@ -44,15 +37,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableComplet
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.data.model.ScheduleTiming
-<<<<<<< HEAD
 import com.nlab.reminder.core.data.model.Tag
-import com.nlab.reminder.core.designsystem.theme.DimenIds
-||||||| 254e86158
-import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
-import com.nlab.reminder.core.component.schedulelist.ui.content.format
-import com.nlab.reminder.core.designsystem.theme.DimenIds
-=======
->>>>>>> origin/feature/issue954
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
@@ -64,17 +49,11 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
-<<<<<<< HEAD
  * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
  * when there is none.
  * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
-||||||| 254e86158
-=======
- * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
- * composition locals.
  *
  * @author Thalys
->>>>>>> origin/feature/issue954
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -83,15 +62,8 @@ internal fun ScheduleListLazyItem(
     horizontalPadding: Dp,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
-<<<<<<< HEAD
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
-||||||| 254e86158
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-=======
-    timingTextOf: (ScheduleTiming?, Boolean) -> String,
->>>>>>> origin/feature/issue954
     titleFirstLineHeight: Int,
     contentRowResources: ScheduleListContentRowResources,
     onCompletedSchedulesCleanupRequested: () -> Unit,
@@ -132,15 +104,8 @@ internal fun ScheduleListLazyItem(
                     rememberDetailText(
                         schedule = schedule,
                         completionChecked = completionChecked,
-<<<<<<< HEAD
                         detailText = detailText,
                         buildDetailTextNow = buildDetailTextNow
-||||||| 254e86158
-                        timingFormatter = timingFormatter,
-                        entryAt = entryAt
-=======
-                        timingTextOf = timingTextOf
->>>>>>> origin/feature/issue954
                     )
                 } else EmptyDetailText,
                 detailVisible = detailVisible,
@@ -209,7 +174,6 @@ private fun TemporaryTitleRow(
 private fun rememberDetailText(
     schedule: ScheduleListResource,
     completionChecked: Boolean,
-<<<<<<< HEAD
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
 ): AnnotatedString {
@@ -227,32 +191,6 @@ private fun rememberDetailText(
             tagColor = tagColor
         )
     }
-||||||| 254e86158
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-): String {
-    val context = LocalContext.current
-    val timeZone = LocalTimeZone.current
-    return remember(schedule.timing, schedule.tags, completionChecked, timingFormatter, timeZone, entryAt) {
-        scheduleListContentDetailText(
-            timingText = timingFormatter.format(
-                context = context,
-                scheduleTiming = schedule.timing,
-                timeZone = timeZone,
-                entryAt = entryAt,
-                completed = completionChecked
-            ).toString(),
-            tagTexts = schedule.tags.map(::tagDisplayText)
-        )
-    }
-=======
-    timingTextOf: (ScheduleTiming?, Boolean) -> String,
-): String = remember(schedule.timing, schedule.tags, completionChecked, timingTextOf) {
-    scheduleListContentDetailText(
-        timingText = timingTextOf(schedule.timing, completionChecked),
-        tagTexts = schedule.tags.map(::tagDisplayText)
-    )
->>>>>>> origin/feature/issue954
 }
 
 private val EmptyDetailText = AnnotatedString("")
