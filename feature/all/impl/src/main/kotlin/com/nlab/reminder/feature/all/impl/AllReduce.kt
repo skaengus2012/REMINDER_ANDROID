@@ -16,11 +16,14 @@
 
 package com.nlab.reminder.feature.all.impl
 
+import com.nlab.reminder.core.component.schedule.ScheduleJobResult
 import com.nlab.reminder.core.component.schedulelist.CompletedSchedulesCleanupConfirmation
 import com.nlab.reminder.core.component.schedulelist.ScheduleDeletionConfirmation
 import com.nlab.reminder.core.component.schedulelist.clear
 import com.nlab.reminder.core.component.schedulelist.mapToScheduleIds
 import com.nlab.reminder.core.component.schedulelist.mapToScheduleIdsList
+import com.nlab.reminder.core.component.usermessage.UserMessageFactory
+import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
 import com.nlab.reminder.core.data.model.ScheduleContent
 import com.nlab.reminder.core.data.repository.SaveScheduleQuery
 import com.nlab.reminder.core.data.repository.UpdateAllScheduleQuery
@@ -29,6 +32,7 @@ import com.nlab.reminder.core.kotlin.tryToNonBlankStringOrNull
 import com.nlab.reminder.core.kotlin.tryToPositiveInt
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
+import kotlinx.coroutines.CancellationException
 import com.nlab.reminder.feature.all.impl.AllAction.*
 import com.nlab.reminder.feature.all.impl.AllUiState.*
 
@@ -70,7 +74,9 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
         }
 
         suspendEffect<CompletedSchedulesToggleClicked> {
-            environment.completedScheduleShownRepository.setShown(isShown = action.visible)
+            environment.completedScheduleShownRepository
+                .setShown(isShown = action.visible)
+                .getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         transition<CompletedSchedulesCleanupClicked> {
@@ -91,14 +97,16 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
         }
 
         suspendEffect<CleanupConfirmAnswered> {
-            if (action.confirmed) {
-                environment.deleteSchedule(
-                    scheduleIds = current.scheduleResources.mapToScheduleIds {
-                        it.schedule.isComplete
-                    }
-                )
-                // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            if (action.confirmed.not()) {
+                return@suspendEffect
             }
+            if (current.completedSchedulesCleanupConfirmation !is CompletedSchedulesCleanupConfirmation.Present) {
+                return@suspendEffect
+            }
+
+            environment
+                .deleteSchedule(scheduleIds = current.scheduleResources.mapToScheduleIds { it.schedule.isComplete })
+                .throwMessageIfFailure(environment.userMessageFactory)
         }
 
         suspendEffect<StateSyncCompleted> {
@@ -139,21 +147,20 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
             environment.updateScheduleCompletion(
                 scheduleId = action.scheduleId,
                 targetCompleted = action.targetCompleted
-            )
+            ).throwMessageIfFailure(environment.userMessageFactory)
         }
 
         suspendEffect<ItemPositionUpdated> {
             val snapshot = action.snapshot
+            val restoreRequest = ScheduleRestoreRequested(
+                prevScheduleResources = current.scheduleResources,
+                prevReplayStamp = current.replayStamp
+            )
 
             val maxUncompletedIndex = snapshot.indexOfLast { it.schedule.isComplete.not() }
             val minCompletedIndex = snapshot.indexOfFirst { it.schedule.isComplete }
             if (maxUncompletedIndex != -1 && minCompletedIndex != -1 && maxUncompletedIndex >= minCompletedIndex) {
-                dispatch(
-                    action = ScheduleRestoreRequested(
-                        prevScheduleResources = current.scheduleResources,
-                        prevReplayStamp = current.replayStamp
-                    )
-                )
+                dispatch(action = restoreRequest)
                 return@suspendEffect
             }
 
@@ -168,7 +175,10 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                     completedGroupSortedIds = completedScheduleIds,
                     uncompletedGroupSortedIds = uncompletedScheduleIds
                 )
-            )
+            ).onFailure {
+                // The list already shows the new order, so restore the stored order before reporting.
+                dispatch(action = restoreRequest)
+            }.getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         suspendEffect<ScheduleAdditionSubmitted> {
@@ -182,8 +192,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                         timing = null
                     )
                 )
-            )
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            ).getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         transition<ScheduleDeletionClicked> {
@@ -204,8 +213,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                 title = action.title,
                 note = action.note,
                 tagNames = action.tagNames
-            )
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            ).getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         transition<SelectedSchedulesDeletionClicked> {
@@ -232,8 +240,21 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                 return@suspendEffect
             }
 
-            environment.deleteSchedule(scheduleIds = confirmation.targetIds.value)
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
+            environment
+                .deleteSchedule(scheduleIds = confirmation.targetIds.value)
+                .throwMessageIfFailure(environment.userMessageFactory)
         }
+    }
+}
+
+/**
+ * Reports only [ScheduleJobResult.Failure], in the same way as a failed [Result].
+ * [ScheduleJobResult.Retrying] and [ScheduleJobResult.Cancelled] are not failures for the user.
+ * A [ScheduleJobResult.Failure] that carries a [CancellationException] is a cancelled job too,
+ * so it is not reported either.
+ */
+private fun ScheduleJobResult.throwMessageIfFailure(userMessageFactory: UserMessageFactory) {
+    if (this is ScheduleJobResult.Failure && throwable !is CancellationException) {
+        Result.failure<Unit>(throwable).getOrThrowMessage { userMessageFactory.createExceptionSource() }
     }
 }
