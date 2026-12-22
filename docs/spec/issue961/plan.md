@@ -11,9 +11,9 @@ functions in `content`; the controller is tested with virtual time.
 | E1 | Edit state | List-level controller, one `ScheduleListRowEdit` per key (title and note `TextFieldValue`, focus, save pending, note visibility), plain `remember`. Created by the real row, read by the mirror, dropped when the row leaves. Replaces the `rememberSaveable` proposal of #953 D9, because leaving while editing saves (E4). |
 | E2 | Save | Row focus group `onFocusChanged`; on a loss a job waits 100 ms, then emits or restores the title; a new focus cancels it. Values are read at the confirm point. Tag names are the schedule's (detail editing is #962). Skipped when the key is no longer shown. |
 | E3 | External sync | Compared with the last external value seen, not with the field: not editing and changed → replace (note cursor at the end, title at 0); same text → keep selection; editing → keep typed text. |
-| E4 | Leaving while editing | The row leaving the composition while focused or with a save pending emits at once if the key is still shown (back, rotation, list hidden); exactly once per edit session. |
+| E4 | Leaving while editing | The row leaving the composition while focused or with a save pending emits at once if the key is still shown (back, rotation, list hidden); exactly once per edit session. A key that left a shown list (deleted, or completed while completed plans are hidden) is not saved, as the View loses it (its ViewHolder's detach cancels the 100 ms save). |
 | E5 | Title IME | `singleLine = false`, `ImeAction.Next`, `onNext` focuses the note. An inserted single `\n` (hardware Enter, IMEs that commit it) is dropped and treated as Next. Pasted `\r`/`\n` in the title become spaces (same length, so selection stays valid); an intended difference. |
-| E6 | Focus scroll | `BringIntoViewRequester` on the row: on focus, once the IME inset has settled (`ime` = `imeAnimationTarget`), and on a size change while the row fits the viewport. |
+| E6 | Focus scroll | `BringIntoViewRequester` on the row: on focus, once an opening IME inset has settled (`ime` = `imeAnimationTarget`), and on a size change of a shown row that fits the viewport; never when the keyboard closes. |
 | E7 | C4 rule | `canFocus` is read at request time: false while the row is dragged (live) or while a press guard is on. The guard is set by a DOWN on a row that is not focused when a long-press drag could start, and cleared on UP in the Initial pass, so a tap still focuses. Text or range-selection changes are accepted only from the focused field; composition-only and cursor changes always. |
 | E8 | Range selection | Focused field with a non-collapsed selection; read live by the long-press, handle and swipe start checks. |
 | E9 | Keyboard and Done | The legacy text field hides the keyboard on focus loss and keeps it between fields, so no timed hide. Toolbar Done: on at once, off 100 ms after no row is focused. |
@@ -45,3 +45,4 @@ rotation while editing; the View list unchanged.
 | Date | Change |
 |------|--------|
 | 2026-12-22 | Initial plan |
+| 2026-12-22 | Review: E4 states the View-parity case of a key that left the list; E6 never scrolls on a closing keyboard; the field reads its own value and the note visibility effect runs only while it changes (performance review) |
