@@ -664,6 +664,7 @@ private fun ContentTextField(
     val value = when (field) {
         ScheduleListEditField.Title -> edit.title
         ScheduleListEditField.Note -> edit.note
+        ScheduleListEditField.Detail -> error("The detail field is a View (#962), not a ContentTextField")
     }
     val textStyle = remember(style, color) { style.copy(color = color) }
     PlaneatTextField(

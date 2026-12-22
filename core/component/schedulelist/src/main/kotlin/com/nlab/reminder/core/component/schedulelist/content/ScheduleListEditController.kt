@@ -16,11 +16,8 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
-<<<<<<< HEAD
-import androidx.compose.runtime.derivedStateOf
-=======
 import androidx.compose.foundation.relocation.BringIntoViewRequester
->>>>>>> origin/feature/issue961
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
