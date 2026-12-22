@@ -251,6 +251,34 @@ class ScheduleListEditControllerFormTest {
     }
 
     @Test
+    fun `Given a newer entry of the same key, When the old one leaves, Then the newer one stays and nothing is added`() = runTest {
+        val controller = controller()
+        val old = controller.form()
+        val new = controller.form()
+
+        controller.detachForm(old)
+
+        assertThat(controller.formEdit(KEY) === new, equalTo(true))
+        assertThat(added, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a focused newer entry of the same key, When the old one leaves, Then the focus and Done stay`() = runTest {
+        val controller = controller()
+        val old = controller.form()
+        val new = controller.form()
+        new.focus()
+        new.typeTitle("title")
+
+        controller.detachForm(old)
+        waitConfirm()
+
+        assertThat(controller.focusedKey, equalTo(KEY))
+        assertThat(controller.editCompleteVisible, equalTo(true))
+        assertThat(added, equalTo(emptyList()))
+    }
+
+    @Test
     fun `Given a key no longer shown, When the form leaves, Then nothing is added`() = runTest {
         val controller = controller()
         controller.isShown = { false }

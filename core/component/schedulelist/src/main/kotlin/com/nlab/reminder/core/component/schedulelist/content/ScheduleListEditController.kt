@@ -133,12 +133,14 @@ internal class ScheduleListEditController(
         if (forms[form.key] === form) forms.remove(form.key)
         if (form.detached) return
         val wasEditing = form.editing
+        // This entry's own focus, not its key: a new entry of the same key may have the focus now.
+        val wasFocused = form.rowFocused
         form.detached = true
         saveJobs.remove(form)?.cancel()
         form.savePending = false
         form.rowFocused = false
         form.focusedField = null
-        if (focusedKey == form.key) {
+        if (wasFocused && focusedKey == form.key) {
             focusedKey = null
             hideEditCompleteLater()
         }
