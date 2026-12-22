@@ -122,13 +122,9 @@ import kotlin.math.roundToInt
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
-<<<<<<< HEAD
- * @param onSelectionPress a press on the selection button (#955: flips the selection; #959: drag-to-select).
- * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
-=======
  * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
->>>>>>> origin/feature/issue955
+ * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
  *
  * @author Thalys
  */
@@ -150,11 +146,8 @@ internal fun ScheduleListContentRow(
     selected: Boolean = false,
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: () -> Unit = {},
-<<<<<<< HEAD
-    onHandlePress: (PointerId) -> Unit = {},
-=======
     onSelectionClick: () -> Unit = {},
->>>>>>> origin/feature/issue955
+    onHandlePress: (PointerId) -> Unit = {},
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false

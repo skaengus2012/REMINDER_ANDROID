@@ -329,11 +329,8 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
-<<<<<<< HEAD
-                    onHandlePress = onHandlePress,
-=======
                     onSelectionClick = onSelectionClick,
->>>>>>> origin/feature/issue955
+                    onHandlePress = onHandlePress,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
                     titleFirstLineHeight = titleFirstLineHeight,
