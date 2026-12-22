@@ -48,6 +48,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
  * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
  * composition locals.
+ *
+ * @author Thalys
  */
 @Composable
 internal fun ScheduleListLazyItem(
