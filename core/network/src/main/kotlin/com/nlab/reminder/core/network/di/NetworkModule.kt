@@ -17,10 +17,12 @@
 package com.nlab.reminder.core.network.di
 
 import android.content.Context
+import coil.EventListener
 import coil.ImageLoader
 import coil.decode.SvgDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import dagger.BindsOptionalOf
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -30,6 +32,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import java.util.Optional
 import javax.inject.Singleton
 
 /**
@@ -50,9 +53,11 @@ internal object NetworkModule {
     @Singleton
     fun provideImageLoader(
         @ApplicationContext context: Context,
-        okHttpClientProvider: Lazy<OkHttpClient>
+        okHttpClientProvider: Lazy<OkHttpClient>,
+        eventListenerFactory: Optional<EventListener.Factory>
     ): ImageLoader = ImageLoader.Builder(context)
         .okHttpClient { okHttpClientProvider.get() }
+        .apply { eventListenerFactory.ifPresent(::eventListenerFactory) }
         .components { add(SvgDecoder.Factory()) }
         .memoryCache {
             MemoryCache.Builder(context)
@@ -83,4 +88,11 @@ internal object NetworkModule {
 internal interface NetworkInterceptorModule {
     @Multibinds
     fun bindInterceptors(): Set<Interceptor>
+
+    /**
+     * An optional Coil [EventListener.Factory], so that builds without one (e.g. release) still compile. The debug
+     * app provides one that logs image requests, to count them on a device (#966).
+     */
+    @BindsOptionalOf
+    fun bindImageEventListenerFactory(): EventListener.Factory
 }

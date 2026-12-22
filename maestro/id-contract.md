@@ -60,6 +60,9 @@ role but a tab, where the View reports `selected` (isSelected), so a flow reads 
 `flows/common/wait_row_button_state.yaml`, which checks `selected` on the View list and `checked` on the Compose list
 (I2 uses it; B1, A2 and I3 still read `selected` and move to it with #965 and #959).
 The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
+A schedule with a link has `card_link` (#966). TalkBack reads the card as one "Open link" element, so its children
+are not in a dump: `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link` and `imageview_browser` are
+View-only ids, and the card's texts can only be checked on a screenshot.
 While a plan is dragged (#956), the mirror is the same row inside `scheduleList:dragMirror`, with the same tags,
 and the row in the list is hidden from accessibility, so a dump shows one copy of each id: the mirror's.
 
