@@ -237,30 +237,6 @@ internal fun ScheduleListLazyContent(
     // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
     // through rememberUpdatedState, so a new lambda from the caller never restarts a forwarder.
     LaunchedEffect(userInteractionSync, lifecycle) {
-<<<<<<< HEAD
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                    if (selectionSynced.not()) awaitedSelectedIds = interaction.selectedIds
-                }
-||||||| 15c31920
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                }
-=======
         launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 snapshotFlow { currentAdaptation }
@@ -271,6 +247,7 @@ internal fun ScheduleListLazyContent(
                         userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
                         if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
                         userInteractionSync.syncSelected(interaction.selectedIds)
+                        if (selectionSynced.not()) awaitedSelectedIds = interaction.selectedIds
                     }
             }
         }
@@ -284,7 +261,6 @@ internal fun ScheduleListLazyContent(
                 started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
                 consumers = snapshotFlow { currentOnSelectionUpdated }
             )
->>>>>>> origin/feature/issue956
         }
     }
     LaunchedEffect(completionCheckedIds) {
@@ -292,7 +268,6 @@ internal fun ScheduleListLazyContent(
             .first { shown -> shown }
         completionSynced = true
     }
-<<<<<<< HEAD
     LaunchedEffect(selectedIds) {
         snapshotFlow {
             val awaited = awaitedSelectedIds
@@ -301,27 +276,6 @@ internal fun ScheduleListLazyContent(
         }.first { shown -> shown }
         selectionSynced = true
     }
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
-    }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
-    }
-||||||| 15c31920
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
-    }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
-    }
-=======
->>>>>>> origin/feature/issue956
 
     if (toolbarState != null) {
         LaunchedEffect(toolbarState, listState, lifecycle) {
