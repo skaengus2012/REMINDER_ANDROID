@@ -50,10 +50,7 @@ import kotlin.time.Instant
  * Group headers show only their title until #967, and forms are empty until #963.
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
- * sync). Read through `derivedStateOf`, so a change
- * for one schedule recomposes only its row.
- *
- * @author Thalys
+ * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
  */
 @Composable
 internal fun ScheduleListLazyItem(

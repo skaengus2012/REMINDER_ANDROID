@@ -116,6 +116,14 @@ class ScheduleListContentRulesTest {
     }
 
     @Test
+    fun `Given a one line probe taller than the title text, When title box read, Then the text height is used`() {
+        assertThat(
+            scheduleListContentTitleBox(centerY = 25f, minHeight = 10f, textHeight = 16f, firstLineHeight = 20f),
+            equalTo(ScheduleListContentTitleBox(top = 17f, height = 16f, textTop = 17f))
+        )
+    }
+
+    @Test
     fun `Given info visibility, When title end padding read, Then it is the info button while shown, else the gone margin`() {
         assertThat(
             scheduleListContentTitleEndPadding(infoVisible = true, infoButtonSize = 50f, goneMargin = 20f),

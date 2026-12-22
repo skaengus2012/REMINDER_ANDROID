@@ -94,7 +94,8 @@ internal data class ScheduleListContentTitleBox(
  *
  * @param centerY the vertical centre of the complete button.
  * @param textHeight the height of the whole title text.
- * @param firstLineHeight the height of the title's first line.
+ * @param firstLineHeight the height of one title line; capped by [textHeight], because a probe line with Hangul can
+ * be taller than a Latin-only title.
  */
 internal fun scheduleListContentTitleBox(
     centerY: Float,
@@ -106,7 +107,7 @@ internal fun scheduleListContentTitleBox(
         val top = max(0f, centerY - minHeight / 2)
         ScheduleListContentTitleBox(top = top, height = minHeight, textTop = top + (minHeight - textHeight) / 2)
     } else {
-        val top = max(0f, centerY - firstLineHeight / 2)
+        val top = max(0f, centerY - firstLineHeight.coerceAtMost(textHeight) / 2)
         ScheduleListContentTitleBox(top = top, height = textHeight, textTop = top)
     }
 

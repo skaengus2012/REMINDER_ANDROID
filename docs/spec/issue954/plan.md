@@ -50,7 +50,8 @@ The View aligns the title's baseline to an invisible 50 dp `Button` and gives th
 centred. Compose (D23): the pure `scheduleListContentTitleBox(...)` gives a box at least 22 dp high, centres text
 shorter than that in it, and otherwise centres the first line on the 50 dp complete button (never above the row).
 The first line height is measured once per style and density with `rememberTextMeasurer` on a Hangul and Latin probe
-(`"가A"`, fallback line spacing), capped by the title's own height. The 22 dp box exists only in the arithmetic: the
+(`"가A"`, fallback line spacing), capped by the title's own height. A multi-line title without Hangul may sit a
+pixel or two low, because its first line can be shorter than the probe. The 22 dp box exists only in the arithmetic: the
 tagged field is as high as its text, so its bounds are shorter than the View `EditText` for one line (vertical
 metrics may differ).
 

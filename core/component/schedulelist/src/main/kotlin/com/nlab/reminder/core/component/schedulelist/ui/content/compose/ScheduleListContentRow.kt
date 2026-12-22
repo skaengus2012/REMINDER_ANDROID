@@ -194,8 +194,7 @@ internal fun ScheduleListContentRow(
             centerY = buttonSizePx / 2f,
             minHeight = TitleMinHeight.toPx(),
             textHeight = titleField?.height?.toFloat() ?: 0f,
-            // The probe line holds Hangul; a Latin-only single line can be shorter, so never more than the text.
-            firstLineHeight = minOf(titleFirstLineHeight, titleField?.height ?: 0).toFloat()
+            firstLineHeight = titleFirstLineHeight.toFloat()
         )
         var bottom = titleBox.top + titleBox.height
         val noteTop = noteField?.let { placeable -> (bottom + gap).also { bottom = it + placeable.height } }

@@ -43,7 +43,7 @@ interaction contract exists as tested code that later issues feed.
 |----|-------------|--------|
 | FR-1 | The complete button is a 50 dp touch target whose end sits at `schedule_data_start` (57 dp) at the top of the row, drawing a 20 dp circle: unchecked, a 1.5 dp `content_3` ring; checked, a 1.5 dp ring and an 11 dp dot in the theme point colour (Point1 to Point3). | Body; View layout and drawables |
 | FR-2 | Title (`bodyLarge`), note (`bodyMedium`, 2 dp below the title) and detail (`bodySmall`, 2 dp below the note) start at 57 dp and end `horizontal_padding_medium` (20 dp) before the row end while the info button is gone (50 dp while it shows, #961). The title is at least 22 dp high (`schedule_check_size`) and centres a single line. Start and end mirror in RTL, as the View. | Body; View layout |
-| FR-3 | Title, note and detail are `BasicTextField`s in read-only state (#950 Field decision). In this issue they take no focus; #961 and #962 turn editing on. | #950 decision; Body |
+| FR-3 | Title, note and detail are `BasicTextField`s (#950 Field decision), read-only and disabled until #961 and #962 turn editing on, so they take no focus and select no text. | #950 decision; Body |
 | FR-4 | Text colours: title `content_1`, note and detail `content_2`; all three `content_3` when the schedule is completion-checked in the synced state (the shared `SyncableState`, not the item field alone). The note hint uses `content_2_hint`, also when completed. | View colour state lists |
 | FR-5 | The note is shown when it is not empty or the row is focused, and shows the hint "Add note" (`add_note`) when it is empty. Without focus (this issue) an empty note is hidden. | Body; View `registerEditNoteVisibility` |
 | FR-6 | The detail line is shown when the schedule has a timing or at least one tag, and shows the timing text followed by the tag texts, as the View list writes them. | Body; View `ScheduleDetailsEditText` |
@@ -85,6 +85,9 @@ interaction contract exists as tested code that later issues feed.
   line on the complete button instead.
 - The View complete button announces "selected"; the Compose one announces checked or not checked (Checkbox role).
   The note hint only shows while the row is focused, so it never shows before #961.
+- Until #961, TalkBack reads the Compose fields as disabled and uiautomator reports `edittext_*` with
+  `enabled=false`; the View keeps its fields enabled at rest. Flows that focus `edittext_title` (J2, J3) cannot pass on
+  the Compose list before #961.
 - #950 left C7 (the note line behind the keyboard) to #954/#961. This issue has no focus, so it goes to #961.
 - #949 found that the detail editing field may stay a View, while #964 plans AnnotatedString text. The read-only
   detail field is behind a seam so #962 and #964 can settle this without changing the row layout.
@@ -99,3 +102,4 @@ None. Decisions were made without stopping (user, 2026-12-22) and are recorded i
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Issue body, #932, #950, View code |
 | 2026-12-22 | FR-2 title end and minimum height, RTL; FR-4 synced completion and hint; FR-7 minimum 50.5 dp; FR-16 wording; notes on accessibility, C7 and the detail field, after a design review (opus) | Review |
+| 2026-12-22 | FR-3 disabled until #961, note on TalkBack and Maestro | Code review |
