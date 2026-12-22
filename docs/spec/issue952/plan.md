@@ -95,16 +95,17 @@ internal class ScheduleListUserInteractionSync(
 1. Move `SyncableState` to `...schedulelist.content`, replace the clock with sequences and `LifecycleCoroutineScope`
    with `CoroutineScope`, add `SyncableStateTest` (first sync at once, later sync after 300 ms, newer sync replaces a
    pending one, local set at once and cancels a pending sync, two sets at the same virtual time both applied,
-   `snapshot()` before emission).
+   `snapshot()` before emission and while the change is still being dispatched).
    - **Verify**: `./gradlew :core:component:schedulelist:test --tests '*SyncableStateTest'`
 2. Add `ScheduleListUserInteractionSync` with tests for state and local changes (completion set + event, selection
    set + event only on change).
    - **Verify**: `./gradlew :core:component:schedulelist:test --tests '*ScheduleListUserInteractionSyncTest'`
 3. Add `forwardCompletionUpdates` with tests: nothing before first sync, then held events in order, consumer switch,
-   no consumer drops, delivered while not started.
+   no consumer drops, buffer keeps the latest 128, an event for an unchanged id is still sent. (There is no lifecycle
+   input, so "delivered while not started" needs no test.)
    - **Verify**: same test class
 4. Add `forwardSelectionUpdates` with tests: nothing before first sync, only while started, latest only, an update
-   made while stopped delivered once on restart, no re-delivery on restart, waits for a consumer.
+   made while stopped delivered once on restart, no re-delivery on restart or consumer change, waits for a consumer.
    - **Verify**: same test class
 5. Switch `ScheduleListAdapter` and `ScheduleListFragment` to the shared class and remove the old code.
    - **Verify**: `./gradlew :core:component:schedulelist:test` and `:app:assembleDebug` (CI)
@@ -129,3 +130,5 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial draft | requirements.md (approved 2026-12-22) |
 | 2026-12-22 | Approved (Gate 2), including the FR-1 change | User |
+| 2026-12-22 | Review round 1: `snapshot()` returns the latest decided value; thread and single-forwarder contract in KDoc; more tests (task 1, 3, 4) | Code review |
+| 2026-12-22 | Remaining steps run without waiting for the user; decisions recorded in a PR comment for later review | User |

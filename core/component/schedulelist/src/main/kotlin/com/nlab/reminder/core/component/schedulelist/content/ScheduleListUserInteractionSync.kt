@@ -42,7 +42,12 @@ import kotlin.time.Duration
  * - Completion: every event, in order, after the first completion sync, whatever the lifecycle state.
  *   An event that arrives while no consumer is set is dropped.
  * - Selection: only the latest event, after the first selection sync, only while started.
- *   Each event is delivered once, so restarting the screen never delivers an old selection again.
+ *   Each event is delivered once, so restarting the screen or changing the consumer never delivers an old
+ *   selection again.
+ *
+ * Each forwarder takes events from a single queue, so run at most one [forwardCompletionUpdates] and one
+ * [forwardSelectionUpdates] at a time. Call every function on the thread of [scope]'s dispatcher (the main thread
+ * for a UI scope).
  *
  * @author Thalys
  */
@@ -50,12 +55,12 @@ internal class ScheduleListUserInteractionSync(
     scope: CoroutineScope,
     syncDelay: Duration = SyncableState.DEFAULT_SYNC_DELAY,
 ) {
-    private val completionChecked = SyncableState<PersistentSet<ScheduleId>>(
+    private val completionCheckedState = SyncableState<PersistentSet<ScheduleId>>(
         scope = scope,
         initialValue = persistentHashSetOf(),
         syncDelay = syncDelay,
     )
-    private val selected = SyncableState<PersistentSet<ScheduleId>>(
+    private val selectedState = SyncableState<PersistentSet<ScheduleId>>(
         scope = scope,
         initialValue = persistentHashSetOf(),
         syncDelay = syncDelay,
@@ -68,30 +73,30 @@ internal class ScheduleListUserInteractionSync(
     )
     private val selectionUpdates = Channel<SelectionUpdate>(capacity = Channel.CONFLATED)
 
-    val completionCheckedIds: StateFlow<PersistentSet<ScheduleId>> = completionChecked.state
-    val selectedIds: StateFlow<PersistentSet<ScheduleId>> = selected.state
+    val completionCheckedIds: StateFlow<PersistentSet<ScheduleId>> = completionCheckedState.state
+    val selectedIds: StateFlow<PersistentSet<ScheduleId>> = selectedState.state
 
     fun syncCompletionChecked(ids: PersistentSet<ScheduleId>) {
-        completionChecked.sync(ids)
+        completionCheckedState.sync(ids)
         firstCompletionSync.complete(Unit)
     }
 
     fun syncSelected(ids: PersistentSet<ScheduleId>) {
-        selected.sync(ids)
+        selectedState.sync(ids)
         firstSelectionSync.complete(Unit)
     }
 
     fun updateCompletion(update: CompletionUpdate) {
-        val current = completionChecked.snapshot()
-        completionChecked.set(if (update.targetCompleted) current.add(update.id) else current.remove(update.id))
+        val current = completionCheckedState.snapshot()
+        completionCheckedState.set(if (update.targetCompleted) current.add(update.id) else current.remove(update.id))
         completionUpdates.trySend(update)
     }
 
     fun setSelected(id: ScheduleId, selected: Boolean) {
-        val current = this.selected.snapshot()
+        val current = selectedState.snapshot()
         val updated = if (selected) current.add(id) else current.remove(id)
         if (current != updated) {
-            this.selected.set(updated)
+            selectedState.set(updated)
             selectionUpdates.trySend(SelectionUpdate(selectedIds = updated))
         }
     }

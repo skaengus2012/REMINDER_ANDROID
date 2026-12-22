@@ -16,7 +16,10 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -27,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -134,26 +138,34 @@ class SyncableStateTest {
         }
 
     @Test
-    fun `Given local value applied, When set invoked again at same time, Then new value is applied`() = runTest {
+    fun `Given local value applied, When set invoked again at same time, Then both values are emitted`() = runTest {
         val syncableState = createSyncableState(scope = backgroundScope)
+        val emittedValues = collectValues(syncableState)
         syncableState.set("L1")
         runCurrent()
 
         syncableState.set("L2")
         runCurrent()
 
-        assertThat(syncableState.state.value, equalTo("L2"))
+        assertThat(emittedValues, equalTo(listOf(INITIAL, "L1", "L2")))
     }
 
     @Test
-    fun `Given set invoked twice at same time, When applied, Then last value wins`() = runTest {
-        val syncableState = createSyncableState(scope = backgroundScope)
+    fun `Given set invoked, When state is being applied step by step, Then snapshot always returns local value`() {
+        val dispatcher = StepDispatcher()
+        val scope = CoroutineScope(dispatcher + Job())
+        try {
+            val syncableState = SyncableState(scope = scope, initialValue = INITIAL)
+            dispatcher.runAll()
 
-        syncableState.set("L1")
-        syncableState.set("L2")
-        runCurrent()
-
-        assertThat(syncableState.state.value, equalTo("L2"))
+            syncableState.set("L")
+            do {
+                assertThat(syncableState.snapshot(), equalTo("L"))
+            } while (dispatcher.step())
+            assertThat(syncableState.state.value, equalTo("L"))
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test
@@ -226,6 +238,27 @@ private fun createSyncableState(scope: CoroutineScope): SyncableState<String> = 
     scope = scope,
     initialValue = "initial",
 )
+
+/**
+ * Runs queued coroutine steps one at a time, so a test can look at the state between them.
+ */
+private class StepDispatcher : CoroutineDispatcher() {
+    private val queue = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        queue.addLast(block)
+    }
+
+    fun step(): Boolean {
+        val block = queue.removeFirstOrNull() ?: return false
+        block.run()
+        return true
+    }
+
+    fun runAll() {
+        while (step()) Unit
+    }
+}
 
 private fun TestScope.collectValues(syncableState: SyncableState<String>): List<String> {
     val values = mutableListOf<String>()

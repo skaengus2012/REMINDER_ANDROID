@@ -179,6 +179,39 @@ class ScheduleListUserInteractionSyncTest {
         }
 
     @Test
+    fun `Given more than 128 completion events before first sync, When first sync applied, Then latest 128 are forwarded`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            val received = mutableListOf<CompletionUpdate>()
+            forwardCompletionUpdates(sync, consumers = MutableStateFlow { received += it })
+            val updates = List(size = 130) { index ->
+                CompletionUpdate(id = ScheduleId(rawId = index.toLong()), targetCompleted = true)
+            }
+
+            updates.forEach(sync::updateCompletion)
+            sync.syncCompletionChecked(persistentSetOf())
+            runCurrent()
+
+            assertThat(received, equalTo(updates.drop(2)))
+        }
+
+    @Test
+    fun `Given completion already checked, When same completion updated, Then event is still forwarded`() = runTest {
+        val sync = createSync(backgroundScope)
+        val received = mutableListOf<CompletionUpdate>()
+        forwardCompletionUpdates(sync, consumers = MutableStateFlow { received += it })
+        sync.syncCompletionChecked(persistentSetOf(ID_1))
+        runCurrent()
+
+        val update = CompletionUpdate(id = ID_1, targetCompleted = true)
+        sync.updateCompletion(update)
+        runCurrent()
+
+        assertThat(received, equalTo(listOf(update)))
+        assertThat(sync.completionCheckedIds.value, equalTo(persistentSetOf(ID_1)))
+    }
+
+    @Test
     fun `Given no completion consumer, When completion updated, Then event is dropped`() = runTest {
         val sync = createSync(backgroundScope)
         val received = mutableListOf<CompletionUpdate>()
@@ -333,6 +366,26 @@ class ScheduleListUserInteractionSyncTest {
 
             assertThat(firstReceived, equalTo(emptyList()))
             assertThat(secondReceived, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_1)))))
+        }
+
+    @Test
+    fun `Given selection forwarded, When consumer changed, Then new consumer does not receive old selection`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            val firstReceived = mutableListOf<SelectionUpdate>()
+            val secondReceived = mutableListOf<SelectionUpdate>()
+            val consumers = MutableStateFlow<(SelectionUpdate) -> Unit> { firstReceived += it }
+            forwardSelectionUpdates(sync, started = MutableStateFlow(true), consumers)
+            sync.syncSelected(persistentSetOf())
+            runCurrent()
+            sync.setSelected(ID_1, selected = true)
+            runCurrent()
+
+            consumers.value = { secondReceived += it }
+            runCurrent()
+
+            assertThat(firstReceived, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_1)))))
+            assertThat(secondReceived, equalTo(emptyList()))
         }
 
     companion object {

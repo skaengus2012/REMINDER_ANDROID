@@ -35,10 +35,12 @@ import kotlin.time.Duration.Companion.milliseconds
  * A value changed locally by the user and synced from an external source.
  *
  * - [set] is applied at once.
- * - The first [sync] is applied at once; every later one is applied [syncDelay] late,
- *   and a newer [sync] or a [set] within that time replaces the pending one.
+ * - The first [sync] is applied at once; every later one is applied [syncDelay] late.
+ *   A newer [sync] within that time replaces the pending one. A [set] restarts the wait,
+ *   and the pending [sync] is applied [syncDelay] after it.
  *
  * Values are ordered by sequence numbers, not by time, so two [set] calls in a row are never treated as one.
+ * Call [set], [sync] and [snapshot] on the thread of [scope]'s dispatcher (the main thread for a UI scope).
  *
  * @author Thalys
  */
@@ -54,6 +56,7 @@ internal class SyncableState<T>(
     private var latestSyncSequence = NO_SEQUENCE
     private var latestLocalAppliedSequence = NO_SEQUENCE
     private var latestSyncAppliedSequence = NO_SEQUENCE
+    private var latestAppliedValue = initialValue
 
     val state: StateFlow<T> = channelFlow {
         val combinedState = MutableSharedFlow<T>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -65,6 +68,7 @@ internal class SyncableState<T>(
                 var alreadyDelayed = false
                 if (local.sequence > latestLocalAppliedSequence) {
                     latestLocalAppliedSequence = local.sequence
+                    latestAppliedValue = local.data
                     combinedState.tryEmit(local.data)
                     delay(syncDelay)
                     alreadyDelayed = true
@@ -75,6 +79,7 @@ internal class SyncableState<T>(
                         delay(syncDelay)
                     }
                     latestSyncAppliedSequence = sync.sequence
+                    latestAppliedValue = sync.data
                     combinedState.tryEmit(sync.data)
                 }
             }
@@ -89,9 +94,12 @@ internal class SyncableState<T>(
         syncFlow.value = SequencedValue(value, sequence = ++latestSyncSequence)
     }
 
+    /**
+     * The latest value, including one that is decided but not yet emitted by [state].
+     */
     fun snapshot(): T {
         if (latestLocalSequence > latestLocalAppliedSequence) return localFlow.value.data
-        return state.value
+        return latestAppliedValue
     }
 
     companion object {

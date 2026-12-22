@@ -18,13 +18,14 @@ get the same stamp, so the second one is treated as already applied and is lost.
 
 ## Goals
 One tested, Android-independent implementation of the sync and event rules that both the View list and the Compose
-list use, with the View list switched to it and its behavior unchanged except for the two fixed bugs (FR-2, FR-6).
+list use, with the View list switched to it and its behavior unchanged except for the fixed bugs listed under
+Conflicts and Notes (FR-2, FR-6 and two found during the work).
 
 ## Scope
 ### In Scope
-- `SyncableState` on a `CoroutineScope` with an injectable clock and a monotonic sequence.
+- `SyncableState` on a `CoroutineScope` with a monotonic sequence (no clock, see FR-1).
 - The completion/selection sync and the event routing to consumers, moved into a shared class.
-- Unit tests with a virtual clock.
+- Unit tests on virtual time (`runTest`).
 - Switching the existing Fragment/Adapter to the shared class.
 ### Out of Scope
 - The drag/pending state machine (rebuilt in Compose, #932).
@@ -39,7 +40,7 @@ list use, with the View list switched to it and its behavior unchanged except fo
 | FR-3 | Every sync after the first is applied 300 ms late, whether or not there was a local change. The first sync is applied at once. | Body; Parent (Spec corrections) |
 | FR-4 | A local change (`set()`) is reflected at once; the 300 ms delay applies only to external (synced) values. | Parent (Spec corrections) |
 | FR-5 | Completion and selection sync and event routing live in a shared class: each consumer (completion, selection) receives events only after its own first sync. | Body; Parent |
-| FR-6 | Selection updates are delivered only while the screen is STARTED, and only the latest one. The replay=1 re-subscription is not carried over: returning from home does not deliver an already delivered selection again, so a cleared selection does not come back. | Body; Parent (Intended differences) |
+| FR-6 | Selection updates are delivered only while the screen is STARTED, and only the latest one. The replay=1 re-subscription is not carried over: returning from home does not deliver an already delivered selection again, so a cleared selection does not come back. A consumer change does not deliver an already delivered selection again either. | Body; Parent (Intended differences) |
 | FR-7 | A `SelectionUpdate` is emitted at once on a local selection change, and only when the selected set actually changes. | Parent (Spec corrections) |
 | FR-8 | The shared classes live in the package `com.nlab.reminder.core.component.schedulelist.content` (outside `**/ui/**`, which Jacoco excludes). | Body |
 | FR-9 | The existing View Fragment/Adapter uses the shared class instead of its own copy of the rules. | Body |
@@ -48,7 +49,7 @@ list use, with the View list switched to it and its behavior unchanged except fo
 ## Non-Functional Requirements
 | ID | Requirement | Source |
 |----|-------------|--------|
-| NFR-1 | Unit tests for the shared classes use a virtual clock (no real waiting). | Body |
+| NFR-1 | Unit tests for the shared classes run on virtual time (`runTest`, no real waiting). | Body |
 | NFR-2 | The #948 Maestro flows still pass on the device with the View list. | Body |
 
 ## Acceptance Criteria
@@ -76,6 +77,12 @@ list use, with the View list switched to it and its behavior unchanged except fo
 
 ## Conflicts and Notes
 - The issue body and #932 agree. #932's "Spec corrections" add FR-4 and FR-7, which the body does not repeat.
+- Fixed during the work (intended differences, found in review on 2026-12-22):
+  - Completion events made before the first sync were meant to be held and delivered (Q3), but the old
+    `forwardEventToConsumer` dropped them on `Main.immediate`: the consumer collector was still queued when the
+    buffered events were read. They are now delivered.
+  - `SyncableState.snapshot()` could return the value before a just-applied change for a few dispatches, so a quick
+    second change could build on a stale set. It now returns the latest decided value.
 - Today a later sync is applied with `collectLatest`, so a newer sync within the 300 ms replaces a pending one, and a
   new local change cancels a pending sync. This is current behavior, not a stated requirement; the plan keeps it.
 
@@ -87,4 +94,5 @@ list use, with the View list switched to it and its behavior unchanged except fo
 | 2026-12-21 | Initial draft | Body, Parent #932 |
 | 2026-12-22 | Approved (Gate 1); open questions Q1-Q4 accepted as proposed | User |
 | 2026-12-22 | FR-1: injectable clock dropped in favour of a sequence and coroutine `delay` (plan D1) | User, plan approval |
+| 2026-12-22 | Recorded two fixes found in review as intended differences; FR-6 also covers consumer changes; wording updated for FR-1 (virtual time) | Code review round 1 |
 | 2026-12-22 | Added FR-10: shared classes stay `internal` in the schedulelist module | User, project chat |
