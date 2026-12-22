@@ -16,29 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.designsystem.component.PlaneatButton
-import com.nlab.reminder.core.androidx.compose.ui.throttleClick
-import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
-import com.nlab.reminder.core.designsystem.theme.DimenIds
-import com.nlab.reminder.core.kotlin.NonNegativeInt
-import com.nlab.reminder.core.kotlin.toNonNegativeInt
-import com.nlab.reminder.core.translation.StringIds
 
 /**
  * @author Thalys
@@ -55,71 +33,6 @@ internal class ClearableCompletedSubHeadlineViewHolder(
                     onClearClicked = onClearClicked,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ClearableCompletedScheduleItem(
-    completedScheduleCount: NonNegativeInt,
-    onClearClicked: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-        Row(
-            modifier = Modifier.padding(start = horizontalPadding, top = 0.dp, end = horizontalPadding, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(StringIds.content_completed_with_count, completedScheduleCount.value),
-                color = PlaneatTheme.colors.content1,
-                style = PlaneatTheme.typography.titleSmall
-            )
-            Text(
-                modifier = Modifier.padding(horizontal = 5.dp),
-                text = stringResource(StringIds.symbol_bullet),
-                color = PlaneatTheme.colors.content1,
-                style = PlaneatTheme.typography.titleSmall
-            )
-
-            val enabled = completedScheduleCount.value != 0
-            PlaneatButton(
-                contentColor = if (enabled) {
-                    PlaneatTheme.colors.point1
-                } else {
-                    PlaneatTheme.colors.point1.copy(alpha = 0.5f)
-                },
-                enabled = enabled,
-                onClick = throttleClick(onClick = onClearClicked),
-            ) { color ->
-                Text(
-                    text = stringResource(StringIds.clear),
-                    color = color,
-                    style = PlaneatTheme.typography.titleSmall
-                )
-            }
-        }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = PlaneatTheme.colors.bgLine1.copy(alpha = 0.5f)
-        )
-    }
-}
-
-@ComponentPreviews
-@Composable
-private fun ClearableCompletedScheduleItemPreview() {
-    PlaneatTheme {
-        Box(
-            modifier = Modifier
-                .height(150.dp)
-                .background(PlaneatTheme.colors.bg1Layer)
-        ) {
-            ClearableCompletedScheduleItem(
-                completedScheduleCount = 5.toNonNegativeInt(),
-                onClearClicked = {}
-            )
         }
     }
 }
