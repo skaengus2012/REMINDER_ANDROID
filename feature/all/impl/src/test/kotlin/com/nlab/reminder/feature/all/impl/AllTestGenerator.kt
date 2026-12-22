@@ -24,7 +24,18 @@ import com.nlab.reminder.core.component.schedulelist.UserSelectedSchedulesStore
 import com.nlab.reminder.core.data.repository.CompletedScheduleShownRepository
 import com.nlab.reminder.core.data.repository.ScheduleRepository
 import com.nlab.reminder.core.component.schedulelist.IsScheduleListResourceChangedUseCase
+import com.nlab.reminder.core.component.schedulelist.CompletedSchedulesCleanupConfirmation
+import com.nlab.reminder.core.component.schedulelist.ScheduleDeletionConfirmation
+import com.nlab.reminder.core.component.schedulelist.UserScheduleListResource
+import com.nlab.reminder.core.component.schedulelist.genUserScheduleListResources
+import com.nlab.reminder.core.kotlin.NonNegativeInt
+import com.nlab.reminder.core.kotlin.PositiveInt
+import com.nlab.reminder.core.kotlin.faker.genNonNegativeInt
+import com.nlab.reminder.core.kotlin.faker.genPositiveInt
+import com.nlab.testkit.faker.genBoolean
+import com.nlab.testkit.faker.genLong
 import io.mockk.mockk
+import kotlin.time.Instant
 
 /**
  * @author Doohyun
@@ -49,4 +60,53 @@ internal fun genAllEnvironment(
     userSelectedSchedulesStore = userSelectedSchedulesStore,
     editScheduleListResource = editScheduleListResource,
     isScheduleListResourceChanged = isScheduleListResourceChanged
+)
+
+internal fun genInstant(): Instant = Instant.fromEpochMilliseconds(genLong())
+
+internal fun genAllScheduleListStats(
+    completedShown: Boolean = genBoolean(),
+    completedCount: NonNegativeInt = genNonNegativeInt(),
+    selectedCount: PositiveInt? = genPositiveInt()
+): AllScheduleListStats = AllScheduleListStats(
+    completedShown = completedShown,
+    completedCount = completedCount,
+    selectedCount = selectedCount
+)
+
+internal fun genUserScheduleListResourceReport(
+    scheduleListStats: AllScheduleListStats = genAllScheduleListStats(),
+    userScheduleListResources: List<UserScheduleListResource> = genUserScheduleListResources().toList()
+): UserScheduleListResourceReport = UserScheduleListResourceReport(
+    scheduleListStats = scheduleListStats,
+    userScheduleListResources = userScheduleListResources
+)
+
+internal fun genAllActionStateSyncCompleted(
+    entryAt: Instant = genInstant(),
+    userScheduleListResourceReport: UserScheduleListResourceReport = genUserScheduleListResourceReport()
+): AllAction.StateSyncCompleted = AllAction.StateSyncCompleted(
+    entryAt = entryAt,
+    userScheduleListResourceReport = userScheduleListResourceReport
+)
+
+internal fun genAllUiStateSuccess(
+    entryAt: Instant = genInstant(),
+    scheduleResources: List<UserScheduleListResource> = genUserScheduleListResources().toList(),
+    stats: AllScheduleListStats = genAllScheduleListStats(),
+    menuExpanded: Boolean = genBoolean(),
+    selectionEnabled: Boolean = genBoolean(),
+    completedSchedulesCleanupConfirmation: CompletedSchedulesCleanupConfirmation =
+        CompletedSchedulesCleanupConfirmation.Absent,
+    schedulesDeletionConfirmation: ScheduleDeletionConfirmation = ScheduleDeletionConfirmation.Absent,
+    replayStamp: Long = genLong(min = 0, max = 100)
+): AllUiState.Success = AllUiState.Success(
+    entryAt = entryAt,
+    scheduleResources = scheduleResources,
+    stats = stats,
+    menuExpanded = menuExpanded,
+    selectionEnabled = selectionEnabled,
+    completedSchedulesCleanupConfirmation = completedSchedulesCleanupConfirmation,
+    schedulesDeletionConfirmation = schedulesDeletionConfirmation,
+    replayStamp = replayStamp
 )
