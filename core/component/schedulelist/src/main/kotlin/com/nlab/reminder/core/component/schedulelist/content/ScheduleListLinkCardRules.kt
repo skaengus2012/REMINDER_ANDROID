@@ -82,8 +82,8 @@ internal fun scheduleListLinkCardTextWidth(cardWidth: Int, metrics: ScheduleList
  *   one (a gone view keeps its top).
  * - The link title and the url are a chain, so the title's bottom margin and the url's top margin add up. Without a
  *   title the url takes its `goneMarginTop`.
- * - The icon is centred on the url, rounding half a pixel down the way ConstraintLayout's centring does, and the card
- *   grows to hold it when it is taller than the url.
+ * - The icon is centred on the url; an odd half pixel goes below, because the offset rounds half up as in
+ *   ConstraintLayout. The card grows to hold the icon when it is taller than the url.
  *
  * @param thumbnailHeight the height of the thumbnail, or null without one.
  * @param titleHeight the height of the link title, or null without one.

@@ -73,8 +73,8 @@ import kotlin.math.max
  *
  * @param thumbnailHeight the fixed thumbnail height for the card width; see `ScheduleListLinkThumbnailHeights`.
  * @param textWidth the width of the link title and the url for the card width, or null for
- * [scheduleListLinkCardTextWidth]. The View keeps the texts at the target width during the selection transition, so
- * #957 passes the target card width through here.
+ * [scheduleListLinkCardTextWidth]; never below 0. The View keeps the texts at the target width during the selection
+ * transition, so #957 returns the text width for the target card width here.
  *
  * @author Thalys
  */

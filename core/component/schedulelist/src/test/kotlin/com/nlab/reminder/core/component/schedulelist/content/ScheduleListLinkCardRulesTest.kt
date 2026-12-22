@@ -118,7 +118,7 @@ class ScheduleListLinkCardRulesTest {
     }
 
     @Test
-    fun `Given an icon one pixel taller than the url, When placed, Then the half pixel goes below the url`() {
+    fun `Given an icon an odd number of pixels taller than the url, When placed, Then the half pixel goes below the url`() {
         val placement = scheduleListLinkCardPlacementOf(
             cardWidth = 300,
             thumbnailHeight = null,
@@ -130,7 +130,7 @@ class ScheduleListLinkCardRulesTest {
     }
 
     @Test
-    fun `Given a url one pixel taller than the icon, When placed, Then the half pixel goes above the icon`() {
+    fun `Given a url an odd number of pixels taller than the icon, When placed, Then the half pixel goes above the icon`() {
         val placement = scheduleListLinkCardPlacementOf(
             cardWidth = 300,
             thumbnailHeight = null,

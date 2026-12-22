@@ -26,12 +26,13 @@ from `scheduleListLinkCardPlacementOf(...)` in pixels, each dp rounded on its ow
 | Thumbnail (image url only) | 0, full width | 0, fixed height (D4) |
 | Link title (title only) | 10 dp, text width | thumbnail bottom (or 0) + 5 dp |
 | Url | 10 dp, text width | title bottom + 0.5 dp + 0.5 dp, or thumbnail bottom (or 0) + 8 dp |
-| Browser icon (20 dp) | width − 10 dp − 20 dp | centred on the url, half a pixel rounded down as ConstraintLayout |
+| Browser icon (20 dp) | width − 10 dp − 20 dp | centred on the url (offset rounded half up, as ConstraintLayout) |
 | Card height | | max(url bottom, icon bottom) + 8 dp |
 Title and url are a ConstraintLayout chain, so the title's bottom margin and the url's top margin add up (1 dp). The
-text width (card width − 46 dp by default) is an optional parameter of the card, because the View locks the texts to the target width during the
-selection transition (`ContentSelectionAnimDelegate`); #957 can pass that width. Title: `titleSmall` bold `content1`,
-no line limit; url: `bodySmall` `content2`, one line, end ellipsis; icon `ic_open_browser` tinted `content1`.
+text width (card width − 46 dp by default) is an optional parameter of the card, because the View locks the texts to
+the target width during the selection transition (`ContentSelectionAnimDelegate`); #957 can pass that width. Title:
+`titleSmall` bold `content1`, no line limit; url: `bodySmall` `content2`, one line, end ellipsis; icon
+`ic_open_browser` tinted `content1`.
 
 ### D3. Row slot (FR-1)
 `ScheduleListContentRow` gets an optional `linkCard` slot. Its width is `scheduleListContentLinkCardWidth` (#955) with
