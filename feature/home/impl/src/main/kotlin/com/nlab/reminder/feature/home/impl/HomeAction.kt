@@ -24,6 +24,11 @@ import com.nlab.reminder.core.kotlin.NonNegativeLong
  * @author Doohyun
  */
 internal sealed class HomeAction {
+    /**
+     * Internal action carrying the latest counts and tags.
+     *
+     * Dispatched only by the bootstrap ([StateSyncFlow]); UI code never dispatches it.
+     */
     data class StateSynced(
         val todaySchedulesCount: NonNegativeLong,
         val timetableSchedulesCount: NonNegativeLong,
@@ -31,6 +36,11 @@ internal sealed class HomeAction {
         val sortedTags: List<Tag>,
     ) : HomeAction()
 
+    /**
+     * Internal action that sets the tag edit state to [newState] only while it is still [expectedState].
+     *
+     * Dispatched only by the reducer's tag edit effects; UI code never dispatches it.
+     */
     data class CompareAndSetTagEditState(
         val expectedState: TagEditState,
         val newState: TagEditState
