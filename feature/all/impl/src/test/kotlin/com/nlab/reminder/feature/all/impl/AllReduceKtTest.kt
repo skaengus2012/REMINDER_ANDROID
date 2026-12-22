@@ -285,6 +285,44 @@ class AllReduceKtTest {
     }
 
     @Test
+    fun `Given reorder failed, When item position updated, Then request restore and throw user message`() = runTest {
+        val origin = Throwable()
+        val exceptionSource = genUserMessageExceptionSource()
+        val (uncompleted, completed) = genUncompletedAndCompletedResources()
+        val current = genAllUiStateSuccess(scheduleResources = uncompleted + completed)
+        val action = AllAction.ItemPositionUpdated(snapshot = uncompleted.shuffled() + completed.shuffled())
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                scheduleRepository = mockk {
+                    coEvery { updateAll(any()) } returns Result.failure(origin)
+                },
+                userMessageFactory = genUserMessageFactory(exceptionSource)
+            )
+        ).test()
+            .givenCurrent(current)
+            .actionToDispatch(action)
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(
+            traces.dispatchedActions(),
+            equalTo(
+                listOf(
+                    action,
+                    AllAction.ScheduleRestoreRequested(
+                        prevScheduleResources = current.scheduleResources,
+                        prevReplayStamp = current.replayStamp
+                    )
+                )
+            )
+        )
+        assertUserMessageException(
+            actualTraces = traces,
+            expected = UserMessageException(source = exceptionSource, origin = origin)
+        )
+    }
+
+    @Test
     fun `Given only uncompleted items, When item position updated, Then update order with empty completed group`() = runTest {
         val (uncompleted, _) = genUncompletedAndCompletedResources()
         val snapshot = uncompleted.shuffled()

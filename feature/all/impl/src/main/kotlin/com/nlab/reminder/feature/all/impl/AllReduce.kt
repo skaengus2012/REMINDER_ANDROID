@@ -148,16 +148,15 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
 
         suspendEffect<ItemPositionUpdated> {
             val snapshot = action.snapshot
+            val restoreRequest = ScheduleRestoreRequested(
+                prevScheduleResources = current.scheduleResources,
+                prevReplayStamp = current.replayStamp
+            )
 
             val maxUncompletedIndex = snapshot.indexOfLast { it.schedule.isComplete.not() }
             val minCompletedIndex = snapshot.indexOfFirst { it.schedule.isComplete }
             if (maxUncompletedIndex != -1 && minCompletedIndex != -1 && maxUncompletedIndex >= minCompletedIndex) {
-                dispatch(
-                    action = ScheduleRestoreRequested(
-                        prevScheduleResources = current.scheduleResources,
-                        prevReplayStamp = current.replayStamp
-                    )
-                )
+                dispatch(action = restoreRequest)
                 return@suspendEffect
             }
 
@@ -172,7 +171,10 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
                     completedGroupSortedIds = completedScheduleIds,
                     uncompletedGroupSortedIds = uncompletedScheduleIds
                 )
-            )
+            ).onFailure {
+                // The list already shows the new order, so restore the stored order before reporting.
+                dispatch(action = restoreRequest)
+            }.getOrThrowMessage { environment.userMessageFactory.createExceptionSource() }
         }
 
         suspendEffect<ScheduleAdditionSubmitted> {
