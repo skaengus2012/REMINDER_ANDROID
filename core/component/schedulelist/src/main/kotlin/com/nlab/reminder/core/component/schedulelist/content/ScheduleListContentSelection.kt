@@ -85,8 +85,8 @@ internal fun scheduleListContentSelectionGeometryOf(
 }
 
 /**
- * The selection fraction without a transition: 1 in selection mode, 0 outside. Until #957 animates it, the first
- * state, a row scrolled in and a rotation all show the final layout at once.
+ * The target selection fraction: 1 in selection mode, 0 outside. The transition (#957) animates towards it; a row
+ * composed for the first time starts at it, so the first state, a row scrolled in and a rotation show the final layout.
  */
 internal fun scheduleListContentSelectionFraction(selectionMode: Boolean): Float = if (selectionMode) 1f else 0f
 
@@ -112,3 +112,33 @@ internal fun scheduleListContentLinkCardWidth(
     endPadding: Float,
     maxWidth: Float,
 ): Float = min(maxWidth, max(0f, rowWidth - dataStart - endPadding))
+
+/**
+ * Whether a selection element is composed: always in the mode it belongs to ([inMode]), and in the other mode only
+ * while the transition (#957) still shows it ([alpha] above 0). Composing it from the mode change itself, not from the
+ * first frame its alpha leaves 0, keeps that frame free of a new composition. Input and semantics follow the mode.
+ */
+internal fun scheduleListContentSlotComposed(inMode: Boolean, alpha: Float): Boolean = inMode || alpha > 0f
+
+/**
+ * How much of the complete button, placed at [completeStart], is drawn: the part before [dataStart], clamped to
+ * 0..[buttonSize]. The View's `view_complete_overlay` (`bg_2`, from the data start to 96 dp, from the row top to the
+ * line) hides the rest while the button moves towards the end (#957); the button is always above the line, and nothing
+ * else of the row is drawn under the overlay, so clipping the button is the same.
+ */
+internal fun scheduleListContentCompleteVisibleWidth(completeStart: Int, buttonSize: Int, dataStart: Int): Int =
+    (dataStart - completeStart).coerceIn(0, buttonSize)
+
+/**
+ * A horizontal clip in an element's own drawing coordinates, which are not mirrored in RTL.
+ *
+ * @author Thalys
+ */
+internal data class ScheduleListContentClip(val left: Float, val right: Float)
+
+/**
+ * The clip that keeps [visibleWidth] of an element [width] wide on its start side: the left in LTR, the right in RTL.
+ */
+internal fun scheduleListContentStartClip(visibleWidth: Float, width: Float, isLtr: Boolean): ScheduleListContentClip =
+    if (isLtr) ScheduleListContentClip(left = 0f, right = visibleWidth)
+    else ScheduleListContentClip(left = width - visibleWidth, right = width)

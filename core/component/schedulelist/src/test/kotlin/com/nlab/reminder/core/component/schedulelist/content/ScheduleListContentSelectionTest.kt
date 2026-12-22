@@ -140,6 +140,65 @@ class ScheduleListContentSelectionTest {
             equalTo(0f)
         )
     }
+
+    @Test
+    fun `Given the complete button at the normal start, When visible width read, Then all of it shows`() {
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 7, buttonSize = 50, dataStart = 57),
+            equalTo(50)
+        )
+    }
+
+    @Test
+    fun `Given the complete button moving to the end, When visible width read, Then the part past the data start is hidden`() {
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 27, buttonSize = 50, dataStart = 57),
+            equalTo(30)
+        )
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 46, buttonSize = 50, dataStart = 57),
+            equalTo(11)
+        )
+    }
+
+    @Test
+    fun `Given the complete button outside the visible range, When visible width read, Then it is clamped to the button`() {
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 60, buttonSize = 50, dataStart = 57),
+            equalTo(0)
+        )
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 0, buttonSize = 50, dataStart = 57),
+            equalTo(50)
+        )
+    }
+
+    @Test
+    fun `Given LTR, When start clip read, Then it keeps the visible width from the left`() {
+        assertThat(
+            scheduleListContentStartClip(visibleWidth = 30f, width = 50f, isLtr = true),
+            equalTo(ScheduleListContentClip(left = 0f, right = 30f))
+        )
+    }
+
+    @Test
+    fun `Given RTL, When start clip read, Then it keeps the visible width from the right`() {
+        assertThat(
+            scheduleListContentStartClip(visibleWidth = 30f, width = 50f, isLtr = false),
+            equalTo(ScheduleListContentClip(left = 20f, right = 50f))
+        )
+    }
+
+    @Test
+    fun `Given the mode an element belongs to, When composed read, Then it is composed in that mode`() {
+        assertThat(scheduleListContentSlotComposed(inMode = true, alpha = 0f), equalTo(true))
+    }
+
+    @Test
+    fun `Given the other mode, When composed read, Then it stays composed only while it is visible`() {
+        assertThat(scheduleListContentSlotComposed(inMode = false, alpha = 0.01f), equalTo(true))
+        assertThat(scheduleListContentSlotComposed(inMode = false, alpha = 0f), equalTo(false))
+    }
 }
 
 private fun geometryOf(fraction: Float) = scheduleListContentSelectionGeometryOf(
