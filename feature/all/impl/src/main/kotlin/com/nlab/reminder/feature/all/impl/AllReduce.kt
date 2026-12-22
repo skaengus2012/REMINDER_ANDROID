@@ -120,8 +120,14 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
             }
         }
 
-        suspendEffect<SelectionModeClicked> {
-            dispatch(SelectionModeChangeRequested(enabled = action.enabled))
+        transition<SelectionModeClicked> {
+            current.copy(selectionEnabled = action.enabled)
+        }
+
+        effect<SelectionModeClicked> {
+            if (action.enabled.not()) {
+                environment.userSelectedSchedulesStore.clear()
+            }
         }
 
         transition<SelectionModeChangeRequested> {

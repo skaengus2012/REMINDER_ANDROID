@@ -662,6 +662,51 @@ class AllReduceKtTest {
     }
 
     @Test
+    fun `When selection mode clicked, Then update selectionEnabled by transition`() = runTest {
+        val enabled = genBoolean()
+        genAllReduce().test()
+            .givenCurrent(genAllUiStateSuccess(selectionEnabled = enabled.not()))
+            .actionToDispatch(AllAction.SelectionModeClicked(enabled = enabled))
+            .transitionScenario()
+            .expectedNextState { current.copy(selectionEnabled = enabled) }
+    }
+
+    @Test
+    fun `When selection mode enabled, Then keep store without dispatching other actions`() = runTest {
+        val selectedIds = setOf(ScheduleId(rawId = 1))
+        val userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds = selectedIds)
+        val action = AllAction.SelectionModeClicked(enabled = true)
+        val environment = genAllEnvironment(userSelectedSchedulesStore = userSelectedSchedulesStore)
+        val traces = genAllReduce(environment)
+            .test()
+            .givenCurrent(genAllUiStateSuccess(selectionEnabled = false))
+            .actionToDispatch(action)
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.dispatchedActions(), equalTo(listOf(action)))
+        assertThat(traces.errors(), equalTo(emptyList()))
+        assertThat(userSelectedSchedulesStore.selectedIds.value, equalTo(selectedIds))
+    }
+
+    @Test
+    fun `When selection mode disabled, Then clear store without dispatching other actions`() = runTest {
+        val userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds = setOf(ScheduleId(rawId = 1)))
+        val action = AllAction.SelectionModeClicked(enabled = false)
+        val environment = genAllEnvironment(userSelectedSchedulesStore = userSelectedSchedulesStore)
+        val traces = genAllReduce(environment)
+            .test()
+            .givenCurrent(genAllUiStateSuccess(selectionEnabled = true))
+            .actionToDispatch(action)
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.dispatchedActions(), equalTo(listOf(action)))
+        assertThat(traces.errors(), equalTo(emptyList()))
+        assertThat(userSelectedSchedulesStore.selectedIds.value, equalTo(emptySet()))
+    }
+
+    @Test
     fun `Given blank note, When schedule addition submitted, Then save schedule without note`() = runTest {
         val title = genNonBlankString()
         val expectedQuery = SaveScheduleQuery.Add(
