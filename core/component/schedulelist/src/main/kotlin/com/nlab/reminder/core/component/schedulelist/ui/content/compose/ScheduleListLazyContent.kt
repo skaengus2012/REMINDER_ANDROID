@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -116,7 +117,6 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -365,15 +365,16 @@ internal fun ScheduleListLazyContent(
                 ScheduleListFocusScrollInput(
                     settledImeBottom = imeBottom,
                     fittingHeight = if (height <= layoutInfo.viewportSize.height) height else -1,
-                    rowVisible = layoutInfo.visibleItemsInfo.any { it.key == key }
+                    rowVisible = layoutInfo.isVisible(key)
                 )
             }
                 .filterNotNull()
-                .distinctUntilChanged()
-                .collectLatest { input ->
+                // Not collectLatest: the row coming into view during the scroll changes the input, and cancelling the
+                // scroll then would leave the row half shown (the new value no longer asks for a scroll).
+                .collect { input ->
                     val needed = scheduleListFocusScrollNeeded(previous = previous, current = input)
                     previous = input
-                    if (needed) edit.bringIntoView?.invoke()
+                    if (needed) edit.bringIntoViewRequester.bringIntoView()
                 }
         }
     }
@@ -835,6 +836,15 @@ private fun ScheduleListItem.Content.toDetachedRowEdit(key: Any): ScheduleListRo
         note = schedule.note?.value.orEmpty(),
         tags = schedule.tags
     )
+}
+
+/** Whether the row of [key] is laid out in the viewport; an index loop, as it runs on scrolled frames. */
+private fun LazyListLayoutInfo.isVisible(key: Any): Boolean {
+    val visibleItems = visibleItemsInfo
+    for (i in visibleItems.indices) {
+        if (visibleItems[i].key == key) return true
+    }
+    return false
 }
 
 private fun LazyListState.toolbarBackgroundAlpha(): Float? {
