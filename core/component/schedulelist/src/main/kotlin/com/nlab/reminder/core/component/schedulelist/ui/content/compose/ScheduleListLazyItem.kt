@@ -37,8 +37,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 /**
  * One row of the Compose schedule list.
  *
- * Content rows show only the title until #954. Group headers show only their title until #967, and forms are empty
- * until #963.
+ * Content rows show only the title until #954, and forms are empty until #963.
  *
  * @author Thalys
  */
@@ -66,8 +65,12 @@ internal fun ScheduleListLazyItem(
             title = item.resource.schedule.title.value,
             modifier = modifier
         )
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(title = item.title, modifier = modifier)
-        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(title = item.title.toString(), modifier = modifier)
+        is ScheduleListItem.GroupHeader -> GroupHeaderRow(
+            title = item.title,
+            subTitle = item.subTitle,
+            modifier = modifier
+        )
+        is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(title = item.title, modifier = modifier)
         is ScheduleListItem.Form,
         is ScheduleListItem.FooterForm -> Spacer(modifier = modifier.fillMaxWidth())
     }
