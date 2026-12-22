@@ -94,21 +94,21 @@ internal fun scheduleListLinkCardPlacementOf(
     titleHeight: Int?,
     urlHeight: Int,
     metrics: ScheduleListLinkCardMetrics,
-): ScheduleListLinkCardPlacement = with(metrics) {
+): ScheduleListLinkCardPlacement {
     val bodyTop = thumbnailHeight ?: 0
-    val titleTop = titleHeight?.let { bodyTop + titleTop }
-    val urlTop = if (titleTop != null && titleHeight != null) {
-        titleTop + titleHeight + titleBottomMargin + urlTopMargin
+    val linkTitleTop = bodyTop + metrics.titleTop
+    val urlTop = if (titleHeight != null) {
+        linkTitleTop + titleHeight + metrics.titleBottomMargin + metrics.urlTopMargin
     } else {
-        bodyTop + urlTopWithoutTitle
+        bodyTop + metrics.urlTopWithoutTitle
     }
-    val iconTop = urlTop + floor((urlHeight - iconSize) / 2f + 0.5f).toInt()
-    ScheduleListLinkCardPlacement(
-        titleTop = titleTop,
+    val iconTop = urlTop + floor((urlHeight - metrics.iconSize) / 2f + 0.5f).toInt()
+    return ScheduleListLinkCardPlacement(
+        titleTop = if (titleHeight != null) linkTitleTop else null,
         urlTop = urlTop,
-        iconStart = cardWidth - iconEnd - iconSize,
+        iconStart = cardWidth - metrics.iconEnd - metrics.iconSize,
         iconTop = iconTop,
-        height = max(urlTop + urlHeight, iconTop + iconSize) + bottomPadding
+        height = max(urlTop + urlHeight, iconTop + metrics.iconSize) + metrics.bottomPadding
     )
 }
 
