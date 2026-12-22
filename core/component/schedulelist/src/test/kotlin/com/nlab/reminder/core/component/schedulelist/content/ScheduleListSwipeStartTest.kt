@@ -104,7 +104,9 @@ class ScheduleListSwipeStartTest {
             candidates = setOf(key),
             swipingKey = null,
             previousItems = listOf(item),
-            newItems = listOf(changed)
+            previousKeys = scheduleListItemKeys(listOf(item)),
+            newItems = listOf(changed),
+            newKeys = scheduleListItemKeys(listOf(changed))
         )
 
         assertThat(keys, equalTo(setOf(key)))
@@ -121,7 +123,9 @@ class ScheduleListSwipeStartTest {
             candidates = setOf(key),
             swipingKey = null,
             previousItems = listOf(item),
-            newItems = listOf(same)
+            previousKeys = scheduleListItemKeys(listOf(item)),
+            newItems = listOf(same),
+            newKeys = scheduleListItemKeys(listOf(same))
         )
 
         assertThat(keys, equalTo(emptySet()))
@@ -130,13 +134,16 @@ class ScheduleListSwipeStartTest {
     @Test
     fun `Given a clamped row that left the list, When a new list arrives, Then its clamp stays while it fades out`() {
         val item = genContentItem()
+        val other = genContentItem()
         val key = scheduleListItemKeys(listOf(item)).single()
 
         val keys = scheduleListSwipeKeysToReset(
             candidates = setOf(key),
             swipingKey = null,
             previousItems = listOf(item),
-            newItems = listOf(genContentItem())
+            previousKeys = scheduleListItemKeys(listOf(item)),
+            newItems = listOf(other),
+            newKeys = scheduleListItemKeys(listOf(other))
         )
 
         assertThat(keys, equalTo(emptySet()))
@@ -151,7 +158,9 @@ class ScheduleListSwipeStartTest {
             candidates = setOf(key),
             swipingKey = key,
             previousItems = listOf(item),
-            newItems = emptyList()
+            previousKeys = scheduleListItemKeys(listOf(item)),
+            newItems = emptyList(),
+            newKeys = scheduleListItemKeys(emptyList())
         )
 
         assertThat(keys, equalTo(setOf(key)))
@@ -164,7 +173,9 @@ class ScheduleListSwipeStartTest {
                 candidates = emptySet(),
                 swipingKey = null,
                 previousItems = listOf(genContentItem()),
-                newItems = emptyList()
+                previousKeys = listOf(0L),
+                newItems = emptyList(),
+                newKeys = emptyList()
             ),
             equalTo(emptySet())
         )

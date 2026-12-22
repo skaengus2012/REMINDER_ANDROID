@@ -248,18 +248,22 @@ internal fun ScheduleListLazyContent(
             onShow = { previous, newDisplay ->
                 // Written with the display, so new rows and their texts are shown in the same frame (#964).
                 detailTexts = builtDetailTexts.value
-                // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960).
-                val previousItems = (previous as? ScheduleListDisplay.Shown)?.items.orEmpty()
-                val newItems = (newDisplay as? ScheduleListDisplay.Shown)?.items.orEmpty()
-                scheduleListSwipeKeysToReset(
-                    candidates = swipeController.clampedOrDeletingKeys,
-                    swipingKey = swipeController.swipingKey,
-                    previousItems = previousItems,
-                    newItems = newItems
-                ).forEach(swipeController::reset)
+                val previousShown = previous as? ScheduleListDisplay.Shown
+                // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960). Checked only
+                // while a clamp or a pressed delete is there, with the keys each list already brings.
+                if (swipeController.hasClampOrDeleting) {
+                    val newShown = newDisplay as? ScheduleListDisplay.Shown
+                    scheduleListSwipeKeysToReset(
+                        candidates = swipeController.clampedOrDeletingKeys,
+                        swipingKey = swipeController.swipingKey,
+                        previousItems = previousShown?.items.orEmpty(),
+                        previousKeys = previousShown?.keys.orEmpty(),
+                        newItems = newShown?.items.orEmpty(),
+                        newKeys = newShown?.keys.orEmpty()
+                    ).forEach(swipeController::reset)
+                }
                 // The same display collected again (after returning from the background) needs no restore. A new
                 // replay usually brings the same items instance, so the stamp tells the two apart.
-                val previousShown = previous as? ScheduleListDisplay.Shown
                 val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
                     previousShown != null &&
                     previousShown.items === newDisplay.items &&

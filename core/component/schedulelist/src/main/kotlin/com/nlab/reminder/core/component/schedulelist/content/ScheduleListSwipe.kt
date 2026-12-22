@@ -182,32 +182,31 @@ internal fun scheduleListSwipeDeleteRunning(
  * ends that swipe as a detached ViewHolder does. A row that left the list otherwise keeps its clamp while it fades out;
  * it drops when it leaves the composition.
  *
+ * Runs on the main thread when a list arrives, so it takes the keys built with each list off the main thread
+ * ([previousKeys], [newKeys], index for index with the items) and looks up only the candidates, usually one or two.
+ *
  * @param swipingKey the row a finger swipes, or `null`.
  */
 internal fun scheduleListSwipeKeysToReset(
-    candidates: Set<Any>,
+    candidates: Collection<Any>,
     swipingKey: Any?,
     previousItems: List<ScheduleListItem>,
+    previousKeys: List<Any>,
     newItems: List<ScheduleListItem>,
+    newKeys: List<Any>,
 ): Set<Any> {
     if (candidates.isEmpty() && swipingKey == null) return emptySet()
-    val previousSchedules = scheduleListSchedulesByKey(previousItems)
-    val newSchedules = scheduleListSchedulesByKey(newItems)
     val keys = HashSet<Any>()
     candidates.forEach { key ->
-        val previous = previousSchedules[key]
-        val new = newSchedules[key]
+        val previous = scheduleOf(key, previousItems, previousKeys)
+        val new = scheduleOf(key, newItems, newKeys)
         if (previous != null && new != null && previous != new) keys += key
     }
-    if (swipingKey != null && swipingKey !in newSchedules) keys += swipingKey
+    if (swipingKey != null && scheduleOf(swipingKey, newItems, newKeys) == null) keys += swipingKey
     return keys
 }
 
-private fun scheduleListSchedulesByKey(items: List<ScheduleListItem>): Map<Any, ScheduleListResource> {
-    val keys = scheduleListItemKeys(items)
-    val schedules = HashMap<Any, ScheduleListResource>()
-    items.forEachIndexed { index, item ->
-        if (item is ScheduleListItem.Content) schedules[keys[index]] = item.resource.schedule
-    }
-    return schedules
+private fun scheduleOf(key: Any, items: List<ScheduleListItem>, keys: List<Any>): ScheduleListResource? {
+    val item = items.getOrNull(keys.indexOf(key)) as? ScheduleListItem.Content ?: return null
+    return item.resource.schedule
 }
