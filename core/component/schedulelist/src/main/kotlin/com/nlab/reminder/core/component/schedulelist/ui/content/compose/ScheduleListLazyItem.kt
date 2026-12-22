@@ -57,6 +57,8 @@ import kotlin.time.Instant
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a press on a Content row's selection button.
+ * @param selectionFraction the selection fraction of a Content row (#957), animated by the list and read only in
+ * layout and drawing.
  * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
@@ -72,6 +74,7 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
+    selectionFraction: () -> Float,
     linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
     timingFormatter: ScheduleTimingDisplayFormatter,
     entryAt: Instant,
@@ -106,13 +109,14 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
-            val linkCard: (@Composable (Modifier) -> Unit)? = schedule.link?.let { link ->
-                @Composable { cardModifier: Modifier ->
+            val linkCard: (@Composable (Modifier, () -> Int) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier, textCardWidth: () -> Int ->
                     ScheduleListLinkCard(
                         url = link.rawLink.value,
                         title = schedule.linkMetadata?.title?.value,
                         imageUrl = schedule.linkMetadata?.imageUrl?.value,
                         thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = schedule.id, width = width) },
+                        textCardWidth = textCardWidth,
                         modifier = cardModifier
                     )
                 }
@@ -134,6 +138,7 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
+                selectionFraction = selectionFraction,
                 linkCard = linkCard,
                 rowDragging = rowDragging,
                 listDragging = listDragging,

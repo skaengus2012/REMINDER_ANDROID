@@ -57,6 +57,7 @@ import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPrevi
 import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkCardMetrics
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListLinkCardPlacementOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListLinkCardTextStart
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListLinkCardTextWidth
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -72,9 +73,10 @@ import kotlin.math.max
  * `blocksDescendants` (thumbnail and icon are not important for accessibility). It has no click (#932 D2).
  *
  * @param thumbnailHeight the fixed thumbnail height for the card width; see `ScheduleListLinkThumbnailHeights`.
- * @param textWidth the width of the link title and the url for the card width, or null for
- * [scheduleListLinkCardTextWidth]; never below 0. The View keeps the texts at the target width during the selection
- * transition, so #957 returns the text width for the target card width here.
+ * @param textCardWidth the card width the link title and the url are laid out for, or null for the card's own width.
+ * During the selection transition (#957) the row passes the target card width, as the View fixes the texts at the
+ * target width: their constraints then stay the same while the card width animates, so they are not measured again
+ * every frame, and they are centred in the current text space ([scheduleListLinkCardTextStart]), as the View's.
  *
  * @author Thalys
  */
@@ -85,7 +87,7 @@ internal fun ScheduleListLinkCard(
     imageUrl: String?,
     thumbnailHeight: (width: Int) -> Int,
     modifier: Modifier = Modifier,
-    textWidth: ((cardWidth: Int) -> Int)? = null,
+    textCardWidth: (() -> Int)? = null,
 ) {
     val label = stringResource(StringIds.content_description_open_link)
     Layout(
@@ -132,9 +134,12 @@ internal fun ScheduleListLinkCard(
         require(constraints.hasBoundedWidth) { "The link card needs a bounded width." }
         val cardWidth = constraints.maxWidth
         val metrics = linkCardMetrics()
-        val textConstraints = Constraints.fixedWidth(
-            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
+        val textWidth = scheduleListLinkCardTextWidth(
+            cardWidth = textCardWidth?.invoke() ?: cardWidth,
+            metrics = metrics
         )
+        val textStart = scheduleListLinkCardTextStart(cardWidth = cardWidth, textWidth = textWidth, metrics = metrics)
+        val textConstraints = Constraints.fixedWidth(textWidth)
         fun measure(id: LinkCardSlot, measureConstraints: Constraints): Placeable? =
             measurables.firstOrNull { it.layoutId == id }?.measure(measureConstraints)
 
@@ -153,9 +158,9 @@ internal fun ScheduleListLinkCard(
         layout(cardWidth, placement.height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
             thumbnail?.placeRelative(x = 0, y = 0)
             if (titleText != null && placement.titleTop != null) {
-                titleText.placeRelative(x = metrics.textStart, y = placement.titleTop)
+                titleText.placeRelative(x = textStart, y = placement.titleTop)
             }
-            urlText?.placeRelative(x = metrics.textStart, y = placement.urlTop)
+            urlText?.placeRelative(x = textStart, y = placement.urlTop)
             icon?.placeRelative(x = placement.iconStart, y = placement.iconTop)
         }
     }
