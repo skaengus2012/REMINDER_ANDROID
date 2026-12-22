@@ -231,7 +231,7 @@ internal fun ScheduleListContentRow(
                     theme = theme,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
-                        // Fading out after entering selection mode (#957): not for TalkBack, as the alpha 0 View.
+                        // In selection mode it only fades out (#957): hidden from TalkBack, as the View's alpha 0 button.
                         .semantics { if (selectionMode) hideFromAccessibility() }
                         .graphicsLayer { alpha = geometry().completeAlpha }
                         // The View's view_complete_overlay: nothing past the data start is drawn (#957).

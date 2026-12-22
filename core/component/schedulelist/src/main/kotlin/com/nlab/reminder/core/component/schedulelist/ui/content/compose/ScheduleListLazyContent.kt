@@ -394,7 +394,8 @@ internal fun ScheduleListLazyContent(
                     val selectionFractionState = if (item is ScheduleListItem.Content) {
                         rememberSelectionFraction(
                             selectionMode = multiSelectionEnabled,
-                            rowShown = { listState.layoutInfo.visibleItemsInfo.any { it.key == key } }
+                            // The dragged row counts as shown even off screen, since the mirror shows it.
+                            rowShown = { isDragged || listState.layoutInfo.visibleItemsInfo.any { it.key == key } }
                         )
                     } else {
                         null

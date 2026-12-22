@@ -21,7 +21,8 @@ resolve-conflict flow). #958 changes the drag code at the same time, so the drag
 An `Animatable` per Content row (`rememberSelectionFraction` in the list), started at
 `scheduleListContentSelectionFraction(selectionMode)`; on a change a `LaunchedEffect` keyed by the target animates it
 with `tween(250, FastOutSlowInEasing)` when the row is shown in the list, snaps it when the row is composed but not
-shown (prefetched, the View's not-attached path), and does nothing at the target
+shown (prefetched, the View's not-attached path; the dragged row counts as shown, since the mirror shows it), and
+does nothing at the target
 (`scheduleListContentSelectionTransitionOf`). It is read only through the row's `selectionFraction` lambda (layout and
 graphics layer), so the row does not recompose every frame.
 - First composition: the state starts at its target, so a new row, a row scrolled in (Lazy item reuse resets
@@ -59,11 +60,13 @@ transition, and Compose skips measuring a child whose constraints did not change
 - The View centres the locked texts: `textview_link` has a fixed width between its start (10 dp) and end (6 dp before
   the icon) constraints with the default bias 0.5, and the title follows its start and end. So the text start moves by
   half the difference (entering +15 dp easing to 0, leaving −15 dp, past the card start, easing to 0). The card copies
-  it: `scheduleListLinkCardTextStart(cardWidth, textWidth, metrics)`, rounded as ConstraintLayout (add half a pixel,
-  truncate); equal to the text start when not animating, mirrored by `placeRelative` in RTL.
+  it: `scheduleListLinkCardTextStart(cardWidth, textWidth, metrics)`, the offset rounded as ConstraintLayout's direct
+  centring (half up when the free space is positive, truncated when negative); equal to the text start when not
+  animating, mirrored by `placeRelative` in RTL.
 - Intended differences: the View locks at `card width ± 30 dp`, so an interrupted transition locks a wrong width and
   jumps at the end, and at the 500 dp cap it narrows the texts though the card keeps its width. The real target is
-  used here.
+  used here. In RTL the View rounds the offset from the left edge and this rounds it from the start, so an odd free
+  space can differ by 1 px.
 
 ### D5. Mirror (FR-9)
 The list's `items` block keeps the dragged row's fraction state in one slot (`mutableStateOf<State<Float>?>`), set
@@ -102,3 +105,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Initial plan | Issue, View code |
 | 2026-12-22 | D2 slot composition and prefetch note; D4 text centring and intended differences; D5 one dragged slot instead of a registry | Design review (Opus) |
 | 2026-12-22 | D2 snap for rows not shown, TalkBack hides fading slots; D4 rounding as ConstraintLayout | Code review round 1 |
+| 2026-12-22 | D2 the dragged row counts as shown; D4 rounding as the direct centring, RTL half pixel note | Code review round 2 |

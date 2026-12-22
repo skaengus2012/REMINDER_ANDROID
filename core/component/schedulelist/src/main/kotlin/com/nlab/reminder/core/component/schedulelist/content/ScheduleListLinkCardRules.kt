@@ -82,12 +82,15 @@ internal fun scheduleListLinkCardTextWidth(cardWidth: Int, metrics: ScheduleList
  * During the selection transition (#957) the View fixes the texts at the width for the target card width, while their
  * start and end constraints stay at the text start and the gap before the icon with the default bias 0.5; so the
  * texts are centred in the text space of the current card width and may start before the text start (past the card
- * start, clipped by the card). Without a transition the two widths are equal and this is the text start. Rounded as
- * ConstraintLayout centres: half a pixel is added and the sum truncated, so a half pixel rounds up above 0 and
- * towards 0 below it.
+ * start, clipped by the card). Without a transition the two widths are equal and this is the text start. The offset
+ * from the text start is rounded as ConstraintLayout's direct centring (`Direct.solveHorizontalCenterConstraints`):
+ * half up when the free space is positive, truncated towards 0 when it is negative.
  */
-internal fun scheduleListLinkCardTextStart(cardWidth: Int, textWidth: Int, metrics: ScheduleListLinkCardMetrics): Int =
-    (metrics.textStart + (scheduleListLinkCardTextWidth(cardWidth, metrics) - textWidth) / 2f + 0.5f).toInt()
+internal fun scheduleListLinkCardTextStart(cardWidth: Int, textWidth: Int, metrics: ScheduleListLinkCardMetrics): Int {
+    val freeSpace = scheduleListLinkCardTextWidth(cardWidth, metrics) - textWidth
+    val offset = if (freeSpace > 0) (0.5f + freeSpace / 2f).toInt() else (freeSpace / 2f).toInt()
+    return metrics.textStart + offset
+}
 
 /**
  * Places the link card as the View's ConstraintLayout does:

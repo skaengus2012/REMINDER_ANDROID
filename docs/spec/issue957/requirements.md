@@ -45,7 +45,7 @@ the first time show the final state, and the motion is the same in RTL.
 | FR-4 | The selection button slides in from outside the row start and the drag handle from outside the row end, fading in. | Body; View |
 | FR-5 | Only the link card width animates; the title, note and detail width changes at once. | Body; Parent (spec corrections) |
 | FR-6 | During the transition the link title and url keep the width for the target card width, so they are not measured again every frame. | Body; View (`setupFixedLayoutWidthDuringAnimation`) |
-| FR-7 | A row drawn for the first time (first composition, scrolled in, recreated) shows the final state without animation. | Body; View (`isFirstAnimate`, not attached) |
+| FR-7 | A row drawn for the first time (first composition, scrolled in, recreated) shows the final state without animation; so does a row composed but not shown at the change (prefetched). | Body; View (`isFirstAnimate`, not attached) |
 | FR-8 | The transition mirrors in RTL. | Body |
 | FR-9 | The drag mirror shows the same selection state as its row, also during a transition. | Parent (D26) |
 | FR-10 | Input and accessibility follow selection mode at once, not the fraction (as #955 and the View's `isEnabled`). | #955; View |
@@ -91,3 +91,4 @@ the first time show the final state, and the motion is the same in RTL.
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Issue, #932, View code |
+| 2026-12-22 | FR-7 covers rows composed but not shown | Code review round 2 |
