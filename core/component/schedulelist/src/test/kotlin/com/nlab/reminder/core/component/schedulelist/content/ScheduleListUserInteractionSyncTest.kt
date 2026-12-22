@@ -455,6 +455,8 @@ class ScheduleListUserInteractionSyncTest {
     fun `Given selection synced, When toggled twice before the state is collected, Then the plan ends where it started`() =
         runTest {
             val sync = createSync(backgroundScope)
+            val received = mutableListOf<SelectionUpdate>()
+            forwardSelectionUpdates(sync, started = MutableStateFlow(true), MutableStateFlow { received += it })
             sync.syncSelected(persistentSetOf())
             runCurrent()
 
@@ -463,6 +465,7 @@ class ScheduleListUserInteractionSyncTest {
             runCurrent()
 
             assertThat(sync.selectedIds.value, equalTo(persistentSetOf()))
+            assertThat(received.last(), equalTo(SelectionUpdate(selectedIds = emptySet())))
         }
 
     companion object {

@@ -73,7 +73,7 @@ deselects the plan at once, and TalkBack can use the selection button and reach 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
 | Press-to-select also fires when a scroll starts on the button | A plan flips while the user meant to scroll | Same as the View (`ACTION_DOWN`); #959 takes over the gesture from the button |
-| `selected` semantics vs `toggleableState` | Maestro flows check `selected` | Use `selected`, as the View's `isSelected` |
+| Compose reports `selected` as `checked` (isChecked) for any role but a tab | Maestro's `selected:` never matches on the Compose list | A shared flow step reads `selected` on the View list and `checked` on the Compose list; I2 uses it |
 | #957 animation needs the hidden elements composed | Rework | Geometry is a function of one fraction; slots appear when their alpha is above 0 |
 
 ## Acceptance Criteria
@@ -92,3 +92,4 @@ deselects the plan at once, and TalkBack can use the selection button and reach 
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Issue, #932, View code |
 | 2026-12-22 | NFR-3 reworded after the design review (no empty link card slot) | Review |
+| 2026-12-22 | Risk on `selected` corrected after code review round 1 | Code review |

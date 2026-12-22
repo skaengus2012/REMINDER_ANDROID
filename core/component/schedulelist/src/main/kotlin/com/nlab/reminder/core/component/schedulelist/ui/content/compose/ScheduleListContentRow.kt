@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -64,6 +65,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.schedulelist.R
@@ -166,22 +168,25 @@ internal fun ScheduleListContentRow(
     ).dp
     val lineColor = PlaneatTheme.colors.bgLine1
     val currentSelectionFraction by rememberUpdatedState(selectionFraction)
-    // In dp. Read only in layout, placement and graphicsLayer blocks, so a moving fraction relayouts and redraws only.
-    val geometry: () -> ScheduleListContentSelectionGeometry = remember(goneMargin) {
+    // Read only in placement and graphicsLayer blocks, so a moving fraction (#957) places and draws again only.
+    // Positions are in pixels from the rounded sizes the row already uses, so fraction 0 and 1 land on the same pixels
+    // as the button and text starts; alphas do not depend on the unit.
+    val geometry: Density.() -> ScheduleListContentSelectionGeometry = remember(goneMargin) {
         {
             scheduleListContentSelectionGeometryOf(
                 fraction = currentSelectionFraction(),
-                buttonSize = ButtonSize.value,
-                dataStart = DataStart.value,
-                completeShift = CompleteShift.value,
-                linkCardEndPadding = goneMargin.value,
-                selectionLinkCardEndPadding = ButtonSize.value
+                buttonSize = ButtonSize.roundToPx().toFloat(),
+                dataStart = DataStart.roundToPx().toFloat(),
+                completeShift = CompleteShift.toPx(),
+                linkCardEndPadding = goneMargin.toPx(),
+                selectionLinkCardEndPadding = ButtonSize.roundToPx().toFloat()
             )
         }
     }
-    val completeShown by remember(geometry) { derivedStateOf { geometry().completeAlpha > 0f } }
-    val selectionShown by remember(geometry) { derivedStateOf { geometry().selectionAlpha > 0f } }
-    val handleShown by remember(geometry) { derivedStateOf { geometry().handleAlpha > 0f } }
+    val density = LocalDensity.current
+    val completeShown by remember(geometry, density) { derivedStateOf { density.geometry().completeAlpha > 0f } }
+    val selectionShown by remember(geometry, density) { derivedStateOf { density.geometry().selectionAlpha > 0f } }
+    val handleShown by remember(geometry, density) { derivedStateOf { density.geometry().handleAlpha > 0f } }
 
     Layout(
         modifier = modifier
@@ -212,6 +217,8 @@ internal fun ScheduleListContentRow(
             }
             if (handleShown) {
                 DragHandle(
+                    // The View enables the handle only in selection mode; #958 starts the drag from it.
+                    enabled = selectionMode && isMirror.not(),
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = geometry().handleAlpha }
@@ -306,16 +313,16 @@ internal fun ScheduleListContentRow(
         layout(constraints.maxWidth, height) {
             // Read in placement only, so a moving fraction (#957) places again without measuring again.
             val selectionGeometry = geometry()
-            complete?.placeRelative(x = selectionGeometry.completeStart.dp.roundToPx(), y = 0)
+            complete?.placeRelative(x = selectionGeometry.completeStart.roundToInt(), y = 0)
             selection?.placeRelative(
-                x = selectionGeometry.selectionStart.dp.roundToPx(),
+                x = selectionGeometry.selectionStart.roundToInt(),
                 y = scheduleListContentSelectionButtonTop(
                     lineTop = lineTop.toFloat(),
                     buttonSize = buttonSizePx.toFloat()
                 ).roundToInt()
             )
             handle?.placeRelative(
-                x = constraints.maxWidth - selectionGeometry.handleEndInset.dp.roundToPx(),
+                x = selectionGeometry.handleStart(rowWidth = constraints.maxWidth.toFloat()).roundToInt(),
                 y = scheduleListContentHandleTop(
                     rowHeight = height.toFloat(),
                     buttonSize = buttonSizePx.toFloat()
@@ -374,8 +381,9 @@ private fun CompleteButton(
  *
  * A press flips the selection on the down, as the View's `ACTION_DOWN` does. Only unconsumed downs count, so #959 can
  * take the gesture from the list; nothing is consumed, so a drag from the button still scrolls the list until then.
- * TalkBack's double tap uses the `onClick` action (D26). Label, role, `selected` (the View's `isSelected`, read by the
- * Maestro flows) and the action sit on one node, with the mark drawn behind it.
+ * TalkBack's double tap uses the `onClick` action (D26). Label, role, `selected` and the action sit on one node, with
+ * the mark drawn behind it. Compose reports `selected` as checked (`isChecked`, with a "Selected" state description)
+ * for any role but a tab, not as the View's `isSelected`, so the Maestro flows read `checked` on the Compose list.
  */
 @Composable
 private fun SelectionButton(
@@ -439,7 +447,10 @@ private fun SelectionButton(
  * passes through.
  */
 @Composable
-private fun DragHandle(modifier: Modifier = Modifier) {
+private fun DragHandle(
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val label = stringResource(StringIds.content_description_drag)
     Image(
         painter = painterResource(DrawableIds.ic_drag_handle),
@@ -452,6 +463,7 @@ private fun DragHandle(modifier: Modifier = Modifier) {
             .semantics {
                 contentDescription = label
                 role = Role.Button
+                if (enabled.not()) disabled()
             }
             .padding(HandlePadding)
     )

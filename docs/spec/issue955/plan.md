@@ -54,6 +54,9 @@ show the final layout at once (FR-9).
 (the View's 0 after leaving selection mode is the latent bug #932 lists). It reads the boolean, not the fraction,
 because the title width changes at once (#932 spec correction). Note and detail share the title width, as in XML.
 
+Positions are computed in pixels from the rounded button and data start sizes the row already uses, so fraction 0
+and 1 land exactly where #954 placed the complete button and the texts.
+
 ### D4. Vertical placement
 - Selection button: centred between the row top and the line top: `(lineTop − button) / 2`, never above 0 (the line
   is never above 50 dp, so it is 0 for a one-line row).
@@ -86,8 +89,11 @@ selected row never flashes unselected. The value is a row parameter, so the mirr
   this callback.
 - Contract: `selectionButtonEnabled` (selection mode) in `ScheduleListContentInteraction`.
 - Accessibility: `contentDescription` = `content_description_select`, `role = Button` (the View's `ImageButton`),
-  `selected` (the View's `isSelected`; the Maestro flows check `selected`), and an `onClick` semantics action that
-  flips it, so a TalkBack double tap works (the View ignores it, because only touches reach its listener).
+  `selected`, and an `onClick` semantics action that flips it, so a TalkBack double tap works (the View ignores it,
+  because only touches reach its listener). Compose reports `selected` as `isChecked` with a "Selected" state
+  description for any role but `Tab` (a selected tab would also lose its click action), so the Maestro flows cannot
+  read `selected:` on the Compose list. `flows/common/wait_row_button_state.yaml` checks `selected` on the View list and
+  `checked` on the Compose list; I2 uses it now, B1, A2 and I3 move with #965 and #959.
 - No `clickable`, so there is no ripple and no second flip from a click.
 - Testtag, label, role, `selected` and the action are on one node, with the mark drawn in `drawBehind`, so Maestro's
   `childOf layout_content` and the `selected` check find one element.
@@ -95,7 +101,7 @@ selected row never flashes unselected. The value is a row parameter, so the mirr
 
 ### D8. Handle (FR-2, FR-11)
 `ic_drag_handle` (designsystem), 13 dp padding in a 50 dp target, `content_3` tint, label `content_description_drag`,
-test tag `button_dragHandle`. No action in #955: #958 starts the drag on its press, and TalkBack's double tap and hold
+test tag `button_dragHandle`, disabled outside selection mode and in the mirror (the View's `isEnabled`). No action in #955: #958 starts the drag on its press, and TalkBack's double tap and hold
 passes that press through. TalkBack reaches and reads it now.
 
 ### D9. Selection mark drawing (FR-6)
@@ -118,8 +124,8 @@ testStrategy: unit+ui
 
 - Unit: the new tests in `core:component:schedulelist`, also run in a local JVM harness built from the same sources.
 - UI: on the reference device from the user's laptop (Maestro I1, I2; bounds against the View list; TalkBack reads
-  "selected" once; a row whose title wraps to more lines in selection mode; a tap during a fling); no Compose UI
-  tests.
+  "selected" once; a row whose title wraps to more lines in selection mode; a tap during a fling; no unselected flash
+  after a rotation in selection mode); no Compose UI tests.
 
 ---
 
@@ -128,3 +134,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial draft | requirements.md |
 | 2026-12-22 | Design review (opus): fraction as a lambda read in layout and draw, input follows the mode, per-row fraction and clip mask noted for #957, `clipToBounds` (D2); only the link card rules, no empty slot (D5); unconsumed downs only, no flip while scrolling, toggle from the sync snapshot, ignored before the first sync, `selectionButtonEnabled`, mirror without the action (D7) | Review |
+| 2026-12-22 | Code review round 1 (opus, not ready): `selected` is reported as checked, so I2 reads `checked` on Compose through a shared flow step (D7); positions in pixels from the rounded sizes (D2); handle disabled outside selection mode and in the mirror (D8); KDoc and test fixes | Code review |

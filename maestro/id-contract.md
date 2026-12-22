@@ -54,8 +54,11 @@ From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
 ## Compose list rows
 The Compose Content row (#954) tags its elements with the View ids: `layout_content`, `button_complete`,
 `edittext_title`, `edittext_note`, `edittext_detail`, `view_line`, and `button_info` while the row is focused (#961).
-In selection mode (#955) the row has `button_selection` (its `selected` state is the plan's selection, as the View's
-`isSelected`) and `button_dragHandle`, and no `button_complete`; outside selection mode it has neither of the two.
+In selection mode (#955) the row has `button_selection` and `button_dragHandle`, and no `button_complete`; outside
+selection mode it has neither of the two. Compose reports a `selected` semantics as `checked` (isChecked) for every
+role but a tab, where the View reports `selected` (isSelected), so a flow reads a row button's state through
+`flows/common/wait_row_button_state.yaml`, which checks `selected` on the View list and `checked` on the Compose list
+(I2 uses it; B1, A2 and I3 still read `selected` and move to it with #965 and #959).
 The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
 While a plan is dragged (#956), the mirror is the same row inside `scheduleList:dragMirror`, with the same tags,
 and the row in the list is hidden from accessibility, so a dump shows one copy of each id: the mirror's.

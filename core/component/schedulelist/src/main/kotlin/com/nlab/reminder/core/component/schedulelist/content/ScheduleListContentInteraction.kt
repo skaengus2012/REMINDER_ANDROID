@@ -79,10 +79,10 @@ internal data class ScheduleListContentInteraction(
  * | Only a cursor in title or note | Swipe and drag can start; the fields are disabled once they start |
  * | Selection mode, dragging or swiping | Fields disabled |
  * | Selection mode | Swipe and long-press drag off, handle drag on, open clamp closes, complete button disabled |
- *
- * The selection button takes presses only in selection mode (#955), as the View enables it.
  * | Swipe and drag | Mutually exclusive |
  * | Completion toggle waiting to apply, delete animation running (#822) | Swipe cannot start |
+ *
+ * The selection button takes presses only in selection mode (#955), as the View enables it.
  */
 internal fun scheduleListContentInteractionOf(
     conditions: ScheduleListContentConditions
