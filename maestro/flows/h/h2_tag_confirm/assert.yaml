@@ -1,0 +1,59 @@
+# H2 assert: with H-TAG's details field focused and the cursor at the end
+# (gesture.sh), typing `#delta` and a space confirms it as a tag after the
+# existing ones, and typing `#e#f` and a space confirms one tag `#e#f`.
+# The field text is "#alpha #beta " (every tag is followed by a space); Maestro
+# matches the whole text, so each pattern ends with \s*.
+# Only the text is checked here. The tag style and the cursor after the new tag
+# are checked by hand on the recording (method M + H).
+# The View shows `##delta` after the space (#1018), a known defect that is not a
+# baseline, so the View run may fail at the first check. It depends on the input
+# path: Maestro types with key events, not through the keyboard's composition.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- inputText: "#delta "
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?edittext_detail"
+      text: "#alpha #beta #delta\\s*"
+      focused: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "H-TAG"
+    timeout: 3000
+- inputText: "#e#f "
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?edittext_detail"
+      text: "#alpha #beta #delta #e#f\\s*"
+      focused: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "H-TAG"
+    timeout: 3000
+# Leaving the field saves the tags; they are shown again from the saved plan.
+- tapOn:
+    id: "scheduleList:toolbarEditComplete"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "scheduleList:toolbarEditComplete"
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#delta(\\s.*)?"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# `#a#b` stays one tag: saved as `e#f`, shown as `#e#f`, not as `#e` and `#f`.
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#e#f(\\s.*)?"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+- assertNotVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*##.*"

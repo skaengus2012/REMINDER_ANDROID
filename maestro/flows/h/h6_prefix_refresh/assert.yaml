@@ -1,0 +1,36 @@
+# H6 assert: after gesture.sh typed `memo` into H-TIME's details field and the
+# time zone change kept it, completing the plan (its complete button) refreshes
+# the prefix (it is no longer red, checked by hand) and still keeps the text.
+# Intended difference: Compose keeps `memo` as plain text, while the View turns it
+# into the tag `#memo` (#949 C13), so the pattern accepts both.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#gamma #?memo\\s*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TIME"
+- runFlow:
+    file: ../../common/tap_row_button.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "H-TIME"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?button_complete"
+      selected: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "H-TIME"
+    timeout: 5000
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#gamma #?memo\\s*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TIME"

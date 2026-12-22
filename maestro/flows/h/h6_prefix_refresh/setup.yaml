@@ -1,0 +1,10 @@
+# H6 setup: a clean app with the All list open. run-scenario.sh then adds the
+# seed fixture named in ./seed (H-TAG with tags alpha and beta, H-TIME with tag
+# gamma and an overdue timing). Completed plans are shown, so H-TIME stays
+# on screen once it is completed.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- runFlow: ../../common/launch.yaml
+- runFlow: ../../common/open_all.yaml
+- runFlow: ../../common/show_completed.yaml

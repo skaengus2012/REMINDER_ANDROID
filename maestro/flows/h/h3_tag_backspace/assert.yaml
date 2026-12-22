@@ -1,0 +1,78 @@
+# H3 assert: with the cursor at the end of H-TAG's details field (gesture.sh),
+# backspace never leaves part of a tag: a backspace into a tag first selects the
+# whole tag (the text stays the same), and the next one deletes it.
+# The field text is "#alpha #beta ", so the first backspace may remove only the
+# space after `#beta`. Each loop presses one backspace at a time, at most 4 times,
+# and checks after every press that no partial tag (`#b`, `#be`, `#bet`) is left.
+# Only the text is checked. That the whole tag is selected after the first
+# backspace into it is checked by hand on the recording (method M + H).
+# The View sometimes misses the second backspace (#1020, 2 of 9 runs in #949);
+# the extra presses here let that pass, and the recording shows it.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- repeat:
+    times: 4
+    while:
+      visible:
+        id: "(.*:id/)?edittext_detail"
+        text: ".*#beta\\s*"
+        childOf:
+          id: "(.*:id/)?layout_content"
+          containsDescendants:
+            - text: "H-TAG"
+    commands:
+      - eraseText: 1
+      - assertNotVisible:
+          id: "(.*:id/)?edittext_detail"
+          text: ".*#(b|be|bet)"
+          childOf:
+            id: "(.*:id/)?layout_content"
+            containsDescendants:
+              - text: "H-TAG"
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: "#alpha\\s*"
+    focused: true
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# The same for the first tag, which the field then has alone.
+- repeat:
+    times: 4
+    while:
+      visible:
+        id: "(.*:id/)?edittext_detail"
+        text: "#alpha\\s*"
+        childOf:
+          id: "(.*:id/)?layout_content"
+          containsDescendants:
+            - text: "H-TAG"
+    commands:
+      - eraseText: 1
+      - assertNotVisible:
+          id: "(.*:id/)?edittext_detail"
+          text: "#(a|al|alp|alph)"
+          childOf:
+            id: "(.*:id/)?layout_content"
+            containsDescendants:
+              - text: "H-TAG"
+- assertNotVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#alpha.*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# Leaving the field saves the plan without tags.
+- tapOn:
+    id: "scheduleList:toolbarEditComplete"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#(alpha|beta).*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
