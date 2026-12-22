@@ -117,27 +117,13 @@ import kotlin.math.roundToInt
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
-<<<<<<< HEAD
-||||||| merged common ancestors
-<<<<<<<<< Temporary merge branch 1
- * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
-=======
- * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
->>>>>>> origin/feature/issue965
  * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
  * throttles it.
-<<<<<<< HEAD
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
  * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
  * press or accessibility action.
-||||||| merged common ancestors
-||||||||| 254e8615
-=========
-=======
->>>>>>> origin/feature/issue965
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
-<<<<<<< HEAD
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
@@ -147,10 +133,6 @@ import kotlin.math.roundToInt
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
  * @param swiping the row's clamp is not closed (#960); its fields are disabled. The clamp and the row's offset are
  * drawn around the row by the caller.
-||||||| merged common ancestors
->>>>>>>>> Temporary merge branch 2
-=======
->>>>>>> origin/feature/issue965
  *
  * @author Thalys
  */
@@ -165,13 +147,6 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
-<<<<<<< HEAD
-||||||| merged common ancestors
-<<<<<<<<< Temporary merge branch 1
-    completionPending: Boolean,
-=======
-    completionPending: Boolean,
->>>>>>> origin/feature/issue965
     onCompletionToggle: (Boolean) -> Unit,
     resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
@@ -246,7 +221,6 @@ internal fun ScheduleListContentRow(
             .clipToBounds()
             .background(PlaneatTheme.colors.bg2),
         content = {
-<<<<<<< HEAD
             if (completeShown) {
                 CompleteButton(
                     checked = completionChecked,
@@ -282,29 +256,6 @@ internal fun ScheduleListContentRow(
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
                 )
             }
-||||||| merged common ancestors
-            CompleteButton(
-                checked = completionChecked,
-                enabled = interaction.completeButtonEnabled,
-                theme = theme,
-<<<<<<<<< Temporary merge branch 1
-                onToggle = onCompletionToggle,
-||||||||| 254e8615
-=========
-                label = resources.completeToggleLabel,
->>>>>>>>> Temporary merge branch 2
-                modifier = Modifier.layoutId(ContentRowSlot.Complete)
-            )
-=======
-            CompleteButton(
-                checked = completionChecked,
-                enabled = interaction.completeButtonEnabled,
-                theme = theme,
-                onToggle = onCompletionToggle,
-                label = resources.completeToggleLabel,
-                modifier = Modifier.layoutId(ContentRowSlot.Complete)
-            )
->>>>>>> origin/feature/issue965
             ContentTextField(
                 text = title,
                 style = PlaneatTheme.typography.bodyLarge,
@@ -763,17 +714,6 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
-<<<<<<< HEAD
-||||||| merged common ancestors
-<<<<<<<<< Temporary merge branch 1
-                completionPending = false,
-                onCompletionToggle = {}
-||||||||| 254e8615
-                titleFirstLineHeight = 49
-=========
-=======
-                completionPending = false,
->>>>>>> origin/feature/issue965
                 onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
@@ -787,7 +727,6 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
-<<<<<<< HEAD
                 onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
@@ -814,17 +753,6 @@ private fun ScheduleListContentRowPreview() {
                 selected = true,
                 theme = ScheduleListTheme.Point3,
                 titleFirstLineHeight = 49,
-||||||| merged common ancestors
-<<<<<<<<< Temporary merge branch 1
-                completionPending = false,
-                onCompletionToggle = {}
-||||||||| 254e8615
-                titleFirstLineHeight = 49
-=========
-=======
-                completionPending = false,
-                onCompletionToggle = {},
->>>>>>> origin/feature/issue965
                 resources = rememberScheduleListContentRowResources()
             )
         }
