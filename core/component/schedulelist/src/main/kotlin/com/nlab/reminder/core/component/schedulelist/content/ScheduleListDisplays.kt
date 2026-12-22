@@ -54,7 +54,8 @@ internal sealed class ScheduleListDisplay {
  * Unlike the View list, a replay is shown at once and without restore when [isShown] says the list shows nothing
  * (for example the first items after a rotation): there is nothing to revert. [isShown] is read from the caller's
  * state, so the answer stays right when the flow is collected again (for example after returning from the
- * background).
+ * background). It is best effort: the caller's state is written a dispatch later, so two adaptations within that
+ * moment may see the older answer.
  *
  * @author Thalys
  */

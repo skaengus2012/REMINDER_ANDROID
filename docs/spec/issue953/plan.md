@@ -45,9 +45,9 @@ not a composable is pure Kotlin in `...schedulelist.content` and tested on virtu
 - Same duplicate filter as the View list (same stamp and equal items).
 - `Absent` → hidden. `Exist` → shown; when its `replayStamp > 0` and something is already shown, it is emitted after
   `replayDelay` with `restoreScrollPosition = true`; a newer adaptation cancels the wait (`mapLatest`).
-- When the caller shows nothing yet (it passes `isShown`, read from its own state so the answer survives a
-  re-collection after returning from the background) the delay is skipped (intended difference: after a rotation right after an undo the View
-  list stays blank for 500 ms; there is nothing to revert).
+- When the caller shows nothing yet the delay is skipped (intended difference: after a rotation right after an
+  undo the View list stays blank for 500 ms; there is nothing to revert). The caller passes `isShown` from its own
+  state, so the answer survives a re-collection after returning from the background.
 - The composable collects it only while STARTED (as `flowWithLifecycle` does in the View list). For a restore it reads
   `firstVisibleItemIndex` and offset, applies the items and calls `requestScrollToItem(index, offset)` in the same
   frame, so the list neither jumps for a frame nor starts a scroll (which would flash the scrollbar). The View list
@@ -153,3 +153,4 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
 | 2026-12-22 | Review round 1: `isShown` from the caller, duplicate check on `Dispatchers.Default`, scrollbar alpha driven by an `Animatable` so scrolling does not recompose, toolbar item count from the shown items | Code review |
+| 2026-12-22 | Review round 2: no restore when the same rows come again; `isShown` documented as best effort | Code review |
