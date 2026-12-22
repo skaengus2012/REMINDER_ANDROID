@@ -100,7 +100,7 @@ internal fun ScheduleListDetailField(
         update = { view ->
             val holder = view.tag as DetailFieldHolder
             holder.edit = if (isMirror) null else edit
-            view.setTextColor(textColor)
+            if (view.currentTextColor != textColor) view.setTextColor(textColor)
             if (holder.tagColor != text.tagColor) {
                 holder.tagColor = text.tagColor
                 holder.tagsFormatter = TagsDisplayFormatter(tagColor = text.tagColor)
@@ -144,6 +144,10 @@ internal fun ScheduleListDetailField(
                         tags = tags,
                         tagsText = { holder.tagsFormatter.formatTexts(text.tagTexts) }
                     )
+                    // A new prefix under typed text: the mirror's copy follows it.
+                    if (isMirror.not() && sync != ScheduleListDetailSync.All && edit.detailUserEdited) {
+                        edit.onDetailUserEdit(tagNames = view.getCurrentTagTexts(), text = SpannableString(view.text ?: ""))
+                    }
                 }
             }
             if (focusable.not() && view.hasFocus()) {

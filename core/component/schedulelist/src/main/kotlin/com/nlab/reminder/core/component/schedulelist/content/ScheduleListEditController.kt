@@ -212,8 +212,8 @@ internal class ScheduleListRowEdit(
     /** The row's focus group has focus (Compose's report). */
     internal var groupFocused: Boolean = false
 
-    /** The detail field's View has focus (the View's report, #962). */
-    internal var detailViewFocused: Boolean = false
+    /** The detail field's View has focus (the View's report, #962). State, so the row sees it change. */
+    internal var detailViewFocused: Boolean by mutableStateOf(false)
 
     /**
      * The detail field's tag names since it was last typed in, or null when it was not typed in since the last save

@@ -16,6 +16,8 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -37,8 +39,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -375,21 +377,25 @@ internal fun ScheduleListLazyContent(
                 }
         }
     }
-    // A View field that loses focus leaves the keyboard up (the detail field, #962). As ScheduleListFragment, the
-    // keyboard hides once no row has been focused for 100 ms after one was; for the Compose fields, which hide it
-    // themselves, this changes nothing.
-    val keyboardController = LocalSoftwareKeyboardController.current
-    LaunchedEffect(editController, keyboardController) {
-        var wasFocused = false
-        snapshotFlow { editController.focusedKey != null }.collectLatest { focused ->
-            if (focused) {
-                wasFocused = true
+    // The detail field is a View, and a View that loses focus leaves the keyboard up (#962); Compose has no input
+    // session of its own to hide then. As ScheduleListFragment, the keyboard hides once no row has been focused for
+    // 100 ms, but only after the detail had focus (the Compose fields hide it themselves) and only when no other text
+    // field took the focus meanwhile.
+    val hostView = LocalView.current
+    LaunchedEffect(editController, hostView) {
+        var detailHadFocus = false
+        snapshotFlow { editController.focusedKey?.let(editController::detailFocused) }.collectLatest { detailFocused ->
+            if (detailFocused != null) {
+                detailHadFocus = detailFocused
                 return@collectLatest
             }
-            if (wasFocused.not()) return@collectLatest
+            if (detailHadFocus.not()) return@collectLatest
             delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
-            wasFocused = false
-            keyboardController?.hide()
+            detailHadFocus = false
+            if (hostView.rootView.findFocus() !is EditText) {
+                hostView.context.getSystemService(InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(hostView.windowToken, 0)
+            }
         }
     }
 

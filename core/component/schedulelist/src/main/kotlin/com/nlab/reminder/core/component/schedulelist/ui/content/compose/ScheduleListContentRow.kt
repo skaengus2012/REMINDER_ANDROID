@@ -344,7 +344,8 @@ internal fun ScheduleListContentRow(
                 )
             }
             // Kept while the detail is focused or typed in, even when the list no longer has a detail line (#962).
-            if (detailVisible || (isMirror.not() && edit.detailKeptShown)) {
+            // The mirror keeps it for typed text, as the dragged row (a focused detail cannot be dragged).
+            if (detailVisible || (if (isMirror) edit.detailUserEdited else edit.detailKeptShown)) {
                 ScheduleListDetailField(
                     text = detail,
                     tags = edit.tags,

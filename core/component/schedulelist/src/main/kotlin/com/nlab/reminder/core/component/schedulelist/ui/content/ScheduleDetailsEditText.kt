@@ -345,6 +345,7 @@ internal class ScheduleDetailsEditText @JvmOverloads constructor(
             setDetailsTextAndSelection(extraText = currentExtraText)
             return
         }
+        // Only the prefix carries these span types: typed text and tags carry none (tags use TagStyleSpan).
         editable.getSpans(0, prefixLength, Any::class.java).forEach { span ->
             val isPrefixStyle = span is ForegroundColorSpan
                 || span is StyleSpan
