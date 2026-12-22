@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.android.widget.Toast
 import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResourceId
 import com.nlab.reminder.core.ui.LocalTimeZone
+import com.nlab.reminder.core.component.schedulelist.ui.content.LocalScheduleListDebugDummy
 import com.nlab.reminder.core.component.schedulelist.ui.content.LocalScheduleListImplementation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListHolderActivity
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
@@ -58,6 +59,7 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
             activity = this,
             savedInstanceState = savedInstanceState
         )
+        val scheduleListDebugDummy = ScheduleListDebugDummySetting.of(intent)
         setContent {
             val appState = rememberPlaneatAppState(
                 timeZoneMonitor = timeZoneMonitor,
@@ -69,6 +71,7 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
             CompositionLocalProvider(
                 LocalTimeZone provides currentTimeZone,
                 LocalScheduleListImplementation provides scheduleListImplementation,
+                LocalScheduleListDebugDummy provides scheduleListDebugDummy,
                 // TODO Review whether testTagsAsResourceId should be turned off in the release build variant.
                 LocalTestTagsAsResourceId provides true,
             ) {
@@ -95,9 +98,12 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Compared with the current intent before it is replaced.
+        val debugDummyChanged = ScheduleListDebugDummySetting.isChanged(currentIntent = getIntent(), newIntent = intent)
         setIntent(intent)
-        // A debug build can switch the schedule list; the change applies by recreating the Activity.
-        if (ScheduleListImplementationSetting.onNewIntent(activity = this, intent = intent)) {
+        // A debug build can switch the schedule list and its dummy rows; a change applies by recreating the Activity.
+        val implementationChanged = ScheduleListImplementationSetting.onNewIntent(activity = this, intent = intent)
+        if (implementationChanged || debugDummyChanged) {
             recreate()
         }
     }
