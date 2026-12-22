@@ -54,7 +54,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalLayoutDirection
+||||||| merged common ancestors
+import androidx.compose.ui.platform.LocalContext
+=======
+>>>>>>> origin/feature/issue965
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -92,7 +97,6 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItemsAdaptation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
-import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
@@ -155,6 +159,7 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
+<<<<<<< HEAD
     // The same for selection (#955): until the list shows a synced selection, rows show the selection of their item.
     // A press can change the selection before the awaited value shows, so any non-empty selection counts as shown too.
     var selectionSynced by remember { mutableStateOf(false) }
@@ -171,6 +176,46 @@ internal fun ScheduleListLazyContent(
     val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync) {
         { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
     }
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+||||||||| 254e8615
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+=========
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Read once for the whole list, not in every row that scrolls in.
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
+        { timing, completed ->
+            timingFormatter.format(
+                context = context,
+                scheduleTiming = timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completed
+            ).toString()
+        }
+    }
+=======
+>>>>>>> origin/feature/issue965
     val contentRowResources = rememberScheduleListContentRowResources()
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
@@ -328,11 +373,71 @@ internal fun ScheduleListLazyContent(
             // During a drag a new list ends the drag and waits for the drop (the View list's stopDragging); of the
             // lists that arrive meanwhile only the latest is shown, with the texts built last.
             .collect { (newDisplay, newDetailTexts) ->
+<<<<<<< HEAD
                 builtDetailTexts.value = newDetailTexts
                 if (newDisplay === lastOffered) {
                     // The same list again with texts for a new environment (#964): not a new list, so it neither
                     // ends a drag nor undoes the order of a drop that waits for its saved list.
                     detailTexts = newDetailTexts
+||||||| merged common ancestors
+                // Written with the display, so new rows and their texts are shown in the same frame.
+                detailTexts = newDetailTexts
+                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+<<<<<<<<< Temporary merge branch 1
+                // The same rows again (a replay seen again after returning from the background) need no restore.
+                val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
+                    (newDisplay as? ScheduleListDisplay.Shown)?.items
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+||||||||| 254e8615
+                // The same rows again (a replay seen again after returning from the background) need no restore.
+                val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
+                    (newDisplay as? ScheduleListDisplay.Shown)?.items
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
+                    currentTimingFormatter.releaseCache()
+                }
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+=========
+                // The same display collected again (after returning from the background) needs no restore. A new
+                // replay usually brings the same items instance, so the stamp tells the two apart.
+                val previous = display as? ScheduleListDisplay.Shown
+                val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
+                    previous != null &&
+                    previous.items === newDisplay.items &&
+                    previous.replayStamp == newDisplay.replayStamp
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
+                    currentTimingFormatter.releaseCache()
+                }
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
+>>>>>>>>> Temporary merge branch 2
+                    val index = listState.firstVisibleItemIndex
+                    val offset = listState.firstVisibleItemScrollOffset
+                    display = newDisplay
+                    // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
+                    listState.requestScrollToItem(
+                        index = index.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
+                        scrollOffset = offset
+                    )
+=======
+                // Written with the display, so new rows and their texts are shown in the same frame.
+                detailTexts = newDetailTexts
+                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+                // The same display collected again (after returning from the background) needs no restore. A new
+                // replay usually brings the same items instance, so the stamp tells the two apart.
+                val previous = display as? ScheduleListDisplay.Shown
+                val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
+                    previous != null &&
+                    previous.items === newDisplay.items &&
+                    previous.replayStamp == newDisplay.replayStamp
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
+                    val index = listState.firstVisibleItemIndex
+                    val offset = listState.firstVisibleItemScrollOffset
+                    display = newDisplay
+                    // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
+                    listState.requestScrollToItem(
+                        index = index.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
+                        scrollOffset = offset
+                    )
+>>>>>>> origin/feature/issue965
                 } else {
                     lastOffered = newDisplay
                     dragController.offer(newDisplay)
@@ -507,18 +612,28 @@ internal fun ScheduleListLazyContent(
                     horizontalPadding = horizontalPadding,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
+<<<<<<< HEAD
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+=======
+>>>>>>> origin/feature/issue965
                     detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
                         currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
                     },
                     buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
+<<<<<<< HEAD
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+=======
+>>>>>>> origin/feature/issue965
                     onCompletionToggle = onCompletionToggle,
                     contentRowResources = contentRowResources,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,

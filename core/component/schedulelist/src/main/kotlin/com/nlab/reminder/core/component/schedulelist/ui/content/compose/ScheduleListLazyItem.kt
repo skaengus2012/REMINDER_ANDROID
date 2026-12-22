@@ -28,8 +28,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+import androidx.compose.ui.res.dimensionResource
+=======
+>>>>>>> origin/feature/issue965
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,10 +76,18 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
  * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
  * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
+<<<<<<< HEAD
  * @param swipeOffset the swipe offset of a Content row (#960), read only in drawing and placement.
  * @param swiping the row's clamp is not closed; the clamp is composed behind the row only then.
  * @param onClampDetailsClick a tap on the clamp's details button, with the row's schedule.
  * @param onClampDeleteClick a tap on the clamp's delete button, with the row's schedule.
+||||||| merged common ancestors
+||||||||| 254e8615
+=========
+ * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
+ * composition locals.
+=======
+>>>>>>> origin/feature/issue965
  *
  * @author Thalys
  */
@@ -84,16 +98,26 @@ internal fun ScheduleListLazyItem(
     horizontalPadding: Dp,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
+<<<<<<< HEAD
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (PointerId) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
     onHandlePress: (PointerId) -> Unit,
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+=======
+>>>>>>> origin/feature/issue965
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
     titleFirstLineHeight: Int,
+<<<<<<< HEAD
     rowDragging: Boolean,
     listDragging: Boolean,
     isMirror: Boolean,
+||||||| merged common ancestors
+<<<<<<<<< Temporary merge branch 1
+=======
+>>>>>>> origin/feature/issue965
     onCompletionToggle: (ScheduleId, Boolean) -> Unit,
     contentRowResources: ScheduleListContentRowResources,
     onCompletedSchedulesCleanupRequested: () -> Unit,
@@ -136,6 +160,7 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
+<<<<<<< HEAD
             // The clamp sits behind the row, which moves over it (#960); the mirror never shows it.
             Box(modifier = modifier) {
                 if (swiping && isMirror.not()) {
@@ -150,7 +175,36 @@ internal fun ScheduleListLazyItem(
                         onDetailsClick = onDetailsClick,
                         onDeleteClick = onDeleteClick,
                         modifier = Modifier.matchParentSize()
+||||||| merged common ancestors
+            ScheduleListContentRow(
+                title = schedule.title.value,
+                note = schedule.note?.value,
+                detailText = if (detailVisible) {
+                    rememberDetailText(
+                        schedule = schedule,
+                        completionChecked = completionChecked,
+<<<<<<<<< Temporary merge branch 1
+                        detailText = detailText,
+                        buildDetailTextNow = buildDetailTextNow
+||||||||| 254e8615
+                        timingFormatter = timingFormatter,
+                        entryAt = entryAt
+=========
+                        timingTextOf = timingTextOf
+>>>>>>>>> Temporary merge branch 2
+=======
+            ScheduleListContentRow(
+                title = schedule.title.value,
+                note = schedule.note?.value,
+                detailText = if (detailVisible) {
+                    rememberDetailText(
+                        schedule = schedule,
+                        completionChecked = completionChecked,
+                        detailText = detailText,
+                        buildDetailTextNow = buildDetailTextNow
+>>>>>>> origin/feature/issue965
                     )
+<<<<<<< HEAD
                 }
                 ScheduleListContentRow(
                     title = schedule.title.value,
@@ -165,7 +219,28 @@ internal fun ScheduleListLazyItem(
                     } else EmptyDetailText,
                     detailVisible = detailVisible,
                     isLineVisible = item.isLineVisible,
+||||||| merged common ancestors
+                } else EmptyDetailText,
+                detailVisible = detailVisible,
+                isLineVisible = item.isLineVisible,
+                completionChecked = completionChecked,
+                selectionMode = selectionMode,
+                theme = theme,
+                titleFirstLineHeight = titleFirstLineHeight,
+<<<<<<<<< Temporary merge branch 1
+                completionPending = scheduleListContentCompletionPending(
+=======
+                } else EmptyDetailText,
+                detailVisible = detailVisible,
+                isLineVisible = item.isLineVisible,
+                completionChecked = completionChecked,
+                selectionMode = selectionMode,
+                theme = theme,
+                titleFirstLineHeight = titleFirstLineHeight,
+                completionPending = scheduleListContentCompletionPending(
+>>>>>>> origin/feature/issue965
                     completionChecked = completionChecked,
+<<<<<<< HEAD
                     selectionMode = selectionMode,
                     selected = selected,
                     onSelectionPress = onSelectionPress,
@@ -183,6 +258,24 @@ internal fun ScheduleListLazyItem(
                     modifier = if (swiping) Modifier.graphicsLayer { translationX = swipeOffset() } else Modifier
                 )
             }
+||||||| merged common ancestors
+                    savedComplete = schedule.isComplete
+                ),
+                onCompletionToggle = onRowCompletionToggle,
+||||||||| 254e8615
+=========
+                resources = contentRowResources,
+>>>>>>>>> Temporary merge branch 2
+                modifier = modifier
+            )
+=======
+                    savedComplete = schedule.isComplete
+                ),
+                onCompletionToggle = onRowCompletionToggle,
+                resources = contentRowResources,
+                modifier = modifier
+            )
+>>>>>>> origin/feature/issue965
         }
         is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
             title = item.title,

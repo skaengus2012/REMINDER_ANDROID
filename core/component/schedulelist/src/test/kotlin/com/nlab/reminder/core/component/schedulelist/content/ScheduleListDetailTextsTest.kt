@@ -174,7 +174,7 @@ class ScheduleListDetailTextsTest {
     fun `Given a shown display, When collected, Then it arrives with the texts of its rows`() = runTest {
         val (displays, _, results) = collectDetails()
         val item = contentItem(timing = timingAt(1))
-        val shown = ScheduleListDisplay.Shown(items = listOf(item), restoreScrollPosition = false)
+        val shown = shownOf(items = listOf(item), restore = false)
 
         displays.emit(shown)
         runCurrent()
@@ -187,7 +187,7 @@ class ScheduleListDetailTextsTest {
     fun `Given displays arriving while the collector is busy, When collected, Then every display arrives in order`() =
         runTest {
             val displays = List(3) { index ->
-                ScheduleListDisplay.Shown(items = listOf(contentItem()), restoreScrollPosition = index == 1)
+                shownOf(items = listOf(contentItem()), restore = index == 1)
             }
             val results = mutableListOf<ScheduleListDisplayWithDetails>()
             val job = launch {
@@ -211,8 +211,8 @@ class ScheduleListDetailTextsTest {
     @Test
     fun `Given displays before the first environment, When it arrives, Then each display arrives with it`() =
         runTest {
-            val first = ScheduleListDisplay.Shown(items = listOf(contentItem()), restoreScrollPosition = false)
-            val second = ScheduleListDisplay.Shown(items = listOf(contentItem()), restoreScrollPosition = true)
+            val first = shownOf(items = listOf(contentItem()), restore = false)
+            val second = shownOf(items = listOf(contentItem()), restore = true)
             val environments = MutableSharedFlow<String>()
             val results = mutableListOf<ScheduleListDisplayWithDetails>()
             backgroundScope.launch {
@@ -233,7 +233,7 @@ class ScheduleListDetailTextsTest {
     fun `Given a shown display, When the environment changes, Then the same display arrives with new texts`() = runTest {
         val (displays, environments, results) = collectDetails(initialEnvironment = "env1")
         val item = contentItem(timing = timingAt(1))
-        val shown = ScheduleListDisplay.Shown(items = listOf(item), restoreScrollPosition = false)
+        val shown = shownOf(items = listOf(item), restore = false)
         displays.emit(shown)
         runCurrent()
 
@@ -250,10 +250,10 @@ class ScheduleListDetailTextsTest {
         val builds = mutableListOf<String>()
         val (displays, _, results) = collectDetails(builds)
         val item = contentItem(timing = timingAt(1))
-        displays.emit(ScheduleListDisplay.Shown(items = listOf(item), restoreScrollPosition = false))
+        displays.emit(shownOf(items = listOf(item), restore = false))
         runCurrent()
 
-        displays.emit(ScheduleListDisplay.Shown(items = listOf(item, contentItem()), restoreScrollPosition = false))
+        displays.emit(shownOf(items = listOf(item, contentItem()), restore = false))
         runCurrent()
 
         assertThat(builds.size, equalTo(2))
@@ -268,7 +268,7 @@ class ScheduleListDetailTextsTest {
         runTest {
             val builds = mutableListOf<String>()
             val item = contentItem(timing = timingAt(1))
-            val shown = ScheduleListDisplay.Shown(items = listOf(item), restoreScrollPosition = false)
+            val shown = shownOf(items = listOf(item), restore = false)
             val earlier = ScheduleListDetailTexts.Empty.next(
                 listOf(item.source()),
                 environment = "env",
@@ -294,7 +294,7 @@ class ScheduleListDetailTextsTest {
     fun `Given a hidden display, When collected, Then it arrives with no texts`() = runTest {
         val (displays, _, results) = collectDetails()
         val item = contentItem(timing = timingAt(1))
-        displays.emit(ScheduleListDisplay.Shown(items = listOf(item), restoreScrollPosition = false))
+        displays.emit(shownOf(items = listOf(item), restore = false))
         runCurrent()
 
         displays.emit(ScheduleListDisplay.Hidden)
@@ -304,6 +304,13 @@ class ScheduleListDetailTextsTest {
         assertThat(results.last().detailTexts.findDetail(item), nullValue())
         assertThat(results.last().detailTexts, not(sameInstance(results.first().detailTexts)))
     }
+
+    private fun shownOf(items: List<ScheduleListItem>, restore: Boolean) = ScheduleListDisplay.Shown(
+        items = items,
+        keys = scheduleListItemKeys(items),
+        replayStamp = if (restore) 1 else 0,
+        restoreScrollPosition = restore
+    )
 
     private fun TestScope.collectDetails(
         builds: MutableList<String> = mutableListOf(),
