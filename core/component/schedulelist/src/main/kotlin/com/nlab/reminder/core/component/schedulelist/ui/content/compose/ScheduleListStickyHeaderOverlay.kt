@@ -72,7 +72,8 @@ internal fun ScheduleListStickyHeaderOverlay(
             layout(placeable.width, placeable.height) {
                 // Read while placing, so a scroll only moves the header.
                 val visibleItems = listState.layoutInfo.visibleItemsInfo
-                placeable.place(
+                // With a layer, a push-up only moves the layer instead of redrawing the parent.
+                placeable.placeWithLayer(
                     x = 0,
                     y = scheduleListStickyHeaderOffset(
                         stickyIndex = index,
