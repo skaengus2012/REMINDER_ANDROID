@@ -84,6 +84,15 @@ internal class ScheduleListSwipeController(
     /** The rows whose delete button was pressed and that have not left the composition or changed since. */
     val deletingKeys: Set<String> get() = deleting
 
+    /** The rows with a clamp (open, opening or closing) or a pressed delete; checked when a new list arrives. */
+    val clampedOrDeletingKeys: Set<String> get() = clamps.keys + deleting
+
+    /**
+     * Whether the gesture that is down stopped a scroll with its DOWN. The list's own drag then starts at once, and
+     * that start does not close the clamps: the View's RecyclerView goes from settling, not from idle, to dragging.
+     */
+    var downStoppedScroll: Boolean = false
+
     /** The offset of [key]'s row; 0 when it is closed. Snapshot state. */
     fun offsetOf(key: String): Float = clamps[key]?.offset ?: 0f
 

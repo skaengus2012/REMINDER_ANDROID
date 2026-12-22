@@ -17,12 +17,14 @@
 package com.nlab.reminder.core.component.schedulelist.content
 
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
+import com.nlab.reminder.core.kotlin.toNonBlankString
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
 /**
- * When a swipe may start (#960): the #932 contract and the View's `getSwipeDirs` / `checkSelectForSwipe`.
+ * When a swipe may start (#960), from the #932 contract and the View's `getSwipeDirs` / `checkSelectForSwipe`, and
+ * which clamps drop when a new list arrives.
  *
  * @author Thalys
  */
@@ -88,5 +90,83 @@ class ScheduleListSwipeStartTest {
     @Test
     fun `Given a list drag in the conditions, When swiped, Then the reorder state decides instead`() {
         assertThat(canStart(conditions = ScheduleListContentConditions(listDragging = true)), equalTo(true))
+    }
+
+    @Test
+    fun `Given a clamped row whose schedule changed, When a new list arrives, Then its clamp drops`() {
+        val item = genContentItem()
+        val changed = item.copy(
+            resource = item.resource.copy(schedule = item.resource.schedule.copy(title = "changed".toNonBlankString()))
+        )
+        val key = scheduleListItemKeys(listOf(item)).single()
+
+        val keys = scheduleListSwipeKeysToReset(
+            candidates = setOf(key),
+            swipingKey = null,
+            previousItems = listOf(item),
+            newItems = listOf(changed)
+        )
+
+        assertThat(keys, equalTo(setOf(key)))
+    }
+
+    @Test
+    fun `Given a clamped row whose schedule is equal, When a new list arrives, Then its clamp stays`() {
+        val item = genContentItem()
+        // A new selection or line visibility is not a schedule change, as the View's areContentsTheSame.
+        val same = item.copy(isLineVisible = item.isLineVisible.not())
+        val key = scheduleListItemKeys(listOf(item)).single()
+
+        val keys = scheduleListSwipeKeysToReset(
+            candidates = setOf(key),
+            swipingKey = null,
+            previousItems = listOf(item),
+            newItems = listOf(same)
+        )
+
+        assertThat(keys, equalTo(emptySet()))
+    }
+
+    @Test
+    fun `Given a clamped row that left the list, When a new list arrives, Then its clamp stays while it fades out`() {
+        val item = genContentItem()
+        val key = scheduleListItemKeys(listOf(item)).single()
+
+        val keys = scheduleListSwipeKeysToReset(
+            candidates = setOf(key),
+            swipingKey = null,
+            previousItems = listOf(item),
+            newItems = listOf(genContentItem())
+        )
+
+        assertThat(keys, equalTo(emptySet()))
+    }
+
+    @Test
+    fun `Given a swiped row that left the list, When a new list arrives, Then its swipe ends`() {
+        val item = genContentItem()
+        val key = scheduleListItemKeys(listOf(item)).single()
+
+        val keys = scheduleListSwipeKeysToReset(
+            candidates = setOf(key),
+            swipingKey = key,
+            previousItems = listOf(item),
+            newItems = emptyList()
+        )
+
+        assertThat(keys, equalTo(setOf(key)))
+    }
+
+    @Test
+    fun `Given no clamp and no swipe, When a new list arrives, Then nothing drops`() {
+        assertThat(
+            scheduleListSwipeKeysToReset(
+                candidates = emptySet(),
+                swipingKey = null,
+                previousItems = listOf(genContentItem()),
+                newItems = emptyList()
+            ),
+            equalTo(emptySet())
+        )
     }
 }

@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
+import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -176,3 +177,40 @@ internal fun scheduleListCanStartSwipe(
  */
 internal fun scheduleListSwipeDeleteRunning(key: String, deletingKeys: Set<String>, shownKeys: Collection<String>): Boolean =
     key in deletingKeys || deletingKeys.any { it !in shownKeys }
+
+/**
+ * The rows of [candidates] (rows with a clamp or a pressed delete, and the row a finger swipes) whose clamp drops at
+ * once when [newItems] replace [previousItems]: a row whose schedule changed, as the View replaces the ViewHolder of a
+ * changed schedule (`areContentsTheSame` compares the schedule only), and the swiped row when it left the list, which
+ * ends that swipe as a detached ViewHolder does. A row that left the list otherwise keeps its clamp while it fades out;
+ * it drops when it leaves the composition.
+ *
+ * @param swipingKey the row a finger swipes, or `null`.
+ */
+internal fun scheduleListSwipeKeysToReset(
+    candidates: Set<String>,
+    swipingKey: String?,
+    previousItems: List<ScheduleListItem>,
+    newItems: List<ScheduleListItem>,
+): Set<String> {
+    if (candidates.isEmpty() && swipingKey == null) return emptySet()
+    val previousSchedules = scheduleListSchedulesByKey(previousItems)
+    val newSchedules = scheduleListSchedulesByKey(newItems)
+    val keys = HashSet<String>()
+    candidates.forEach { key ->
+        val previous = previousSchedules[key]
+        val new = newSchedules[key]
+        if (previous != null && new != null && previous != new) keys += key
+    }
+    if (swipingKey != null && swipingKey !in newSchedules) keys += swipingKey
+    return keys
+}
+
+private fun scheduleListSchedulesByKey(items: List<ScheduleListItem>): Map<String, ScheduleListResource> {
+    val keys = scheduleListItemKeys(items)
+    val schedules = HashMap<String, ScheduleListResource>()
+    items.forEachIndexed { index, item ->
+        if (item is ScheduleListItem.Content) schedules[keys[index]] = item.resource.schedule
+    }
+    return schedules
+}
