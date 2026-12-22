@@ -1,0 +1,15 @@
+# M3 assert: after the tap on M3-2's title (gesture.sh), M3-2's title has focus,
+# M3-1's does not, and the edit complete button is still shown.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- assertVisible:
+    id: "(.*:id/)?edittext_title"
+    text: "M3-2"
+    focused: true
+- assertVisible:
+    id: "(.*:id/)?edittext_title"
+    text: "M3-1"
+    focused: false
+- assertVisible:
+    id: "scheduleList:toolbarEditComplete"
