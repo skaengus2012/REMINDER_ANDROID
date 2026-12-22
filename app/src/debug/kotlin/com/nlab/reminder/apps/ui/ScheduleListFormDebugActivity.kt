@@ -21,7 +21,6 @@ import android.widget.FrameLayout
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.core.view.isVisible
 import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResourceId
 import com.nlab.reminder.core.androidx.compose.ui.semantics.testTagsAsResourceId
@@ -150,10 +150,11 @@ private fun FormDebugScreen(onBackClicked: () -> Unit) {
         }
     )
     val toolbarState = rememberScheduleListToolbarState()
+    val backgroundColor = PlaneatTheme.colors.bg2
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PlaneatTheme.colors.bg2)
+            .drawBehind { drawRect(backgroundColor) }
             .testTagsAsResourceId()
     ) {
         ScheduleListContent(
