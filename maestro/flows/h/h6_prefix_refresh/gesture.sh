@@ -49,8 +49,12 @@ original_auto="$(adb_value settings get global auto_time_zone)" || { echo "H6: c
 other_zone=Asia/Seoul
 [[ "$original_zone" != Asia/Seoul ]] || other_zone=America/New_York
 
+set_zone() { # ZONE: cmd alarm, or the time zone detector where alarm refuses it (Android 12+)
+  "$ADB" shell cmd alarm set-timezone "$1" >/dev/null 2>&1 \
+    || "$ADB" shell cmd time_zone_detector suggest_manual_time_zone --zone_id "$1" >/dev/null 2>&1
+}
 restore() {
-  "$ADB" shell cmd alarm set-timezone "$original_zone" >/dev/null 2>&1 || true
+  set_zone "$original_zone" || true
   if [[ "$original_auto" =~ ^[01]$ ]]; then
     "$ADB" shell settings put global auto_time_zone "$original_auto" >/dev/null 2>&1 || true
   fi
@@ -58,7 +62,7 @@ restore() {
 trap restore EXIT
 
 "$ADB" shell settings put global auto_time_zone 0 || { echo "H6: could not turn off auto time zone" >&2; exit 3; }
-"$ADB" shell cmd alarm set-timezone "$other_zone" || { echo "H6: cmd alarm set-timezone failed" >&2; exit 3; }
+set_zone "$other_zone" || { echo "H6: could not set the time zone (cmd alarm and cmd time_zone_detector)" >&2; exit 3; }
 zone_now="$(adb_value getprop persist.sys.timezone)" || zone_now=""
 [[ "$zone_now" == "$other_zone" ]] || { echo "H6: the time zone is '$zone_now', expected $other_zone" >&2; exit 3; }
 sleep 2

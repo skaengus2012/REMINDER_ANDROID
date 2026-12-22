@@ -22,7 +22,7 @@ appId: com.nlab.reminder.debug
           containsDescendants:
             - text: "H-TAG"
     commands:
-      - eraseText: 1
+      - pressKey: Backspace
       - assertNotVisible:
           id: "(.*:id/)?edittext_detail"
           text: ".*#(b|be|bet)"
@@ -50,7 +50,7 @@ appId: com.nlab.reminder.debug
           containsDescendants:
             - text: "H-TAG"
     commands:
-      - eraseText: 1
+      - pressKey: Backspace
       - assertNotVisible:
           id: "(.*:id/)?edittext_detail"
           text: "#(a|al|alp|alph)"

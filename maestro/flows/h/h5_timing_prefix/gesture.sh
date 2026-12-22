@@ -69,11 +69,17 @@ case "$before" in
 esac
 prefix="$(trim "${before%%#gamma*}")"
 [[ -n "$prefix" ]] || { echo "H5: H-TIME's details text has no timing prefix: '$before'" >&2; exit 2; }
+# The tap at the end showed the View's insertion handle, a popup that fades a few seconds
+# later, so require only that the prefix tap opens no more popups than were there.
+p_before="$(popups)"
 tap --start
 sleep 1
 f="$(focus)"; p="$(popups)"; t="$(field_text)"
 [[ "$f" == focused ]] || { echo "H5: a tap on the prefix took focus away" >&2; exit 2; }
-[[ "$p" == 0 ]] || { echo "H5: a tap on the prefix opened $p handle or selection popup(s)" >&2; exit 2; }
+if [[ "$p" -gt "$p_before" ]]; then
+  echo "H5: a tap on the prefix opened a handle or selection popup ($p_before -> $p)" >&2
+  exit 2
+fi
 [[ "$t" == "$before" ]] || { echo "H5: a tap on the prefix changed the text to '$t'" >&2; exit 2; }
 
 # 3. Select all and delete.

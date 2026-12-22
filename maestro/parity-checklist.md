@@ -63,7 +63,7 @@ the cursor and Korean composition are checked by hand on the recording.
 | ID | Behavior | Method | Source | Status |
 |----|----------|--------|--------|--------|
 | H1 | The details line shows timing and tags in the same format, time zone and style. | M + H | - | planned (#951) |
-| H2 | Typing `#tag` and a space confirms it as a tag in tag style, with the cursor after it; `#a#b` stays one tag (#949 C1, C6). The View's `##` after the space (#1018) is a defect, not a baseline. | M + H | `flows/h/h2_tag_confirm/` (text only; the View may fail the first check, #1018) | flow |
+| H2 | Typing `#tag` and a space confirms it as a tag in tag style, with the cursor after it; `#a#b` stays one tag (#949 C1, C6). The View's `##` after the space (#1018) is a defect, not a baseline. | M + H | `flows/h/h2_tag_confirm/` (text only; the View fails the first check, #1018, as expected) | flow |
 | H3 | Backspace into a tag, or deleting part of it, first selects the whole tag; the next backspace deletes it (#949 C2, C4). The View's missed second backspace (#1020) is a defect, not a baseline. | M + H | `flows/h/h3_tag_backspace/` (no partial tag after any backspace; the whole-tag selection by hand) | flow |
 | H4 | Typing or pasting over a tag replaces it with plain text without tag style, with Korean composing normally (#949 C3, C5). The View's broken first syllable (#1019) is a defect, not a baseline. | M + H | `flows/h/h4_type_over_tag/` (English typing; Korean, paste and the style by hand) | flow |
 | H5 | The timing prefix cannot be selected, copied, deleted or changed by the keyboard, and taps on it are ignored (#949 C7, C9, C10). | M + H | `flows/h/h5_timing_prefix/` (tap, select all, delete, backspace; copying and selection drag by hand) | flow |

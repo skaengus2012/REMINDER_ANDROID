@@ -5,9 +5,9 @@
 # matches the whole text, so each pattern ends with \s*.
 # Only the text is checked here. The tag style and the cursor after the new tag
 # are checked by hand on the recording (method M + H).
-# The View shows `##delta` after the space (#1018), a known defect that is not a
-# baseline, so the View run may fail at the first check. It depends on the input
-# path: Maestro types with key events, not through the keyboard's composition.
+# The View keeps the typed `#` when the space confirms a tag and shows `##delta`
+# (#1018), a known defect that is not a baseline, so the View run fails at the first
+# check. That failure is expected; the Compose list has to pass.
 # Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
 ---
