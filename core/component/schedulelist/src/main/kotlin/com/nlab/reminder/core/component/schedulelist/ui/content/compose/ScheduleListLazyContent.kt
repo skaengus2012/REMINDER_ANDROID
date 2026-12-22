@@ -130,14 +130,18 @@ internal fun ScheduleListLazyContent(
             else item.resource.selected
         }
     }
-    // A press on a selection button flips that plan (#955; #959 replaces this with drag-to-select). Not while the list
-    // scrolls: the View's RecyclerView takes a down that stops a fling, so it never reached the button.
+    // A touch press on a selection button flips that plan (#955; #959 replaces this with drag-to-select). Not while the
+    // list scrolls: the View's RecyclerView takes a down that stops a fling, so it never reached the button.
     val onSelectionPress: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync, listState) {
         { item ->
             if (listState.isScrollInProgress.not()) {
                 userInteractionSync.toggleSelected(item.resource.schedule.id)
             }
         }
+    }
+    // TalkBack's double tap is no touch, so the fling rule does not apply: it always flips.
+    val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync) {
+        { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
     }
     // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
     // cache whenever new items are shown, because every list update brings new timing objects.
@@ -298,6 +302,7 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
+                    onSelectionClick = onSelectionClick,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
                     titleFirstLineHeight = titleFirstLineHeight,

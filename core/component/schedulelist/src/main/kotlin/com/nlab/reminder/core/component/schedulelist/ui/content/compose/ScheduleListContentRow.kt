@@ -117,7 +117,8 @@ import kotlin.math.roundToInt
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read only in layout and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
- * @param onSelectionPress a press on the selection button (#955: flips the selection; #959: drag-to-select).
+ * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
+ * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
  *
  * @author Thalys
  */
@@ -139,6 +140,7 @@ internal fun ScheduleListContentRow(
     selected: Boolean = false,
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: () -> Unit = {},
+    onSelectionClick: () -> Unit = {},
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
@@ -210,6 +212,7 @@ internal fun ScheduleListContentRow(
                     selected = selected,
                     enabled = interaction.selectionButtonEnabled && isMirror.not(),
                     onPress = onSelectionPress,
+                    onClick = onSelectionClick,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
                         .graphicsLayer { alpha = geometry().selectionAlpha }
@@ -390,10 +393,12 @@ private fun SelectionButton(
     selected: Boolean,
     enabled: Boolean,
     onPress: () -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(StringIds.content_description_select)
     val currentOnPress by rememberUpdatedState(onPress)
+    val currentOnClick by rememberUpdatedState(onClick)
     val ringColor = PlaneatTheme.colors.content3
     val markColor = PlaneatTheme.colors.point1
     val selectedMark = painterResource(R.drawable.ic_schedule_select_on)
@@ -407,7 +412,7 @@ private fun SelectionButton(
                 this.selected = selected
                 if (enabled) {
                     onClick {
-                        currentOnPress()
+                        currentOnClick()
                         true
                     }
                 } else {

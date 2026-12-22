@@ -80,8 +80,9 @@ selected row never flashes unselected. The value is a row parameter, so the mirr
   at once). Nothing is consumed (consuming a down would not stop the list from scrolling anyway), so a vertical drag
   from the button still scrolls the list until #959. #959 claims the gesture by consuming the down in the `Initial`
   pass from the list, so the button then does not fire.
-- No flip while the list is scrolling (`isScrollInProgress`): the View's `RecyclerView` takes a down that stops a
-  fling, so such a tap never reached the button.
+- No flip on a touch while the list is scrolling (`isScrollInProgress`): the View's `RecyclerView` takes a down that
+  stops a fling, so such a tap never reached the button. The accessibility click is no touch and always flips, so the
+  row takes two callbacks: the touch press (#959 replaces it) and the accessibility click.
 - Flip: the row calls the list's `onSelectionPress(item)`; the list calls the new
   `ScheduleListUserInteractionSync.toggleSelected(id)`, which reads the latest decided value (not the collected state,
   which lags), so two quick presses do not set the same value twice. Shown at once, `SelectionUpdate` only when the set
