@@ -58,7 +58,7 @@ In selection mode (#955) the row has `button_selection` and `button_dragHandle`,
 selection mode it has neither of the two. Compose reports a `selected` semantics as `checked` (isChecked) for every
 role but a tab, where the View reports `selected` (isSelected), so a flow reads a row button's state through
 `flows/common/wait_row_button_state.yaml`, which checks `selected` on the View list and `checked` on the Compose list
-(I2 uses it; B1, A2 and I3 still read `selected` and move to it with #965 and #959).
+(I2 and I3 use it; B1 and A2 read the complete button and still read `selected` until #965 moves them).
 The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
 While a plan is dragged (#956), the mirror is the same row inside `scheduleList:dragMirror`, with the same tags,
 and the row in the list is hidden from accessibility, so a dump shows one copy of each id: the mirror's.
