@@ -104,10 +104,14 @@ internal fun ScheduleListLazyContent(
             .flowWithLifecycle(lifecycle)
             .collect { newDisplay ->
                 // TODO #956: wait for a running drag to end before the items change, as the View list does.
-                // The same rows again (a replay seen again after returning from the background) need no restore.
-                val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
-                    (newDisplay as? ScheduleListDisplay.Shown)?.items
-                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+                // The same display collected again (after returning from the background) needs no restore. A new
+                // replay usually brings the same items instance, so the stamp tells the two apart.
+                val previous = display as? ScheduleListDisplay.Shown
+                val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
+                    previous != null &&
+                    previous.items === newDisplay.items &&
+                    previous.replayStamp == newDisplay.replayStamp
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
                     val index = listState.firstVisibleItemIndex
                     val offset = listState.firstVisibleItemScrollOffset
                     display = newDisplay

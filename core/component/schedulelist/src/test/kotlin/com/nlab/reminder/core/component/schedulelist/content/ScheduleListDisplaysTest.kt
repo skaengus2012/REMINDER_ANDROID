@@ -188,6 +188,21 @@ class ScheduleListDisplaysTest {
         assertThat(displays, equalTo(listOf(shown(replay, restore = true))))
     }
 
+    @Test
+    fun `Given items shown, When replay brings the same items instance, Then it waits and restores`() = runTest {
+        val (input, displays) = collectDisplays()
+        val first = exist(stamp = 0)
+        val replay = first.copy(replayStamp = 1)
+        input.emit(first)
+        runCurrent()
+
+        input.emit(replay)
+        advanceTimeBy(REPLAY_DELAY)
+        runCurrent()
+
+        assertThat(displays.last(), equalTo(shown(replay, restore = true)))
+    }
+
     private fun TestScope.collectDisplays(): Pair<MutableSharedFlow<ScheduleListItemsAdaptation>, List<ScheduleListDisplay>> {
         val input = MutableSharedFlow<ScheduleListItemsAdaptation>()
         val displays = mutableListOf<ScheduleListDisplay>()
@@ -211,6 +226,7 @@ class ScheduleListDisplaysTest {
     private fun shown(adaptation: ScheduleListItemsAdaptation.Exist, restore: Boolean) = ScheduleListDisplay.Shown(
         items = adaptation.items,
         keys = scheduleListItemKeys(adaptation.items),
+        replayStamp = adaptation.replayStamp,
         restoreScrollPosition = restore
     )
 
