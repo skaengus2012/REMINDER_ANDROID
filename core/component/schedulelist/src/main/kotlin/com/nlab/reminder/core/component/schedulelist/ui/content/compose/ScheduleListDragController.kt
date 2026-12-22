@@ -60,7 +60,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -384,44 +383,46 @@ internal class ScheduleListDragController(
      */
     private suspend fun autoScroll() {
         var elapsedMillis = 0f
-        // Only decides when to start: the frames reset the acceleration themselves, also for a single in-bounds frame.
-        snapshotFlow { autoScrollOutOfBounds() != 0 }.collectLatest { needed ->
-            if (needed.not()) {
-                elapsedMillis = 0f
-                return@collectLatest
-            }
-            withContext(UnscaledMotionDurationScale) {
-                while (true) {
-                    try {
-                        // Above user input, so the stop that a move's requestScrollToItem sends does not end it.
-                        listState.scroll(MutatePriority.PreventUserInput) {
-                            var playedMillis = 0f
-                            animate(
-                                initialValue = 0f,
-                                targetValue = AUTO_SCROLL_SEGMENT_MILLIS.toFloat(),
-                                animationSpec = AutoScrollClockSpec
-                            ) { value, _ ->
-                                val frameMillis = value - playedMillis
-                                playedMillis = value
-                                if (frameMillis <= 0f) return@animate
-                                val step = scheduleListAutoScrollStep(
-                                    outOfBounds = autoScrollOutOfBounds(),
-                                    guardBlocked = scrollGuardBlocked(),
-                                    frameMillis = frameMillis,
-                                    elapsedMillis = elapsedMillis,
-                                    rowHeight = draggedHeight,
-                                    maxScrollPerFrame = metrics.maxAutoScrollPerFrame
-                                )
-                                elapsedMillis = step.elapsedMillis
-                                if (step.distance != 0f) scrollBy(step.distance)
-                            }
+        withContext(UnscaledMotionDurationScale) {
+            while (true) {
+                // The scroll lock is taken only while the row is out of bounds, so the scrollbar shows only then.
+                snapshotFlow { autoScrollOutOfBounds() != 0 }.first { it }
+                try {
+                    // Above user input, so the stop that a move's requestScrollToItem sends does not end it.
+                    listState.scroll(MutatePriority.PreventUserInput) {
+                        var playedMillis = 0f
+                        var inBoundsFrames = 0
+                        animate(
+                            initialValue = 0f,
+                            targetValue = AUTO_SCROLL_SEGMENT_MILLIS.toFloat(),
+                            animationSpec = AutoScrollClockSpec
+                        ) { value, _ ->
+                            val frameMillis = value - playedMillis
+                            playedMillis = value
+                            if (frameMillis <= 0f) return@animate
+                            val step = scheduleListAutoScrollStep(
+                                outOfBounds = autoScrollOutOfBounds(),
+                                guardBlocked = scrollGuardBlocked(),
+                                frameMillis = frameMillis,
+                                elapsedMillis = elapsedMillis,
+                                rowHeight = draggedHeight,
+                                maxScrollPerFrame = metrics.maxAutoScrollPerFrame
+                            )
+                            elapsedMillis = step.elapsedMillis
+                            if (step.distance != 0f) scrollBy(step.distance)
+                            // Leave the lock only after a few frames in bounds, so a finger trembling at the edge
+                            // does not take and release it, restart the timer and flip the scrollbar every frame.
+                            inBoundsFrames = if (step.inBounds) inBoundsFrames + 1 else 0
+                            if (inBoundsFrames >= AUTO_SCROLL_RELEASE_FRAMES) throw AutoScrollPause
                         }
-                    } catch (e: CancellationException) {
-                        // Another scroll stopped this one; go on unless the auto scroll itself ended. Yield, so a
-                        // scroll that keeps the lock cannot make this loop spin.
-                        currentCoroutineContext().ensureActive()
-                        yield()
                     }
+                } catch (pause: AutoScrollPause) {
+                    // Back in bounds: wait for the next time the row leaves them.
+                } catch (e: CancellationException) {
+                    // Another scroll stopped this one; go on unless the auto scroll itself ended. Yield, so a
+                    // scroll that keeps the lock cannot make this loop spin.
+                    currentCoroutineContext().ensureActive()
+                    yield()
                 }
             }
         }
@@ -543,8 +544,20 @@ private val DragScaleSpec = tween<Float>(
     easing = Easing { fraction -> overshootEasing(fraction) }
 )
 
-/** The auto scroll's clock runs in segments of this length; each segment only adds its played time. */
-private const val AUTO_SCROLL_SEGMENT_MILLIS = 60_000
+/**
+ * The length of one run of the auto scroll's timer animation: 10 minutes, longer than any drag, so a run never ends
+ * while the row stays out of bounds (a new run skips its first frame). Its float value stays exact well below 1 ms.
+ */
+private const val AUTO_SCROLL_SEGMENT_MILLIS = 600_000
+
+/** How many frames in a row the dragged row stays in bounds before the auto scroll leaves the scroll lock. */
+private const val AUTO_SCROLL_RELEASE_FRAMES = 3
+
+/** Ends a run of the auto scroll when the row is back in bounds. Not a cancellation: the drag goes on. */
+private object AutoScrollPause : RuntimeException() {
+    private fun readResolve(): Any = AutoScrollPause
+    override fun fillInStackTrace(): Throwable = this
+}
 
 /** A linear animation whose value is its played time in milliseconds: the auto scroll's stopwatch. */
 private val AutoScrollClockSpec = tween<Float>(durationMillis = AUTO_SCROLL_SEGMENT_MILLIS, easing = LinearEasing)
