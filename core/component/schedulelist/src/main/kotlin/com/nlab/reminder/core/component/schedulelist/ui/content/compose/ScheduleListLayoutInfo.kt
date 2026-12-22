@@ -21,9 +21,9 @@ import androidx.compose.foundation.lazy.LazyListLayoutInfo
  * The key of the item under [y] (the list's own pixels; the content padding before the first item is added), or
  * `null` when no item is there.
  */
-internal fun LazyListLayoutInfo.scheduleListItemKeyAt(y: Float): String? {
+internal fun LazyListLayoutInfo.scheduleListItemKeyAt(y: Float): Any? {
     val itemY = y + viewportStartOffset
     return visibleItemsInfo
         .firstOrNull { itemY >= it.offset && itemY < it.offset + it.size }
-        ?.key as? String
+        ?.key
 }

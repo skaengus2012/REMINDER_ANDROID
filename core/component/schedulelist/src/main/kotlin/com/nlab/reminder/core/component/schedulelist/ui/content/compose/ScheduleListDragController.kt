@@ -159,25 +159,7 @@ internal class ScheduleListDragController(
     }
 
     /** The key of the row under [position] (list pixels), or `null`. */
-<<<<<<< HEAD
-    fun keyAt(position: Offset): String? = listState.layoutInfo.scheduleListItemKeyAt(position.y)
-||||||| 92cc0089
-    fun keyAt(position: Offset): String? {
-        val layoutInfo = listState.layoutInfo
-        val y = position.y + layoutInfo.viewportStartOffset
-        return layoutInfo.visibleItemsInfo
-            .firstOrNull { y >= it.offset && y < it.offset + it.size }
-            ?.key as? String
-    }
-=======
-    fun keyAt(position: Offset): Any? {
-        val layoutInfo = listState.layoutInfo
-        val y = position.y + layoutInfo.viewportStartOffset
-        return layoutInfo.visibleItemsInfo
-            .firstOrNull { y >= it.offset && y < it.offset + it.size }
-            ?.key
-    }
->>>>>>> origin/feature/issue958
+    fun keyAt(position: Offset): Any? = listState.layoutInfo.scheduleListItemKeyAt(position.y)
 
     /** A DOWN on the drag handle of [key]'s row (#958), taken by the list's gesture in the same event. */
     fun reportHandlePress(key: Any, pointerId: PointerId) {

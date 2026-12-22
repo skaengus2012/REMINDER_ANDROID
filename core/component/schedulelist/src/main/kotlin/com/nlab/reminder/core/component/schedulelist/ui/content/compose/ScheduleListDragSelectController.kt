@@ -100,7 +100,7 @@ internal class ScheduleListDragSelectController(
     private var pointerPosition: Offset? by mutableStateOf(null)
 
     /** A DOWN on the selection button of [key]'s row, taken by the list's drag-to-select gesture in the same event. */
-    fun reportSelectionPress(key: String, pointerId: PointerId) {
+    fun reportSelectionPress(key: Any, pointerId: PointerId) {
         press = ScheduleListSelectionPress(key = key, pointerId = pointerId)
     }
 
@@ -108,14 +108,14 @@ internal class ScheduleListDragSelectController(
      * The key whose selection button the DOWN of [pointerId] pressed, or `null`. Clears the report, so a press that no
      * gesture took (a second finger) cannot start a later one.
      */
-    fun takeSelectionPress(pointerId: PointerId): String? {
+    fun takeSelectionPress(pointerId: PointerId): Any? {
         val taken = press
         press = null
         return taken?.takeIf { it.pointerId == pointerId }?.key
     }
 
     /** Starts drag-to-select on [key]'s row; its plan flips at once. False when it cannot start. */
-    fun start(key: String): Boolean {
+    fun start(key: Any): Boolean {
         val step = scheduleListDragSelectStart(startKey = key, rows = rows, isSelected = isSelected) ?: return false
         job?.cancel()
         pointerPosition = null
@@ -221,7 +221,7 @@ internal class ScheduleListDragSelectController(
 }
 
 /** A DOWN on a selection button, matched to the gesture by its pointer. */
-private class ScheduleListSelectionPress(val key: String, val pointerId: PointerId)
+private class ScheduleListSelectionPress(val key: Any, val pointerId: PointerId)
 
 /**
  * The drag-to-select gesture for the whole list (#959). Like the drag (#956, #958) it reads the `Initial` pass and
@@ -242,7 +242,7 @@ private class ScheduleListSelectionPress(val key: String, val pointerId: Pointer
  */
 internal fun Modifier.scheduleListDragSelect(
     controller: () -> ScheduleListDragSelectController,
-    canStart: (key: String, scrollInProgress: Boolean) -> Boolean,
+    canStart: (key: Any, scrollInProgress: Boolean) -> Boolean,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

@@ -98,17 +98,12 @@ internal class ScheduleListUserInteractionSync(
         completionUpdates.trySend(update)
     }
 
-<<<<<<< HEAD
     /** Whether the first selection sync happened; until then the decided selection is empty, not the rows' one. */
     val isSelectionSynced: Boolean get() = firstSelectionSync.isCompleted
 
-    /** Whether [id] is selected in the latest decided value (not the collected state, which lags). */
-||||||| 92cc0089
-=======
     /**
      * Whether [id] is selected, including a change that [selectedIds] has not emitted yet.
      */
->>>>>>> origin/feature/issue958
     fun isSelected(id: ScheduleId): Boolean = id in selectedState.snapshot()
 
     fun setSelected(id: ScheduleId, selected: Boolean) {
@@ -140,14 +135,7 @@ internal class ScheduleListUserInteractionSync(
      * delay; that sync replaces the result when it applies.
      */
     fun toggleSelected(id: ScheduleId) {
-<<<<<<< HEAD
         if (isSelectionSynced.not()) return
-||||||| 92cc0089
-        if (firstSelectionSync.isCompleted.not()) return
-        setSelected(id, selected = id !in selectedState.snapshot())
-=======
-        if (firstSelectionSync.isCompleted.not()) return
->>>>>>> origin/feature/issue958
         setSelected(id, selected = isSelected(id).not())
     }
 

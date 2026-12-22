@@ -107,18 +107,8 @@ internal fun ScheduleListLazyItem(
             // Read once, so the derived state is observed once per composition.
             val completionChecked = remember(item, isCompletionChecked) {
                 derivedStateOf { isCompletionChecked(item) }
-<<<<<<< HEAD
-            }
-            val selected by remember(item, isSelected) { derivedStateOf { isSelected(item) } }
-||||||| 92cc0089
-            }
-            val selected by remember(item, isSelected) { derivedStateOf { isSelected(item) } }
-            val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
-=======
             }.value
             val selected = remember(item, isSelected) { derivedStateOf { isSelected(item) } }.value
-            val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
->>>>>>> origin/feature/issue958
             val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(

@@ -25,7 +25,7 @@ import kotlin.math.max
  * @author Thalys
  */
 internal class ScheduleListDragSelectRows(
-    val keys: List<String>,
+    val keys: List<Any>,
     val ids: List<ScheduleId?>,
 ) {
     init {
@@ -33,8 +33,8 @@ internal class ScheduleListDragSelectRows(
     }
 
     /** The index of each key, built once per list on first use, so every step of a drag-to-select is not a scan. */
-    val indexOfKey: Map<String, Int> by lazy(LazyThreadSafetyMode.NONE) {
-        val indexes = HashMap<String, Int>(keys.size)
+    val indexOfKey: Map<Any, Int> by lazy(LazyThreadSafetyMode.NONE) {
+        val indexes = HashMap<Any, Int>(keys.size)
         keys.forEachIndexed { index, key -> indexes[key] = index }
         indexes
     }
@@ -54,8 +54,8 @@ internal class ScheduleListDragSelectRows(
  * @author Thalys
  */
 internal data class ScheduleListDragSelect(
-    val startKey: String,
-    val endKey: String,
+    val startKey: Any,
+    val endKey: Any,
     val value: Boolean,
     val recorded: Map<ScheduleId, Boolean>,
 ) {
@@ -84,7 +84,7 @@ internal class ScheduleListDragSelectStep(
  * @param isSelected the latest decided selection of a plan.
  */
 internal fun scheduleListDragSelectStart(
-    startKey: String,
+    startKey: Any,
     rows: ScheduleListDragSelectRows,
     isSelected: (ScheduleId) -> Boolean,
 ): ScheduleListDragSelectStep? {
@@ -109,7 +109,7 @@ internal fun scheduleListDragSelectStart(
  * @param isSelected the latest decided selection of a plan, recorded when it enters the range.
  */
 internal fun ScheduleListDragSelect.moveTo(
-    endKey: String?,
+    endKey: Any?,
     rows: ScheduleListDragSelectRows,
     isSelected: (ScheduleId) -> Boolean,
 ): ScheduleListDragSelectStep {
