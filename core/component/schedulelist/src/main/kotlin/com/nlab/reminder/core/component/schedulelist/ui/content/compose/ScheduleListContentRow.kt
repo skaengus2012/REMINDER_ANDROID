@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,14 +58,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+<<<<<<< HEAD
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+||||||| 254e8615
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+=======
+>>>>>>> origin/feature/issue965
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -99,6 +106,7 @@ import kotlin.math.roundToInt
  * attributes as listed in `docs/spec/issue954/plan.md` (D12): `bg_2` → `bg2`, `bg_line_1` → `bgLine1`, `content_1/2/3`
  * → `content1/2/3`, `content_2_hint` → `content2Hint`, `point_1/2/3` → `point1/2/3`.
  *
+<<<<<<< HEAD
  * Selection mode (#955): the selection button takes the complete button's place, a drag handle ends the row and the
  * texts end 50 dp before the row end at once. Where these sit comes from one selection fraction
  * ([scheduleListContentSelectionGeometryOf]), read only in layout and drawing, so #957 animates it without
@@ -106,10 +114,18 @@ import kotlin.math.roundToInt
  *
  * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959),
  * swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card (#966).
+||||||| 254e8615
+ * Not here yet: the click of the complete button (#965), selection mode (#955), drag (#956), swipe (#960), editing and
+ * focus (#961, #962), detail text styling (#964) and the link card (#966).
+=======
+ * Not here yet: selection mode (#955), drag (#956), swipe (#960), editing and focus (#961, #962) and the link card
+ * (#966).
+>>>>>>> origin/feature/issue965
  *
- * @param detailText the detail line as plain text; empty while [detailVisible] is false.
+ * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
+<<<<<<< HEAD
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
  * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
@@ -122,6 +138,12 @@ import kotlin.math.roundToInt
  * @param onSelectionClick the selection button's accessibility click (TalkBack), which has no pointer: flips the
  * selection (#955).
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
+||||||| 254e8615
+=======
+ * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
+ * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
+ * throttles it.
+>>>>>>> origin/feature/issue965
  *
  * @author Thalys
  */
@@ -129,13 +151,15 @@ import kotlin.math.roundToInt
 internal fun ScheduleListContentRow(
     title: String,
     note: String?,
-    detailText: String,
+    detailText: AnnotatedString,
     detailVisible: Boolean,
     isLineVisible: Boolean,
     completionChecked: Boolean,
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
+    completionPending: Boolean,
+    onCompletionToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     rowDragging: Boolean = false,
     listDragging: Boolean = false,
@@ -150,6 +174,7 @@ internal fun ScheduleListContentRow(
     val rowFocused = false
     val editingAvailable = false
 
+<<<<<<< HEAD
     val interaction = remember(selectionMode, rowDragging, listDragging) {
         scheduleListContentInteractionOf(
             ScheduleListContentConditions(
@@ -157,6 +182,14 @@ internal fun ScheduleListContentRow(
                 rowDragging = rowDragging,
                 listDragging = listDragging || rowDragging
             )
+||||||| 254e8615
+    val interaction = remember(selectionMode) {
+        scheduleListContentInteractionOf(ScheduleListContentConditions(selectionMode = selectionMode))
+=======
+    val interaction = remember(selectionMode, completionPending) {
+        scheduleListContentInteractionOf(
+            ScheduleListContentConditions(selectionMode = selectionMode, completionPending = completionPending)
+>>>>>>> origin/feature/issue965
         )
     }
     val tones = scheduleListContentTonesOf(completionChecked)
@@ -201,6 +234,7 @@ internal fun ScheduleListContentRow(
             .clipToBounds()
             .background(PlaneatTheme.colors.bg2),
         content = {
+<<<<<<< HEAD
             if (completeShown) {
                 CompleteButton(
                     checked = completionChecked,
@@ -232,6 +266,22 @@ internal fun ScheduleListContentRow(
                         .graphicsLayer { alpha = geometry().handleAlpha }
                 )
             }
+||||||| 254e8615
+            CompleteButton(
+                checked = completionChecked,
+                enabled = interaction.completeButtonEnabled,
+                theme = theme,
+                modifier = Modifier.layoutId(ContentRowSlot.Complete)
+            )
+=======
+            CompleteButton(
+                checked = completionChecked,
+                enabled = interaction.completeButtonEnabled,
+                theme = theme,
+                onToggle = onCompletionToggle,
+                modifier = Modifier.layoutId(ContentRowSlot.Complete)
+            )
+>>>>>>> origin/feature/issue965
             ContentTextField(
                 text = title,
                 style = PlaneatTheme.typography.bodyLarge,
@@ -349,13 +399,16 @@ internal fun ScheduleListContentRow(
  * The View's `button_complete`: a 50 dp target drawing a 20 dp circle (15 dp padding, `fitXY`). Unchecked, a 1.5 dp
  * `content_3` ring; checked, a ring and an 11 dp dot (4.5 dp inset) in the theme point colour. No ripple (D24).
  *
- * TODO #965: the click, with its throttle and the local completion update.
+ * A tap, or a TalkBack activation, calls [onToggle] with the opposite of [checked] (#965). `toggleable` also gives the
+ * checkbox role, the toggle state and the disabled state; the drawing does not read [enabled], so a disabled button
+ * looks the same, as in the View.
  */
 @Composable
 private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
+    onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val color = if (checked) theme.pointColor() else PlaneatTheme.colors.content3
@@ -364,12 +417,15 @@ private fun CompleteButton(
         modifier = modifier
             .size(ButtonSize)
             .testTag("button_complete")
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                interactionSource = null,
+                indication = null,
+                onValueChange = onToggle
+            )
+            .semantics { contentDescription = label }
             .drawBehind {
                 drawCheckRing(color)
                 if (checked) {
@@ -533,24 +589,27 @@ private fun InfoIcon(
 
 /**
  * The detail (timing and tags) field. Kept apart from the title and note so that #962 can replace the editing field
- * (#949 may keep it a View) and #964 its text, without changing the row layout.
+ * (#949 may keep it a View) without changing the row layout.
+ *
+ * Its value carries the span styles of [text] (#964), which a `TextFieldValue` draws over [color]. Edits would drop
+ * them, so #962 may move the styles to a `visualTransformation`.
  */
 @Composable
 private fun ScheduleDetailField(
-    text: String,
+    text: AnnotatedString,
     color: Color,
     enabled: Boolean,
     canFocus: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    ContentTextField(
-        text = text,
-        style = PlaneatTheme.typography.bodySmall,
-        color = color,
+    val value = remember(text) { TextFieldValue(text) }
+    BasicTextField(
+        value = value,
+        onValueChange = {},
+        modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = true,
         enabled = enabled,
-        canFocus = canFocus,
-        modifier = modifier
+        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color),
     )
 }
 
@@ -630,24 +689,28 @@ private fun ScheduleListContentRowPreview() {
             ScheduleListContentRow(
                 title = "Title",
                 note = null,
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
-                titleFirstLineHeight = 49
+                titleFirstLineHeight = 49,
+                completionPending = false,
+                onCompletionToggle = {}
             )
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
                 note = "Note",
-                detailText = "12/24 #tag ",
+                detailText = AnnotatedString("12/24 #tag "),
                 detailVisible = true,
                 isLineVisible = false,
                 completionChecked = true,
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
-                titleFirstLineHeight = 49
+                titleFirstLineHeight = 49,
+                completionPending = false,
+                onCompletionToggle = {}
             )
             ScheduleListContentRow(
                 title = "Selection mode, not selected",

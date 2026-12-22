@@ -59,7 +59,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListThrottleGate
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
@@ -69,16 +72,19 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbar
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbarTitleVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserInteractionOf
 import com.nlab.reminder.core.component.schedulelist.content.toScheduleListDisplays
+import com.nlab.reminder.core.component.schedulelist.content.toggleScheduleListCompletion
+import com.nlab.reminder.core.component.schedulelist.content.withScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
 import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
-import com.nlab.reminder.core.component.schedulelist.ui.content.DateTimeFormatPool
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItemsAdaptation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
-import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
+import com.nlab.reminder.core.data.model.ScheduleId
+import com.nlab.reminder.core.data.model.ScheduleTiming
+import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -129,6 +135,7 @@ internal fun ScheduleListLazyContent(
             else item.resource.completionChecked
         }
     }
+<<<<<<< HEAD
     // The same for selection (#955): until the first selection sync, rows show the selection of their item.
     var selectionSynced by remember { mutableStateOf(false) }
     val selectedIds = userInteractionSync.selectedIds.collectAsState()
@@ -155,8 +162,26 @@ internal fun ScheduleListLazyContent(
             triggerAtFormatPatterns = triggerAtFormatPatterns,
             dateTimeFormatPool = dateTimeFormatPool
         )
+||||||| 254e8615
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+=======
+    // Detail texts are built off the main thread together with each display (#964).
+    val detailEnvironment = rememberScheduleListDetailEnvironment(entryAt, triggerAtFormatPatterns)
+    val currentDetailEnvironment by rememberUpdatedState(detailEnvironment)
+    var detailTexts by remember { mutableStateOf(ScheduleListDetailTexts.Empty) }
+    // A row whose text is missing builds it at once with this factory, which only the main thread uses.
+    val mainThreadDetailTextFactory = remember { ScheduleListDetailTextFactory() }
+    val buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText = remember {
+        { timing, tags -> mainThreadDetailTextFactory.build(timing, tags, currentDetailEnvironment) }
+>>>>>>> origin/feature/issue965
     }
-    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
@@ -167,19 +192,64 @@ internal fun ScheduleListLazyContent(
     val currentAdaptation by rememberUpdatedState(scheduleListItemsAdaptation)
     val currentOnSelectionUpdated by rememberUpdatedState(onSelectionUpdated)
     val currentOnCompletionUpdated by rememberUpdatedState(onCompletionUpdated)
+<<<<<<< HEAD
     val currentOnItemPositionUpdated by rememberUpdatedState(onItemPositionUpdated)
+||||||| 254e8615
+=======
+    val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
+    // One gate for the list, keyed by schedule, so each row keeps the View's 500 ms throttle (#965).
+    val completionToggleGate = remember(coroutineScope) { ScheduleListThrottleGate<ScheduleId>(scope = coroutineScope) }
+    val onCompletionToggle: (ScheduleId, Boolean) -> Unit = remember(userInteractionSync, completionToggleGate) {
+        { id, targetCompleted ->
+            toggleScheduleListCompletion(
+                update = CompletionUpdate(id = id, targetCompleted = targetCompleted),
+                // Checked here too, apart from the row's enabled state, so the tested policy does not rely on the row.
+                selectionMode = currentMultiSelectionEnabled,
+                gate = completionToggleGate,
+                updateCompletion = userInteractionSync::updateCompletion
+            )
+        }
+    }
+>>>>>>> origin/feature/issue965
 
+<<<<<<< HEAD
     val dragController = remember(listState, coroutineScope) {
         ScheduleListDragController(
             listState = listState,
             scope = coroutineScope,
             onShow = { previous, newDisplay ->
+||||||| 254e8615
+    LaunchedEffect(listState, lifecycle) {
+        snapshotFlow { currentAdaptation }
+            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
+            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .flowOn(Dispatchers.Default)
+            .flowWithLifecycle(lifecycle)
+            .collect { newDisplay ->
+                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+=======
+    LaunchedEffect(listState, lifecycle) {
+        // Owned by this pipeline, which builds one text at a time on the background dispatcher.
+        val detailTextFactory = ScheduleListDetailTextFactory()
+        snapshotFlow { currentAdaptation }
+            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
+            .withScheduleListDetailTexts(
+                environments = snapshotFlow { currentDetailEnvironment },
+                build = detailTextFactory::build,
+                // A collection starts again after the background, and then builds only what changed since.
+                initialDetailTexts = { detailTexts }
+            )
+            // The duplicate check compares every row and the texts are formatted, so both run off the main thread.
+            .flowOn(Dispatchers.Default)
+            .flowWithLifecycle(lifecycle)
+            .collect { (newDisplay, newDetailTexts) ->
+                // Written with the display, so new rows and their texts are shown in the same frame.
+                detailTexts = newDetailTexts
+                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+>>>>>>> origin/feature/issue965
                 // The same rows again (a replay seen again after returning from the background) need no restore.
                 val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
                     (newDisplay as? ScheduleListDisplay.Shown)?.items
-                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
-                    currentTimingFormatter.releaseCache()
-                }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
@@ -354,16 +424,29 @@ internal fun ScheduleListLazyContent(
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
+<<<<<<< HEAD
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
+||||||| 254e8615
+                    timingFormatter = timingFormatter,
+                    entryAt = entryAt,
+=======
+                    detailTexts = detailTexts,
+                    buildDetailTextNow = buildDetailTextNow,
+>>>>>>> origin/feature/issue965
                     titleFirstLineHeight = titleFirstLineHeight,
+<<<<<<< HEAD
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
+||||||| 254e8615
+=======
+                    onCompletionToggle = onCompletionToggle,
+>>>>>>> origin/feature/issue965
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = itemModifier
                 )

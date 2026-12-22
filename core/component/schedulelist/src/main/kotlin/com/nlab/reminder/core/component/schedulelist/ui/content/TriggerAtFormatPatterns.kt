@@ -22,6 +22,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 /**
+ * The date and time format patterns of a list.
+ *
+ * The Compose list (#964) also calls this on a background thread, so an implementation must be stateless or
+ * thread-safe.
+ *
  * @author Thalys
  */
 interface TriggerAtFormatPatterns {
