@@ -21,7 +21,6 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.kotlin.toNonNegativeInt
 import org.hamcrest.CoreMatchers.equalTo
-import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
@@ -58,15 +57,14 @@ class ScheduleListItemKeysTest {
     fun `Given content rows, When keys created, Then each key comes from the schedule id`() {
         val keys = scheduleListItemKeys(listOf(genContentItem(id = ScheduleId(7)), genContentItem(id = ScheduleId(9))))
 
-        assertThat(keys, equalTo(listOf("Content:7", "Content:9")))
+        assertThat(keys, equalTo(listOf<Any>(7L, 9L)))
     }
 
     @Test
-    fun `Given the same schedule id twice, When keys created, Then the second key is still unique`() {
-        val keys = scheduleListItemKeys(listOf(genContentItem(id = ScheduleId(7)), genContentItem(id = ScheduleId(7))))
+    fun `Given the same schedule id three times, When keys created, Then every key is unique`() {
+        val keys = scheduleListItemKeys(List(3) { genContentItem(id = ScheduleId(7)) })
 
-        assertThat(keys[0], equalTo("Content:7"))
-        assertThat(keys[1], not(equalTo(keys[0])))
+        assertThat(keys, equalTo(listOf<Any>(7L, "Content:7#0", "Content:7#1")))
     }
 
     @Test
@@ -82,7 +80,7 @@ class ScheduleListItemKeysTest {
 
         assertThat(
             keys,
-            equalTo(listOf("GroupHeader:Mon:0", "SubGroupHeader:Morning:0", "SubGroupHeader:Morning:1", "GroupHeader:Mon:1"))
+            equalTo(listOf<Any>("GroupHeader:Mon:0", "SubGroupHeader:Morning:0", "SubGroupHeader:Morning:1", "GroupHeader:Mon:1"))
         )
     }
 
@@ -113,7 +111,7 @@ class ScheduleListItemKeysTest {
         assertThat(
             keys,
             equalTo(
-                listOf(
+                listOf<Any>(
                     "Headline",
                     "HeadlinePadding",
                     "ClearableCompletedSubHeadline",

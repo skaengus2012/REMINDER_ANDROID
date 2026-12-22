@@ -26,12 +26,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
@@ -81,9 +83,14 @@ import kotlin.math.roundToInt
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
+<<<<<<< HEAD
  * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
  * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
  * throttles it.
+||||||| 44d92eb
+=======
+ * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
+>>>>>>> origin/feature/issue964
  *
  * @author Thalys
  */
@@ -98,8 +105,13 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
+<<<<<<< HEAD
     completionPending: Boolean,
     onCompletionToggle: (Boolean) -> Unit,
+||||||| 44d92eb
+=======
+    resources: ScheduleListContentRowResources,
+>>>>>>> origin/feature/issue964
     modifier: Modifier = Modifier,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
@@ -119,7 +131,7 @@ internal fun ScheduleListContentRow(
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
         infoButtonSize = ButtonSize.value,
-        goneMargin = dimensionResource(DimenIds.horizontal_padding_medium).value
+        goneMargin = resources.horizontalPaddingMedium.value
     ).dp
     val lineColor = PlaneatTheme.colors.bgLine1
 
@@ -132,7 +144,12 @@ internal fun ScheduleListContentRow(
                 checked = completionChecked,
                 enabled = interaction.completeButtonEnabled,
                 theme = theme,
+<<<<<<< HEAD
                 onToggle = onCompletionToggle,
+||||||| 44d92eb
+=======
+                label = resources.completeToggleLabel,
+>>>>>>> origin/feature/issue964
                 modifier = Modifier.layoutId(ContentRowSlot.Complete)
             )
             ContentTextField(
@@ -154,7 +171,7 @@ internal fun ScheduleListContentRow(
                     readOnly = rowFocused.not(),
                     enabled = fieldsEnabled,
                     canFocus = fieldsEnabled,
-                    hint = stringResource(StringIds.add_note),
+                    hint = resources.addNoteHint,
                     hintColor = tones.noteHint.color(),
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Note)
@@ -173,7 +190,11 @@ internal fun ScheduleListContentRow(
                 )
             }
             if (rowFocused) {
-                InfoIcon(theme = theme, modifier = Modifier.layoutId(ContentRowSlot.Info))
+                InfoIcon(
+                    theme = theme,
+                    label = resources.infoLabel,
+                    modifier = Modifier.layoutId(ContentRowSlot.Info)
+                )
             }
             Box(
                 modifier = Modifier
@@ -242,15 +263,20 @@ private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
+<<<<<<< HEAD
     onToggle: (Boolean) -> Unit,
+||||||| 44d92eb
+=======
+    label: String,
+>>>>>>> origin/feature/issue964
     modifier: Modifier = Modifier,
 ) {
     val color = if (checked) theme.pointColor() else PlaneatTheme.colors.content3
-    val label = stringResource(StringIds.content_description_complete_toggle)
     Box(
         modifier = modifier
             .size(ButtonSize)
             .testTag("button_complete")
+<<<<<<< HEAD
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -261,19 +287,31 @@ private fun CompleteButton(
             )
             .semantics { contentDescription = label }
             .drawBehind {
+||||||| 44d92eb
+            .semantics {
+                contentDescription = label
+                role = Role.Checkbox
+                toggleableState = ToggleableState(checked)
+                if (enabled.not()) disabled()
+            }
+            .drawBehind {
+=======
+            .semantics {
+                contentDescription = label
+                role = Role.Checkbox
+                toggleableState = ToggleableState(checked)
+                if (enabled.not()) disabled()
+            }
+            .drawWithCache {
+                // Built when the size or the read values change, not on every draw.
+>>>>>>> origin/feature/issue964
                 val strokeWidth = CheckStrokeWidth.toPx()
-                drawCircle(
-                    color = color,
-                    radius = CheckSize.toPx() / 2 - strokeWidth / 2,
-                    center = Offset(size.width / 2, size.height / 2),
-                    style = Stroke(width = strokeWidth)
-                )
-                if (checked) {
-                    drawCircle(
-                        color = color,
-                        radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                        center = Offset(size.width / 2, size.height / 2)
-                    )
+                val stroke = Stroke(width = strokeWidth)
+                val ringRadius = CheckSize.toPx() / 2 - strokeWidth / 2
+                val dotRadius = CheckSize.toPx() / 2 - CheckDotInset.toPx()
+                onDrawBehind {
+                    drawCircle(color = color, radius = ringRadius, center = center, style = stroke)
+                    if (checked) drawCircle(color = color, radius = dotRadius, center = center)
                 }
             }
     )
@@ -286,9 +324,9 @@ private fun CompleteButton(
 @Composable
 private fun InfoIcon(
     theme: ScheduleListTheme,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_info)
     Image(
         painter = painterResource(DrawableIds.ic_info),
         contentDescription = null,
@@ -379,6 +417,35 @@ internal fun ScheduleListTheme.pointColor(): Color = when (this) {
     ScheduleListTheme.Point3 -> PlaneatTheme.colors.point3
 }
 
+/**
+ * Strings and dimensions of the Content row, read once for the list instead of in every row that scrolls in.
+ *
+ * @author Thalys
+ */
+@Immutable
+internal class ScheduleListContentRowResources(
+    val horizontalPaddingMedium: Dp,
+    val addNoteHint: String,
+    val completeToggleLabel: String,
+    val infoLabel: String,
+)
+
+@Composable
+internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowResources {
+    val horizontalPaddingMedium = dimensionResource(DimenIds.horizontal_padding_medium)
+    val addNoteHint = stringResource(StringIds.add_note)
+    val completeToggleLabel = stringResource(StringIds.content_description_complete_toggle)
+    val infoLabel = stringResource(StringIds.content_description_info)
+    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel) {
+        ScheduleListContentRowResources(
+            horizontalPaddingMedium = horizontalPaddingMedium,
+            addNoteHint = addNoteHint,
+            completeToggleLabel = completeToggleLabel,
+            infoLabel = infoLabel,
+        )
+    }
+}
+
 private enum class ContentRowSlot { Complete, Title, Note, Detail, Info, Line }
 
 // From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
@@ -408,8 +475,14 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
+<<<<<<< HEAD
                 completionPending = false,
                 onCompletionToggle = {}
+||||||| 44d92eb
+                titleFirstLineHeight = 49
+=======
+                resources = rememberScheduleListContentRowResources()
+>>>>>>> origin/feature/issue964
             )
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
@@ -421,8 +494,14 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
+<<<<<<< HEAD
                 completionPending = false,
                 onCompletionToggle = {}
+||||||| 44d92eb
+                titleFirstLineHeight = 49
+=======
+                resources = rememberScheduleListContentRowResources()
+>>>>>>> origin/feature/issue964
             )
         }
     }
