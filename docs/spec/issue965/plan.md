@@ -30,9 +30,9 @@ The target is `!shown completion` (the View's `isSelected.not()`), handed in by 
 empty while rows show their item's value, so a completed row would ask to be completed again.
 `toggleScheduleListCompletion(update, selectionMode, gate, updateCompletion)` in `content` drops the tap in selection
 mode (before the gate, so the window is not used), drops it while the gate is closed for the id, and otherwise calls
-`updateCompletion`. The list reads the latest selection mode at tap time, against a row whose `enabled` is one frame
-behind. Taps before the first completion sync are accepted: the sync queues the event and forwards it after the
-first sync (#952); the row shows the result once the backlog comes back.
+`updateCompletion`. The list also checks selection mode at tap time, apart from the row's `enabled`, so the tested
+policy does not rely on the row. Taps before the first completion sync are accepted: the sync queues the event and
+forwards it after the first sync (#952); the row shows the result once the backlog comes back.
 
 ### D4. Click modifier (FR-5, FR-7)
 `CompleteButton` uses `Modifier.toggleable(role = Checkbox, interactionSource = null, indication = null)`, which also
@@ -46,9 +46,11 @@ in `ScheduleListContentRow.kt`.
 row's shown completion and `schedule.isComplete`. It covers the local value, the 300 ms sync and the backlog worker's
 debounce, which is the span in which the row can move or disappear. It is also true for the 300 ms sync delay after a
 completion changed elsewhere or a completed row newly shown (later syncs apply late), so #960 may block swipe on such a
-row for that time; a tap-only rule would need a "local value newer than the last sync" signal from the sync. Rejected: shown vs the item's backlog value (ends
-before the row moves), a time window (time handling), and leaving it unfed (in the issue's scope). If the worker
-fails, swipe stays blocked on that row until the data settles. Today it only changes `canStartSwipe`, read by #960.
+row for that time; a tap-only rule would need a "local value newer than the last sync" signal from the sync. If #960
+reads it only when a swipe starts, it can take it as a `() -> Boolean` so a save does not recompose the row. Rejected:
+shown vs the item's backlog value (ends before the row moves), a time window (time handling), and leaving it unfed (in
+the issue's scope). If the worker fails, swipe stays blocked on that row until the data settles. Today it only changes
+`canStartSwipe`, read by #960.
 
 ### D6. Wiring (NFR-1)
 The row gets `completionPending` and `onCompletionToggle: (Boolean) -> Unit`; `ScheduleListLazyItem` binds the id with
@@ -90,3 +92,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Initial plan, after the Opus design review | requirements.md, review |
 | 2026-12-22 | D2: undispatched window, key opens on cancel; failed completion work in intended differences | Code review round 1 |
 | 2026-12-22 | D5: pending also during the sync delay without a tap | PR review (code) |
+| 2026-12-22 | D3: reason for the tap-time check; D5: note for #960 on reading pending lazily | PR review (code, performance) |
