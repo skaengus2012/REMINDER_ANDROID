@@ -32,13 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
-<<<<<<< HEAD
-import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompletionPending
-||||||| 35158f8
-import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
-=======
->>>>>>> origin/feature/issue964
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
@@ -57,19 +51,11 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
-<<<<<<< HEAD
- * @param detailTexts the detail texts built off the main thread for the shown items (#964).
- * @param buildDetailTextNow builds a detail text on the main thread when [detailTexts] has none for a row.
- * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
- * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
-||||||| 35158f8
- * @param detailTexts the detail texts built off the main thread for the shown items (#964).
- * @param buildDetailTextNow builds a detail text on the main thread when [detailTexts] has none for a row.
-=======
  * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
  * when there is none.
  * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
->>>>>>> origin/feature/issue964
+ * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
+ * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
  */
 @Composable
 internal fun ScheduleListLazyItem(
