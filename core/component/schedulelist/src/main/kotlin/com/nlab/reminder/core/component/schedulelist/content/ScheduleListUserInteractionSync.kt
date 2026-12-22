@@ -20,6 +20,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.data.model.ScheduleId
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.mutate
 import kotlinx.collections.immutable.persistentHashSetOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -97,9 +98,25 @@ internal class ScheduleListUserInteractionSync(
         completionUpdates.trySend(update)
     }
 
+    /** Whether the first selection sync happened; until then the decided selection is empty, not the rows' one. */
+    val isSelectionSynced: Boolean get() = firstSelectionSync.isCompleted
+
+    /** Whether [id] is selected in the latest decided value (not the collected state, which lags). */
+    fun isSelected(id: ScheduleId): Boolean = id in selectedState.snapshot()
+
     fun setSelected(id: ScheduleId, selected: Boolean) {
+        setSelected(mapOf(id to selected))
+    }
+
+    /**
+     * Sets several plans at once (drag-to-select, #959) on the latest decided value, and emits one [SelectionUpdate]
+     * only when the set changed.
+     */
+    fun setSelected(changes: Map<ScheduleId, Boolean>) {
         val current = selectedState.snapshot()
-        val updated = if (selected) current.add(id) else current.remove(id)
+        val updated = current.mutate { ids ->
+            changes.forEach { (id, selected) -> if (selected) ids.add(id) else ids.remove(id) }
+        }
         if (current != updated) {
             selectedState.set(updated)
             latestSelectionUpdate.value = SequencedSelectionUpdate(
@@ -116,8 +133,8 @@ internal class ScheduleListUserInteractionSync(
      * delay; that sync replaces the result when it applies.
      */
     fun toggleSelected(id: ScheduleId) {
-        if (firstSelectionSync.isCompleted.not()) return
-        setSelected(id, selected = id !in selectedState.snapshot())
+        if (isSelectionSynced.not()) return
+        setSelected(id, selected = isSelected(id).not())
     }
 
     /**

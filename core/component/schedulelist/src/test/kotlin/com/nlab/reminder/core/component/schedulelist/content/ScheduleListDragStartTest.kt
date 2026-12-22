@@ -23,8 +23,8 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
 /**
- * The contract rows of #932 that decide whether a long press (#956) or a handle press (#958) starts a drag, and
- * whether the dragged row scales (#958).
+ * The contract rows of #932 that decide whether a long press (#956) or a handle press (#958) starts a drag, whether
+ * the dragged row scales (#958), and whether a selection button press starts drag-to-select (#959).
  *
  * @author Thalys
  */
@@ -118,6 +118,51 @@ class ScheduleListDragStartTest {
     fun `Given a row that is not a schedule or no row, When the handle is pressed, Then no drag starts`() {
         assertThat(canStartFromHandle(item = ScheduleListItem.SubGroupHeader(title = "S")), equalTo(false))
         assertThat(canStartFromHandle(item = null), equalTo(false))
+    }
+
+    private fun canStartDragSelect(
+        item: ScheduleListItem? = genContentItem(),
+        selectionSynced: Boolean = true,
+        dragging: Boolean = false,
+        scrollInProgress: Boolean = false,
+        conditions: ScheduleListContentConditions = ScheduleListContentConditions(selectionMode = true),
+    ): Boolean = scheduleListCanStartDragSelect(
+        item = item,
+        selectionSynced = selectionSynced,
+        dragging = dragging,
+        scrollInProgress = scrollInProgress,
+        conditions = conditions
+    )
+
+    @Test
+    fun `Given selection mode and a synced selection, When the selection button is pressed, Then drag-to-select starts`() {
+        assertThat(canStartDragSelect(), equalTo(true))
+    }
+
+    @Test
+    fun `Given not selection mode, When the selection button is pressed, Then drag-to-select does not start`() {
+        assertThat(canStartDragSelect(conditions = ScheduleListContentConditions()), equalTo(false))
+    }
+
+    @Test
+    fun `Given no selection sync yet, When the selection button is pressed, Then drag-to-select does not start`() {
+        assertThat(canStartDragSelect(selectionSynced = false), equalTo(false))
+    }
+
+    @Test
+    fun `Given a drag running, When the selection button is pressed, Then drag-to-select does not start`() {
+        assertThat(canStartDragSelect(dragging = true), equalTo(false))
+    }
+
+    @Test
+    fun `Given the list scrolling when the press arrives, When the selection button is pressed, Then it does not start`() {
+        assertThat(canStartDragSelect(scrollInProgress = true), equalTo(false))
+    }
+
+    @Test
+    fun `Given a row that is not a schedule or no row, When pressed, Then drag-to-select does not start`() {
+        assertThat(canStartDragSelect(item = ScheduleListItem.SubGroupHeader(title = "S")), equalTo(false))
+        assertThat(canStartDragSelect(item = null), equalTo(false))
     }
 
     @Test

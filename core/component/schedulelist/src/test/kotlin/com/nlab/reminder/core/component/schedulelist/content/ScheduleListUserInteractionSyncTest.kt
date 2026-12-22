@@ -468,9 +468,79 @@ class ScheduleListUserInteractionSyncTest {
             assertThat(received.last(), equalTo(SelectionUpdate(selectedIds = emptySet())))
         }
 
+    @Test
+    fun `Given nothing synced, When selection read, Then it is not synced and nothing is selected`() = runTest {
+        val sync = createSync(backgroundScope)
+
+        assertThat(sync.isSelectionSynced, equalTo(false))
+        assertThat(sync.isSelected(ID_1), equalTo(false))
+    }
+
+    @Test
+    fun `Given selection synced, When selection read, Then it is the latest decided value`() = runTest {
+        val sync = createSync(backgroundScope)
+        sync.syncSelected(persistentSetOf(ID_1))
+        runCurrent()
+
+        sync.setSelected(ID_2, selected = true)
+
+        assertThat(sync.isSelectionSynced, equalTo(true))
+        assertThat(sync.isSelected(ID_1), equalTo(true))
+        assertThat(sync.isSelected(ID_2), equalTo(true))
+    }
+
+    @Test
+    fun `Given selection synced, When several plans set at once, Then the set changes at once and is emitted once`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            val received = mutableListOf<SelectionUpdate>()
+            forwardSelectionUpdates(sync, started = MutableStateFlow(true), MutableStateFlow { received += it })
+            sync.syncSelected(persistentSetOf(ID_1))
+            runCurrent()
+
+            sync.setSelected(mapOf(ID_1 to false, ID_2 to true, ID_3 to true))
+            runCurrent()
+
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_2, ID_3)))
+            assertThat(received, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_2, ID_3)))))
+        }
+
+    @Test
+    fun `Given selection synced, When plans set to the values they have, Then nothing is emitted`() = runTest {
+        val sync = createSync(backgroundScope)
+        val received = mutableListOf<SelectionUpdate>()
+        forwardSelectionUpdates(sync, started = MutableStateFlow(true), MutableStateFlow { received += it })
+        sync.syncSelected(persistentSetOf(ID_1))
+        runCurrent()
+
+        sync.setSelected(mapOf(ID_1 to true, ID_2 to false))
+        runCurrent()
+
+        assertThat(received, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given a sync waiting for its delay, When plans set at once and the sync applies, Then the sync replaces them`() =
+        runTest {
+            val sync = createSync(backgroundScope)
+            sync.syncSelected(persistentSetOf())
+            runCurrent()
+            sync.syncSelected(persistentSetOf(ID_3))
+
+            sync.setSelected(mapOf(ID_1 to true, ID_2 to true))
+            runCurrent()
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_1, ID_2)))
+
+            advanceTimeBy(SYNC_DELAY)
+            runCurrent()
+            assertThat(sync.selectedIds.value, equalTo(persistentSetOf(ID_3)))
+            assertThat(sync.isSelected(ID_1), equalTo(false))
+        }
+
     companion object {
         private val ID_1 = ScheduleId(rawId = 1)
         private val ID_2 = ScheduleId(rawId = 2)
+        private val ID_3 = ScheduleId(rawId = 3)
         private val SYNC_DELAY = 300.milliseconds
     }
 }
