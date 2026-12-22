@@ -1,7 +1,7 @@
 # Starts the app from a clean state on the Home screen.
 # SCHEDULE_LIST_IMPL (maestro test -e SCHEDULE_LIST_IMPL=compose) picks the list
-# implementation; it is view when not given. The app ignores the argument until
-# #953 adds the debug toggle, so today it is always the View list.
+# implementation; it is view when not given. The debug app saves the value and shows
+# that list (#953); a release build ignores it and always shows the View list.
 appId: com.nlab.reminder.debug
 ---
 - launchApp:

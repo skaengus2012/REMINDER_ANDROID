@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
@@ -75,6 +76,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
+import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.ui.LocalTimeZone
 import kotlinx.collections.immutable.PersistentSet
@@ -167,6 +169,7 @@ internal fun ScheduleListLazyContent(
     val currentOnCompletionUpdated by rememberUpdatedState(onCompletionUpdated)
     val currentOnItemPositionUpdated by rememberUpdatedState(onItemPositionUpdated)
 
+<<<<<<< HEAD
     val dragController = remember(listState, coroutineScope) {
         ScheduleListDragController(
             listState = listState,
@@ -176,9 +179,52 @@ internal fun ScheduleListLazyContent(
                 val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
                     (newDisplay as? ScheduleListDisplay.Shown)?.items
                 if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
+||||||| 1b20b0d2
+    LaunchedEffect(listState, lifecycle) {
+        snapshotFlow { currentAdaptation }
+            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
+            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .flowOn(Dispatchers.Default)
+            .flowWithLifecycle(lifecycle)
+            .collect { newDisplay ->
+                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+                // The same rows again (a replay seen again after returning from the background) need no restore.
+                val isSameItems = (display as? ScheduleListDisplay.Shown)?.items ===
+                    (newDisplay as? ScheduleListDisplay.Shown)?.items
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
+=======
+    LaunchedEffect(listState, lifecycle) {
+        snapshotFlow { currentAdaptation }
+            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
+            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .flowOn(Dispatchers.Default)
+            .flowWithLifecycle(lifecycle)
+            .collect { newDisplay ->
+                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+                // The same display collected again (after returning from the background) needs no restore. A new
+                // replay usually brings the same items instance, so the stamp tells the two apart.
+                val previous = display as? ScheduleListDisplay.Shown
+                val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
+                    previous != null &&
+                    previous.items === newDisplay.items &&
+                    previous.replayStamp == newDisplay.replayStamp
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
+>>>>>>> origin/feature/issue954
                     currentTimingFormatter.releaseCache()
                 }
+<<<<<<< HEAD
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+||||||| 1b20b0d2
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
+                    val index = listState.firstVisibleItemIndex
+                    val offset = listState.firstVisibleItemScrollOffset
+                    display = newDisplay
+=======
+                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
+                    val index = listState.firstVisibleItemIndex
+                    val offset = listState.firstVisibleItemScrollOffset
+                    display = newDisplay
+>>>>>>> origin/feature/issue954
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
                         index = listState.firstVisibleItemIndex.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
@@ -204,32 +250,38 @@ internal fun ScheduleListLazyContent(
             .collect(dragController::offer)
     }
 
+    // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
+    // through rememberUpdatedState, so a new lambda from the caller never restarts a forwarder.
     LaunchedEffect(userInteractionSync, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snapshotFlow { currentAdaptation }
-                .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
-                .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
-                .flowOn(Dispatchers.Default)
-                .collect { interaction ->
-                    userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
-                    if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
-                    userInteractionSync.syncSelected(interaction.selectedIds)
-                }
+        launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                snapshotFlow { currentAdaptation }
+                    .filterIsInstance<ScheduleListItemsAdaptation.Exist>()
+                    .map { adaptation -> scheduleListUserInteractionOf(adaptation.items) }
+                    .flowOn(Dispatchers.Default)
+                    .collect { interaction ->
+                        userInteractionSync.syncCompletionChecked(interaction.completionCheckedIds)
+                        if (completionSynced.not()) awaitedCompletionIds = interaction.completionCheckedIds
+                        userInteractionSync.syncSelected(interaction.selectedIds)
+                    }
+            }
+        }
+        launch {
+            // snapshotFlow emits the current consumer as soon as it is collected, without suspending first, as
+            // forwardCompletionUpdates requires.
+            userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
+        }
+        launch {
+            userInteractionSync.forwardSelectionUpdates(
+                started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
+                consumers = snapshotFlow { currentOnSelectionUpdated }
+            )
         }
     }
     LaunchedEffect(completionCheckedIds) {
         snapshotFlow { awaitedCompletionIds.let { awaited -> awaited != null && awaited == completionCheckedIds.value } }
             .first { shown -> shown }
         completionSynced = true
-    }
-    LaunchedEffect(userInteractionSync) {
-        userInteractionSync.forwardCompletionUpdates(consumers = snapshotFlow { currentOnCompletionUpdated })
-    }
-    LaunchedEffect(userInteractionSync, lifecycle) {
-        userInteractionSync.forwardSelectionUpdates(
-            started = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-            consumers = snapshotFlow { currentOnSelectionUpdated }
-        )
     }
 
     if (toolbarState != null) {
@@ -287,10 +339,16 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
+<<<<<<< HEAD
         // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
+||||||| 1b20b0d2
+        val keys = remember(items) { scheduleListItemKeys(items) }
+=======
+>>>>>>> origin/feature/issue954
         val keys = currentDisplay.keys
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
+<<<<<<< HEAD
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The gesture is not restarted on recomposition, so it reads these through State.
@@ -301,9 +359,45 @@ internal fun ScheduleListLazyContent(
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         val itemContent: @Composable (item: ScheduleListItem, rowDragging: Boolean, isMirror: Boolean, Modifier) -> Unit =
             { item, rowDragging, isMirror, itemModifier ->
+||||||| 1b20b0d2
+        LazyColumn(
+            modifier = modifier.drawVerticalScrollbar(
+                state = listState,
+                alpha = { scrollbarAlpha.value },
+                color = scrollbarColor,
+                bottomContentPadding = listBottomScrollPadding
+            ),
+            state = listState,
+            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+        ) {
+            items(
+                count = items.size,
+                key = { index -> keys[index] },
+                contentType = { index -> scheduleListItemContentType(items[index]) }
+            ) { index ->
+=======
+        // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
+        val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
+        LazyColumn(
+            modifier = modifier.drawVerticalScrollbar(
+                state = listState,
+                alpha = scrollbarAlpha,
+                color = scrollbarColor,
+                bottomContentPadding = listBottomScrollPadding
+            ),
+            state = listState,
+            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+        ) {
+            items(
+                count = items.size,
+                key = { index -> keys[index] },
+                contentType = { index -> scheduleListItemContentType(items[index]) }
+            ) { index ->
+>>>>>>> origin/feature/issue954
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
+                    horizontalPadding = horizontalPadding,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
                     timingTextOf = timingTextOf,
@@ -396,12 +490,18 @@ internal fun ScheduleListLazyContent(
     }
 }
 
-private fun LazyListState.toolbarBackgroundAlpha(): Float {
+private fun LazyListState.toolbarBackgroundAlpha(): Float? {
     val firstVisibleIndex = firstVisibleItemIndex
-    val firstVisibleSize = layoutInfo.visibleItemsInfo
-        .firstOrNull { it.index == firstVisibleIndex }
-        ?.size
-        ?: 0
+    val visibleItems = layoutInfo.visibleItemsInfo
+    var firstVisibleSize = 0
+    // An index loop, because this runs on every scrolled frame and an iterator would be allocated each time.
+    for (i in visibleItems.indices) {
+        val item = visibleItems[i]
+        if (item.index == firstVisibleIndex) {
+            firstVisibleSize = item.size
+            break
+        }
+    }
     return scheduleListToolbarBackgroundAlpha(
         firstVisibleIndex = firstVisibleIndex,
         firstVisibleOffset = firstVisibleItemScrollOffset,
