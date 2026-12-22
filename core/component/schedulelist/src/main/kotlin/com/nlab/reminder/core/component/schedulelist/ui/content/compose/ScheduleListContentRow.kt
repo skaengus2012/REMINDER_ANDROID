@@ -117,7 +117,10 @@ import kotlin.math.roundToInt
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read only in layout and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
- * @param onSelectionPress a press on the selection button (#955: flips the selection; #959: drag-to-select).
+ * @param onSelectionPress a DOWN on the selection button, with its pointer; the list's drag-to-select gesture starts
+ * from it (#959).
+ * @param onSelectionClick the selection button's accessibility click (TalkBack), which has no pointer: flips the
+ * selection (#955).
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
  *
  * @author Thalys
@@ -139,7 +142,8 @@ internal fun ScheduleListContentRow(
     isMirror: Boolean = false,
     selected: Boolean = false,
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
-    onSelectionPress: () -> Unit = {},
+    onSelectionPress: (PointerId) -> Unit = {},
+    onSelectionClick: () -> Unit = {},
     onHandlePress: (PointerId) -> Unit = {},
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
@@ -212,6 +216,7 @@ internal fun ScheduleListContentRow(
                     selected = selected,
                     enabled = interaction.selectionButtonEnabled && isMirror.not(),
                     onPress = onSelectionPress,
+                    onClick = onSelectionClick,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
                         .graphicsLayer { alpha = geometry().selectionAlpha }
@@ -392,11 +397,13 @@ private fun CompleteButton(
 private fun SelectionButton(
     selected: Boolean,
     enabled: Boolean,
-    onPress: () -> Unit,
+    onPress: (PointerId) -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(StringIds.content_description_select)
     val currentOnPress by rememberUpdatedState(onPress)
+    val currentOnClick by rememberUpdatedState(onClick)
     val ringColor = PlaneatTheme.colors.content3
     val markColor = PlaneatTheme.colors.point1
     val selectedMark = painterResource(R.drawable.ic_schedule_select_on)
@@ -410,21 +417,22 @@ private fun SelectionButton(
                 this.selected = selected
                 if (enabled) {
                     onClick {
-                        currentOnPress()
+                        currentOnClick()
                         true
                     }
                 } else {
                     disabled()
                 }
             }
-            // A touch flips through the down only and TalkBack through the action only, so adding `clickable` here
-            // would flip twice on a tap.
+            // A touch reports its down, and the list starts drag-to-select from it, which flips this plan first (#959);
+            // TalkBack uses the action only. Adding `clickable` here would flip twice on a tap.
             .then(
                 if (enabled) {
                     Modifier.pointerInput(Unit) {
                         awaitEachGesture {
-                            awaitFirstDown()
-                            currentOnPress()
+                            // Also a DOWN another modifier consumed: whether drag-to-select starts is the list's decision.
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            currentOnPress(down.id)
                         }
                     }
                 } else {

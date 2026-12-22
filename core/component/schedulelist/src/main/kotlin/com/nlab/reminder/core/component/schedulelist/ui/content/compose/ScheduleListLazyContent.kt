@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartDragSelect
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartHandleDrag
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScaleNeeded
@@ -136,9 +138,10 @@ internal fun ScheduleListLazyContent(
             else item.resource.selected
         }
     }
-    // A press on a selection button flips that plan (#955; #959 replaces this with drag-to-select). Not while the list
-    // scrolls: the View's RecyclerView takes a down that stops a fling, so it never reached the button.
-    val onSelectionPress: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync, listState) {
+    // TalkBack's click on a selection button flips that plan (#955); a touch starts drag-to-select instead (#959),
+    // which flips the start plan first. Not while the list scrolls: the View's RecyclerView takes a down that stops a
+    // fling, so it never reached the button.
+    val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync, listState) {
         { item ->
             if (listState.isScrollInProgress.not()) {
                 userInteractionSync.toggleSelected(item.resource.schedule.id)
@@ -192,6 +195,21 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(dragController) {
         onDispose { dragController.dispose() }
     }
+    val dragSelectController = remember(listState, coroutineScope, userInteractionSync) {
+        ScheduleListDragSelectController(
+            listState = listState,
+            scope = coroutineScope,
+            isSelected = userInteractionSync::isSelected,
+            onSelection = userInteractionSync::setSelected
+        )
+    }
+    DisposableEffect(dragSelectController) {
+        onDispose { dragSelectController.end() }
+    }
+    // Leaving selection mode ends drag-to-select; the rest of its gesture stays consumed (#959).
+    LaunchedEffect(dragSelectController, multiSelectionEnabled) {
+        if (multiSelectionEnabled.not()) dragSelectController.end()
+    }
     val density = LocalDensity.current
     val dragMetrics = remember(density) {
         with(density) {
@@ -203,6 +221,8 @@ internal fun ScheduleListLazyContent(
         }
     }
     SideEffect { dragController.metrics = dragMetrics }
+    val minDragSelectHotspot = with(density) { DragSelectMinHotspot.toPx() }
+    SideEffect { dragSelectController.minHotspotHeight = minDragSelectHotspot }
 
     LaunchedEffect(dragController, lifecycle) {
         snapshotFlow { currentAdaptation }
@@ -304,6 +324,14 @@ internal fun ScheduleListLazyContent(
         val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
         val currentItems by rememberUpdatedState(items)
         val currentKeys by rememberUpdatedState(keys)
+        // The rows drag-to-select reads, in the shown order (#959); set before the layout that follows them.
+        val dragSelectRows = remember(items, keys) {
+            ScheduleListDragSelectRows(
+                keys = keys,
+                ids = items.map { item -> (item as? ScheduleListItem.Content)?.resource?.schedule?.id }
+            )
+        }
+        SideEffect { dragSelectController.rows = dragSelectRows }
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         val itemContent: @Composable (
@@ -318,6 +346,10 @@ internal fun ScheduleListLazyContent(
                 val onHandlePress: (PointerId) -> Unit = remember(key, dragController) {
                     { pointerId -> dragController.reportHandlePress(key, pointerId) }
                 }
+                // A press on the selection button is taken by the list's drag-to-select gesture in the same event (#959).
+                val onSelectionPress: (PointerId) -> Unit = remember(key, dragSelectController) {
+                    { pointerId -> dragSelectController.reportSelectionPress(key, pointerId) }
+                }
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -325,6 +357,7 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
+                    onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
                     timingFormatter = timingFormatter,
                     entryAt = entryAt,
@@ -336,6 +369,13 @@ internal fun ScheduleListLazyContent(
                     modifier = itemModifier
                 )
             }
+
+        if (dragSelectController.isActive) {
+            LaunchedEffect(dragSelectController) {
+                // After each measure, so the range follows a new list and the rows under a still finger (#959).
+                snapshotFlow { listState.layoutInfo }.collect { dragSelectController.update() }
+            }
+        }
 
         if (dragController.reorder.isDragging) {
             LaunchedEffect(dragController) {
@@ -357,10 +397,23 @@ internal fun ScheduleListLazyContent(
             LazyColumn(
                 modifier = modifier
                     .onPlaced { dragController.listCoordinates = it }
+                    // Before the drag, so the drag's long-press wait sees what drag-to-select consumes (#959).
+                    .scheduleListDragSelect(
+                        controller = { dragSelectController },
+                        canStart = { key, scrollInProgress ->
+                            scheduleListCanStartDragSelect(
+                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                selectionSynced = userInteractionSync.isSelectionSynced,
+                                dragging = dragController.isDragging,
+                                scrollInProgress = scrollInProgress,
+                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                            )
+                        }
+                    )
                     .scheduleListDrag(
                         controller = { dragController },
                         canStartLongPress = { key ->
-                            scheduleListCanStartLongPressDrag(
+                            dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
@@ -368,7 +421,7 @@ internal fun ScheduleListLazyContent(
                             )
                         },
                         canStartFromHandle = { key, scrollInProgress ->
-                            scheduleListCanStartHandleDrag(
+                            dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 scrollInProgress = scrollInProgress,
@@ -453,5 +506,8 @@ private val MaxAutoScrollPerFrame = 20.dp
 
 /** The View list's `scrollGuardMargin` (#958). */
 private val ScrollGuardMargin = 24.dp
+
+/** The smallest drag-to-select hotspot, as the View's `ScheduleListSelectionHelper` (#959). */
+private val DragSelectMinHotspot = 120.dp
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
