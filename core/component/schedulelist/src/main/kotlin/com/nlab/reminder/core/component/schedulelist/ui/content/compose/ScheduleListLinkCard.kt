@@ -24,10 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
@@ -210,7 +207,8 @@ private class TintedPainter(
     tint: Color,
 ) : Painter() {
     private val tintFilter = ColorFilter.tint(tint)
-    private var drawAlpha by mutableFloatStateOf(1f)
+    // A plain field: draw() calls applyAlpha() and then onDraw() in the same call, so nothing needs to observe it.
+    private var drawAlpha: Float = 1f
 
     override val intrinsicSize: Size get() = painter.intrinsicSize
 
