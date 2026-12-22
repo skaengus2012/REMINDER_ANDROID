@@ -36,16 +36,9 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 /**
  * One row of the Compose schedule list.
  *
-<<<<<<< HEAD
- * Content rows show only the title until #954, and forms are empty until #963.
-||||||| 6e447702
- * Content rows show only the title until #954. Group headers show only their title until #967, and forms are empty
- * until #963.
-=======
- * Content rows show only the title until #954. Group headers show only their title until #967, and forms are empty
- * until #963. Values that every row shares, such as [horizontalPadding], are read once by the list and passed in,
- * so a row that is composed while scrolling reads no resource or composition local for them.
->>>>>>> origin/feature/issue953
+ * Content rows show only the title until #954, and forms are empty until #963. Values that every row shares, such as
+ * [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling reads no
+ * resource or composition local for them.
  *
  * @author Thalys
  */
@@ -80,28 +73,12 @@ internal fun ScheduleListLazyItem(
             horizontalPadding = horizontalPadding,
             modifier = modifier
         )
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
-            title = item.title,
-            horizontalPadding = horizontalPadding,
-            modifier = modifier
-        )
-        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(
-            title = item.title.toString(),
-            horizontalPadding = horizontalPadding,
-            modifier = modifier
-        )
-<<<<<<< HEAD
         is ScheduleListItem.GroupHeader -> GroupHeaderRow(
             title = item.title,
             subTitle = item.subTitle,
             modifier = modifier
         )
         is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(title = item.title, modifier = modifier)
-||||||| 6e447702
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(title = item.title, modifier = modifier)
-        is ScheduleListItem.SubGroupHeader -> TemporaryTitleRow(title = item.title.toString(), modifier = modifier)
-=======
->>>>>>> origin/feature/issue953
         is ScheduleListItem.Form,
         is ScheduleListItem.FooterForm -> Spacer(modifier = modifier.fillMaxWidth())
     }

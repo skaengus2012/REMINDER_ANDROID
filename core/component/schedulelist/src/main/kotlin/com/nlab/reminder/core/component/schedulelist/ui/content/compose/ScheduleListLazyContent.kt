@@ -36,12 +36,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
 import androidx.compose.ui.draw.clipToBounds
-||||||| 6e447702
-=======
 import androidx.compose.ui.res.dimensionResource
->>>>>>> origin/feature/issue953
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -222,7 +218,8 @@ internal fun ScheduleListLazyContent(
         val keys = currentDisplay.keys
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
-<<<<<<< HEAD
+        // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
+        val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
         // Shared with the sticky header, which scrolls the list when a drag starts on it.
         val overscrollEffect = rememberOverscrollEffect()
         // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
@@ -232,21 +229,11 @@ internal fun ScheduleListLazyContent(
                     .fillMaxSize()
                     .drawVerticalScrollbar(
                         state = listState,
-                        alpha = { scrollbarAlpha.value },
+                        alpha = scrollbarAlpha,
                         color = scrollbarColor,
                         bottomContentPadding = listBottomScrollPadding
                     ),
-||||||| 6e447702
-        LazyColumn(
-            modifier = modifier.drawVerticalScrollbar(
-=======
-        // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
-        val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-        LazyColumn(
-            modifier = modifier.drawVerticalScrollbar(
->>>>>>> origin/feature/issue953
                 state = listState,
-<<<<<<< HEAD
                 contentPadding = PaddingValues(bottom = listBottomScrollPadding),
                 overscrollEffect = overscrollEffect,
             ) {
@@ -258,50 +245,11 @@ internal fun ScheduleListLazyContent(
                     ScheduleListLazyItem(
                         item = items[index],
                         theme = theme,
+                        horizontalPadding = horizontalPadding,
                         onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                         modifier = Modifier.animateItem()
                     )
                 }
-||||||| 6e447702
-                alpha = { scrollbarAlpha.value },
-                color = scrollbarColor,
-                bottomContentPadding = listBottomScrollPadding
-            ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-                ScheduleListLazyItem(
-                    item = items[index],
-                    theme = theme,
-                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = Modifier.animateItem()
-                )
-=======
-                alpha = scrollbarAlpha,
-                color = scrollbarColor,
-                bottomContentPadding = listBottomScrollPadding
-            ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-                ScheduleListLazyItem(
-                    item = items[index],
-                    theme = theme,
-                    horizontalPadding = horizontalPadding,
-                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = Modifier.animateItem()
-                )
->>>>>>> origin/feature/issue953
             }
             // Drawn above the list and its scrollbar, as the View list's sticky header container.
             ScheduleListStickyHeaderOverlay(

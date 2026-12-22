@@ -1,16 +1,8 @@
 # Starts the app from a clean state on the Home screen.
 # SCHEDULE_LIST_IMPL (maestro test -e SCHEDULE_LIST_IMPL=compose) picks the list
-<<<<<<< HEAD
-# implementation; it is view when not given. The app ignores the argument until
-# #953 adds the debug toggle, so today it is always the View list.
-# scheduleListDummy is always none here: only flows that need the debug dummy list turn it on.
-||||||| 6e447702
-# implementation; it is view when not given. The app ignores the argument until
-# #953 adds the debug toggle, so today it is always the View list.
-=======
 # implementation; it is view when not given. The debug app saves the value and shows
 # that list (#953); a release build ignores it and always shows the View list.
->>>>>>> origin/feature/issue953
+# scheduleListDummy is always none here: only flows that need the debug dummy list turn it on.
 appId: com.nlab.reminder.debug
 ---
 - launchApp:
