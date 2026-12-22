@@ -39,6 +39,10 @@ internal class ScheduleListDetailTexts private constructor(
 ) {
     /**
      * The text of [id], when it was built for these [timing] and [tags]; null otherwise.
+     *
+     * The environment is not checked on purpose: after an environment change (for example a new `entryAt` from the
+     * time snapshot stream, with the same items) rows keep the previous text until the background build of the new
+     * one arrives, instead of every visible row building it again on the main thread.
      */
     fun find(id: ScheduleId, timing: ScheduleTiming?, tags: List<Tag>): ScheduleListDetailText? =
         entries[id]?.takeIf { entry -> entry.timing == timing && entry.tags == tags }?.text
