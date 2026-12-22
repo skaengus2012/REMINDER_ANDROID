@@ -76,9 +76,14 @@ internal fun ScheduleListLazyItem(
         is ScheduleListItem.GroupHeader -> GroupHeaderRow(
             title = item.title,
             subTitle = item.subTitle,
+            horizontalPadding = horizontalPadding,
             modifier = modifier
         )
-        is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(title = item.title, modifier = modifier)
+        is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(
+            title = item.title,
+            horizontalPadding = horizontalPadding,
+            modifier = modifier
+        )
         is ScheduleListItem.Form,
         is ScheduleListItem.FooterForm -> Spacer(modifier = modifier.fillMaxWidth())
     }

@@ -24,17 +24,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * A group header row, as `layout_schedule_adapter_list_group_header_default` in the View list. The list rows and
- * the sticky header both draw it.
+ * the sticky header both draw it; [horizontalPadding] is read once by the list.
  *
  * @author Thalys
  */
@@ -42,12 +40,13 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 internal fun GroupHeaderRow(
     title: String,
     subTitle: CharSequence,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.groupHeaderContainer(
             background = PlaneatTheme.colors.bg2,
-            horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
+            horizontalPadding = horizontalPadding
         )
     ) {
         Text(
@@ -69,13 +68,14 @@ internal fun GroupHeaderRow(
 
 /**
  * A sub group header row, as `layout_schedule_adapter_list_group_header_sub_default` in the View list. The list rows
- * and the sticky header both draw it.
+ * and the sticky header both draw it; [horizontalPadding] is read once by the list.
  *
  * @author Thalys
  */
 @Composable
 internal fun SubGroupHeaderRow(
     title: CharSequence,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     HeaderText(
@@ -84,7 +84,7 @@ internal fun SubGroupHeaderRow(
         style = PlaneatTheme.typography.bodyLarge,
         modifier = modifier.groupHeaderContainer(
             background = PlaneatTheme.colors.bg2,
-            horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
+            horizontalPadding = horizontalPadding
         )
     )
 }

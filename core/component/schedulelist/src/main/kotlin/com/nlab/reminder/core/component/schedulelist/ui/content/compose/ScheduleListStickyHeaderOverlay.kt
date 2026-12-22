@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListStickyHeaderIndex
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListStickyHeaderIndices
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListStickyHeaderOffset
@@ -54,6 +55,7 @@ internal fun ScheduleListStickyHeaderOverlay(
     items: List<ScheduleListItem>,
     listState: LazyListState,
     overscrollEffect: OverscrollEffect?,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     val headerIndices = remember(items) { scheduleListStickyHeaderIndices(items) }
@@ -98,8 +100,15 @@ internal fun ScheduleListStickyHeaderOverlay(
     // header keeps going (and flings) when a group header hands over to a sub group header or back.
     Box(modifier = headerModifier) {
         when (val header = items.getOrNull(index)) {
-            is ScheduleListItem.GroupHeader -> GroupHeaderRow(title = header.title, subTitle = header.subTitle)
-            is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(title = header.title)
+            is ScheduleListItem.GroupHeader -> GroupHeaderRow(
+                title = header.title,
+                subTitle = header.subTitle,
+                horizontalPadding = horizontalPadding
+            )
+            is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(
+                title = header.title,
+                horizontalPadding = horizontalPadding
+            )
             else -> Unit
         }
     }

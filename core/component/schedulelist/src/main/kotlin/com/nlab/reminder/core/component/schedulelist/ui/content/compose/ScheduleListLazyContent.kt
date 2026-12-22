@@ -255,7 +255,8 @@ internal fun ScheduleListLazyContent(
             ScheduleListStickyHeaderOverlay(
                 items = items,
                 listState = listState,
-                overscrollEffect = overscrollEffect
+                overscrollEffect = overscrollEffect,
+                horizontalPadding = horizontalPadding
             )
         }
     }
