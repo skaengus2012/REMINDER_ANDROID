@@ -19,7 +19,6 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -37,7 +36,8 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
  * The header of the first visible row, pinned at the top of the list, as `StickyHeaderHelper` does for the View list.
  * The next header pushes it up.
  *
- * - It recomposes only when the pinned header changes; scrolling only moves it, in the placement step.
+ * - It recomposes only when the pinned header changes; scrolling only moves it, in the placement step. A new pinned
+ *   header therefore shows one frame after the first visible row changes; the push-up offset uses the newest rows.
  * - It takes taps and long presses, so no row under it is clicked or focused (the View list lets them through, an
  *   intended difference). A drag that starts on it scrolls and flings the list through [listState], and the stretch
  *   is drawn by the list through the shared [overscrollEffect].
@@ -92,7 +92,6 @@ internal fun ScheduleListStickyHeaderOverlay(
             // A drag down shows earlier rows, as on the list itself.
             reverseDirection = true
         )
-        .fillMaxWidth()
     when (val header = items.getOrNull(index)) {
         is ScheduleListItem.GroupHeader -> GroupHeaderRow(
             title = header.title,

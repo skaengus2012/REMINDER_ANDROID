@@ -45,6 +45,7 @@ class ScheduleListStickyHeaderTest {
 
     @Test
     fun `Given no header at or before the first visible row, When sticky header found, Then there is none`() {
+        assertThat(scheduleListStickyHeaderIndex(headerIndices = listOf(3, 8), firstVisibleIndex = 0), nullValue())
         assertThat(scheduleListStickyHeaderIndex(headerIndices = listOf(3, 8), firstVisibleIndex = 2), nullValue())
         assertThat(scheduleListStickyHeaderIndex(headerIndices = emptyList(), firstVisibleIndex = 5), nullValue())
     }
@@ -71,7 +72,7 @@ class ScheduleListStickyHeaderTest {
         val offset = scheduleListStickyHeaderOffset(
             stickyIndex = 3,
             headerIndices = listOf(3, 20),
-            visibleRows = rows(4 to -10, 5 to 40, 6 to 90),
+            visibleRows = listOf(4 to -10, 5 to 40, 6 to 90),
             stickyHeight = 60
         )
 
@@ -83,7 +84,7 @@ class ScheduleListStickyHeaderTest {
         val offset = scheduleListStickyHeaderOffset(
             stickyIndex = 20,
             headerIndices = listOf(3, 20),
-            visibleRows = rows(21 to -5, 22 to 30),
+            visibleRows = listOf(21 to -5, 22 to 30),
             stickyHeight = 60
         )
 
@@ -95,7 +96,7 @@ class ScheduleListStickyHeaderTest {
         val offset = scheduleListStickyHeaderOffset(
             stickyIndex = 3,
             headerIndices = listOf(3, 6),
-            visibleRows = rows(4 to -10, 5 to 40, 6 to 90),
+            visibleRows = listOf(4 to -10, 5 to 40, 6 to 90),
             stickyHeight = 60
         )
 
@@ -107,7 +108,7 @@ class ScheduleListStickyHeaderTest {
         val offset = scheduleListStickyHeaderOffset(
             stickyIndex = 3,
             headerIndices = listOf(3, 5),
-            visibleRows = rows(4 to 0, 5 to 60),
+            visibleRows = listOf(4 to 0, 5 to 60),
             stickyHeight = 60
         )
 
@@ -119,7 +120,7 @@ class ScheduleListStickyHeaderTest {
         val offset = scheduleListStickyHeaderOffset(
             stickyIndex = 3,
             headerIndices = listOf(3, 5, 9),
-            visibleRows = rows(4 to -30, 5 to 25, 6 to 85),
+            visibleRows = listOf(4 to -30, 5 to 25, 6 to 85),
             stickyHeight = 60
         )
 
@@ -127,15 +128,41 @@ class ScheduleListStickyHeaderTest {
     }
 
     @Test
-    fun `Given the next header is at the very top, When offset computed, Then the sticky header is pushed out by its height`() {
+    fun `Given the next header just reached the top, When offset computed, Then the sticky header is pushed out`() {
+        // The sticky index is a frame older than the rows: header 4 is already the first visible row.
         val offset = scheduleListStickyHeaderOffset(
             stickyIndex = 3,
             headerIndices = listOf(3, 4),
-            visibleRows = rows(4 to 0, 5 to 60),
+            visibleRows = listOf(4 to 0, 5 to 60),
             stickyHeight = 60
         )
 
         assertThat(offset, equalTo(-60))
+    }
+
+    @Test
+    fun `Given a fast scroll skipped a header, When offset computed, Then the first header from the first visible row pushes`() {
+        // The sticky index is a frame older than the rows: header 6 already scrolled past, header 9 is visible.
+        val offset = scheduleListStickyHeaderOffset(
+            stickyIndex = 3,
+            headerIndices = listOf(3, 6, 9),
+            visibleRows = listOf(7 to -40, 8 to 0, 9 to 20, 10 to 80),
+            stickyHeight = 60
+        )
+
+        assertThat(offset, equalTo(-40))
+    }
+
+    @Test
+    fun `Given a sticky index that is not a header, When offset computed, Then the next header still pushes`() {
+        val offset = scheduleListStickyHeaderOffset(
+            stickyIndex = 2,
+            headerIndices = listOf(3, 5),
+            visibleRows = listOf(4 to -10, 5 to 30),
+            stickyHeight = 60
+        )
+
+        assertThat(offset, equalTo(-30))
     }
 
     @Test
@@ -150,6 +177,17 @@ class ScheduleListStickyHeaderTest {
         assertThat(offset, equalTo(0))
     }
 
-    private fun rows(vararg indexAndOffset: Pair<Int, Int>): List<ScheduleListVisibleRow> =
-        indexAndOffset.map { (index, offset) -> ScheduleListVisibleRow(index = index, offset = offset) }
+    private fun scheduleListStickyHeaderOffset(
+        stickyIndex: Int,
+        headerIndices: List<Int>,
+        visibleRows: List<Pair<Int, Int>>,
+        stickyHeight: Int,
+    ): Int = scheduleListStickyHeaderOffset(
+        stickyIndex = stickyIndex,
+        headerIndices = headerIndices,
+        visibleRowCount = visibleRows.size,
+        indexAt = { visibleRows[it].first },
+        offsetAt = { visibleRows[it].second },
+        stickyHeight = stickyHeight
+    )
 }

@@ -20,13 +20,6 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.StickyHeaderItem
 
 /**
- * A row the list shows: its index in the list and the top of the row, measured from the top of the list.
- *
- * @author Thalys
- */
-internal data class ScheduleListVisibleRow(val index: Int, val offset: Int)
-
-/**
  * The positions of the rows that can stick to the top of the list (group and sub group headers), in order.
  * Computed once for each list of rows.
  *
@@ -51,34 +44,17 @@ internal fun scheduleListStickyHeaderIndex(headerIndices: List<Int>, firstVisibl
 }
 
 /**
- * How far the sticky header moves up, as 0 or a negative value. The next header after the sticky one pushes it up
- * once that header's top is above the sticky header's bottom; until then the sticky header sits at the top.
- * Same rule as the View list (`StickyHeaderHelper`).
+ * How far the sticky header moves up, as 0 or a negative value. The first header after the sticky one that the list
+ * shows pushes it up once that header's top is above the sticky header's bottom; until then the sticky header sits at
+ * the top. Same rule as the View list (`StickyHeaderHelper.adjustTranslation`).
+ *
+ * The visible rows are read through [indexAt] and [offsetAt], so the caller does not build a list on every layout
+ * pass. They may be a frame newer than [stickyIndex], so the next header is looked up from the first visible row too.
  *
  * @param stickyIndex from [scheduleListStickyHeaderIndex]
  * @param headerIndices from [scheduleListStickyHeaderIndices]
- * @param visibleRows the rows the list shows, in order
+ * @param visibleRowCount how many rows the list shows; [indexAt] and [offsetAt] take 0 until this count, in order
  * @param stickyHeight the measured height of the sticky header
- * @author Thalys
- */
-internal fun scheduleListStickyHeaderOffset(
-    stickyIndex: Int,
-    headerIndices: List<Int>,
-    visibleRows: List<ScheduleListVisibleRow>,
-    stickyHeight: Int,
-): Int = scheduleListStickyHeaderOffset(
-    stickyIndex = stickyIndex,
-    headerIndices = headerIndices,
-    visibleRowCount = visibleRows.size,
-    indexAt = { visibleRows[it].index },
-    offsetAt = { visibleRows[it].offset },
-    stickyHeight = stickyHeight
-)
-
-/**
- * [scheduleListStickyHeaderOffset] that reads the visible rows through [indexAt] and [offsetAt], so the caller does
- * not build a list on every layout pass.
- *
  * @author Thalys
  */
 internal inline fun scheduleListStickyHeaderOffset(
@@ -89,11 +65,10 @@ internal inline fun scheduleListStickyHeaderOffset(
     offsetAt: (Int) -> Int,
     stickyHeight: Int,
 ): Int {
-    val stickyPosition = headerIndices.binarySearch(stickyIndex)
-    if (stickyPosition < 0) return 0
-    // The sticky header is the last one at or before the first visible row, so the next one is the first header
-    // that can be visible below it.
-    val nextHeaderIndex = headerIndices.getOrNull(stickyPosition + 1) ?: return 0
+    if (visibleRowCount == 0) return 0
+    val searchFrom = maxOf(stickyIndex + 1, indexAt(0))
+    val found = headerIndices.binarySearch(searchFrom)
+    val nextHeaderIndex = headerIndices.getOrNull(if (found >= 0) found else -found - 1) ?: return 0
     for (row in 0 until visibleRowCount) {
         if (indexAt(row) != nextHeaderIndex) continue
         val nextHeaderTop = offsetAt(row)

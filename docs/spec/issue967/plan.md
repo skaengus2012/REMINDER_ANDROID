@@ -16,16 +16,18 @@ Pure functions in `content`:
 - `scheduleListStickyHeaderIndices(items)`: positions of `StickyHeaderItem` rows, once per item list.
 - `scheduleListStickyHeaderIndex(headerIndices, firstVisibleIndex)`: the last header at or before the first visible
   row (binary search), or null. Same rule as `ScheduleListStickyHeaderAdapter.findStickyHeaderForItem`.
-- `scheduleListStickyHeaderOffset(stickyIndex, headerIndices, visibleItems, stickyHeight)`: the first header after the
-  sticky one among the visible rows (from `max(sticky + 1, firstVisible)`); offset `min(0, nextTop - height)` when
-  its top is less than or equal to the height, else 0. Same as `StickyHeaderHelper.adjustTranslation`.
+- `scheduleListStickyHeaderOffset(stickyIndex, headerIndices, visibleRowCount, indexAt, offsetAt, stickyHeight)`:
+  the first header at or after `max(sticky + 1, firstVisible)` among the visible rows; offset
+  `min(0, nextTop - height)` when its top is less than or equal to the height, else 0. Same as
+  `StickyHeaderHelper.adjustTranslation`. The rows are read through lambdas so a layout pass builds no list, and the
+  search starts from the first visible row because the rows can be a frame newer than the pinned index.
 - The incremental index tracking of the View adapter is not ported: Compose gets a whole list each time.
 
 ### D2. Overlay (FR-4 to FR-7, NFR-3)
 - `ScheduleListLazyContent` wraps the `LazyColumn` in a `Box` (the caller's modifier moves to the Box) and adds
   `ScheduleListStickyHeaderOverlay` after it, in its own file.
 - The pinned index comes from `derivedStateOf` over `firstVisibleItemIndex`, so the overlay recomposes only when the
-  header changes. The offset is read in the placement block of `Modifier.layout` from `layoutInfo` and the overlay's
+  header changes; a new pinned header therefore shows one frame after the first visible row changes. The offset is read in the placement block of `Modifier.layout` from `layoutInfo` and the overlay's
   own height, so scrolling only re-places it.
 - Drawn above the scrollbar, as the View container covers the RecyclerView's scrollbar.
 - Rotation: the list state restores the first visible index, so the first frame pins the right header.
@@ -71,7 +73,8 @@ id-contract gains the launch argument and the overlay tag.
 
 ## Tasks
 1. Sticky header functions with tests (none before the first row, header is the first row, partly visible row,
-   push-up partway, top equal to the height, next header not visible, empty visible list).
+   push-up partway, top equal to the height, next header not visible, empty visible list, a pinned index a frame
+   older than the rows).
    - **Verify**: harness `ScheduleListStickyHeaderTest`
 2. Dummy list with tests (0, 1 and many plans, with and without HeadlinePadding and trailing rows, line flags, keys
    unique).
@@ -96,3 +99,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
+| 2026-12-22 | Review round 1: next header searched from the first visible row (a pinned index can be a frame old), one offset function with lambdas, Maestro rotation value and screenshots, note that the Compose tap check needs #954 | Code review |
