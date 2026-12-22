@@ -41,7 +41,7 @@ import androidx.compose.ui.semantics.semantics
 internal fun ScheduleListDragLayer(
     dragController: ScheduleListDragController,
     visible: Boolean,
-    mirrorContent: @Composable (draggedKey: String) -> Unit,
+    mirrorContent: @Composable (draggedKey: Any) -> Unit,
     content: @Composable () -> Unit,
 ) {
     val appOverlay = LocalScheduleListDragOverlay.current
@@ -62,7 +62,7 @@ private fun DragMirrorRegistration(
     overlay: ScheduleListDragOverlayState,
     dragController: ScheduleListDragController,
     visible: Boolean,
-    mirrorContent: @Composable (draggedKey: String) -> Unit,
+    mirrorContent: @Composable (draggedKey: Any) -> Unit,
 ) {
     val localContext = currentCompositionLocalContext
     val currentLocalContext by rememberUpdatedState(localContext)
@@ -71,7 +71,7 @@ private fun DragMirrorRegistration(
     DisposableEffect(overlay, dragController, owner, visible) {
         // The controller shows and hides the mirror from the gesture and the drop, outside composition, so the
         // overlay draws it in the same frame in which the row turns invisible (and back).
-        val presenter: (String?) -> Unit = { key ->
+        val presenter: (Any?) -> Unit = { key ->
             if (key == null || visible.not()) {
                 overlay.hide(owner)
             } else {
