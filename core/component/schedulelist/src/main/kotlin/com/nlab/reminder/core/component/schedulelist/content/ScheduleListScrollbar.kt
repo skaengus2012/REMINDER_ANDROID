@@ -19,7 +19,8 @@ package com.nlab.reminder.core.component.schedulelist.content
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.transformLatest
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -82,18 +83,37 @@ internal fun computeScrollbarThumb(
 }
 
 /**
- * Whether the scrollbar is shown: at once while scrolling, and until [hideDelay] after scrolling stops, as the
- * platform scrollbar does before it fades out.
+ * The value [toScrollbarVisibility] takes while no scroll is in progress.
  *
  * @author Thalys
  */
-internal fun Flow<Boolean>.toScrollbarVisibility(
+internal const val SCROLLBAR_NOT_SCROLLING: Long = Long.MIN_VALUE
+
+/**
+ * Packs a scroll position (first visible index and its offset) into one value for [toScrollbarVisibility], so
+ * reading it on every frame allocates nothing.
+ *
+ * @author Thalys
+ */
+internal fun scrollbarScrollPosition(index: Int, offset: Int): Long =
+    (index.toLong() shl 32) or (offset.toLong() and 0xFFFFFFFFL)
+
+/**
+ * Whether the scrollbar is shown, as the platform scrollbar of the View list does: it shows when a scroll moves the
+ * list, and hides [hideDelay] after the last move, before it fades out. A finger held still during a drag does not
+ * keep it shown. A position that changes while no scroll is in progress (rows added above) does not show it.
+ *
+ * @receiver the scroll position from [scrollbarScrollPosition] while a scroll is in progress, otherwise
+ * [SCROLLBAR_NOT_SCROLLING].
+ * @author Thalys
+ */
+internal fun Flow<Long>.toScrollbarVisibility(
     hideDelay: Duration = 300.milliseconds
-): Flow<Boolean> = distinctUntilChanged()
-    .mapLatest { scrolling ->
-        if (scrolling.not()) {
-            delay(hideDelay)
-        }
-        scrolling
+): Flow<Boolean> = filter { it != SCROLLBAR_NOT_SCROLLING }
+    .distinctUntilChanged()
+    .transformLatest {
+        emit(true)
+        delay(hideDelay)
+        emit(false)
     }
     .distinctUntilChanged()

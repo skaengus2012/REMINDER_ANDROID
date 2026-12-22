@@ -109,29 +109,29 @@ class ScheduleListScrollbarTest {
     }
 
     @Test
-    fun `Given not scrolling, When visibility collected, Then scrollbar is hidden after the hide delay`() = runTest {
-        val scrolling = MutableStateFlow(false)
+    fun `Given no scroll, When visibility collected, Then scrollbar never shows`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
         val visibilities = mutableListOf<Boolean>()
-        backgroundScope.launch { scrolling.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
+        backgroundScope.launch { positions.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
 
-        advanceTimeBy(HIDE_DELAY)
+        advanceTimeBy(HIDE_DELAY * 2)
         runCurrent()
 
-        assertThat(visibilities, equalTo(listOf(false)))
+        assertThat(visibilities, equalTo(emptyList()))
     }
 
     @Test
-    fun `Given scrolling starts, When visibility collected, Then scrollbar shows at once and hides after the delay`() = runTest {
-        val scrolling = MutableStateFlow(false)
+    fun `Given a scroll moves the list, When visibility collected, Then scrollbar shows and hides after the delay`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
         val visibilities = mutableListOf<Boolean>()
-        backgroundScope.launch { scrolling.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
+        backgroundScope.launch { positions.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
         runCurrent()
 
-        scrolling.value = true
+        positions.value = scrollbarScrollPosition(index = 0, offset = 10)
         runCurrent()
         assertThat(visibilities, equalTo(listOf(true)))
 
-        scrolling.value = false
+        positions.value = SCROLLBAR_NOT_SCROLLING
         advanceTimeBy(HIDE_DELAY - 1.milliseconds)
         runCurrent()
         assertThat(visibilities, equalTo(listOf(true)))
@@ -142,20 +142,60 @@ class ScheduleListScrollbarTest {
     }
 
     @Test
-    fun `Given scrolling stopped, When scrolling starts again within the delay, Then scrollbar stays shown`() = runTest {
-        val scrolling = MutableStateFlow(true)
+    fun `Given a finger held still during a drag, When visibility collected, Then scrollbar hides after the delay`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
         val visibilities = mutableListOf<Boolean>()
-        backgroundScope.launch { scrolling.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
+        backgroundScope.launch { positions.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
         runCurrent()
 
-        scrolling.value = false
-        advanceTimeBy(HIDE_DELAY / 2)
+        positions.value = scrollbarScrollPosition(index = 2, offset = 0)
+        advanceTimeBy(HIDE_DELAY)
         runCurrent()
-        scrolling.value = true
-        advanceTimeBy(HIDE_DELAY * 2)
+
+        assertThat(visibilities, equalTo(listOf(true, false)))
+    }
+
+    @Test
+    fun `Given the list keeps moving, When visibility collected, Then scrollbar stays shown`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
+        val visibilities = mutableListOf<Boolean>()
+        backgroundScope.launch { positions.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
         runCurrent()
+
+        repeat(5) { step ->
+            positions.value = scrollbarScrollPosition(index = 0, offset = step * 10)
+            advanceTimeBy(HIDE_DELAY / 2)
+            runCurrent()
+        }
 
         assertThat(visibilities, equalTo(listOf(true)))
+    }
+
+    @Test
+    fun `Given a scroll starts where the last one ended, When visibility collected, Then scrollbar waits for a move`() = runTest {
+        val position = scrollbarScrollPosition(index = 3, offset = 5)
+        val positions = MutableStateFlow(position)
+        val visibilities = mutableListOf<Boolean>()
+        backgroundScope.launch { positions.toScrollbarVisibility(hideDelay = HIDE_DELAY).collect(visibilities::add) }
+        advanceTimeBy(HIDE_DELAY)
+        runCurrent()
+
+        positions.value = SCROLLBAR_NOT_SCROLLING
+        runCurrent()
+        positions.value = position
+        advanceTimeBy(HIDE_DELAY)
+        runCurrent()
+
+        assertThat(visibilities, equalTo(listOf(true, false)))
+    }
+
+    @Test
+    fun `Given index and offset, When packed, Then each pair gets its own value`() {
+        val indexOne = scrollbarScrollPosition(index = 1, offset = 0)
+        val offsetOne = scrollbarScrollPosition(index = 0, offset = 1)
+
+        assertThat(indexOne == offsetOne, equalTo(false))
+        assertThat(scrollbarScrollPosition(index = 0, offset = -1) == SCROLLBAR_NOT_SCROLLING, equalTo(false))
     }
 
     @Test
@@ -176,13 +216,13 @@ class ScheduleListScrollbarTest {
     }
 
     @Test
-    fun `Given default hide delay, When scrolling stops, Then scrollbar hides after 300 ms`() = runTest {
-        val scrolling = MutableStateFlow(true)
+    fun `Given default hide delay, When the list stops moving, Then scrollbar hides after 300 ms`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
         val visibilities = mutableListOf<Boolean>()
-        backgroundScope.launch { scrolling.toScrollbarVisibility().collect(visibilities::add) }
+        backgroundScope.launch { positions.toScrollbarVisibility().collect(visibilities::add) }
         runCurrent()
 
-        scrolling.value = false
+        positions.value = scrollbarScrollPosition(index = 0, offset = 1)
         advanceTimeBy(299.milliseconds)
         runCurrent()
         assertThat(visibilities, equalTo(listOf(true)))

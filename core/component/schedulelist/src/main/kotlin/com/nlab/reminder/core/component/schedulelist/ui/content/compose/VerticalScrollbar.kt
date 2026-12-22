@@ -33,14 +33,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.nlab.reminder.core.component.schedulelist.content.SCROLLBAR_NOT_SCROLLING
 import com.nlab.reminder.core.component.schedulelist.content.ScrollbarItem
 import com.nlab.reminder.core.component.schedulelist.content.computeScrollbarThumb
+import com.nlab.reminder.core.component.schedulelist.content.scrollbarScrollPosition
 import com.nlab.reminder.core.component.schedulelist.content.toScrollbarVisibility
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * The alpha of the scrollbar: 1 at once while [state] scrolls, then a 250 ms linear fade that starts 300 ms after the
- * scroll stops, as the platform scrollbar of the View list does.
+ * The alpha of the scrollbar: 1 at once when a scroll moves [state], then a 250 ms linear fade that starts 300 ms
+ * after the last move, as the platform scrollbar of the View list does.
  *
  * @author Thalys
  */
@@ -49,7 +51,13 @@ internal fun rememberScrollbarAlpha(state: LazyListState): State<Float> {
     // Driven inside the effect, so a scroll start or stop changes only this state, which only drawing reads.
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(state, alpha) {
-        snapshotFlow { state.isScrollInProgress }
+        snapshotFlow {
+            if (state.isScrollInProgress) {
+                scrollbarScrollPosition(index = state.firstVisibleItemIndex, offset = state.firstVisibleItemScrollOffset)
+            } else {
+                SCROLLBAR_NOT_SCROLLING
+            }
+        }
             .toScrollbarVisibility()
             .collectLatest { visible ->
                 if (visible) {
