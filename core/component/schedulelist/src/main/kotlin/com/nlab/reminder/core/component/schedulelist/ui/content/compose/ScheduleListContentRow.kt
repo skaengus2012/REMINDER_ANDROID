@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,7 +51,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -75,11 +75,15 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContent
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentTone
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentInteractionOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentLineTop
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompleteAlphaOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompleteShown
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentHandleTop
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentNoteVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionButtonTop
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionFraction
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionAlphaOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionGeometryOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionShown
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentTitleBox
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentTitleEndPadding
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentTonesOf
@@ -101,8 +105,9 @@ import kotlin.math.roundToInt
  *
  * Selection mode (#955): the selection button takes the complete button's place, a drag handle ends the row and the
  * texts end 50 dp before the row end at once. Where these sit comes from one selection fraction
- * ([scheduleListContentSelectionGeometryOf]), read only in layout and drawing, so #957 animates it without
- * recomposing the row. A slot is composed only while it is visible; input and semantics follow [selectionMode].
+ * ([scheduleListContentSelectionGeometryOf]), read in placement and drawing, so #957 animates it without measuring or
+ * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
+ * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
  * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959),
  * swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card (#966).
@@ -115,10 +120,15 @@ import kotlin.math.roundToInt
  * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
  * press or accessibility action.
  * @param selected the synced selection of this schedule, shown by the selection button.
- * @param selectionFraction 0 (normal) to 1 (selection mode); read only in layout and drawing. Until #957 it is
+ * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
+<<<<<<< HEAD
  * @param onSelectionPress a press on the selection button (#955: flips the selection; #959: drag-to-select).
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
+=======
+ * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
+ * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
+>>>>>>> origin/feature/issue955
  *
  * @author Thalys
  */
@@ -140,7 +150,11 @@ internal fun ScheduleListContentRow(
     selected: Boolean = false,
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: () -> Unit = {},
+<<<<<<< HEAD
     onHandlePress: (PointerId) -> Unit = {},
+=======
+    onSelectionClick: () -> Unit = {},
+>>>>>>> origin/feature/issue955
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
@@ -170,7 +184,7 @@ internal fun ScheduleListContentRow(
     ).dp
     val lineColor = PlaneatTheme.colors.bgLine1
     val currentSelectionFraction by rememberUpdatedState(selectionFraction)
-    // Read only in placement and graphicsLayer blocks, so a moving fraction (#957) places and draws again only.
+    // Read only in placement, so a moving fraction (#957) places again without measuring or composing again.
     // Positions are in pixels from the rounded sizes the row already uses, so fraction 0 and 1 land on the same pixels
     // as the button and text starts; alphas do not depend on the unit.
     val geometry: Density.() -> ScheduleListContentSelectionGeometry = remember(goneMargin) {
@@ -185,10 +199,15 @@ internal fun ScheduleListContentRow(
             )
         }
     }
-    val density = LocalDensity.current
-    val completeShown by remember(geometry, density) { derivedStateOf { density.geometry().completeAlpha > 0f } }
-    val selectionShown by remember(geometry, density) { derivedStateOf { density.geometry().selectionAlpha > 0f } }
-    val handleShown by remember(geometry, density) { derivedStateOf { density.geometry().handleAlpha > 0f } }
+    // Composition reads only whether a slot is shown, from the target mode and the fraction, so a transition composes
+    // the slots in the pass that changes the mode and the fraction itself changes nothing here.
+    val currentSelectionMode by rememberUpdatedState(selectionMode)
+    val completeShown by remember {
+        derivedStateOf { scheduleListContentCompleteShown(currentSelectionMode, currentSelectionFraction()) }
+    }
+    val selectionShown by remember {
+        derivedStateOf { scheduleListContentSelectionShown(currentSelectionMode, currentSelectionFraction()) }
+    }
 
     Layout(
         modifier = modifier
@@ -204,7 +223,7 @@ internal fun ScheduleListContentRow(
                     theme = theme,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
-                        .graphicsLayer { alpha = geometry().completeAlpha }
+                        .graphicsLayer { alpha = scheduleListContentCompleteAlphaOf(currentSelectionFraction()) }
                 )
             }
             if (selectionShown) {
@@ -212,19 +231,20 @@ internal fun ScheduleListContentRow(
                     selected = selected,
                     enabled = interaction.selectionButtonEnabled && isMirror.not(),
                     onPress = onSelectionPress,
+                    onClick = onSelectionClick,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
-                        .graphicsLayer { alpha = geometry().selectionAlpha }
+                        .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
                 )
             }
-            if (handleShown) {
+            if (selectionShown) {
                 DragHandle(
                     // The View enables the handle only in selection mode.
                     enabled = selectionMode && isMirror.not(),
                     onPress = onHandlePress,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
-                        .graphicsLayer { alpha = geometry().handleAlpha }
+                        .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
                 )
             }
             ContentTextField(
@@ -365,14 +385,17 @@ private fun CompleteButton(
                 toggleableState = ToggleableState(checked)
                 if (enabled.not()) disabled()
             }
-            .drawBehind {
-                drawCheckRing(color)
-                if (checked) {
-                    drawCircle(
-                        color = color,
-                        radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                        center = Offset(size.width / 2, size.height / 2)
-                    )
+            .drawWithCache {
+                val stroke = Stroke(width = CheckStrokeWidth.toPx())
+                onDrawBehind {
+                    drawCheckRing(color, stroke)
+                    if (checked) {
+                        drawCircle(
+                            color = color,
+                            radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
+                            center = Offset(size.width / 2, size.height / 2)
+                        )
+                    }
                 }
             }
     )
@@ -393,10 +416,12 @@ private fun SelectionButton(
     selected: Boolean,
     enabled: Boolean,
     onPress: () -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(StringIds.content_description_select)
     val currentOnPress by rememberUpdatedState(onPress)
+    val currentOnClick by rememberUpdatedState(onClick)
     val ringColor = PlaneatTheme.colors.content3
     val markColor = PlaneatTheme.colors.point1
     val selectedMark = painterResource(R.drawable.ic_schedule_select_on)
@@ -410,7 +435,7 @@ private fun SelectionButton(
                 this.selected = selected
                 if (enabled) {
                     onClick {
-                        currentOnPress()
+                        currentOnClick()
                         true
                     }
                 } else {
@@ -431,16 +456,19 @@ private fun SelectionButton(
                     Modifier
                 }
             )
-            .drawBehind {
-                if (selected) {
-                    val markSize = CheckSize.toPx()
-                    translate(left = (size.width - markSize) / 2, top = (size.height - markSize) / 2) {
-                        with(selectedMark) {
-                            draw(size = Size(markSize, markSize), colorFilter = ColorFilter.tint(markColor))
+            .drawWithCache {
+                // Made once per size and colour, not on every draw.
+                val markFilter = ColorFilter.tint(markColor)
+                val ringStroke = Stroke(width = CheckStrokeWidth.toPx())
+                onDrawBehind {
+                    if (selected) {
+                        val markSize = CheckSize.toPx()
+                        translate(left = (size.width - markSize) / 2, top = (size.height - markSize) / 2) {
+                            with(selectedMark) { draw(size = Size(markSize, markSize), colorFilter = markFilter) }
                         }
+                    } else {
+                        drawCheckRing(ringColor, ringStroke)
                     }
-                } else {
-                    drawCheckRing(ringColor)
                 }
             }
     )
@@ -490,14 +518,15 @@ private fun DragHandle(
     )
 }
 
-/** The unchecked complete button and the unselected selection button: a 20 dp ring of 1.5 dp, centred. */
-private fun DrawScope.drawCheckRing(color: Color) {
-    val strokeWidth = CheckStrokeWidth.toPx()
+/**
+ * The ring of the complete button and of the unselected selection button: a 20 dp ring of [stroke] (1.5 dp), centred.
+ */
+private fun DrawScope.drawCheckRing(color: Color, stroke: Stroke) {
     drawCircle(
         color = color,
-        radius = CheckSize.toPx() / 2 - strokeWidth / 2,
+        radius = CheckSize.toPx() / 2 - stroke.width / 2,
         center = Offset(size.width / 2, size.height / 2),
-        style = Stroke(width = strokeWidth)
+        style = stroke
     )
 }
 
