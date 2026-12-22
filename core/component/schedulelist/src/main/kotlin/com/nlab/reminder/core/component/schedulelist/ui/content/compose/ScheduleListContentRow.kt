@@ -76,12 +76,15 @@ import kotlin.math.roundToInt
  * attributes as listed in `docs/spec/issue954/plan.md` (D12): `bg_2` → `bg2`, `bg_line_1` → `bgLine1`, `content_1/2/3`
  * → `content1/2/3`, `content_2_hint` → `content2Hint`, `point_1/2/3` → `point1/2/3`.
  *
- * Not here yet: the click of the complete button (#965), selection mode (#955), drag (#956), swipe (#960), editing and
+ * Not here yet: the click of the complete button (#965), selection mode (#955), swipe (#960), editing and
  * focus (#961, #962), detail text styling (#964) and the link card (#966).
  *
  * @param detailText the detail line as plain text; empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
+ * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
+ * @param listDragging a row of the list is dragged.
+ * @param isMirror this is the drag mirror (#956); its fields never take input.
  *
  * @author Thalys
  */
@@ -97,19 +100,28 @@ internal fun ScheduleListContentRow(
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
     modifier: Modifier = Modifier,
+    rowDragging: Boolean = false,
+    listDragging: Boolean = false,
+    isMirror: Boolean = false,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
     val editingAvailable = false
 
-    val interaction = remember(selectionMode) {
-        scheduleListContentInteractionOf(ScheduleListContentConditions(selectionMode = selectionMode))
+    val interaction = remember(selectionMode, rowDragging, listDragging) {
+        scheduleListContentInteractionOf(
+            ScheduleListContentConditions(
+                selectionMode = selectionMode,
+                rowDragging = rowDragging,
+                listDragging = listDragging || rowDragging
+            )
+        )
     }
     val tones = scheduleListContentTonesOf(completionChecked)
     val noteVisible = scheduleListContentNoteVisible(note = note, rowFocused = rowFocused)
     // Disabled, not only read-only, until #961: otherwise a long press would select text and show the copy toolbar
     // on a row that is meant to be static. The look does not change, because the colours come from the text style.
-    val fieldsEnabled = editingAvailable && interaction.fieldsEnabled
+    val fieldsEnabled = editingAvailable && interaction.fieldsEnabled && isMirror.not()
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
         infoButtonSize = ButtonSize.value,

@@ -129,6 +129,7 @@ fun ScheduleListContent(
                     onSelectionUpdated = onSelectionUpdated,
                     onCompletionUpdated = onCompletionUpdated,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                    onItemPositionUpdated = onItemPositionUpdated,
                     listBottomScrollPadding = listBottomScrollPadding,
                     toolbarState = toolbarState,
                     bottomAppbarState = bottomAppbarState,
