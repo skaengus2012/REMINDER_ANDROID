@@ -60,7 +60,7 @@ Notes:
 ## Ids the baseline flows use
 `home:categoryAll`, `scheduleList:toolbarMenu`, `scheduleList:toolbarSelectionComplete`,
 `scheduleList:toolbarEditComplete`, `all:menuSelect`, `all:menuCompletedVisibility`,
-`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
+`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`, `edittext_detail`,
 `button_complete`, `button_selection`.
 
 ## Launch arguments
@@ -70,6 +70,14 @@ Notes:
 
 `flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value
 (`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given.
+
+## Debug seed receiver
+| Component | Action | Extra | Read by |
+|-----------|--------|-------|---------|
+| `com.nlab.reminder.apps.maestro.MaestroSeedReceiver` (debug only, DUMP permission) | `com.nlab.reminder.debug.action.MAESTRO_SEED` | `fixture`: `tags`, `many` | `scripts/seed.sh` |
+
+The fixtures' plan titles (`H-TAG`, `H-TIME`, `M-01`...) and tag names (`alpha`, `beta`, `gamma`)
+are part of this contract: the H and M flows find rows and check text by them.
 
 ## State the flows rely on
 - `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.

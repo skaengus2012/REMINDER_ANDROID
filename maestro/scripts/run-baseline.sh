@@ -25,7 +25,7 @@ maestro_cmd=(maestro)
 
 bash "$SCRIPT_DIR/env-record.sh" | tee "$out_dir/environment.txt"
 
-# Flow files run with `maestro test`; directories are gesture scenarios.
+# Flow files run with `maestro test`; directories are scenarios (run-scenario.sh).
 targets=(
   "a/a1_add_items.yaml"
   "a/a2_undo_replay"
@@ -35,6 +35,13 @@ targets=(
   "i/i3_drag_select"
   "j/j2_drag_edited_row"
   "j/j3_drag_other_row"
+  "h/h2_tag_confirm"
+  "h/h3_tag_backspace"
+  "h/h4_type_over_tag"
+  "h/h5_timing_prefix"
+  "h/h6_prefix_refresh"
+  "m/m2_offscreen_edit"
+  "m/m3_focus_move"
 )
 
 passed=()

@@ -6,8 +6,9 @@ so the Compose list (#932, #953 onward) can be compared against it.
 This is migration tooling for #932, not long-term test code. #969, which removes the View list,
 decides whether to delete `maestro/` or keep the flows as regression tests renamed by behavior.
 
-- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `i/`, `j/` hold the area flows.
-  A directory such as `a/a2_undo_replay/` is a gesture scenario: `setup.yaml`, `gesture.sh`, `assert.yaml`.
+- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `h/`, `i/`, `j/`, `m/` hold the area flows.
+  A directory such as `a/a2_undo_replay/` is a scenario: `setup.yaml`, then a `seed` file (the
+  fixture `scripts/seed.sh` adds) and/or `gesture.sh`, then `assert.yaml`.
 - `scripts/`: gesture, element-position and environment scripts, plus their tests in `scripts/test/`.
 - [`id-contract.md`](id-contract.md): the ids the flows use and the list-implementation launch argument.
 - [`parity-checklist.md`](parity-checklist.md): areas A–Q with item IDs and how each is checked.
@@ -29,6 +30,8 @@ decides whether to delete `maestro/` or keep the flows as regression tests renam
   ```bash
   ./gradlew installDebug
   ```
+  The H and M scenarios also need its debug-only seed receiver (`MaestroSeedReceiver`), so
+  install a build from this branch or later.
 
 ## Before a baseline run
 Every flow starts with `launchApp: clearState: true`, so running one erases all data of the
@@ -58,7 +61,7 @@ maestro test maestro/flows/a/a1_add_items.yaml
 maestro --udid "$ANDROID_SERIAL" test maestro/flows/a/a1_add_items.yaml
 ```
 
-One gesture scenario (setup flow, then the gesture, then the assertion flow):
+One scenario (setup flow, then the seed and the gesture, then the assertion flow):
 ```bash
 bash maestro/scripts/run-scenario.sh maestro/flows/a/a2_undo_replay
 ```
@@ -104,8 +107,28 @@ DRY_RUN=1 bash maestro/scripts/gesture.sh drag 120 900 120 1300 --hold-ms 800
 bash maestro/scripts/ime.sh --expect shown
 
 # How many popup windows the app shows; text selection opens them (handles and toolbar).
+# Counted by window type, so Compose popups count too whatever the device language.
 bash maestro/scripts/popups.sh --expect none
+
+# A field's current text (for example a details line with its timing prefix).
+bash maestro/scripts/bounds.sh --id edittext_detail --near-text H-TIME --print-text
+
+# Tap a field past the end of its text, or on its first characters (--inset moves it in).
+bash maestro/scripts/tap-field.sh --end --id edittext_detail --near-text H-TAG
+bash maestro/scripts/tap-field.sh --start --inset 45 --id edittext_detail --near-text H-TAG
 ```
+
+## Seed data
+No screen of the app adds tags or a timing yet, so the H scenarios add their plans through a
+debug-only receiver in the app (`app/src/debug/.../maestro/MaestroSeedReceiver.kt`), after
+`setup.yaml` has cleared the data and opened the list:
+```bash
+bash maestro/scripts/seed.sh tags   # H-TAG (#alpha #beta), H-TIME (#gamma, overdue 2026-01-01 timing)
+bash maestro/scripts/seed.sh many   # M-01 to M-20
+```
+Only adb's shell can send to the receiver (it requires the DUMP permission). The list shows the
+new plans without a restart. H6 switches the device time zone for a few seconds and sets it
+back; a run killed with SIGKILL leaves the other zone set.
 
 Coordinates always come from `bounds.sh` at run time, never from fixed numbers, so the
 scenarios work on any screen size. Each event is its own `adb shell` call, which takes a few
@@ -119,6 +142,8 @@ bash maestro/scripts/test/bounds_test.sh
 bash maestro/scripts/test/gesture_test.sh
 bash maestro/scripts/test/ime_test.sh
 bash maestro/scripts/test/popups_test.sh
+bash maestro/scripts/test/seed_test.sh
+bash maestro/scripts/test/tap_field_test.sh
 ```
 
 ## Checks for the first device run
@@ -133,6 +158,15 @@ These were written without a device, so the first run (#948, task 8) confirms th
 - Maestro fills in `scheduleListImpl` in `launch.yaml`: the command list in the debug output
   should show `scheduleListImpl: view`.
 - Pressing a selection button and moving starts drag-to-select in I3.
+
+Checks for the first run of the H and M scenarios (#951), also written without a device:
+- `seed.sh tags` prints `seeded tags 2`, and H-TAG and H-TIME appear in the list without a restart.
+- `tap-field.sh --end` puts the cursor at the end of a details line without selecting a tag, and
+  `--start` lands on H-TIME's timing prefix (H5 step 1 fails if the field takes focus).
+- Maestro's `inputText` confirms `#delta` with the space (H2), and `eraseText: 1` is one backspace (H3).
+- `input keycombination 113 29` (Ctrl+A) selects the text in the details field (H5).
+- `cmd alarm set-timezone` works from adb's shell and the prefix follows it (H6).
+- The swipes in M2 move M-02 off the top of the screen with the keyboard up.
 
 If a selector or timing needs changing, update the flow, `id-contract.md` if an id changed, and
 the environment record below.
