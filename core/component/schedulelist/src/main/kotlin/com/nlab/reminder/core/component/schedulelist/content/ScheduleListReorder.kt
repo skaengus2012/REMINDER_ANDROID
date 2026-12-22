@@ -65,7 +65,7 @@ internal data class ScheduleListReorderStep(
  * |---|---|---|---|
  * | [offer] | shows it | keeps it pending, ends the drag, emits the local order | replaces the pending one |
  * | [startDrag] | drags a shown Content row | rejected | rejected |
- * | [move] | rejected | real move onto a movable row | rejected |
+ * | [move] | rejected | real move onto a movable row, unless it would change the dragged row's key | rejected |
  * | [drop] | - | settles, emits the local order | - |
  * | [settle] | - | - | idle; shows the pending list, or keeps the local order |
  * | [dispose] | - | idle; emits the local order when a row moved | idle; shows the pending list |
@@ -119,6 +119,9 @@ internal data class ScheduleListReorder(
         val to = shownKeys.indexOf(targetKey)
         if (from < 0 || to < 0 || from == to || isScheduleListItemMovable(items[to]).not()) return null
         val movedItems = items.toMutableList().apply { add(to, removeAt(from)) }
+        // A schedule shown twice gets its key suffix by position (`scheduleListItemKeys`), so passing its twin would
+        // give the dragged row the twin's key and the drag would follow the other row. Such a move is rejected.
+        if (scheduleListItemKeys(movedItems)[to] != key) return null
         return copy(
             display = ScheduleListDisplay.Shown(items = movedItems, restoreScrollPosition = false),
             drag = drag.copy(moved = true)

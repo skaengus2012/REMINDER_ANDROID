@@ -255,4 +255,15 @@ class ScheduleListReorderTest {
         assertThat(moved.shownKeys, equalTo(scheduleListItemKeys(listOf(headline, b, a))))
         assertThat(ScheduleListReorder().shownKeys, equalTo(emptyList()))
     }
+
+    @Test
+    fun `Given a schedule shown twice, When the dragged row would pass its twin, Then the move is rejected`() {
+        val twin = a.copy(isLineVisible = false)
+        val x = genContentItem()
+        val keyTwin = scheduleListItemKeys(listOf(a, x, twin))[2]
+        val dragging = idleWith(a, x, twin).startDrag(keyA)!!
+        // After [x, twin, a] the key of the dragged row would become the twin's, so the drag would follow the twin.
+        assertThat(dragging.move(key = keyA, targetKey = keyTwin), nullValue())
+        assertThat(dragging.move(key = keyA, targetKey = keyOf(x))?.shownItems(), equalTo(listOf(x, a, twin)))
+    }
 }
