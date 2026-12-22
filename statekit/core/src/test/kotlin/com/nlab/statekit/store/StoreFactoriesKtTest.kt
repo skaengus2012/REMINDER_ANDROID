@@ -131,10 +131,13 @@ class StoreFactoriesKtTest {
             bootstrap = expected.asFlow().collectAsBootstrap(DeliveryStarted.Eagerly)
         )
 
-        val actual = withContext(Dispatchers.Default) {
-            withTimeout(timeMillis = 10_000) { store.state.first { it.size == actionCount } }
+        val actual = try {
+            withContext(Dispatchers.Default) {
+                withTimeout(timeMillis = 10_000) { store.state.first { it.size == actionCount } }
+            }
+        } finally {
+            storeScope.cancel()
         }
-        storeScope.cancel()
 
         assertThat(actual, equalTo(expected))
     }
