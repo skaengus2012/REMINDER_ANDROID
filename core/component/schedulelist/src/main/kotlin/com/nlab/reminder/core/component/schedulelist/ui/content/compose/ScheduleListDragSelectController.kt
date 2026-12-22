@@ -18,6 +18,7 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -54,6 +55,8 @@ import kotlinx.coroutines.yield
  * bottom, as the View's `MultiSelectTouchListener` does, on a time base.
  *
  * @param isSelected the latest decided selection of a plan.
+ * @param selectionEnabled whether the list is in selection mode now. A step that comes after it ended (an auto scroll
+ * frame before the list's end call) ends drag-to-select instead of writing a selection the screen already cleared.
  * @param onSelection applies a selection step (the whole wanted state of the range).
  *
  * @author Thalys
@@ -63,6 +66,7 @@ internal class ScheduleListDragSelectController(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
     private val isSelected: (ScheduleId) -> Boolean,
+    private val selectionEnabled: () -> Boolean,
     private val onSelection: (Map<ScheduleId, Boolean>) -> Unit,
 ) {
     /** A range follows the finger (from the start until the first pointer is up or another end). */
@@ -87,7 +91,10 @@ internal class ScheduleListDragSelectController(
 
     private var select: ScheduleListDragSelect? = null
     private var press: ScheduleListSelectionPress? = null
-    private var autoScrollJob: Job? = null
+    private var job: Job? = null
+
+    /** The layout the last update read, so the layout watch skips the layout an auto scroll step already used. */
+    private var updatedLayoutInfo: LazyListLayoutInfo? = null
 
     /** Where the finger is, in list pixels, once it moved; `null` before its first move. */
     private var pointerPosition: Offset? by mutableStateOf(null)
@@ -110,12 +117,20 @@ internal class ScheduleListDragSelectController(
     /** Starts drag-to-select on [key]'s row; its plan flips at once. False when it cannot start. */
     fun start(key: String): Boolean {
         val step = scheduleListDragSelectStart(startKey = key, rows = rows, isSelected = isSelected) ?: return false
-        autoScrollJob?.cancel()
+        job?.cancel()
         pointerPosition = null
+        updatedLayoutInfo = null
         isActive = true
         ownsGesture = true
         applyStep(step)
-        autoScrollJob = scope.launch { autoScroll() }
+        if (isActive.not()) return true
+        job = scope.launch {
+            launch { autoScroll() }
+            // After each measure, so the range follows a new list and the rows under a still finger.
+            snapshotFlow { listState.layoutInfo }.collect { layoutInfo ->
+                if (layoutInfo !== updatedLayoutInfo) update()
+            }
+        }
         return true
     }
 
@@ -132,14 +147,17 @@ internal class ScheduleListDragSelectController(
      */
     fun update() {
         val current = select ?: return
-        val endKey = pointerPosition?.let { listState.layoutInfo.scheduleListItemKeyAt(it.y) }
+        val layoutInfo = listState.layoutInfo
+        updatedLayoutInfo = layoutInfo
+        val endKey = pointerPosition?.let { layoutInfo.scheduleListItemKeyAt(it.y) }
         applyStep(current.moveTo(endKey = endKey, rows = rows, isSelected = isSelected))
     }
 
     /** Ends drag-to-select and its auto scroll; the selection made so far stays. */
     fun end() {
-        autoScrollJob?.cancel()
-        autoScrollJob = null
+        job?.cancel()
+        job = null
+        updatedLayoutInfo = null
         select = null
         pointerPosition = null
         isActive = false
@@ -153,7 +171,7 @@ internal class ScheduleListDragSelectController(
 
     private fun applyStep(step: ScheduleListDragSelectStep) {
         val next = step.select
-        if (next == null) {
+        if (next == null || selectionEnabled().not()) {
             end()
             return
         }

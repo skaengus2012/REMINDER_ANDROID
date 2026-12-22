@@ -194,21 +194,23 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(dragController) {
         onDispose { dragController.dispose() }
     }
+    // Read by drag-to-select when it applies a step, so a step after selection mode ended writes nothing (#959).
+    val currentSelectionModeEnabled by rememberUpdatedState(multiSelectionEnabled)
     val dragSelectController = remember(listState, coroutineScope, userInteractionSync) {
         ScheduleListDragSelectController(
             listState = listState,
             scope = coroutineScope,
             isSelected = userInteractionSync::isSelected,
+            selectionEnabled = { currentSelectionModeEnabled },
             onSelection = userInteractionSync::setSelected
         )
     }
     DisposableEffect(dragSelectController) {
         onDispose { dragSelectController.end() }
     }
-    // Leaving selection mode ends drag-to-select; the rest of its gesture stays consumed (#959).
-    LaunchedEffect(dragSelectController, multiSelectionEnabled) {
-        if (multiSelectionEnabled.not()) dragSelectController.end()
-    }
+    // Leaving selection mode ends drag-to-select in the apply step of that composition; the rest of its gesture stays
+    // consumed (#959). end() may be called again and again.
+    SideEffect { if (multiSelectionEnabled.not()) dragSelectController.end() }
     val density = LocalDensity.current
     val dragMetrics = remember(density) {
         with(density) {
@@ -368,13 +370,6 @@ internal fun ScheduleListLazyContent(
                     modifier = itemModifier
                 )
             }
-
-        if (dragSelectController.isActive) {
-            LaunchedEffect(dragSelectController) {
-                // After each measure, so the range follows a new list and the rows under a still finger (#959).
-                snapshotFlow { listState.layoutInfo }.collect { dragSelectController.update() }
-            }
-        }
 
         if (dragController.reorder.isDragging) {
             LaunchedEffect(dragController) {
