@@ -54,9 +54,10 @@ resolve-conflict flow). The PR stays a Draft.
   bottom before the content padding), and `scheduleListAutoScrollPerFrame(outOfBounds, rowHeight,
   maxScrollPerFrame, elapsedMillis)` from `interpolateOutOfBoundsScroll` (int per 60 Hz frame, 0 → ±1).
   `scheduleListAutoScrollDistance(perFrame, frameMillis)` turns it into the distance of one real frame.
-- Timing without a clock: a linear animation (`animate`, 60 s segments) whose value is the played time; each frame
-  adds the difference to the elapsed time. The animation system owns the clock; the code reads only the animated
-  value. It runs with a `MotionDurationScale` of 1, so the developer animator scale does not change the speed (the
+- Timing without handling a clock in the code: a linear animation (`animate`) is the internal timer; its value is
+  the played time and each frame adds the difference to the elapsed time. The code handles no time value itself;
+  the animation computes the played time from the frame times, so the timer depends on the frame clock indirectly
+  (user, 2026-12-22: internal timers are fine, the code should not handle the clock itself). It runs with a `MotionDurationScale` of 1, so the developer animator scale does not change the speed (the
   View's scroll ignores it too).
 - The controller owns the job: started with the drag, cancelled in the same call that ends it (drop, forced end,
   dispose). It waits until the row is out of bounds (`snapshotFlow`), then scrolls inside

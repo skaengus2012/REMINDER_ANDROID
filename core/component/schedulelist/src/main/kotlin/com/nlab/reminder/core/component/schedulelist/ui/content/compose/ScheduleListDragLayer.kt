@@ -110,7 +110,8 @@ internal fun Modifier.scheduleListDraggedRow(
     .graphicsLayer {
         alpha = if (dragController.mirrorShown) 0f else 1f
         translationY = dragController.recoverOffset.value
-        scaleX = dragController.rowScale
-        scaleY = dragController.rowScale
+        val scale = dragController.rowScale
+        scaleX = scale
+        scaleY = scale
     }
     .semantics { if (hidden) hideFromAccessibility() }

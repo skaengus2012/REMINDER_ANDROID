@@ -95,6 +95,46 @@ class ScheduleListAutoScrollTest {
     }
 
     @Test
+    fun `Given a row without height, When a frame scrolls, Then the row counts as fully out`() {
+        assertThat(
+            scheduleListAutoScrollPerFrame(
+                outOfBounds = 30,
+                rowHeight = 0,
+                maxScrollPerFrame = 50,
+                elapsedMillis = 2000f
+            ),
+            equalTo(50)
+        )
+    }
+
+    @Test
+    fun `Given the row back in bounds, When a frame is stepped, Then nothing scrolls and the acceleration restarts`() {
+        val step = step(outOfBounds = 0, elapsedMillis = 1500f)
+        assertThat(step, equalTo(ScheduleListAutoScrollStep(elapsedMillis = 0f, distance = 0f, inBounds = true)))
+    }
+
+    @Test
+    fun `Given the guard on, When a frame is stepped, Then nothing scrolls but the acceleration goes on`() {
+        val step = step(outOfBounds = 100, guardBlocked = true, frameMillis = 16f, elapsedMillis = 1000f)
+        assertThat(step, equalTo(ScheduleListAutoScrollStep(elapsedMillis = 1016f, distance = 0f, inBounds = false)))
+    }
+
+    @Test
+    fun `Given a row out of bounds, When a frame is stepped, Then it scrolls by the frame's share of the step`() {
+        val step = step(outOfBounds = 100, frameMillis = 1000f / 120, elapsedMillis = 2000f)
+        assertEquals(2000.0 + 1000.0 / 120, step.elapsedMillis.toDouble(), EPS)
+        assertEquals(25.0, step.distance.toDouble(), EPS)
+        assertThat(step.inBounds, equalTo(false))
+    }
+
+    @Test
+    fun `Given a long frame, When a frame is stepped, Then all its time accelerates but the distance is capped`() {
+        val step = step(outOfBounds = 100, frameMillis = 200f, elapsedMillis = 1900f)
+        assertEquals(2100.0, step.elapsedMillis.toDouble(), EPS)
+        assertEquals(150.0, step.distance.toDouble(), EPS)
+    }
+
+    @Test
     fun `Given a frame of a 60 Hz screen, When the distance is taken, Then it is the per-frame value`() {
         assertEquals(20.0, scheduleListAutoScrollDistance(perFrame = 20, frameMillis = 1000f / 60).toDouble(), EPS)
     }
@@ -123,6 +163,20 @@ class ScheduleListAutoScrollTest {
         assertThat(scheduleListScrollGuardBlocked(mirrorCenterY = -24.5f, listHeight = 1000, margin = 24f), equalTo(true))
         assertThat(scheduleListScrollGuardBlocked(mirrorCenterY = 1024.5f, listHeight = 1000, margin = 24f), equalTo(true))
     }
+
+    private fun step(
+        outOfBounds: Int,
+        guardBlocked: Boolean = false,
+        frameMillis: Float = 1000f / 60,
+        elapsedMillis: Float,
+    ): ScheduleListAutoScrollStep = scheduleListAutoScrollStep(
+        outOfBounds = outOfBounds,
+        guardBlocked = guardBlocked,
+        frameMillis = frameMillis,
+        elapsedMillis = elapsedMillis,
+        rowHeight = 100,
+        maxScrollPerFrame = 50
+    )
 
     private fun perFrame(outOfBounds: Int, elapsedMillis: Float): Int = scheduleListAutoScrollPerFrame(
         outOfBounds = outOfBounds,
