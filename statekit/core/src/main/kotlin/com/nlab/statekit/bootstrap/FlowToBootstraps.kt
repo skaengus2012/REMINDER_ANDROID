@@ -35,14 +35,24 @@ import kotlinx.coroutines.launch
 /**
  * When a flow bootstrap starts collecting its action stream.
  *
+ * Each action of the stream is dispatched without waiting for the suspend effects of the previous action:
+ * - The transition and the non-suspend effects of an action run, and its suspend effects are launched, before the
+ *   next action is received. Transitions are therefore applied in emission order on any dispatcher.
+ * - The suspend effects of different actions run at the same time. There is no backpressure: when the stream emits
+ *   faster than the suspend effects finish, the effects keep accumulating.
+ * - Collecting ends after the stream completes (or fails, see below) and every suspend effect in flight has finished.
+ * - Stopping [WhileSubscribed] cancels the suspend effects in flight.
+ *
  * Exceptions are reported to the [kotlinx.coroutines.CoroutineExceptionHandler] of the store:
  * - When dispatching one action fails (its transition or an effect throws), the exception is reported and the
  *   next action of the stream is still dispatched.
- * - When the action stream itself throws, the exception is reported and collecting stops.
- *   [Eagerly] and [Lazily] do not collect again. [WhileSubscribed] collects again the next time the state becomes
- *   subscribed after it was unsubscribed for [WhileSubscribed.stopTimeoutMillis].
+ * - When the action stream itself throws, the exception is reported at once and no more actions are received.
+ *   The suspend effects in flight are not cancelled. [Eagerly] and [Lazily] do not collect again.
+ *   [WhileSubscribed] collects again the next time the state becomes subscribed after it was unsubscribed for
+ *   [WhileSubscribed.stopTimeoutMillis].
  *
- * When the store has no handler, the exception is thrown from the bootstrap job and collecting stops.
+ * When the store has no handler, the exception is thrown from the bootstrap job at once and collecting stops.
+ * This cancels the suspend effects in flight.
  *
  * A [kotlinx.coroutines.CancellationException] stops collecting only when the bootstrap coroutine itself is
  * cancelled. A cancellation exception thrown while the bootstrap is still active is reported to the handler like any

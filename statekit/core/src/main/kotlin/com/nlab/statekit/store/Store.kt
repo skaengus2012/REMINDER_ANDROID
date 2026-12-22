@@ -39,8 +39,8 @@ interface Store<A : Any, S : Any> {
      * The returned [Job] completes after every suspend effect launched for [action] has finished, as described in
      * [ActionDispatcher.dispatch].
      *
-     * A bootstrap dispatches the actions of its stream one at a time, so a long-running suspend effect for a
-     * bootstrap action delays the next emission.
+     * A bootstrap does not wait like this: it dispatches the next action of its stream without waiting for the
+     * suspend effects of the previous one, as described in [com.nlab.statekit.bootstrap.DeliveryStarted].
      */
     fun dispatch(action: A): Job
 }
