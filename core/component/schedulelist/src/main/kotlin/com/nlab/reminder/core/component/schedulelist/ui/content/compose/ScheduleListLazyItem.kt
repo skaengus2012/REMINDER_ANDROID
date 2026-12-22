@@ -46,19 +46,15 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
-<<<<<<< HEAD
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
  * a row must keep what it shows in its parameters, not in state only the list's copy has. Side effects that belong
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
-||||||| 254e8615
-=======
  * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
  * composition locals.
  *
  * @author Thalys
->>>>>>> origin/feature/issue954
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -68,14 +64,10 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
     titleFirstLineHeight: Int,
-<<<<<<< HEAD
     rowDragging: Boolean,
     listDragging: Boolean,
     isMirror: Boolean,
-||||||| 254e8615
-=======
     contentRowResources: ScheduleListContentRowResources,
->>>>>>> origin/feature/issue954
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

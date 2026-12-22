@@ -84,14 +84,10 @@ import kotlin.math.roundToInt
  * @param detailText the detail line as plain text; empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
-<<<<<<< HEAD
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
  * @param isMirror this is the drag mirror (#956); its fields never take input.
-||||||| 254e8615
-=======
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
->>>>>>> origin/feature/issue954
  *
  * @author Thalys
  */

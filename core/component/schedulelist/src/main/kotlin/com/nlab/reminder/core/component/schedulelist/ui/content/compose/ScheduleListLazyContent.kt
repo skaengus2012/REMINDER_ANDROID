@@ -119,16 +119,8 @@ internal fun ScheduleListLazyContent(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val userInteractionSync = remember(coroutineScope) { ScheduleListUserInteractionSync(scope = coroutineScope) }
-<<<<<<< HEAD
-    // Until the first completion sync, rows show the completion of their item, so completed rows never flash unchecked.
-||||||| 254e8615
-    var display by remember { mutableStateOf<ScheduleListDisplay>(ScheduleListDisplay.Hidden) }
-    // Until the first completion sync, rows show the completion of their item, so completed rows never flash unchecked.
-=======
-    var display by remember { mutableStateOf<ScheduleListDisplay>(ScheduleListDisplay.Hidden) }
     // Until the list shows a synced completion value, rows show the completion of their item, so completed rows never
     // flash unchecked. Asking for a sync is not enough: the value reaches the state through SyncableState's coroutines.
->>>>>>> origin/feature/issue954
     var completionSynced by remember { mutableStateOf(false) }
     var awaitedCompletionIds by remember { mutableStateOf<PersistentSet<ScheduleId>?>(null) }
     val completionCheckedIds = userInteractionSync.completionCheckedIds.collectAsState()
@@ -316,14 +308,10 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     timingTextOf = timingTextOf,
                     titleFirstLineHeight = titleFirstLineHeight,
-<<<<<<< HEAD
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
-||||||| 254e8615
-=======
                     contentRowResources = contentRowResources,
->>>>>>> origin/feature/issue954
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = itemModifier
                 )
