@@ -50,6 +50,11 @@ From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
 | `layout_schedule_adapter_list_group_header_default` | `textview_title`, `textview_title_sub` |
 | `layout_schedule_adapter_list_group_header_sub_default` | `textview_title` |
 
+## Compose list rows
+The Compose Content row (#954) tags its elements with the View ids: `layout_content`, `button_complete`,
+`edittext_title`, `edittext_note`, `edittext_detail`, `view_line`, and `button_info` while the row is focused (#961).
+The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
+
 Notes:
 - The content mirror layout only exists while a plan is being dragged.
 - `layout_form` is the footer form at the end of the list; its children use the form layout ids.
