@@ -290,8 +290,9 @@ internal fun ScheduleListLazyContent(
 
         if (dragController.reorder.isDragging) {
             LaunchedEffect(dragController) {
-                // Also after each measure, so a move is checked again once the last one is laid out.
-                snapshotFlow { listState.layoutInfo to dragController.drawnTop }
+                // After each measure, so a move is checked again once the last one is laid out. Finger moves are
+                // checked by the gesture itself.
+                snapshotFlow { listState.layoutInfo }
                     .collect { dragController.moveIfNeeded() }
             }
         }
