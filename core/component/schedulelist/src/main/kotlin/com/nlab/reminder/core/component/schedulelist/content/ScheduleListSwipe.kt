@@ -176,9 +176,9 @@ internal fun scheduleListCanStartSwipe(
  * then move into its place.
  */
 internal fun scheduleListSwipeDeleteRunning(
-    key: String,
-    deletingKeys: Set<String>,
-    shownKeys: Collection<String>,
+    key: Any,
+    deletingKeys: Set<Any>,
+    shownKeys: Collection<Any>,
 ): Boolean =
     key in deletingKeys || deletingKeys.any { it !in shownKeys }
 
@@ -192,15 +192,15 @@ internal fun scheduleListSwipeDeleteRunning(
  * @param swipingKey the row a finger swipes, or `null`.
  */
 internal fun scheduleListSwipeKeysToReset(
-    candidates: Set<String>,
-    swipingKey: String?,
+    candidates: Set<Any>,
+    swipingKey: Any?,
     previousItems: List<ScheduleListItem>,
     newItems: List<ScheduleListItem>,
-): Set<String> {
+): Set<Any> {
     if (candidates.isEmpty() && swipingKey == null) return emptySet()
     val previousSchedules = scheduleListSchedulesByKey(previousItems)
     val newSchedules = scheduleListSchedulesByKey(newItems)
-    val keys = HashSet<String>()
+    val keys = HashSet<Any>()
     candidates.forEach { key ->
         val previous = previousSchedules[key]
         val new = newSchedules[key]
@@ -210,9 +210,9 @@ internal fun scheduleListSwipeKeysToReset(
     return keys
 }
 
-private fun scheduleListSchedulesByKey(items: List<ScheduleListItem>): Map<String, ScheduleListResource> {
+private fun scheduleListSchedulesByKey(items: List<ScheduleListItem>): Map<Any, ScheduleListResource> {
     val keys = scheduleListItemKeys(items)
-    val schedules = HashMap<String, ScheduleListResource>()
+    val schedules = HashMap<Any, ScheduleListResource>()
     items.forEachIndexed { index, item ->
         if (item is ScheduleListItem.Content) schedules[keys[index]] = item.resource.schedule
     }

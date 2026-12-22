@@ -147,12 +147,8 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
-<<<<<<< HEAD
     onCompletionToggle: (Boolean) -> Unit,
-||||||| 9b416655
-=======
     resources: ScheduleListContentRowResources,
->>>>>>> origin/feature/issue959
     modifier: Modifier = Modifier,
     rowDragging: Boolean = false,
     listDragging: Boolean = false,
@@ -230,12 +226,8 @@ internal fun ScheduleListContentRow(
                     checked = completionChecked,
                     enabled = interaction.completeButtonEnabled && isMirror.not(),
                     theme = theme,
-<<<<<<< HEAD
                     onToggle = onCompletionToggle,
-||||||| 9b416655
-=======
                     label = resources.completeToggleLabel,
->>>>>>> origin/feature/issue959
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
                         .graphicsLayer { alpha = scheduleListContentCompleteAlphaOf(currentSelectionFraction()) }
@@ -394,12 +386,8 @@ private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
-<<<<<<< HEAD
     onToggle: (Boolean) -> Unit,
-||||||| 9b416655
-=======
     label: String,
->>>>>>> origin/feature/issue959
     modifier: Modifier = Modifier,
 ) {
     val color = if (checked) theme.pointColor() else PlaneatTheme.colors.content3
@@ -407,7 +395,6 @@ private fun CompleteButton(
         modifier = modifier
             .size(ButtonSize)
             .testTag("button_complete")
-<<<<<<< HEAD
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -417,36 +404,6 @@ private fun CompleteButton(
                 onValueChange = onToggle
             )
             .semantics { contentDescription = label }
-            .drawBehind {
-                drawCheckRing(color)
-                if (checked) {
-                    drawCircle(
-                        color = color,
-                        radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                        center = Offset(size.width / 2, size.height / 2)
-                    )
-||||||| 9b416655
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
-            .drawBehind {
-                drawCheckRing(color)
-                if (checked) {
-                    drawCircle(
-                        color = color,
-                        radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                        center = Offset(size.width / 2, size.height / 2)
-                    )
-=======
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
             .drawWithCache {
                 // Built when the size or the read values change, not on every draw.
                 val strokeWidth = CheckStrokeWidth.toPx()
@@ -456,7 +413,6 @@ private fun CompleteButton(
                 onDrawBehind {
                     drawCircle(color = color, radius = ringRadius, center = center, style = stroke)
                     if (checked) drawCircle(color = color, radius = dotRadius, center = center)
->>>>>>> origin/feature/issue959
                 }
             }
     )
@@ -758,13 +714,8 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
-<<<<<<< HEAD
-                onCompletionToggle = {}
-||||||| 9b416655
-                titleFirstLineHeight = 49
-=======
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
->>>>>>> origin/feature/issue959
             )
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
@@ -776,13 +727,8 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
-<<<<<<< HEAD
-                onCompletionToggle = {}
-||||||| 9b416655
-                titleFirstLineHeight = 49
-=======
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
->>>>>>> origin/feature/issue959
             )
             ScheduleListContentRow(
                 title = "Selection mode, not selected",

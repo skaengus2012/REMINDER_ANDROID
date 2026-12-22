@@ -62,18 +62,18 @@ internal class ScheduleListSwipeController(
         onValue: (Float) -> Unit
     ) -> Unit,
 ) {
-    private val clamps = mutableStateMapOf<String, Clamp>()
-    private val deleting = linkedSetOf<String>()
+    private val clamps = mutableStateMapOf<Any, Clamp>()
+    private val deleting = linkedSetOf<Any>()
 
     /** The row whose swipe follows a finger, or `null`. */
-    var swipingKey: String? = null
+    var swipingKey: Any? = null
         private set
 
     /**
      * The row swiped last, whose uncovered clamp a DOWN may press (the View's `curSwipingViewHolder`); `null` after a
      * close of every clamp.
      */
-    var lastSwipedKey: String? = null
+    var lastSwipedKey: Any? = null
         private set
 
     private var pivot = 0f
@@ -82,10 +82,10 @@ internal class ScheduleListSwipeController(
     val ownsGesture: Boolean get() = swipingKey != null
 
     /** The rows whose delete button was pressed and that have not left the composition or changed since. */
-    val deletingKeys: Set<String> get() = deleting
+    val deletingKeys: Set<Any> get() = deleting
 
     /** The rows with a clamp (open, opening or closing) or a pressed delete; checked when a new list arrives. */
-    val clampedOrDeletingKeys: Set<String> get() = clamps.keys + deleting
+    val clampedOrDeletingKeys: Set<Any> get() = clamps.keys + deleting
 
     /**
      * Whether the gesture that is down stopped a scroll with its DOWN. The list's own drag then starts at once, and
@@ -94,21 +94,21 @@ internal class ScheduleListSwipeController(
     var downStoppedScroll: Boolean = false
 
     /** The offset of [key]'s row; 0 when it is closed. Snapshot state. */
-    fun offsetOf(key: String): Float = clamps[key]?.offset ?: 0f
+    fun offsetOf(key: Any): Float = clamps[key]?.offset ?: 0f
 
     /**
      * The first DOWN of a gesture on the row of [key] (`null`: no row there). Closes every clamp unless the DOWN is
      * [inClampArea] of the row swiped last, as the View's `removeSwipeClampWith`. A DOWN where no row is changes
      * nothing, as in the View.
      */
-    fun onDown(key: String?, inClampArea: Boolean) {
+    fun onDown(key: Any?, inClampArea: Boolean) {
         if (key == null) return
         if (key == lastSwipedKey && inClampArea) return
         closeAll()
     }
 
     /** A finger starts swiping [key]'s row. */
-    fun start(key: String) {
+    fun start(key: Any) {
         // The View closes every clamp when it checks a swipe, then cancels the close of the swiped row.
         clamps.keys.filter { it != key }.forEach(::close)
         val clamp = clamps.getOrPut(key) { Clamp() }
@@ -119,14 +119,14 @@ internal class ScheduleListSwipeController(
     }
 
     /** The finger swiping [key] is at [dragX] from its DOWN. Ignored when the swipe ended (for example a close). */
-    fun swipeTo(key: String, dragX: Float, clampWidth: Float, isRtl: Boolean) {
+    fun swipeTo(key: Any, dragX: Float, clampWidth: Float, isRtl: Boolean) {
         if (swipingKey != key) return
         val clamp = clamps.getOrPut(key) { Clamp() }
         clamp.offset = scheduleListSwipeOffset(pivot = pivot, dragX = dragX, clampWidth = clampWidth, isRtl = isRtl)
     }
 
     /** The finger swiping [key] is up or cancelled: the row opens or closes. */
-    fun release(key: String, clampWidth: Float, isRtl: Boolean) {
+    fun release(key: Any, clampWidth: Float, isRtl: Boolean) {
         if (swipingKey != key) return
         swipingKey = null
         val clamp = clamps[key] ?: return
@@ -142,7 +142,7 @@ internal class ScheduleListSwipeController(
     }
 
     /** Drops [key]'s clamp at once, without an animation, and forgets a pressed delete of it. */
-    fun reset(key: String) {
+    fun reset(key: Any) {
         deleting -= key
         if (swipingKey == key) swipingKey = null
         if (lastSwipedKey == key) lastSwipedKey = null
@@ -150,7 +150,7 @@ internal class ScheduleListSwipeController(
     }
 
     /** The delete button of [key]'s row was pressed (#822). */
-    fun markDeleting(key: String) {
+    fun markDeleting(key: Any) {
         deleting += key
     }
 
@@ -163,11 +163,11 @@ internal class ScheduleListSwipeController(
         lastSwipedKey = null
     }
 
-    private fun close(key: String) {
+    private fun close(key: Any) {
         animateTo(key, 0f, ScheduleListSwipeAnimation.Close)
     }
 
-    private fun animateTo(key: String, target: Float, animation: ScheduleListSwipeAnimation) {
+    private fun animateTo(key: Any, target: Float, animation: ScheduleListSwipeAnimation) {
         val clamp = clamps[key] ?: return
         if (clamp.animation == animation && clamp.job?.isActive == true) return
         clamp.stopAnimation()

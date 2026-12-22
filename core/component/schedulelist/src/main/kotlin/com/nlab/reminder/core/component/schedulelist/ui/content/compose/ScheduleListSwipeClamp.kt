@@ -199,12 +199,12 @@ private val SwipeCloseEasing = Easing { fraction -> scheduleListSwipeCloseEasing
  */
 internal fun Modifier.scheduleListSwipe(
     controller: () -> ScheduleListSwipeController,
-    keyAt: (y: Float) -> String?,
+    keyAt: (y: Float) -> Any?,
     rowWidth: () -> Int,
     clampWidth: () -> Float,
     isRtl: () -> Boolean,
     isListScrolling: () -> Boolean,
-    canStart: (key: String, scrollingAtDown: Boolean) -> Boolean,
+    canStart: (key: Any, scrollingAtDown: Boolean) -> Boolean,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -225,7 +225,7 @@ internal fun Modifier.scheduleListSwipe(
         if (scrollingAtDown) return@awaitEachGesture
 
         val touchSlop = viewConfiguration.touchSlop
-        var key: String? = null
+        var key: Any? = null
         while (key == null) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.firstOrNull { it.id == down.id }
@@ -246,7 +246,7 @@ internal fun Modifier.scheduleListSwipe(
                 }
             }
         }
-        val swipedKey: String = key ?: return@awaitEachGesture
+        val swipedKey: Any = key ?: return@awaitEachGesture
         var followsPointer = true
         try {
             do {

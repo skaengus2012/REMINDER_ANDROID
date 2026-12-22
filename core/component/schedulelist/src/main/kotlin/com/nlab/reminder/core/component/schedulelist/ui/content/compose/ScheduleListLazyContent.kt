@@ -54,13 +54,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalLayoutDirection
-||||||| 9b416655
-=======
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
->>>>>>> origin/feature/issue959
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -102,14 +97,9 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
-<<<<<<< HEAD
 import com.nlab.reminder.core.data.model.Tag
-||||||| 9b416655
-=======
 import com.nlab.reminder.core.designsystem.theme.DimenIds
->>>>>>> origin/feature/issue959
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
-import com.nlab.reminder.core.ui.LocalTimeZone
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -181,45 +171,7 @@ internal fun ScheduleListLazyContent(
     val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync) {
         { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
     }
-<<<<<<< HEAD
-||||||| 9b416655
-    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
-    // cache whenever new items are shown, because every list update brings new timing objects.
-    val dateTimeFormatPool = remember { DateTimeFormatPool() }
-    val timingFormatter = remember(triggerAtFormatPatterns) {
-        ScheduleTimingDisplayFormatter(
-            triggerAtFormatPatterns = triggerAtFormatPatterns,
-            dateTimeFormatPool = dateTimeFormatPool
-        )
-    }
-    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
-=======
-    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
-    // cache whenever new items are shown, because every list update brings new timing objects.
-    val dateTimeFormatPool = remember { DateTimeFormatPool() }
-    val timingFormatter = remember(triggerAtFormatPatterns) {
-        ScheduleTimingDisplayFormatter(
-            triggerAtFormatPatterns = triggerAtFormatPatterns,
-            dateTimeFormatPool = dateTimeFormatPool
-        )
-    }
-    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
-    // Read once for the whole list, not in every row that scrolls in.
-    val context = LocalContext.current
-    val timeZone = LocalTimeZone.current
-    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
-        { timing, completed ->
-            timingFormatter.format(
-                context = context,
-                scheduleTiming = timing,
-                timeZone = timeZone,
-                entryAt = entryAt,
-                completed = completed
-            ).toString()
-        }
-    }
     val contentRowResources = rememberScheduleListContentRowResources()
->>>>>>> origin/feature/issue959
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // Detail texts are built off the main thread together with each display (#964).
@@ -295,7 +247,6 @@ internal fun ScheduleListLazyContent(
             listState = listState,
             scope = coroutineScope,
             onShow = { previous, newDisplay ->
-<<<<<<< HEAD
                 // Written with the display, so new rows and their texts are shown in the same frame (#964).
                 detailTexts = builtDetailTexts.value
                 // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960).
@@ -307,19 +258,6 @@ internal fun ScheduleListLazyContent(
                     previousItems = previousItems,
                     newItems = newItems
                 ).forEach(swipeController::reset)
-                // The same rows again (a replay seen again after returning from the background) need no restore.
-                val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
-                    (newDisplay as? ScheduleListDisplay.Shown)?.items
-                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
-||||||| 9b416655
-                // The same rows again (a replay seen again after returning from the background) need no restore.
-                val isSameItems = (previous as? ScheduleListDisplay.Shown)?.items ===
-                    (newDisplay as? ScheduleListDisplay.Shown)?.items
-                if (newDisplay is ScheduleListDisplay.Shown && !isSameItems) {
-                    currentTimingFormatter.releaseCache()
-                }
-                if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameItems) {
-=======
                 // The same display collected again (after returning from the background) needs no restore. A new
                 // replay usually brings the same items instance, so the stamp tells the two apart.
                 val previousShown = previous as? ScheduleListDisplay.Shown
@@ -327,11 +265,7 @@ internal fun ScheduleListLazyContent(
                     previousShown != null &&
                     previousShown.items === newDisplay.items &&
                     previousShown.replayStamp == newDisplay.replayStamp
-                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
-                    currentTimingFormatter.releaseCache()
-                }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
->>>>>>> origin/feature/issue959
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
                         index = listState.firstVisibleItemIndex.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
@@ -504,17 +438,9 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
-<<<<<<< HEAD
         // Read here, so that each row gets only its own text and rows whose text did not change are skipped.
         val currentDetailTexts = detailTexts
-        // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
-        val keys = remember(items) { dragController.reorder.shownKeys }
-||||||| 9b416655
-        // One key list per shown list, so a drag start or drop does not hand the LazyColumn new keys.
-        val keys = remember(items) { dragController.reorder.shownKeys }
-=======
         val keys = currentDisplay.keys
->>>>>>> origin/feature/issue959
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
@@ -585,27 +511,16 @@ internal fun ScheduleListLazyContent(
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
-<<<<<<< HEAD
                     detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
                         currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
                     },
                     buildDetailTextNow = buildDetailTextNow,
-||||||| 9b416655
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
-=======
-                    timingTextOf = timingTextOf,
->>>>>>> origin/feature/issue959
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
-<<<<<<< HEAD
                     onCompletionToggle = onCompletionToggle,
-||||||| 9b416655
-=======
                     contentRowResources = contentRowResources,
->>>>>>> origin/feature/issue959
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = itemModifier,
                     swipeOffset = swipeOffset,
