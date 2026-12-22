@@ -37,11 +37,13 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFormEdit
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailViewTextOf
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
+import com.nlab.reminder.core.component.schedulelist.ui.content.FormBottomLine
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.data.model.ScheduleId
@@ -52,7 +54,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 /**
  * One row of the Compose schedule list.
  *
- * Group headers show only their title until #967, and forms are empty until #963. Values that every row shares,
+ * Group headers show only their title until #967. Values that every row shares,
  * such as [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling
  * reads no resource or composition local for them.
  *
@@ -79,6 +81,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param onClampDeleteClick a tap on the clamp's delete button, with the row's schedule.
  * @param rowEdit the edit state of a Content row, kept by the list (#961); the mirror gets the dragged row's. Not
  * null for a Content row.
+ * @param formEdit the fields of a form, kept by the list (#963). Not null for a form.
+ * @param formResources strings and dimensions of the forms, read once for the list.
  *
  * @author Thalys
  */
@@ -108,6 +112,8 @@ internal fun ScheduleListLazyItem(
     onClampDetailsClick: (ScheduleId) -> Unit = {},
     onClampDeleteClick: (ScheduleId) -> Unit = {},
     rowEdit: ScheduleListRowEdit? = null,
+    formEdit: ScheduleListFormEdit? = null,
+    formResources: ScheduleListFormResources? = null,
 ) {
     when (item) {
         is ScheduleListItem.Headline -> Headline(
@@ -214,9 +220,52 @@ internal fun ScheduleListLazyItem(
             horizontalPadding = horizontalPadding,
             modifier = modifier
         )
-        is ScheduleListItem.Form,
-        is ScheduleListItem.FooterForm -> Spacer(modifier = modifier.fillMaxWidth())
+        is ScheduleListItem.Form -> FormItem(
+            item = item,
+            bottomLine = item.formBottomLine,
+            footer = false,
+            formEdit = formEdit,
+            formResources = formResources,
+            theme = theme,
+            titleFirstLineHeight = titleFirstLineHeight,
+            modifier = modifier
+        )
+        is ScheduleListItem.FooterForm -> FormItem(
+            item = item,
+            bottomLine = item.formBottomLine,
+            footer = true,
+            formEdit = formEdit,
+            formResources = formResources,
+            theme = theme,
+            titleFirstLineHeight = titleFirstLineHeight,
+            modifier = modifier
+        )
     }
+}
+
+/** A footer form or an inline form (#963); a new item value clears fields that are not edited, as the View's bind. */
+@Composable
+private fun FormItem(
+    item: ScheduleListItem,
+    bottomLine: FormBottomLine,
+    footer: Boolean,
+    formEdit: ScheduleListFormEdit?,
+    formResources: ScheduleListFormResources?,
+    theme: ScheduleListTheme,
+    titleFirstLineHeight: Int,
+    modifier: Modifier = Modifier,
+) {
+    val form = checkNotNull(formEdit) { "A form needs its edit state" }
+    form.syncItem(item)
+    ScheduleListFormRow(
+        form = form,
+        bottomLine = bottomLine,
+        footer = footer,
+        theme = theme,
+        titleFirstLineHeight = titleFirstLineHeight,
+        resources = checkNotNull(formResources) { "A form needs its resources" },
+        modifier = modifier.fillMaxWidth()
+    )
 }
 
 @Composable

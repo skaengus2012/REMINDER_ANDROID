@@ -16,6 +16,9 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.compose.animation.core.Easing
@@ -41,6 +44,7 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -50,6 +54,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContent
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFormEdit
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFocusScrollInput
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusScrollNeeded
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
@@ -106,6 +111,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
+import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleAdd
 import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
@@ -149,6 +155,7 @@ internal fun ScheduleListLazyContent(
     onItemPositionUpdated: (ItemPositionUpdate) -> Unit,
     onDeleteRequested: (Delete) -> Unit,
     onOpenDetailRequested: (OpenDetail) -> Unit,
+    onSimpleAdd: (SimpleAdd) -> Unit,
     onSimpleEdit: (SimpleEdit) -> Unit,
     listBottomScrollPadding: Dp,
     toolbarState: ScheduleListToolbarState?,
@@ -189,6 +196,7 @@ internal fun ScheduleListLazyContent(
         { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
     }
     val contentRowResources = rememberScheduleListContentRowResources()
+    val formResources = rememberScheduleListFormResources()
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // Detail texts are built off the main thread together with each display (#964).
@@ -331,14 +339,21 @@ internal fun ScheduleListLazyContent(
     val minDragSelectHotspot = with(density) { DragSelectMinHotspot.toPx() }
     SideEffect { dragSelectController.minHotspotHeight = minDragSelectHotspot }
 
-    // Editing of the rows' title and note (#961). Saves wait in the list's scope; leaving while editing saves at once.
+    // Editing of the rows' title and note (#961) and the forms (#963). Saves and adds wait in the list's scope;
+    // leaving while editing saves at once.
     val currentOnSimpleEdit by rememberUpdatedState(onSimpleEdit)
+    val currentOnSimpleAdd by rememberUpdatedState(onSimpleAdd)
     val editController = remember(coroutineScope) {
-        ScheduleListEditController(scope = coroutineScope, onSave = { edit -> currentOnSimpleEdit(edit) })
+        ScheduleListEditController(
+            scope = coroutineScope,
+            onSave = { edit -> currentOnSimpleEdit(edit) },
+            onAdd = { add -> currentOnSimpleAdd(add) }
+        )
     }
     DisposableEffect(editController) {
         onDispose { editController.dispose() }
     }
+    val hostActivity = LocalContext.current.findActivity()
     SideEffect {
         // A key that left a shown list is a schedule that is gone; a hidden list still saves (#961 FR-10).
         editController.isShown = { key ->
@@ -346,6 +361,8 @@ internal fun ScheduleListLazyContent(
             display !is ScheduleListDisplay.Shown || key in dragController.reorder.shownKeys
         }
         editController.isDragged = { key -> dragController.reorder.draggedKey == key }
+        // A form left for a rotation drops its text, as the View's (#963).
+        editController.isChangingConfigurations = { hostActivity?.isChangingConfigurations == true }
     }
     // The focused row is brought fully into view (the View's scrollToPosition after the focus), as
     // scheduleListFocusScrollNeeded says: on focus, once an opening keyboard has settled (the list shrinks with it,
@@ -355,7 +372,7 @@ internal fun ScheduleListLazyContent(
     val imeTargetInsets = WindowInsets.imeAnimationTarget
     LaunchedEffect(editController, listState, imeInsets, imeTargetInsets, density) {
         snapshotFlow { editController.focusedKey }.collectLatest { key ->
-            val edit = key?.let(editController::rowEdit) ?: return@collectLatest
+            val edit = key?.let(editController::focusScrollTarget) ?: return@collectLatest
             var previous: ScheduleListFocusScrollInput? = null
             snapshotFlow {
                 val imeBottom = imeInsets.getBottom(density)
@@ -651,6 +668,17 @@ internal fun ScheduleListLazyContent(
                         edit
                     }
                 } else null
+                // The fields of a form (#963), kept by the list like a row's edit; a form is never the mirror.
+                val formEdit: ScheduleListFormEdit? =
+                    if (item is ScheduleListItem.Form || item is ScheduleListItem.FooterForm) {
+                        val form = remember(key, editController) {
+                            editController.attachForm(key = key, item = item, newPlanTitle = formResources.newPlanTitle)
+                        }
+                        DisposableEffect(form) {
+                            onDispose { editController.detachForm(form) }
+                        }
+                        form
+                    } else null
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -677,7 +705,9 @@ internal fun ScheduleListLazyContent(
                     swiping = swiping,
                     onClampDetailsClick = onClampDetailsClick,
                     onClampDeleteClick = onClampDeleteClick,
-                    rowEdit = rowEdit
+                    rowEdit = rowEdit,
+                    formEdit = formEdit,
+                    formResources = formResources
                 )
             }
 
@@ -892,4 +922,14 @@ private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelera
 private class ScheduleListBuiltDetailTexts {
     @Volatile
     var value: ScheduleListDetailTexts = ScheduleListDetailTexts.Empty
+}
+
+/** The Activity that hosts [this] context, or null. */
+private fun Context.findActivity(): Activity? {
+    var context: Context? = this
+    while (context != null) {
+        if (context is Activity) return context
+        context = (context as? ContextWrapper)?.baseContext
+    }
+    return null
 }

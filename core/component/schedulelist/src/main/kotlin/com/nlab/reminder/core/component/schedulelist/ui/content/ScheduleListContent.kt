@@ -132,6 +132,7 @@ fun ScheduleListContent(
                     onItemPositionUpdated = onItemPositionUpdated,
                     onDeleteRequested = onDeleteRequested,
                     onOpenDetailRequested = onOpenDetailRequested,
+                    onSimpleAdd = onSimpleAdd,
                     onSimpleEdit = onSimpleEdit,
                     listBottomScrollPadding = listBottomScrollPadding,
                     toolbarState = toolbarState,
