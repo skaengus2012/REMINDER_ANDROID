@@ -26,20 +26,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.BaselineShift
 import com.nlab.reminder.core.android.content.res.primaryLocale
-import com.nlab.reminder.core.component.displayformat.ScheduleTimingDisplayResource
 import com.nlab.reminder.core.component.displayformat.ui.repeatDisplayText
-import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListTimingFormats
 import com.nlab.reminder.core.component.schedulelist.content.repeatSymbolBaselineShiftOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailTextOf
-import com.nlab.reminder.core.component.schedulelist.content.scheduleTimingOverdue
 import com.nlab.reminder.core.component.schedulelist.ui.content.DateTimeFormatPool
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
+import com.nlab.reminder.core.data.model.Repeat
 import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.ui.LocalTimeZone
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import java.util.Locale
 import kotlin.time.Instant
@@ -104,8 +105,9 @@ private fun rememberRepeatSymbolBaselineShift(): BaselineShift {
 }
 
 /**
- * Builds detail texts for the Compose list (#964), from the same formats as the View's
- * `ScheduleTimingDisplayFormatter`, which stays as it is for the View list.
+ * Builds detail texts for the Compose list (#964): the Android formats (date pattern, date text, repeat text) for
+ * [scheduleListDetailTextOf], the same formats as the View's `ScheduleTimingDisplayFormatter`, which stays as it is
+ * for the View list.
  *
  * Not thread-safe: an instance is used by one thread at a time (the background pipeline owns one, the main thread
  * another).
@@ -120,61 +122,30 @@ internal class ScheduleListDetailTextFactory {
         timing: ScheduleTiming?,
         tags: List<Tag>,
         environment: ScheduleListDetailEnvironment,
-    ): ScheduleListDetailText {
-        val tagTexts = tags.map(::tagDisplayText)
-        if (timing == null) {
-            return scheduleListDetailTextOf(
-                dateTimeText = "",
-                repeatText = "",
-                overdue = false,
-                tagTexts = tagTexts,
-                repeatSymbolBaselineShift = environment.repeatSymbolBaselineShift
-            )
-        }
-        val resource = ScheduleTimingDisplayResource(timing, environment.timeZone, environment.entryAt)
-        val resources = environment.resources
-        val dateTimeText: String
-        val repeatText: String
-        when (resource) {
-            is ScheduleTimingDisplayResource.DateTime -> {
-                dateTimeText = dateTimeFormatPoolOf(environment)
-                    .getOrPut(
-                        resources,
-                        pattern = environment.triggerAtFormatPatterns.get(
-                            resources,
-                            triggerAt = resource.triggerAt,
-                            entryAt = resource.entryAt
-                        )
-                    )
-                    .format(resource.triggerAt)
-                repeatText = resource.repeat
-                    ?.let { repeat -> repeatDisplayText(resources, repeat, triggerAt = resource.triggerAt.date) }
-                    .orEmpty()
-            }
+    ): ScheduleListDetailText = scheduleListDetailTextOf(
+        timing = timing,
+        tags = tags,
+        timeZone = environment.timeZone,
+        entryAt = environment.entryAt,
+        formats = Formats(environment),
+        repeatSymbolBaselineShift = environment.repeatSymbolBaselineShift
+    )
 
-            is ScheduleTimingDisplayResource.Date -> {
-                dateTimeText = dateTimeFormatPoolOf(environment)
-                    .getOrPut(
-                        resources,
-                        pattern = environment.triggerAtFormatPatterns.get(
-                            resources,
-                            triggerAt = resource.triggerAt,
-                            entryAt = resource.entryAt
-                        )
-                    )
-                    .format(resource.triggerAt)
-                repeatText = resource.repeat
-                    ?.let { repeat -> repeatDisplayText(resources, repeat, triggerAt = resource.triggerAt) }
-                    .orEmpty()
-            }
-        }
-        return scheduleListDetailTextOf(
-            dateTimeText = dateTimeText,
-            repeatText = repeatText,
-            overdue = scheduleTimingOverdue(resource),
-            tagTexts = tagTexts,
-            repeatSymbolBaselineShift = environment.repeatSymbolBaselineShift
-        )
+    private inner class Formats(private val environment: ScheduleListDetailEnvironment) : ScheduleListTimingFormats {
+        private val resources: Resources get() = environment.resources
+
+        override fun dateTime(triggerAt: LocalDateTime, entryAt: LocalDateTime): String =
+            dateTimeFormatPoolOf(environment)
+                .getOrPut(resources, pattern = environment.triggerAtFormatPatterns.get(resources, triggerAt, entryAt))
+                .format(triggerAt)
+
+        override fun date(triggerAt: LocalDate, entryAt: LocalDateTime): String =
+            dateTimeFormatPoolOf(environment)
+                .getOrPut(resources, pattern = environment.triggerAtFormatPatterns.get(resources, triggerAt, entryAt))
+                .format(triggerAt)
+
+        override fun repeat(repeat: Repeat, triggerAt: LocalDate): String =
+            repeatDisplayText(resources, repeat, triggerAt)
     }
 
     /** The pool keeps formatters made for one locale, so a new locale starts a new pool. */
