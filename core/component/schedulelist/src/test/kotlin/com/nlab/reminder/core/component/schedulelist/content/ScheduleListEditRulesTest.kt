@@ -279,6 +279,14 @@ class ScheduleListEditRulesTest {
     }
 
     @Test
+    fun `Given a closing keyboard that makes a tall row fit again, Then the row is not brought into view`() {
+        val open = scrollInput(settledImeBottom = 900, fittingHeight = -1)
+        val closed = scrollInput(settledImeBottom = 0, fittingHeight = 1200)
+
+        assertThat(scheduleListFocusScrollNeeded(previous = open, current = closed), equalTo(false))
+    }
+
+    @Test
     fun `A new height of a shown row that fits brings it into view`() {
         val before = scrollInput(fittingHeight = 100)
 

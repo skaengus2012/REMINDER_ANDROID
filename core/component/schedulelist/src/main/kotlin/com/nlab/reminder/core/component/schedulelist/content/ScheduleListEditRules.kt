@@ -223,6 +223,8 @@ internal fun scheduleListFocusScrollNeeded(
 ): Boolean = when {
     previous == null -> true
     current.settledImeBottom > previous.settledImeBottom -> true
+    // A closing keyboard also lets a row fit the list again; that is no reason to pull it back either.
+    current.settledImeBottom < previous.settledImeBottom -> false
     current.fittingHeight != previous.fittingHeight -> current.fittingHeight >= 0 && current.rowVisible
     else -> false
 }
