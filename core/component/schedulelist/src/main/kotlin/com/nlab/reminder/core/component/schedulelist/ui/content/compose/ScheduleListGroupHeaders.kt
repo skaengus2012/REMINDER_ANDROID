@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.designsystem.theme.DimenIds
@@ -57,11 +58,11 @@ internal fun GroupHeaderRow(
             color = PlaneatTheme.colors.content1,
             style = PlaneatTheme.typography.titleLarge
         )
-        Text(
-            modifier = Modifier.fillMaxWidth(),
-            text = subTitle.toAnnotatedString(),
+        HeaderText(
+            text = subTitle,
             color = PlaneatTheme.colors.content2,
-            style = PlaneatTheme.typography.bodyLarge
+            style = PlaneatTheme.typography.bodyLarge,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -77,14 +78,14 @@ internal fun SubGroupHeaderRow(
     title: CharSequence,
     modifier: Modifier = Modifier,
 ) {
-    Text(
+    HeaderText(
+        text = title,
+        color = PlaneatTheme.colors.content2,
+        style = PlaneatTheme.typography.bodyLarge,
         modifier = modifier.groupHeaderContainer(
             background = PlaneatTheme.colors.bg2,
             horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-        ),
-        text = title.toAnnotatedString(),
-        color = PlaneatTheme.colors.content2,
-        style = PlaneatTheme.typography.bodyLarge
+        )
     )
 }
 
@@ -93,5 +94,17 @@ private fun Modifier.groupHeaderContainer(background: Color, horizontalPadding: 
     .background(background)
     .padding(horizontal = horizontalPadding, vertical = 5.dp)
 
-/** Keeps the styles of an [AnnotatedString]; any other text is shown as plain text. */
-private fun CharSequence.toAnnotatedString(): AnnotatedString = this as? AnnotatedString ?: AnnotatedString(toString())
+/**
+ * Keeps the styles of an [AnnotatedString]; any other text is shown as plain text, without wrapping it in a new
+ * [AnnotatedString] on every composition.
+ */
+@Composable
+private fun HeaderText(
+    text: CharSequence,
+    color: Color,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    if (text is AnnotatedString) Text(text = text, modifier = modifier, color = color, style = style)
+    else Text(text = text.toString(), modifier = modifier, color = color, style = style)
+}
