@@ -27,6 +27,7 @@ import com.nlab.reminder.core.data.model.genScheduleId
 import com.nlab.reminder.core.data.model.genTag
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -187,6 +188,33 @@ class ScheduleListDetailTextsTest {
             sameInstance(results.first().detailTexts.findDetail(item))
         )
     }
+
+    @Test
+    fun `Given texts from an earlier collection, When collected again, Then unchanged schedules are not built`() =
+        runTest {
+            val builds = mutableListOf<String>()
+            val item = contentItem(timing = timingAt(1))
+            val shown = ScheduleListDisplay.Shown(items = listOf(item), restoreScrollPosition = false)
+            val earlier = ScheduleListDetailTexts.Empty.next(
+                listOf(item.source()),
+                environment = "env",
+                build = recording(mutableListOf())
+            )
+            val results = mutableListOf<ScheduleListDisplayWithDetails>()
+            backgroundScope.launch {
+                flowOf<ScheduleListDisplay>(shown)
+                    .withScheduleListDetailTexts(
+                        environments = MutableStateFlow("env"),
+                        build = recording(builds),
+                        initialDetailTexts = { earlier }
+                    )
+                    .collect { results += it }
+            }
+            runCurrent()
+
+            assertThat(builds, equalTo(emptyList()))
+            assertThat(results.single().detailTexts.findDetail(item), sameInstance(earlier.findDetail(item)))
+        }
 
     @Test
     fun `Given a hidden display, When collected, Then it arrives with no texts`() = runTest {

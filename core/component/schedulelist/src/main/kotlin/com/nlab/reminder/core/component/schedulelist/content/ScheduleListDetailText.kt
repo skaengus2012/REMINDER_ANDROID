@@ -132,7 +132,7 @@ internal fun scheduleListDetailStyledText(
  *
  * The View adds [shiftPx] (from `getDimensionPixelSize`, negative is up) to the paint's baseline shift. Compose adds
  * `ceil(ascent × multiplier)`, with the paint's (negative) ascent. Aiming half a pixel past [shiftPx] makes the ceiling
- * land on it while the measured [ascentPx] is within half a pixel of the paint's ascent.
+ * land on it while the measured [ascentPx] is close to the paint's ascent (within a fifth of it for a 2 px shift).
  *
  * @param ascentPx the distance from the top of the text to its baseline, in pixels.
  */

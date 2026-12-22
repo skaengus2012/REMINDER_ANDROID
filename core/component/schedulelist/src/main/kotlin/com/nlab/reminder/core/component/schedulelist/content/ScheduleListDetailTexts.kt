@@ -114,17 +114,20 @@ internal data class ScheduleListDisplayWithDetails(
  * Builds the detail texts of every shown display, so that a display and its texts arrive together (#964).
  *
  * Collected on a background dispatcher, this keeps formatting off the main thread. An environment change emits the
- * latest display again (the same instance) with texts built for the new environment. Builds run one at a time, and
- * the cache belongs to one collection, so [build] may keep state that is not thread-safe.
+ * latest display again (the same instance) with texts built for the new environment. Builds run one at a time, so
+ * [build] may keep state that is not thread-safe, as long as collections do not overlap.
  *
  * @param environments everything outside the schedule that the text depends on (for example `entryAt`, the time zone
  * and the format patterns); compared with `equals`.
+ * @param initialDetailTexts the cache a collection starts from, read when it starts: the texts last shown, so that a
+ * new collection (for example after returning from the background) builds only what changed.
  */
 internal fun <E : Any> Flow<ScheduleListDisplay>.withScheduleListDetailTexts(
     environments: Flow<E>,
     build: (timing: ScheduleTiming?, tags: List<Tag>, environment: E) -> ScheduleListDetailText,
+    initialDetailTexts: () -> ScheduleListDetailTexts = { ScheduleListDetailTexts.Empty },
 ): Flow<ScheduleListDisplayWithDetails> = flow {
-    var detailTexts = ScheduleListDetailTexts.Empty
+    var detailTexts = initialDetailTexts()
     combine(this@withScheduleListDetailTexts, environments, ::Pair).collect { (display, environment) ->
         detailTexts = when (display) {
             is ScheduleListDisplay.Hidden -> ScheduleListDetailTexts.Empty

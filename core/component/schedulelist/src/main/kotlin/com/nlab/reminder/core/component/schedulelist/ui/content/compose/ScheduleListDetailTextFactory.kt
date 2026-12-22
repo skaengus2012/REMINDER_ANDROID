@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.BaselineShift
+import com.nlab.reminder.core.android.content.res.primaryLocale
 import com.nlab.reminder.core.component.displayformat.ScheduleTimingDisplayResource
 import com.nlab.reminder.core.component.displayformat.ui.repeatDisplayText
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
@@ -63,7 +64,8 @@ internal fun rememberScheduleListDetailEnvironment(
     triggerAtFormatPatterns: TriggerAtFormatPatterns,
 ): ScheduleListDetailEnvironment {
     val resources = LocalResources.current
-    val locale = LocalConfiguration.current.locales[0]
+    // The locale DateTimeFormatPool formats with (the resources' primary locale), so that a change starts a new pool.
+    val locale = LocalConfiguration.current.primaryLocale
     val timeZone = LocalTimeZone.current
     val repeatSymbolBaselineShift = rememberRepeatSymbolBaselineShift()
     return remember(entryAt, timeZone, triggerAtFormatPatterns, locale, resources, repeatSymbolBaselineShift) {

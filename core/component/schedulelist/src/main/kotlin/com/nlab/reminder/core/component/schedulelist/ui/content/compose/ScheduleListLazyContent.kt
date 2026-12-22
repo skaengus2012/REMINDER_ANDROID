@@ -141,7 +141,9 @@ internal fun ScheduleListLazyContent(
             .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
             .withScheduleListDetailTexts(
                 environments = snapshotFlow { currentDetailEnvironment },
-                build = detailTextFactory::build
+                build = detailTextFactory::build,
+                // A collection starts again after the background, and then builds only what changed since.
+                initialDetailTexts = { detailTexts }
             )
             // The duplicate check compares every row and the texts are formatted, so both run off the main thread.
             .flowOn(Dispatchers.Default)

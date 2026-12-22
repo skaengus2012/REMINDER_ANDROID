@@ -43,7 +43,7 @@ are applied while drawing.
 | FR-7 | A change of `entryAt`, time zone, format patterns or completion state updates the shown text. | Body |
 | FR-8 | Colours (`red1`, `point1Sub`) are applied at render time from `PlaneatTheme.colors`; a theme change needs no new build. | Body; Parent (D5) |
 | FR-9 | Tag colours follow #804 (`point1Sub`: `#4FC498` light, `#60B190` dark). | Body; #804 |
-| FR-10 | New logic that is not a composable lives in `...schedulelist.content` and is `internal`. | #953 FR-18, #954 FR-15 |
+| FR-10 | New logic that is not a composable lives in `...schedulelist.content` and is `internal`. The one exception is the part that needs Android `Resources` (the factory that formats dates and repeats), which stays in `ui/content/compose`. | #953 FR-18, #954 FR-15 |
 | FR-11 | No code reads the current time; `entryAt` comes from the caller. | User (2026-12-22) |
 
 ## Non-Functional Requirements
@@ -79,3 +79,4 @@ are applied while drawing.
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Body, #932, PR #1027 |
+| 2026-12-22 | FR-10 names the Resources exception | Code review round 1 |

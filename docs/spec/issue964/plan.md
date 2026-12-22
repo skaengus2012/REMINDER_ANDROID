@@ -32,7 +32,8 @@ need no new build: this is the Compose form of the View formatter's "only comple
 View: `getDimensionPixelSize(schedule_repeat_symbol_baseline_adjust)` (−0.5 sp → −1 or −2 px), added to
 `baselineShift` (negative is up). Compose's `BaselineShift(m)` adds `ceil(ascent × m)`. The shift is read with the same
 `getDimensionPixelSize`; the ascent is measured once (`firstBaseline` of "A" in bold `bodySmall`, no font padding), and
-`m = (0.5 − shiftPx) / ascentPx`, which lands on `shiftPx` while the measured ascent is within ±0.5 px of the paint's.
+`m = (0.5 − shiftPx) / ascentPx`, which lands on `shiftPx` while the measured ascent is close to the paint's (within
+about a fifth of it for a 2 px shift; the integer metric differs by less than a pixel).
 A constant multiplier was rejected: it gives −1 px where the View gives −2 px on high-density screens.
 
 ### D5. Background pipeline (FR-5)
@@ -49,6 +50,9 @@ the pipeline, so the main thread never touches it.
 previous cache and reuses an entry when the environment is equal and the timing and tags are equal (`==`, which takes
 the identity fast path of the data classes; plain identity would almost never hit, because the use case builds a new
 tag list on every emission). Only the current schedules are kept, so the cache never grows; a hidden list empties it.
+A new collection (after returning from the background) starts from the texts last shown, so it builds only what
+changed. `entryAt` and the items reach the list through two flows, so an update of both may build the changed texts
+for the old display first; the new display then reuses them.
 
 ### D7. Row lookup (NFR-1)
 A row reads its text with `find(id, timing, tags)`. A miss would be a bug (texts and items are published together), so
@@ -91,3 +95,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial plan, after the Opus design review | requirements.md, review |
+| 2026-12-22 | D6: a new collection starts from the last texts; D4 tolerance; locale from the configuration | Code review round 1 |
