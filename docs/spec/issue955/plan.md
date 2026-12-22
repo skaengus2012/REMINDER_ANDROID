@@ -35,7 +35,10 @@ show the final layout at once (FR-9).
 
 - The row takes `selectionFraction: () -> Float` and reads it only in measure, placement and `graphicsLayer`, so an
   animated fraction (#957) does not recompose rows every frame.
-- A slot is composed only while its alpha is above 0 (`derivedStateOf`): in #955 the complete button only outside
+- A slot is composed while its alpha is above 0 or the mode moves towards it (`derivedStateOf` on the target mode and
+  the fraction; performance review): a transition (#957) then composes or drops the slots in the pass that changes
+  the mode, not in extra passes when the fraction leaves 0 or reaches 1. Alphas are read through scalar functions in
+  `graphicsLayer`, and the whole geometry only in placement. In #955 the complete button is composed only outside
   selection mode, the selection button and handle only in it. So nothing hidden is hit-tested or read by TalkBack
   (FR-3), and Maestro I1's `assertNotVisible … enabled: true` holds.
 - Input and semantics follow `selectionMode` (the target), not the alpha: the View enables the selection button and
