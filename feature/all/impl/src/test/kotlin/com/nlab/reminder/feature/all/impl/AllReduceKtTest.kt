@@ -54,6 +54,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
@@ -920,6 +921,56 @@ class AllReduceKtTest {
             actualTraces = traces,
             expected = UserMessageException(source = exceptionSource, origin = origin)
         )
+    }
+
+    @Test
+    fun `Given deletion failed with cancellation, When deletion confirmed, Then do not throw`() = runTest {
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                deleteSchedule = mockk {
+                    coEvery {
+                        this@mockk(scheduleIds = any())
+                    } returns ScheduleJobResult.Failure(CancellationException())
+                }
+            )
+        ).test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
+                    )
+                )
+            )
+            .actionToDispatch(AllAction.SchedulesDeletionConfirmAnswered(confirmed = true))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.errors(), equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given deletion cancelled, When deletion confirmed, Then do not throw`() = runTest {
+        val traces = genAllReduce(
+            environment = genAllEnvironment(
+                deleteSchedule = mockk {
+                    coEvery {
+                        this@mockk(scheduleIds = any())
+                    } returns ScheduleJobResult.Cancelled
+                }
+            )
+        ).test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
+                    )
+                )
+            )
+            .actionToDispatch(AllAction.SchedulesDeletionConfirmAnswered(confirmed = true))
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.errors(), equalTo(emptyList()))
     }
 
     @Test

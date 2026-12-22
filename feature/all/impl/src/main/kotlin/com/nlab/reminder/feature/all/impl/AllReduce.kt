@@ -32,6 +32,7 @@ import com.nlab.reminder.core.kotlin.tryToNonBlankStringOrNull
 import com.nlab.reminder.core.kotlin.tryToPositiveInt
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
+import kotlinx.coroutines.CancellationException
 import com.nlab.reminder.feature.all.impl.AllAction.*
 import com.nlab.reminder.feature.all.impl.AllUiState.*
 
@@ -249,9 +250,11 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
 /**
  * Reports only [ScheduleJobResult.Failure], in the same way as a failed [Result].
  * [ScheduleJobResult.Retrying] and [ScheduleJobResult.Cancelled] are not failures for the user.
+ * A [ScheduleJobResult.Failure] that carries a [CancellationException] is a cancelled job too,
+ * so it is not reported either.
  */
 private fun ScheduleJobResult.throwMessageIfFailure(userMessageFactory: UserMessageFactory) {
-    if (this is ScheduleJobResult.Failure) {
+    if (this is ScheduleJobResult.Failure && throwable !is CancellationException) {
         Result.failure<Unit>(throwable).getOrThrowMessage { userMessageFactory.createExceptionSource() }
     }
 }
