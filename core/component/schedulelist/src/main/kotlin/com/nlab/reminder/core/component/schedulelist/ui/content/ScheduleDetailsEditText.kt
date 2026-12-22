@@ -18,16 +18,20 @@ package com.nlab.reminder.core.component.schedulelist.ui.content
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Rect
 import android.text.Editable
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.AttributeSet
 import android.view.MotionEvent
 import androidx.appcompat.R
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.view.doOnDetach
 import com.nlab.reminder.core.android.view.setVisible
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailSync
 import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.TagId
@@ -64,6 +68,17 @@ internal class ScheduleDetailsEditText @JvmOverloads constructor(
     private var isUpdatingDetailsText: Boolean = false
 
     private var isFullyInitialized = false
+
+    /**
+     * Asked before the field takes focus by any means (touch, D-pad, a request) and before a long press selects text.
+     * Set only by the Compose list (#962), where the row's press guard and a drag keep the field from taking focus
+     * (#950 C4); null in the View list.
+     */
+    var focusGate: (() -> Boolean)? = null
+
+    /** Whether the text is being written by [bindDetailText], not by the user (#962). */
+    var isBindingDetailText: Boolean = false
+        private set
 
     init {
         post {
@@ -266,6 +281,92 @@ internal class ScheduleDetailsEditText @JvmOverloads constructor(
             setSelection(newStart, max(newStart, safeSelEnd))
             return
         }
+    }
+
+    override fun requestFocus(direction: Int, previouslyFocusedRect: Rect?): Boolean {
+        if (focusGate?.invoke() == false) return false
+        return super.requestFocus(direction, previouslyFocusedRect)
+    }
+
+    override fun performLongClick(): Boolean {
+        // An unfocused EditText's long press asks for focus and selects a word; neither happens behind the gate.
+        if (focusGate?.invoke() == false) return false
+        return super.performLongClick()
+    }
+
+    /**
+     * Binds the detail of the Compose list (#962), which builds the texts itself, instead of [bindScheduleData] and the
+     * formatter binds of the View list.
+     *
+     * @param sync what to write; see [ScheduleListDetailSync].
+     * @param timingText the fixed prefix with its spans.
+     * @param tags the schedule's tags, written with [sync] [ScheduleListDetailSync.All] only.
+     * @param tagsText the tags as the field shows them, read with [ScheduleListDetailSync.All] only.
+     */
+    fun bindDetailText(
+        sync: ScheduleListDetailSync,
+        timingText: CharSequence,
+        tags: List<Tag>,
+        tagsText: () -> CharSequence,
+    ) {
+        if (sync == ScheduleListDetailSync.None) return
+        isBindingDetailText = true
+        try {
+            when (sync) {
+                ScheduleListDetailSync.None -> Unit
+                ScheduleListDetailSync.PrefixStyles -> replacePrefixStyles(timingText)
+                ScheduleListDetailSync.Prefix -> {
+                    // The View's prefix refresh: the typed rest stays, the cursor goes to the end.
+                    val currentExtraText = findExtraText() ?: ""
+                    scheduleTimingText = timingText
+                    setDetailsTextAndSelection(extraText = currentExtraText)
+                }
+                ScheduleListDetailSync.All -> {
+                    scheduleTimingText = timingText
+                    this.tags = tags
+                    setDetailsTextAndSelection(extraText = tagsText())
+                }
+            }
+        } finally {
+            isBindingDetailText = false
+        }
+    }
+
+    /**
+     * Swaps the spans of a prefix whose characters stay, in place, so the cursor, the selection and a Korean syllable
+     * being composed stay too (setText would end the composition, #949 C12).
+     */
+    private fun replacePrefixStyles(timingText: CharSequence) {
+        val editable = text
+        val prefixLength = scheduleTimingText.length
+        if (editable == null || prefixLength != timingText.length || editable.length < prefixLength) {
+            val currentExtraText = findExtraText() ?: ""
+            scheduleTimingText = timingText
+            setDetailsTextAndSelection(extraText = currentExtraText)
+            return
+        }
+        editable.getSpans(0, prefixLength, Any::class.java).forEach { span ->
+            val isPrefixStyle = span is ForegroundColorSpan
+                || span is StyleSpan
+                || span is RepeatSymbolBaselineShiftSpan
+            if (isPrefixStyle && editable.getSpanStart(span) < prefixLength) editable.removeSpan(span)
+        }
+        if (timingText is Spanned) {
+            timingText.getSpans(0, timingText.length, Any::class.java).forEach { span ->
+                editable.setSpan(
+                    span,
+                    timingText.getSpanStart(span),
+                    timingText.getSpanEnd(span),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+        scheduleTimingText = timingText
+    }
+
+    /** Drops a pending tag-bounds adjust, for a field the Compose list reuses for another row (#962). */
+    fun cancelPendingTagSelectionAdjust() {
+        removeCallbacks(tagSelectionAdjustRunnable)
     }
 
     internal fun initialize(tagsDisplayFormatter: TagsDisplayFormatter) {
