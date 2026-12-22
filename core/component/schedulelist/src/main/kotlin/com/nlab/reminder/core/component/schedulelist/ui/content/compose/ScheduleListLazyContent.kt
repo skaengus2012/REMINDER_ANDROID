@@ -143,7 +143,7 @@ internal fun ScheduleListLazyContent(
         { id, targetCompleted ->
             toggleScheduleListCompletion(
                 update = CompletionUpdate(id = id, targetCompleted = targetCompleted),
-                // Read at tap time: a row's enabled state can be a frame behind a selection mode change.
+                // Checked here too, apart from the row's enabled state, so the tested policy does not rely on the row.
                 selectionMode = currentMultiSelectionEnabled,
                 gate = completionToggleGate,
                 updateCompletion = userInteractionSync::updateCompletion
