@@ -27,8 +27,10 @@ Compose list until #965 (not a regression).
   `tagDisplayText(tag) + " "` per tag, concatenated as the View does (`content.scheduleListContentDetailText`).
 - `remember` keys (compared with `equals`): the schedule's timing and tags, the synced completion `Boolean` (D6), time zone,
   entry time and formatter. The completion flag is the synced one, as the View's `bindCompleted`.
+- The list reads the context and time zone once and builds one timing text function keyed by the formatter,
+  context, time zone and entry time; rows only call it (no composition locals in lazy items).
 - The formatter and a `DateTimeFormatPool` are remembered at list level (formatter keyed by
-  `triggerAtFormatPatterns`); both formatter caches are released whenever new items are shown, as the View adapter
+  `triggerAtFormatPatterns`); its identity cache is released whenever new items are shown, as the View adapter
   does on every `submitList`, so the identity cache cannot grow.
 - Colour `content_2` / `content_3`. Missing until #964: overdue red, the bold and shifted repeat symbol, tag bold and
   colour. Line breaks of the detail may differ until then (vertical only).
@@ -50,15 +52,21 @@ The View aligns the title's baseline to an invisible 50 dp `Button` and gives th
 centred. Compose (D23): the pure `scheduleListContentTitleBox(...)` gives a box at least 22 dp high, centres text
 shorter than that in it, and otherwise centres the first line on the 50 dp complete button (never above the row).
 The first line height is measured once per style and density with `rememberTextMeasurer` on a Hangul and Latin probe
-(`"가A"`, fallback line spacing), capped by the title's own height. A multi-line title without Hangul may sit a
-pixel or two low, because its first line can be shorter than the probe. The 22 dp box exists only in the arithmetic: the
+(`"가A"`, fallback line spacing), capped by the title's own height. A multi-line title whose first line has no Hangul sits
+higher than the button centre by (probe height − its first line height) / 2, because `bodyLarge` has no fixed line
+height: about 2 dp at 16 sp and about 4 dp at the largest font scale (estimated from font metrics, not measured).
+The same title on one line is centred exactly (the 22 dp branch). Measuring the real first line through `onTextLayout`
+was not chosen: it would need a non-snapshot holder written during measure, and whether the callback runs inside the
+same measure pass could not be checked here. The device check measures the difference. The 22 dp box exists only in the arithmetic: the
 tagged field is as high as its text, so its bounds are shorter than the View `EditText` for one line (vertical
 metrics may differ).
 
 ### D6. Per-row values
-The list collects `userInteractionSync.completionCheckedIds` once into a `State`. Each item reads
-`remember(id) { derivedStateOf { id in ids.value } }`, and the row takes `completionChecked: Boolean`, so a toggle
-recomposes one row. Selection mode is one `Boolean` for every row (the whole layout changes on that switch, #955).
+The list collects `userInteractionSync.completionCheckedIds` once into a `State` and remembers one
+`isCompletionChecked(item)` function. Each item reads `remember(item, isCompletionChecked) { derivedStateOf {
+isCompletionChecked(item) } }.value` once, and the row takes `completionChecked: Boolean`, so a toggle recomposes one
+row. Until the collected state equals the last value asked for in a sync, the function returns the item's own
+`completionChecked` (the value that the first sync will carry), so no frame shows the empty initial set. Selection mode is one `Boolean` for every row (the whole layout changes on that switch, #955).
 Device check: completed rows must not flash unchecked before the first sync.
 
 ### D7. Interaction contract (FR-9)
@@ -144,6 +152,13 @@ from `LocalTimeZone`. No code reads the current time; `entryAt` comes from the c
 ### D15. List-level behaviour
 Undo replay, toolbar and bottom app bar alpha are #953's; this issue only re-checks them on the device with real rows.
 
+### D17. Cost of the fields
+Each row has up to three `BasicTextField`s that cannot be edited yet, which compose and measure more than `BasicText`.
+They stay (#950 Field decision, and #962 requires no height or baseline change when editing turns on). There is no
+benchmark module and no device here, so the device check compares scroll frame times of the View and Compose lists
+(`dumpsys gfxinfo`, reference only, D25). If Compose is clearly worse, the cheapest change is a plain `BasicText` for
+the detail until #962 decides its editing field.
+
 ### D16. Verification
 Pure tests in a local JVM harness (no Android SDK here) and on CI. Device (laptop prompt): `maestro/scripts/bounds.sh`
 on both lists for title only, title + note, title + detail, all three, completed, `isLineVisible = false`; Point1 to
@@ -178,3 +193,5 @@ testStrategy: unit+ui
 |------|--------|--------|
 | 2026-12-22 | Initial draft, after a design review (opus) of the decisions | requirements.md |
 | 2026-12-22 | Review round 1: fields disabled until #961 (no text selection on a static row), first line capped by the title height, D5 and D7 wording | Code review |
+| 2026-12-22 | Review round 2: the title box caps the probe height in the tested rule; D5 note | Code review |
+| 2026-12-22 | PR review: D5 direction and size of the multi-line offset; D3 timing text function; D6 completion fallback until the synced value shows; D17 field cost and frame-time check | PR #1027 reviews |
