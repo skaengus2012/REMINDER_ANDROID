@@ -332,6 +332,24 @@ class ScheduleListUserInteractionSyncTest {
         }
 
     @Test
+    fun `Given selection changed in same round as stop, When restarted, Then selection is forwarded once`() = runTest {
+        val sync = createSync(backgroundScope)
+        val received = mutableListOf<SelectionUpdate>()
+        val started = MutableStateFlow(true)
+        forwardSelectionUpdates(sync, started, consumers = MutableStateFlow { received += it })
+        sync.syncSelected(persistentSetOf())
+        runCurrent()
+
+        started.value = false
+        sync.setSelected(ID_1, selected = true)
+        runCurrent()
+        started.value = true
+        runCurrent()
+
+        assertThat(received, equalTo(listOf(SelectionUpdate(selectedIds = setOf(ID_1)))))
+    }
+
+    @Test
     fun `Given no selection consumer, When consumer set, Then latest selection is forwarded`() = runTest {
         val sync = createSync(backgroundScope)
         val received = mutableListOf<SelectionUpdate>()

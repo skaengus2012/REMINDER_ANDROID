@@ -31,6 +31,7 @@ import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -155,7 +156,8 @@ class SyncableStateTest {
         val dispatcher = StepDispatcher()
         val scope = CoroutineScope(dispatcher + Job())
         try {
-            val syncableState = SyncableState(scope = scope, initialValue = INITIAL)
+            // Infinite delay never schedules a timer, so the test runs without a real clock.
+            val syncableState = SyncableState(scope = scope, initialValue = INITIAL, syncDelay = Duration.INFINITE)
             dispatcher.runAll()
 
             syncableState.set("L")

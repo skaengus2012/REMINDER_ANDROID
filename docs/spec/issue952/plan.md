@@ -72,8 +72,12 @@ internal class ScheduleListUserInteractionSync(
 }
 ```
 - Completion events: `Channel(capacity = 128, onBufferOverflow = DROP_OLDEST)`, as today.
-- Selection events: `Channel(CONFLATED)`. Receiving removes the update, so it is never delivered twice; an update
-  made while stopped stays until the next STARTED (Q1). This replaces the replay=1 `SharedFlow` (FR-6).
+- Selection events: a `MutableStateFlow` holding the latest update with a sequence number, plus the sequence of
+  the last delivered update. The forwarder delivers an update only if its sequence is newer and marks it in the same
+  step as the consumer call, so an update is never delivered twice (FR-6), an update made while stopped waits for
+  the next STARTED (Q1), and a stop or consumer change that cancels the forwarder cannot lose one. This replaces the
+  replay=1 `SharedFlow`. (A conflated `Channel` was tried first; review round 2 showed it could lose an update that
+  was handed over in the same dispatch round as a stop.)
 - First sync: one `CompletableDeferred` per stream, completed by the first `sync…()` call.
 - STARTED is passed in as `Flow<Boolean>` so the rule lives (and is tested) in the shared class without Android
   types. The Fragment passes `viewLifecycle.currentStateFlow.map { it.isAtLeast(STARTED) }`.
@@ -109,7 +113,8 @@ internal class ScheduleListUserInteractionSync(
    - **Verify**: same test class
 5. Switch `ScheduleListAdapter` and `ScheduleListFragment` to the shared class and remove the old code.
    - **Verify**: `./gradlew :core:component:schedulelist:test` and `:app:assembleDebug` (CI)
-6. Check the Jacoco report lists the two classes in `content` with full line coverage.
+6. Check the Jacoco report lists the two classes in `content` with every reachable line covered (closing braces
+   after loops that only end by cancellation stay reported as missed).
    - **Verify**: `./gradlew :core:component:schedulelist:jacocoTestReport` (CI or local)
 
 ## Verification
@@ -131,4 +136,5 @@ testStrategy: unit+ui
 | 2026-12-22 | Initial draft | requirements.md (approved 2026-12-22) |
 | 2026-12-22 | Approved (Gate 2), including the FR-1 change | User |
 | 2026-12-22 | Review round 1: `snapshot()` returns the latest decided value; thread and single-forwarder contract in KDoc; more tests (task 1, 3, 4) | Code review |
+| 2026-12-22 | Review round 2: selection forwarding by sequence instead of a conflated channel; step test uses an infinite delay so it starts no real timer; task 6 wording | Code review |
 | 2026-12-22 | Remaining steps run without waiting for the user; decisions recorded in a PR comment for later review | User |

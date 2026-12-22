@@ -70,13 +70,20 @@ Conflicts and Notes (FR-2, FR-6 and two found during the work).
 - `maestro/flows/b/b1_completion_toggle.yaml`, `maestro/flows/i/*` cover the behavior on the device.
 
 ## Open Questions
-- Q1. A selection update made while the screen is not STARTED and not yet delivered: deliver the latest one once on the next STARTED, or drop it? Proposal: deliver it once (the latest), and never deliver one that was already delivered.
-- Q2. Completion events: keep today's behavior (delivered whatever the lifecycle state, every event in order, not conflated, buffer of 128 dropping the oldest)? Proposal: keep.
-- Q3. Events made before the first sync: keep today's behavior (held, then delivered after the first sync: every completion event, the latest selection)? Proposal: keep.
-- Q4. Events made while no consumer is set: keep today's behavior (dropped)? Proposal: keep.
+N/A. Q1 to Q4 were decided at approval on 2026-12-22; the decisions are under Conflicts and Notes.
 
 ## Conflicts and Notes
 - The issue body and #932 agree. #932's "Spec corrections" add FR-4 and FR-7, which the body does not repeat.
+- Decisions on the open questions (approved 2026-12-22):
+  - Q1: a selection update made while not STARTED and not yet delivered is delivered once (the latest) on the next
+    STARTED; an update already delivered is never delivered again. This also holds when the stop happens in the
+    same dispatch round as the change.
+  - Q2: completion events are delivered whatever the lifecycle state, every event in order, buffer of 128 dropping
+    the oldest (today's behavior).
+  - Q3: events made before the first sync are held and delivered after it: every completion event, the latest
+    selection.
+  - Q4: while no consumer is set, completion events are dropped and the latest selection update waits for a
+    consumer (today's behavior for both; the old replay kept the latest selection).
 - Fixed during the work (intended differences, found in review on 2026-12-22):
   - Completion events made before the first sync were meant to be held and delivered (Q3), but the old
     `forwardEventToConsumer` dropped them on `Main.immediate`: the consumer collector was still queued when the
@@ -95,4 +102,5 @@ Conflicts and Notes (FR-2, FR-6 and two found during the work).
 | 2026-12-22 | Approved (Gate 1); open questions Q1-Q4 accepted as proposed | User |
 | 2026-12-22 | FR-1: injectable clock dropped in favour of a sequence and coroutine `delay` (plan D1) | User, plan approval |
 | 2026-12-22 | Recorded two fixes found in review as intended differences; FR-6 also covers consumer changes; wording updated for FR-1 (virtual time) | Code review round 1 |
+| 2026-12-22 | Open questions moved to decisions; Q4 split by event type to match today's behavior; Q1 holds when stop and change land in the same round | Code review round 2 |
 | 2026-12-22 | Added FR-10: shared classes stay `internal` in the schedulelist module | User, project chat |

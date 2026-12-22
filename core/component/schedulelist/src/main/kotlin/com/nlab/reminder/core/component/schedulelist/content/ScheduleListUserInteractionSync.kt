@@ -28,6 +28,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -71,7 +72,11 @@ internal class ScheduleListUserInteractionSync(
         capacity = COMPLETION_UPDATE_CAPACITY,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
-    private val selectionUpdates = Channel<SelectionUpdate>(capacity = Channel.CONFLATED)
+    // Latest selection event with its sequence. Delivery is marked by sequence in the same step as the consumer call,
+    // so a stop or consumer change that cancels the forwarder can neither drop nor repeat an event.
+    private val latestSelectionUpdate = MutableStateFlow<SequencedSelectionUpdate?>(null)
+    private var latestSelectionUpdateSequence = NO_SEQUENCE
+    private var latestDeliveredSelectionUpdateSequence = NO_SEQUENCE
 
     val completionCheckedIds: StateFlow<PersistentSet<ScheduleId>> = completionCheckedState.state
     val selectedIds: StateFlow<PersistentSet<ScheduleId>> = selectedState.state
@@ -97,7 +102,10 @@ internal class ScheduleListUserInteractionSync(
         val updated = if (selected) current.add(id) else current.remove(id)
         if (current != updated) {
             selectedState.set(updated)
-            selectionUpdates.trySend(SelectionUpdate(selectedIds = updated))
+            latestSelectionUpdate.value = SequencedSelectionUpdate(
+                update = SelectionUpdate(selectedIds = updated),
+                sequence = ++latestSelectionUpdateSequence,
+            )
         }
     }
 
@@ -126,14 +134,19 @@ internal class ScheduleListUserInteractionSync(
         started.distinctUntilChanged().collectLatest { isStarted ->
             if (isStarted.not()) return@collectLatest
             consumers.collectLatest { consumer ->
-                for (update in selectionUpdates) {
-                    consumer(update)
+                latestSelectionUpdate.collect { sequenced ->
+                    if (sequenced == null || sequenced.sequence <= latestDeliveredSelectionUpdateSequence) return@collect
+                    latestDeliveredSelectionUpdateSequence = sequenced.sequence
+                    consumer(sequenced.update)
                 }
             }
         }
     }
 
+    private class SequencedSelectionUpdate(val update: SelectionUpdate, val sequence: Long)
+
     private companion object {
         const val COMPLETION_UPDATE_CAPACITY = 128
+        const val NO_SEQUENCE = 0L
     }
 }
