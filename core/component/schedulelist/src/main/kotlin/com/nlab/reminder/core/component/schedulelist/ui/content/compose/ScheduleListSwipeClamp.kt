@@ -26,12 +26,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -47,8 +49,10 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeAx
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeController
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeRules
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeAxisOf
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeButtonsGeometry
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeBackgroundWidth
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeCloseEasing
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeDeleteStart
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeDetailsStart
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeInClampArea
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeOpenEasing
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -61,7 +65,7 @@ internal val ScheduleListSwipeButtonWidth = 60.dp
 /**
  * The clamp behind a swiped row (#960), the View's `layout_schedule_adapter_item_content_clamp`: a details button on
  * `dark_gray1` and a delete button on `red1`, both white `BodySmall` text, sliding in from the end edge as the row
- * moves by [offset] ([scheduleListSwipeButtonsGeometry]). The backgrounds widen only when the row is pulled past the
+ * moves by [offset] ([scheduleListSwipeDetailsStart]). The backgrounds widen only when the row is pulled past the
  * open width. No dim (#932 D21: the View's dim is a `Space` and never draws), and no pressed look, as the View's
  * transparent buttons (the pressed colour of D24 waits for a design change after the baseline).
  *
@@ -77,35 +81,28 @@ internal fun ScheduleListSwipeClamp(
     modifier: Modifier = Modifier,
 ) {
     val currentOffset by rememberUpdatedState(offset)
-    val detailsColor = PlaneatTheme.colors.darkGray1
-    val deleteColor = PlaneatTheme.colors.red1
+    val backgroundWidth: (buttonWidth: Float) -> Float = remember {
+        { buttonWidth -> scheduleListSwipeBackgroundWidth(offset = currentOffset(), buttonWidth = buttonWidth) }
+    }
     Layout(
-        modifier = modifier
-            .testTag("layout_clamp")
-            .drawBehind {
-                val buttonWidth = ScheduleListSwipeButtonWidth.roundToPx().toFloat()
-                val geometry = scheduleListSwipeButtonsGeometry(
-                    offset = currentOffset(),
-                    rowWidth = size.width,
-                    buttonWidth = buttonWidth
-                )
-                val rtl = layoutDirection == LayoutDirection.Rtl
-                fun left(start: Float): Float = if (rtl) size.width - start - geometry.backgroundWidth else start
-                // The delete background is drawn over the details one, as in the View.
-                drawRect(
-                    color = detailsColor,
-                    topLeft = Offset(left(geometry.detailsStart), 0f),
-                    size = Size(geometry.backgroundWidth, size.height)
-                )
-                drawRect(
-                    color = deleteColor,
-                    topLeft = Offset(left(geometry.deleteStart), 0f),
-                    size = Size(geometry.backgroundWidth, size.height)
-                )
-            },
+        modifier = modifier.testTag("layout_clamp"),
         content = {
-            ClampButton(text = stringResource(StringIds.details), testTag = "button_details", onClick = onDetailsClick)
-            ClampButton(text = stringResource(StringIds.delete), testTag = "button_delete", onClick = onDeleteClick)
+            // Each button draws its own background under its text, and the delete button is placed last, so the
+            // delete background covers the details text where the two overlap, as the View's child order does.
+            ClampButton(
+                text = stringResource(StringIds.details),
+                testTag = "button_details",
+                backgroundColor = PlaneatTheme.colors.darkGray1,
+                backgroundWidth = backgroundWidth,
+                onClick = onDetailsClick
+            )
+            ClampButton(
+                text = stringResource(StringIds.delete),
+                testTag = "button_delete",
+                backgroundColor = PlaneatTheme.colors.red1,
+                backgroundWidth = backgroundWidth,
+                onClick = onDeleteClick
+            )
         }
     ) { measurables, constraints ->
         val buttonWidth = ScheduleListSwipeButtonWidth.roundToPx()
@@ -113,28 +110,44 @@ internal fun ScheduleListSwipeClamp(
         val height = constraints.maxHeight
         val placeables = measurables.map { it.measure(Constraints.fixed(buttonWidth, height)) }
         layout(width, height) {
-            val geometry = scheduleListSwipeButtonsGeometry(
-                offset = currentOffset(),
-                rowWidth = width.toFloat(),
-                buttonWidth = buttonWidth.toFloat()
+            val offset = currentOffset()
+            val rowWidth = width.toFloat()
+            val buttonWidthPx = buttonWidth.toFloat()
+            // Placed relative, so right-to-left mirrors them. The delete button is placed last, so it is drawn over the
+            // details button and takes touches where both overlap.
+            placeables[0].placeRelative(
+                x = scheduleListSwipeDetailsStart(offset, rowWidth, buttonWidthPx).roundToInt(),
+                y = 0
             )
-            // Placed relative, so right-to-left mirrors them. The delete button is placed last, so it takes touches
-            // where both overlap, as it is drawn over the details button.
-            placeables[0].placeRelative(geometry.detailsStart.roundToInt(), 0)
-            placeables[1].placeRelative(geometry.deleteStart.roundToInt(), 0)
+            placeables[1].placeRelative(
+                x = scheduleListSwipeDeleteStart(offset, rowWidth, buttonWidthPx).roundToInt(),
+                y = 0
+            )
         }
     }
 }
 
+/**
+ * One clamp button with its background, drawn from the button's start edge [backgroundWidth] wide (it takes the
+ * button's width in pixels). The background is wider than the button only when the row is pulled past the open width,
+ * and then reaches past the button's end edge, as the View's backgrounds scaled with pivotX 0.
+ */
 @Composable
 private fun ClampButton(
     text: String,
     testTag: String,
+    backgroundColor: Color,
+    backgroundWidth: (buttonWidth: Float) -> Float,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .testTag(testTag)
+            .drawBehind {
+                val width = backgroundWidth(size.width)
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                drawRect(color = backgroundColor, topLeft = Offset(left, 0f), size = Size(width, size.height))
+            }
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.text.AnnotatedString
@@ -150,8 +151,10 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
-            // The clamp sits behind the row, which moves over it (#960); the mirror never shows it.
-            Box(modifier = modifier) {
+            // The clamp sits behind the row, which moves over it (#960); the mirror never shows it. Both are cut at
+            // the item's bounds, as the View's item and list clip their children, so neither shows in a side margin
+            // (a landscape display cutout) next to the list.
+            Box(modifier = modifier.clipToBounds()) {
                 if (swiping && isMirror.not()) {
                     val onDetailsClick: () -> Unit = remember(schedule.id, onClampDetailsClick) {
                         { onClampDetailsClick(schedule.id) }

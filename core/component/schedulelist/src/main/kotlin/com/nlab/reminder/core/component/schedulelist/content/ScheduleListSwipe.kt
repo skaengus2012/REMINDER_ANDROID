@@ -103,41 +103,34 @@ internal fun scheduleListSwipeInClampArea(offset: Float, rowWidth: Int, touchX: 
     else -> touchX > rowWidth + offset
 }
 
-/**
- * Where the clamp's two buttons sit for [offset], in pixels from the row's start edge (its left edge left-to-right;
+/*
+ * Where the clamp's two buttons sit for an offset, in pixels from the row's start edge (its left edge left-to-right;
  * mirrored for right-to-left), as `SwipeableViewHolderDelegate.onSwipe`: both slide in from the end edge, the details
- * button twice as fast as the delete button, and the backgrounds widen only when pulled past the open width.
+ * button twice as fast as the delete button, and the backgrounds widen only when pulled past the open width. Three
+ * functions returning floats, so drawing and placement allocate nothing per frame.
  *
- * @property detailsStart the start of the details button and its background.
- * @property deleteStart the start of the delete button and its background.
- * @property backgroundWidth the width of each background: the button width, scaled by the pulled fraction past 1.
+ * The View: translationX = (clampWidth - (left - clampLeft)) * (1 - fraction), with the details background at the
+ * clamp's left and the delete background one button further. `buttonWidth` is the width of one button (60 dp); the
+ * clamp is two buttons wide.
  */
-internal data class ScheduleListSwipeButtonsGeometry(
-    val detailsStart: Float,
-    val deleteStart: Float,
-    val backgroundWidth: Float,
-)
 
-/**
- * @param rowWidth the width of the row.
- * @param buttonWidth the width of one button (60 dp); the clamp is two buttons wide.
- */
-internal fun scheduleListSwipeButtonsGeometry(
-    offset: Float,
-    rowWidth: Float,
-    buttonWidth: Float,
-): ScheduleListSwipeButtonsGeometry {
+/** The start of the details button and its background, for [offset] in a row [rowWidth] wide. */
+internal fun scheduleListSwipeDetailsStart(offset: Float, rowWidth: Float, buttonWidth: Float): Float {
     val clampWidth = buttonWidth * 2f
-    val fraction = if (clampWidth > 0f) offset.absoluteValue / clampWidth else 0f
-    // The View: translationX = (clampWidth - (left - clampLeft)) * (1 - fraction), with the details background at the
-    // clamp's left and the delete background one button further.
-    val remaining = 1f - fraction
-    val clampStart = rowWidth - clampWidth
-    return ScheduleListSwipeButtonsGeometry(
-        detailsStart = clampStart + clampWidth * remaining,
-        deleteStart = clampStart + buttonWidth + buttonWidth * remaining,
-        backgroundWidth = buttonWidth * max(fraction, 1f)
-    )
+    return rowWidth - clampWidth + clampWidth * (1f - scheduleListSwipeFraction(offset, buttonWidth))
+}
+
+/** The start of the delete button and its background, for [offset] in a row [rowWidth] wide. */
+internal fun scheduleListSwipeDeleteStart(offset: Float, rowWidth: Float, buttonWidth: Float): Float =
+    rowWidth - buttonWidth + buttonWidth * (1f - scheduleListSwipeFraction(offset, buttonWidth))
+
+/** The width of each background for [offset]: the button width, scaled by the pulled fraction past 1. */
+internal fun scheduleListSwipeBackgroundWidth(offset: Float, buttonWidth: Float): Float =
+    buttonWidth * max(scheduleListSwipeFraction(offset, buttonWidth), 1f)
+
+private fun scheduleListSwipeFraction(offset: Float, buttonWidth: Float): Float {
+    val clampWidth = buttonWidth * 2f
+    return if (clampWidth > 0f) offset.absoluteValue / clampWidth else 0f
 }
 
 /**
@@ -189,32 +182,31 @@ internal fun scheduleListSwipeDeleteRunning(
  * ends that swipe as a detached ViewHolder does. A row that left the list otherwise keeps its clamp while it fades out;
  * it drops when it leaves the composition.
  *
+ * Runs on the main thread when a list arrives, so it takes the keys built with each list off the main thread
+ * ([previousKeys], [newKeys], index for index with the items) and looks up only the candidates, usually one or two.
+ *
  * @param swipingKey the row a finger swipes, or `null`.
  */
 internal fun scheduleListSwipeKeysToReset(
-    candidates: Set<Any>,
+    candidates: Collection<Any>,
     swipingKey: Any?,
     previousItems: List<ScheduleListItem>,
+    previousKeys: List<Any>,
     newItems: List<ScheduleListItem>,
+    newKeys: List<Any>,
 ): Set<Any> {
     if (candidates.isEmpty() && swipingKey == null) return emptySet()
-    val previousSchedules = scheduleListSchedulesByKey(previousItems)
-    val newSchedules = scheduleListSchedulesByKey(newItems)
     val keys = HashSet<Any>()
     candidates.forEach { key ->
-        val previous = previousSchedules[key]
-        val new = newSchedules[key]
+        val previous = scheduleOf(key, previousItems, previousKeys)
+        val new = scheduleOf(key, newItems, newKeys)
         if (previous != null && new != null && previous != new) keys += key
     }
-    if (swipingKey != null && swipingKey !in newSchedules) keys += swipingKey
+    if (swipingKey != null && scheduleOf(swipingKey, newItems, newKeys) == null) keys += swipingKey
     return keys
 }
 
-private fun scheduleListSchedulesByKey(items: List<ScheduleListItem>): Map<Any, ScheduleListResource> {
-    val keys = scheduleListItemKeys(items)
-    val schedules = HashMap<Any, ScheduleListResource>()
-    items.forEachIndexed { index, item ->
-        if (item is ScheduleListItem.Content) schedules[keys[index]] = item.resource.schedule
-    }
-    return schedules
+private fun scheduleOf(key: Any, items: List<ScheduleListItem>, keys: List<Any>): ScheduleListResource? {
+    val item = items.getOrNull(keys.indexOf(key)) as? ScheduleListItem.Content ?: return null
+    return item.resource.schedule
 }

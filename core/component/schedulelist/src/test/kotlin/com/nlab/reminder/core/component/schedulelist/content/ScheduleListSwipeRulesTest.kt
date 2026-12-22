@@ -114,37 +114,28 @@ class ScheduleListSwipeRulesTest {
 
     @Test
     fun `Given a closed row, When laid out, Then both buttons wait at the end edge`() {
-        assertThat(
-            scheduleListSwipeButtonsGeometry(offset = 0f, rowWidth = 1000f, buttonWidth = 150f),
-            equalTo(ScheduleListSwipeButtonsGeometry(detailsStart = 1000f, deleteStart = 1000f, backgroundWidth = 150f))
-        )
+        assertThat(geometryOf(offset = 0f), equalTo(Triple(1000f, 1000f, 150f)))
     }
 
     @Test
     fun `Given a half open row, When laid out, Then details slides twice as far as delete`() {
         // p = 0.5: details at W - 2bp, delete at W - bp.
-        assertThat(
-            scheduleListSwipeButtonsGeometry(offset = -150f, rowWidth = 1000f, buttonWidth = 150f),
-            equalTo(ScheduleListSwipeButtonsGeometry(detailsStart = 850f, deleteStart = 925f, backgroundWidth = 150f))
-        )
+        assertThat(geometryOf(offset = -150f), equalTo(Triple(850f, 925f, 150f)))
     }
 
     @Test
     fun `Given an open row, When laid out, Then the buttons fill the clamp`() {
-        assertThat(
-            scheduleListSwipeButtonsGeometry(offset = 300f, rowWidth = 1000f, buttonWidth = 150f),
-            equalTo(ScheduleListSwipeButtonsGeometry(detailsStart = 700f, deleteStart = 850f, backgroundWidth = 150f))
-        )
+        assertThat(geometryOf(offset = 300f), equalTo(Triple(700f, 850f, 150f)))
     }
 
     @Test
     fun `Given an over-pulled row, When laid out, Then the backgrounds widen and keep filling the gap`() {
         // p = 1.5: backgrounds 1.5 b wide from W - 3b and W - 1.5b (pivotX 0).
-        val geometry = scheduleListSwipeButtonsGeometry(offset = -450f, rowWidth = 1000f, buttonWidth = 150f)
-        assertEquals(550.0, geometry.detailsStart.toDouble(), EPS)
-        assertEquals(775.0, geometry.deleteStart.toDouble(), EPS)
-        assertEquals(225.0, geometry.backgroundWidth.toDouble(), EPS)
-        assertEquals(geometry.deleteStart.toDouble(), (geometry.detailsStart + geometry.backgroundWidth).toDouble(), EPS)
+        val (detailsStart, deleteStart, backgroundWidth) = geometryOf(offset = -450f)
+        assertEquals(550.0, detailsStart.toDouble(), EPS)
+        assertEquals(775.0, deleteStart.toDouble(), EPS)
+        assertEquals(225.0, backgroundWidth.toDouble(), EPS)
+        assertEquals(deleteStart.toDouble(), (detailsStart + backgroundWidth).toDouble(), EPS)
     }
 
     @Test
@@ -182,3 +173,10 @@ class ScheduleListSwipeRulesTest {
         const val EPS = 1e-4
     }
 }
+
+/** The details start, the delete start and the background width in a 1000 px row with 150 px buttons. */
+private fun geometryOf(offset: Float): Triple<Float, Float, Float> = Triple(
+    scheduleListSwipeDetailsStart(offset = offset, rowWidth = 1000f, buttonWidth = 150f),
+    scheduleListSwipeDeleteStart(offset = offset, rowWidth = 1000f, buttonWidth = 150f),
+    scheduleListSwipeBackgroundWidth(offset = offset, buttonWidth = 150f),
+)

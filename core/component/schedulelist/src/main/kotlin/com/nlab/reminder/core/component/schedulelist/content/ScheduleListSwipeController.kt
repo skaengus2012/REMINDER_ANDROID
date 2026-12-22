@@ -87,7 +87,10 @@ internal class ScheduleListSwipeController(
     /** The rows whose delete button was pressed and that have not left the composition or changed since. */
     val deletingKeys: Set<Any> get() = deleting
 
-    /** The rows with a clamp (open, opening or closing) or a pressed delete; checked when a new list arrives. */
+    /** Whether a row has a clamp (open, opening or closing) or a pressed delete; checked when a new list arrives. */
+    val hasClampOrDeleting: Boolean get() = clamps.isNotEmpty() || deleting.isNotEmpty()
+
+    /** The rows with a clamp or a pressed delete; built only when [hasClampOrDeleting]. */
     val clampedOrDeletingKeys: Set<Any> get() = clamps.keys + deleting
 
     /**

@@ -229,10 +229,9 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(swipeController) {
         onDispose { swipeController.dispose() }
     }
-    // Selection mode closes every clamp, as the View's removeSwipeClamp on entering it.
-    LaunchedEffect(swipeController, multiSelectionEnabled) {
-        if (multiSelectionEnabled) swipeController.closeAll()
-    }
+    // Selection mode closes every clamp, as the View's removeSwipeClamp on entering it, in the apply step of that
+    // composition. A closing clamp keeps its animation, so a later composition in selection mode changes nothing.
+    SideEffect { if (multiSelectionEnabled && swipeController.hasClampOrDeleting) swipeController.closeAll() }
     // A user's drag scroll closes every clamp (the View's IDLE to DRAGGING); a fling or a scroll from code does not.
     LaunchedEffect(swipeController, listState) {
         listState.interactionSource.interactions.collect { interaction ->
@@ -261,18 +260,22 @@ internal fun ScheduleListLazyContent(
             onShow = { previous, newDisplay ->
                 // Written with the display, so new rows and their texts are shown in the same frame (#964).
                 detailTexts = builtDetailTexts.value
-                // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960).
-                val previousItems = (previous as? ScheduleListDisplay.Shown)?.items.orEmpty()
-                val newItems = (newDisplay as? ScheduleListDisplay.Shown)?.items.orEmpty()
-                scheduleListSwipeKeysToReset(
-                    candidates = swipeController.clampedOrDeletingKeys,
-                    swipingKey = swipeController.swipingKey,
-                    previousItems = previousItems,
-                    newItems = newItems
-                ).forEach(swipeController::reset)
+                val previousShown = previous as? ScheduleListDisplay.Shown
+                // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960). Checked only
+                // while a clamp or a pressed delete is there, with the keys each list already brings.
+                if (swipeController.hasClampOrDeleting) {
+                    val newShown = newDisplay as? ScheduleListDisplay.Shown
+                    scheduleListSwipeKeysToReset(
+                        candidates = swipeController.clampedOrDeletingKeys,
+                        swipingKey = swipeController.swipingKey,
+                        previousItems = previousShown?.items.orEmpty(),
+                        previousKeys = previousShown?.keys.orEmpty(),
+                        newItems = newShown?.items.orEmpty(),
+                        newKeys = newShown?.keys.orEmpty()
+                    ).forEach(swipeController::reset)
+                }
                 // The same display collected again (after returning from the background) needs no restore. A new
                 // replay usually brings the same items instance, so the stamp tells the two apart.
-                val previousShown = previous as? ScheduleListDisplay.Shown
                 val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
                     previousShown != null &&
                     previousShown.items === newDisplay.items &&
@@ -571,18 +574,23 @@ internal fun ScheduleListLazyContent(
                 val onSelectionPress: (PointerId) -> Unit = remember(key, dragSelectController) {
                     { pointerId -> dragSelectController.reportSelectionPress(key, pointerId) }
                 }
-                // The row's clamp (#960); the mirror shows a closed row, as a drag start closes every clamp.
-                val swipeOffset: () -> Float = remember(key, swipeController, isMirror) {
-                    if (isMirror) ({ 0f }) else ({ swipeController.offsetOf(key) })
-                }
-                val swiping by remember(swipeOffset) { derivedStateOf { swipeOffset() != 0f } }
-                val onClampDeleteClick: (ScheduleId) -> Unit = remember(key, swipeController, clampDeleteGate) {
-                    { id ->
-                        if (clampDeleteGate.tryPass(id)) {
-                            swipeController.markDeleting(key)
-                            currentOnDeleteRequested(Delete(id))
+                // The row's clamp (#960), only for a schedule row; a key keeps its kind of item, so the branch never
+                // changes for a key. The mirror shows a closed row, as a drag start closes every clamp.
+                val swipeOffset: () -> Float
+                val swiping: Boolean
+                val onClampDeleteClick: (ScheduleId) -> Unit
+                if (item is ScheduleListItem.Content && isMirror.not()) {
+                    swipeOffset = remember(key, swipeController) { { swipeController.offsetOf(key) } }
+                    swiping = remember(swipeOffset) { derivedStateOf { swipeOffset() != 0f } }.value
+                    onClampDeleteClick = remember(key, swipeController, clampDeleteGate) {
+                        { id ->
+                            if (clampDeleteGate.tryPass(id)) {
+                                swipeController.markDeleting(key)
+                                currentOnDeleteRequested(Delete(id))
+                            }
                         }
                     }
+<<<<<<< HEAD
                 }
                 // The edit state of a Content row (#961), kept by the list. The real row creates it and drops it when
                 // it leaves, which saves an edit in progress; the mirror reads the dragged row's.
@@ -607,12 +615,21 @@ internal fun ScheduleListLazyContent(
                     }
                 } else null
                 if (isMirror.not()) {
+||||||| bc24345f0
+                }
+                if (isMirror.not()) {
+=======
+>>>>>>> origin/feature/issue960
                     // A row that leaves the composition (scrolled away, faded out, the list hidden) drops its clamp,
                     // as the View resets it on attach and detach. Not for the mirror, whose disposal at the drop
                     // must not reset the real row.
                     DisposableEffect(key, swipeController) {
                         onDispose { swipeController.reset(key) }
                     }
+                } else {
+                    swipeOffset = NoSwipeOffset
+                    swiping = false
+                    onClampDeleteClick = NoClampClick
                 }
                 ScheduleListLazyItem(
                     item = item,
@@ -833,6 +850,12 @@ private val ScrollGuardMargin = 24.dp
 
 /** The smallest drag-to-select hotspot, as the View's `ScheduleListSelectionHelper` (#959). */
 private val DragSelectMinHotspot = 120.dp
+
+/** The offset of an item that has no clamp (#960): not a schedule row, or the dragged row's mirror. */
+private val NoSwipeOffset: () -> Float = { 0f }
+
+/** The clamp button callback of an item that has no clamp (#960). */
+private val NoClampClick: (ScheduleId) -> Unit = {}
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
 

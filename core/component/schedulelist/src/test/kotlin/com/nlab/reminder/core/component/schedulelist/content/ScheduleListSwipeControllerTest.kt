@@ -352,4 +352,21 @@ class ScheduleListSwipeControllerTest {
     private companion object {
         const val CLAMP = 300f
     }
+
+    @Test
+    fun `Given no clamp, When a delete is pressed and the row drops, Then hasClampOrDeleting follows both`() = runTest {
+        val controller = controller()
+        assertThat(controller.hasClampOrDeleting, equalTo(false))
+
+        controller.swipe("a", dragX = -400f)
+        assertThat(controller.hasClampOrDeleting, equalTo(true))
+
+        controller.markDeleting("a")
+        controller.reset("a")
+        assertThat(controller.hasClampOrDeleting, equalTo(false))
+
+        controller.markDeleting("b")
+        assertThat(controller.hasClampOrDeleting, equalTo(true))
+        assertThat(controller.clampedOrDeletingKeys, equalTo(setOf<Any>("b")))
+    }
 }
