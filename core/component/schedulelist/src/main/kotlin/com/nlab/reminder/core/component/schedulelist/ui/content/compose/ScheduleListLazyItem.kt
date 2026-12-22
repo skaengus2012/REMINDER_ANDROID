@@ -38,13 +38,8 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListContent
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
-<<<<<<< HEAD
-import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
-import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.data.model.ScheduleId
-=======
 import com.nlab.reminder.core.data.model.ScheduleTiming
->>>>>>> origin/feature/issue955
 import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
@@ -79,13 +74,8 @@ internal fun ScheduleListLazyItem(
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
-<<<<<<< HEAD
     linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
-    timingFormatter: ScheduleTimingDisplayFormatter,
-    entryAt: Instant,
-=======
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
->>>>>>> origin/feature/issue955
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
     listDragging: Boolean,

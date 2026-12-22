@@ -75,10 +75,7 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
-<<<<<<< HEAD
-=======
 import com.nlab.reminder.core.data.model.ScheduleTiming
->>>>>>> origin/feature/issue955
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.ui.LocalTimeZone
 import kotlinx.collections.immutable.PersistentSet
@@ -168,10 +165,8 @@ internal fun ScheduleListLazyContent(
         )
     }
     val currentTimingFormatter by rememberUpdatedState(timingFormatter)
-<<<<<<< HEAD
     // Not saveable: a recreated list measures the thumbnails again, as the View's new ViewHolders do (#966).
     val linkThumbnailHeights = remember { ScheduleListLinkThumbnailHeights<ScheduleId>() }
-=======
     // Read once for the whole list, not in every row that scrolls in.
     val context = LocalContext.current
     val timeZone = LocalTimeZone.current
@@ -187,7 +182,6 @@ internal fun ScheduleListLazyContent(
         }
     }
     val contentRowResources = rememberScheduleListContentRowResources()
->>>>>>> origin/feature/issue955
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
@@ -357,13 +351,8 @@ internal fun ScheduleListLazyContent(
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
-<<<<<<< HEAD
                     linkThumbnailHeights = linkThumbnailHeights,
-                    timingFormatter = timingFormatter,
-                    entryAt = entryAt,
-=======
                     timingTextOf = timingTextOf,
->>>>>>> origin/feature/issue955
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,

@@ -631,9 +631,6 @@ internal fun ScheduleListTheme.pointColor(): Color = when (this) {
     ScheduleListTheme.Point3 -> PlaneatTheme.colors.point3
 }
 
-<<<<<<< HEAD
-private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, LinkCard, Info, Line }
-=======
 /**
  * Strings and dimensions of the Content row, read once for the list instead of in every row that scrolls in.
  *
@@ -669,8 +666,7 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
     }
 }
 
-private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, Info, Line }
->>>>>>> origin/feature/issue955
+private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, LinkCard, Info, Line }
 
 // From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
 private val ButtonSize = 50.dp // schedule_checkbox_touchable_size
