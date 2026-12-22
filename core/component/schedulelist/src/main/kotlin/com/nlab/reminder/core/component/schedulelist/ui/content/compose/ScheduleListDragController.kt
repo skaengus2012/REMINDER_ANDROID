@@ -44,6 +44,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorder
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorderEffect
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListReorderStep
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
+import com.nlab.reminder.core.component.schedulelist.content.isScheduleListItemMovable
 import com.nlab.reminder.core.component.schedulelist.content.overshootEasing
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollDistance
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScrollOutOfBounds
@@ -52,7 +53,6 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMir
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetY
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScale
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListScrollGuardBlocked
-import com.nlab.reminder.core.component.schedulelist.content.isScheduleListItemMovable
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragTargetKey
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
 import kotlinx.coroutines.CancellationException
@@ -376,7 +376,8 @@ internal class ScheduleListDragController(
      * is back in bounds. Any frame with the row in bounds restarts the acceleration, as `ItemTouchHelper` does.
      *
      * The elapsed time comes from a linear animation whose value is its played time, so the animation system keeps
-     * the clock. It runs with a duration scale of 1: `ItemTouchHelper` measures real time, so the developer animator
+     * the clock. A long frame adds all of its time to the acceleration, as `ItemTouchHelper` measures real time; only
+     * the distance of one frame is capped ([scheduleListAutoScrollDistance]). It runs with a duration scale of 1: `ItemTouchHelper` measures real time, so the developer animator
      * scale does not change the speed. The guard skips the scroll while the elapsed time goes on, as the View's
      * guard reverts the scroll while `ItemTouchHelper` keeps accelerating.
      */
