@@ -30,8 +30,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -256,20 +256,15 @@ private fun CompleteButton(
                 toggleableState = ToggleableState(checked)
                 if (enabled.not()) disabled()
             }
-            .drawBehind {
+            .drawWithCache {
+                // Built when the size or the read values change, not on every draw.
                 val strokeWidth = CheckStrokeWidth.toPx()
-                drawCircle(
-                    color = color,
-                    radius = CheckSize.toPx() / 2 - strokeWidth / 2,
-                    center = Offset(size.width / 2, size.height / 2),
-                    style = Stroke(width = strokeWidth)
-                )
-                if (checked) {
-                    drawCircle(
-                        color = color,
-                        radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                        center = Offset(size.width / 2, size.height / 2)
-                    )
+                val stroke = Stroke(width = strokeWidth)
+                val ringRadius = CheckSize.toPx() / 2 - strokeWidth / 2
+                val dotRadius = CheckSize.toPx() / 2 - CheckDotInset.toPx()
+                onDrawBehind {
+                    drawCircle(color = color, radius = ringRadius, center = center, style = stroke)
+                    if (checked) drawCircle(color = color, radius = dotRadius, center = center)
                 }
             }
     )
