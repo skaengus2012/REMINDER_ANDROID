@@ -26,7 +26,7 @@ import kotlin.math.abs
  * @author Thalys
  */
 internal data class ScheduleListDragRowBounds(
-    val key: String,
+    val key: Any,
     val top: Int,
     val size: Int,
 ) {
@@ -54,13 +54,13 @@ internal data class ScheduleListDragRowBounds(
  * @author Thalys
  */
 internal fun scheduleListDragTargetKey(
-    draggedKey: String,
+    draggedKey: Any,
     drawnTop: Float,
     rows: List<ScheduleListDragRowBounds>,
     fullyVisibleStart: Int,
     fullyVisibleEnd: Int,
-    isMovable: (key: String) -> Boolean,
-): String? {
+    isMovable: (key: Any) -> Boolean,
+): Any? {
     val slot = rows.firstOrNull { it.key == draggedKey } ?: return null
     val dy = drawnTop - slot.top
     if (abs(dy) < slot.size * MOVE_THRESHOLD) return null

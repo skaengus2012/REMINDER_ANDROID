@@ -45,10 +45,7 @@ internal sealed class ScheduleListDisplay {
         val keys: List<Any>,
         val replayStamp: Long,
         val restoreScrollPosition: Boolean,
-    ) : ScheduleListDisplay() {
-        /** The keys of [items] (`scheduleListItemKeys`), computed once per shown list. */
-        val keys: List<String> by lazy(LazyThreadSafetyMode.NONE) { scheduleListItemKeys(items) }
-    }
+    ) : ScheduleListDisplay()
 }
 
 /**
