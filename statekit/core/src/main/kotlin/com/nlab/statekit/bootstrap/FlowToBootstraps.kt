@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -95,18 +97,41 @@ internal class FlowBootstrap<out A : Any>(
 }
 
 /**
- * Collects the action stream and dispatches each action.
+ * Collects the action stream and dispatches each action without waiting for the suspend effects of the previous one.
  *
+ * - Each action is dispatched in its own child coroutine started with [CoroutineStart.UNDISPATCHED]. The child runs
+ *   on the collecting thread until its first suspension point, so the transition, the non-suspend effects and the
+ *   launch of the suspend effects all finish before the next action is received. Transitions are therefore applied
+ *   in emission order on any dispatcher; only the suspend effects of different actions overlap.
  * - When dispatching one action fails, the exception is reported and the next action is still dispatched.
- * - When the upstream flow throws, the exception is reported and the collection ends normally.
+ *   Without a handler, the child fails, which cancels the other children and the collection and fails the
+ *   bootstrap job.
+ * - When the upstream flow throws, the exception is reported and the collection ends normally after the effects
+ *   already in flight have finished: they are not cancelled. Without a handler, the exception is thrown at once,
+ *   which cancels the effects in flight.
  * - A [CancellationException] is rethrown only when the bootstrap coroutine is cancelled.
- *   Otherwise it is reported like any other exception.
+ *   Otherwise it is reported like any other exception. Without a handler, it cancels the whole collection, as a
+ *   rethrown cancellation of the stream did before.
  *
  * See [reportOrThrow] for how an exception is reported.
  */
-private suspend fun <A : Any> Flow<A>.collectReporting(actionDispatcher: ActionDispatcher<A>) {
+private suspend fun <A : Any> Flow<A>.collectReporting(actionDispatcher: ActionDispatcher<A>): Unit = coroutineScope {
     try {
-        collect { action -> actionDispatcher.dispatchReporting(action) }
+        collect { action ->
+            // Without a handler, a failed dispatch cancels this scope. Stop before dispatching the next action,
+            // even when the upstream does not check for cancellation itself.
+            ensureActive()
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    actionDispatcher.dispatchReporting(action)
+                } catch (e: CancellationException) {
+                    // Only reached without a handler (or when this scope is already cancelled).
+                    // Cancel the whole collection, not only this child.
+                    this@coroutineScope.cancel(e)
+                    throw e
+                }
+            }
+        }
     } catch (e: CancellationException) {
         reportUnlessCancelled(e)
     } catch (t: Throwable) {
