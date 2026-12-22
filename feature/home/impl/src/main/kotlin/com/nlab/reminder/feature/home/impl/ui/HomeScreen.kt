@@ -125,18 +125,9 @@ internal fun HomeScreen(
     HomeScreen(
         uiState = uiState,
         modifier = modifier,
-        onTodayCategoryClicked = {
-            store.dispatch(HomeAction.TodayCategoryClicked)
-            onTodayCategoryClicked()
-        },
-        onTimetableCategoryClicked = {
-            store.dispatch(HomeAction.TimetableCategoryClicked)
-            onTimetableCategoryClicked()
-        },
-        onAllCategoryClicked = {
-            store.dispatch(HomeAction.AllCategoryClicked)
-            onAllCategoryClicked()
-        },
+        onTodayCategoryClicked = onTodayCategoryClicked,
+        onTimetableCategoryClicked = onTimetableCategoryClicked,
+        onAllCategoryClicked = onAllCategoryClicked,
         onTagClicked = {
             // TODO implements
         },

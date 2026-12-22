@@ -36,12 +36,6 @@ internal sealed class HomeAction {
         val newState: TagEditState
     ) : HomeAction()
 
-    data object TodayCategoryClicked : HomeAction()
-
-    data object TimetableCategoryClicked : HomeAction()
-
-    data object AllCategoryClicked : HomeAction()
-
     data class TagLongClicked(val tag: Tag) : HomeAction()
 
     data object TagRenameRequestClicked : HomeAction()
