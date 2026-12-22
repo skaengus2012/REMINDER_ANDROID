@@ -2,7 +2,8 @@
 # Prints where an element is on the device screen, from a uiautomator dump.
 #
 # Usage:
-#   bounds.sh [--dump FILE] (--id NAME | --text TEXT) [--near-text TEXT] [--focused] [--index N] [--edges | --all]
+#   bounds.sh [--dump FILE] (--id NAME | --text TEXT) [--near-text TEXT] [--focused] [--index N]
+#             [--edges | --all | --print-text]
 #
 #   --id NAME         View resource id name (button_complete) or Compose test tag
 #   --text TEXT       exact text of the element

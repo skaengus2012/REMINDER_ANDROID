@@ -39,6 +39,8 @@ expect "an id that is not on screen fails" "FAIL" --id button_missing
 expect "an index past the matches fails" "FAIL" --id button_complete --index 5
 expect "near-text with no row holding the text fails" "FAIL" --id button_complete --near-text A9-9
 expect "missing selector fails" "FAIL"
+expect "print-text prints the element's text" "A2-1" --id edittext_title --near-text A2-1 --print-text
+expect "print-text with no match fails" "FAIL" --id edittext_missing --print-text
 expect "focused keeps the focused match" "510 360" --id edittext_title --focused
 expect "focused with near-text finds the focused row's field" "510 360" --id edittext_title --near-text A2-1 --focused
 expect "focused fails when that row's field is not focused" "FAIL" --id edittext_title --near-text A2-2 --focused

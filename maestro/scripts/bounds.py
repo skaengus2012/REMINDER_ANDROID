@@ -59,6 +59,7 @@ def main(argv):
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--edges", action="store_true", help="print left top right bottom")
     output.add_argument("--all", action="store_true", help="print the center of every match")
+    output.add_argument("--print-text", action="store_true", help="print the element's text instead of a position")
     args = parser.parse_args(argv)
 
     if args.element_id is None and args.text is None:
@@ -78,6 +79,9 @@ def main(argv):
         )
         return 1
 
+    if args.print_text:
+        print(found[args.index].get("text", ""))
+        return 0
     left, top, right, bottom = parse_bounds(found[args.index])
     if args.edges:
         print(left, top, right, bottom)
