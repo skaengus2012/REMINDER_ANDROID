@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -37,7 +38,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -66,6 +66,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.component.schedulelist.R
@@ -123,6 +124,7 @@ import kotlin.math.roundToInt
  * @param listDragging a row of the list is dragged.
  * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
  * press or accessibility action.
+ * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
  * @param selected the synced selection of this schedule, shown by the selection button.
  * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
  * [scheduleListContentSelectionFraction] of [selectionMode].
@@ -143,6 +145,7 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
+    resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
     rowDragging: Boolean = false,
     listDragging: Boolean = false,
@@ -171,7 +174,7 @@ internal fun ScheduleListContentRow(
     // Disabled, not only read-only, until #961: otherwise a long press would select text and show the copy toolbar
     // on a row that is meant to be static. The look does not change, because the colours come from the text style.
     val fieldsEnabled = editingAvailable && interaction.fieldsEnabled && isMirror.not()
-    val goneMargin = dimensionResource(DimenIds.horizontal_padding_medium)
+    val goneMargin = resources.horizontalPaddingMedium
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
         selectionMode = selectionMode,
@@ -218,6 +221,7 @@ internal fun ScheduleListContentRow(
                     checked = completionChecked,
                     enabled = interaction.completeButtonEnabled && isMirror.not(),
                     theme = theme,
+                    label = resources.completeToggleLabel,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
                         .graphicsLayer { alpha = scheduleListContentCompleteAlphaOf(currentSelectionFraction()) }
@@ -229,6 +233,7 @@ internal fun ScheduleListContentRow(
                     enabled = interaction.selectionButtonEnabled && isMirror.not(),
                     onPress = onSelectionPress,
                     onClick = onSelectionClick,
+                    label = resources.selectLabel,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -238,6 +243,7 @@ internal fun ScheduleListContentRow(
                 DragHandle(
                     // The View enables the handle only in selection mode; #958 starts the drag from it.
                     enabled = selectionMode && isMirror.not(),
+                    label = resources.dragLabel,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -262,7 +268,7 @@ internal fun ScheduleListContentRow(
                     readOnly = rowFocused.not(),
                     enabled = fieldsEnabled,
                     canFocus = fieldsEnabled,
-                    hint = stringResource(StringIds.add_note),
+                    hint = resources.addNoteHint,
                     hintColor = tones.noteHint.color(),
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Note)
@@ -282,7 +288,11 @@ internal fun ScheduleListContentRow(
             }
             linkCard?.invoke(Modifier.layoutId(ContentRowSlot.LinkCard))
             if (rowFocused) {
-                InfoIcon(theme = theme, modifier = Modifier.layoutId(ContentRowSlot.Info))
+                InfoIcon(
+                    theme = theme,
+                    label = resources.infoLabel,
+                    modifier = Modifier.layoutId(ContentRowSlot.Info)
+                )
             }
             Box(
                 modifier = Modifier
@@ -383,10 +393,10 @@ private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
     val color = if (checked) theme.pointColor() else PlaneatTheme.colors.content3
-    val label = stringResource(StringIds.content_description_complete_toggle)
     Box(
         modifier = modifier
             .size(ButtonSize)
@@ -398,16 +408,14 @@ private fun CompleteButton(
                 if (enabled.not()) disabled()
             }
             .drawWithCache {
-                val stroke = Stroke(width = CheckStrokeWidth.toPx())
+                // Built when the size or the read values change, not on every draw.
+                val strokeWidth = CheckStrokeWidth.toPx()
+                val stroke = Stroke(width = strokeWidth)
+                val ringRadius = CheckSize.toPx() / 2 - strokeWidth / 2
+                val dotRadius = CheckSize.toPx() / 2 - CheckDotInset.toPx()
                 onDrawBehind {
-                    drawCheckRing(color, stroke)
-                    if (checked) {
-                        drawCircle(
-                            color = color,
-                            radius = CheckSize.toPx() / 2 - CheckDotInset.toPx(),
-                            center = Offset(size.width / 2, size.height / 2)
-                        )
-                    }
+                    drawCircle(color = color, radius = ringRadius, center = center, style = stroke)
+                    if (checked) drawCircle(color = color, radius = dotRadius, center = center)
                 }
             }
     )
@@ -429,9 +437,9 @@ private fun SelectionButton(
     enabled: Boolean,
     onPress: () -> Unit,
     onClick: () -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_select)
     val currentOnPress by rememberUpdatedState(onPress)
     val currentOnClick by rememberUpdatedState(onClick)
     val ringColor = PlaneatTheme.colors.content3
@@ -494,9 +502,9 @@ private fun SelectionButton(
 @Composable
 private fun DragHandle(
     enabled: Boolean,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_drag)
     Image(
         painter = painterResource(DrawableIds.ic_drag_handle),
         contentDescription = null,
@@ -521,7 +529,7 @@ private fun DrawScope.drawCheckRing(color: Color, stroke: Stroke) {
     drawCircle(
         color = color,
         radius = CheckSize.toPx() / 2 - stroke.width / 2,
-        center = Offset(size.width / 2, size.height / 2),
+        center = center,
         style = stroke
     )
 }
@@ -533,9 +541,9 @@ private fun DrawScope.drawCheckRing(color: Color, stroke: Stroke) {
 @Composable
 private fun InfoIcon(
     theme: ScheduleListTheme,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(StringIds.content_description_info)
     Image(
         painter = painterResource(DrawableIds.ic_info),
         contentDescription = null,
@@ -623,7 +631,46 @@ internal fun ScheduleListTheme.pointColor(): Color = when (this) {
     ScheduleListTheme.Point3 -> PlaneatTheme.colors.point3
 }
 
+<<<<<<< HEAD
 private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, LinkCard, Info, Line }
+=======
+/**
+ * Strings and dimensions of the Content row, read once for the list instead of in every row that scrolls in.
+ *
+ * @author Thalys
+ */
+@Immutable
+internal class ScheduleListContentRowResources(
+    val horizontalPaddingMedium: Dp,
+    val addNoteHint: String,
+    val completeToggleLabel: String,
+    val infoLabel: String,
+    val selectLabel: String,
+    val dragLabel: String,
+)
+
+@Composable
+internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowResources {
+    val horizontalPaddingMedium = dimensionResource(DimenIds.horizontal_padding_medium)
+    val addNoteHint = stringResource(StringIds.add_note)
+    val completeToggleLabel = stringResource(StringIds.content_description_complete_toggle)
+    val infoLabel = stringResource(StringIds.content_description_info)
+    val selectLabel = stringResource(StringIds.content_description_select)
+    val dragLabel = stringResource(StringIds.content_description_drag)
+    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel, selectLabel, dragLabel) {
+        ScheduleListContentRowResources(
+            horizontalPaddingMedium = horizontalPaddingMedium,
+            addNoteHint = addNoteHint,
+            completeToggleLabel = completeToggleLabel,
+            infoLabel = infoLabel,
+            selectLabel = selectLabel,
+            dragLabel = dragLabel,
+        )
+    }
+}
+
+private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, Info, Line }
+>>>>>>> origin/feature/issue955
 
 // From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
 private val ButtonSize = 50.dp // schedule_checkbox_touchable_size
@@ -655,7 +702,8 @@ private fun ScheduleListContentRowPreview() {
                 completionChecked = false,
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
-                titleFirstLineHeight = 49
+                titleFirstLineHeight = 49,
+                resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
@@ -666,7 +714,8 @@ private fun ScheduleListContentRowPreview() {
                 completionChecked = true,
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
-                titleFirstLineHeight = 49
+                titleFirstLineHeight = 49,
+                resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "Selection mode, not selected",
@@ -677,7 +726,8 @@ private fun ScheduleListContentRowPreview() {
                 completionChecked = false,
                 selectionMode = true,
                 theme = ScheduleListTheme.Point1,
-                titleFirstLineHeight = 49
+                titleFirstLineHeight = 49,
+                resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "Selection mode, selected",
@@ -689,7 +739,8 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = true,
                 selected = true,
                 theme = ScheduleListTheme.Point3,
-                titleFirstLineHeight = 49
+                titleFirstLineHeight = 49,
+                resources = rememberScheduleListContentRowResources()
             )
         }
     }
