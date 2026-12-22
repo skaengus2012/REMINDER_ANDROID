@@ -52,8 +52,8 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListAutoScr
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetX
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragMirrorOffsetY
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScale
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListScrollGuardBlocked
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragTargetKey
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListScrollGuardBlocked
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
