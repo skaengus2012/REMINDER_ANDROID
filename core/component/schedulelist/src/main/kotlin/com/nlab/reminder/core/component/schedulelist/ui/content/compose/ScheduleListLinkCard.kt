@@ -135,19 +135,9 @@ internal fun ScheduleListLinkCard(
     ) { measurables, constraints ->
         require(constraints.hasBoundedWidth) { "The link card needs a bounded width." }
         val cardWidth = constraints.maxWidth
-<<<<<<< HEAD
-        val metrics = linkCardMetrics()
         val textWidth = scheduleListLinkCardTextWidth(
             cardWidth = textCardWidth?.invoke() ?: cardWidth,
             metrics = metrics
-||||||| 97b21c5e
-        val metrics = linkCardMetrics()
-        val textConstraints = Constraints.fixedWidth(
-            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
-=======
-        val textConstraints = Constraints.fixedWidth(
-            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
->>>>>>> origin/feature/issue966
         )
         val textStart = scheduleListLinkCardTextStart(cardWidth = cardWidth, textWidth = textWidth, metrics = metrics)
         val textConstraints = Constraints.fixedWidth(textWidth)
