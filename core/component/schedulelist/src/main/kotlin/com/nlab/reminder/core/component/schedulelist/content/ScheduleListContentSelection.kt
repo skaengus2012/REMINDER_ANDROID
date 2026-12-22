@@ -75,14 +75,35 @@ internal fun scheduleListContentSelectionGeometryOf(
     val f = fraction.coerceIn(0f, 1f)
     return ScheduleListContentSelectionGeometry(
         completeStart = dataStart - buttonSize + completeShift * f,
-        completeAlpha = 1f - f,
+        completeAlpha = scheduleListContentCompleteAlphaOf(f),
         selectionStart = -buttonSize + dataStart * f,
-        selectionAlpha = f,
+        selectionAlpha = scheduleListContentSelectionAlphaOf(f),
         handleEndInset = buttonSize * f,
-        handleAlpha = f,
+        handleAlpha = scheduleListContentSelectionAlphaOf(f),
         linkCardEndPadding = linkCardEndPadding + (selectionLinkCardEndPadding - linkCardEndPadding) * f,
     )
 }
+
+/** The complete button's alpha for [fraction] (clamped to 0 to 1), without building the whole geometry. */
+internal fun scheduleListContentCompleteAlphaOf(fraction: Float): Float = 1f - fraction.coerceIn(0f, 1f)
+
+/** The selection button's and drag handle's alpha for [fraction] (clamped to 0 to 1). */
+internal fun scheduleListContentSelectionAlphaOf(fraction: Float): Float = fraction.coerceIn(0f, 1f)
+
+/**
+ * Whether the complete button is composed: outside selection mode, and in it until the fraction reaches 1. Reading
+ * the target [selectionMode] too means a transition (#957) composes or drops it in the pass that changes the mode,
+ * not in extra passes when the fraction crosses 0 or 1.
+ */
+internal fun scheduleListContentCompleteShown(selectionMode: Boolean, fraction: Float): Boolean =
+    selectionMode.not() || fraction < 1f
+
+/**
+ * Whether the selection button and drag handle are composed: in selection mode, and outside it until the fraction
+ * reaches 0. See [scheduleListContentCompleteShown] for why the target mode is read too.
+ */
+internal fun scheduleListContentSelectionShown(selectionMode: Boolean, fraction: Float): Boolean =
+    selectionMode || fraction > 0f
 
 /**
  * The selection fraction without a transition: 1 in selection mode, 0 outside. Until #957 animates it, the first
