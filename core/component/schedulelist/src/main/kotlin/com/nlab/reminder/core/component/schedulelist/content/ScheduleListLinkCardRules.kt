@@ -69,8 +69,8 @@ internal data class ScheduleListLinkCardPlacement(
 
 /**
  * The width of the link title and the url in a card [cardWidth] wide: from the text start to the gap before the icon,
- * never below 0. It is an input of the card, because the View keeps the texts at the target width during the
- * selection transition (#957).
+ * never below 0. The card computes it for its `textCardWidth` (#957), the target card width during the selection
+ * transition, because the View keeps the texts at the target width then.
  */
 internal fun scheduleListLinkCardTextWidth(cardWidth: Int, metrics: ScheduleListLinkCardMetrics): Int = with(metrics) {
     max(0, cardWidth - textStart - textEndGap - iconSize - iconEnd)

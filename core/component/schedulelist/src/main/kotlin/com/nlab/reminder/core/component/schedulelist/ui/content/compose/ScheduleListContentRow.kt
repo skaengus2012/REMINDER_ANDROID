@@ -208,12 +208,14 @@ internal fun ScheduleListContentRow(
     val completeVisible by remember(geometry, density) { derivedStateOf { density.geometry().completeAlpha > 0f } }
     val selectionVisible by remember(geometry, density) { derivedStateOf { density.geometry().selectionAlpha > 0f } }
     val handleVisible by remember(geometry, density) { derivedStateOf { density.geometry().handleAlpha > 0f } }
-    // Composed from the mode change itself, so the first transition frame (#957) composes nothing new.
-    val completeShown = scheduleListContentSlotComposed(inMode = selectionMode.not(), visible = completeVisible)
-    val selectionShown = scheduleListContentSlotComposed(inMode = selectionMode, visible = selectionVisible)
-    val handleShown = scheduleListContentSlotComposed(inMode = selectionMode, visible = handleVisible)
+    // Composed from the mode change itself, and only the fading side is read, so the transition (#957) composes the
+    // row again only when that side has faded out.
+    val completeShown = scheduleListContentSlotComposed(inMode = selectionMode.not(), visible = { completeVisible })
+    val selectionShown = scheduleListContentSlotComposed(inMode = selectionMode, visible = { selectionVisible })
+    val handleShown = scheduleListContentSlotComposed(inMode = selectionMode, visible = { handleVisible })
     // The target card width, known only in measure: written there just before the card is measured, and read in the
-    // card's measure. The lambda changes with the target, so the card is measured again on the change itself.
+    // card's measure. The lambda changes with the selection mode, so the card is measured again on the change itself;
+    // a row width change also changes the card's own constraints, except mid-transition while the card is capped.
     val linkCardTarget = remember { LinkCardTargetWidth() }
     val linkCardTextCardWidth: () -> Int = remember(selectionMode) { { linkCardTarget.width } }
 
@@ -231,7 +233,7 @@ internal fun ScheduleListContentRow(
                     theme = theme,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
-                        // In selection mode it only fades out (#957): hidden from TalkBack, as the View's alpha 0 button.
+                        // In selection mode it only fades out (#957): hidden from TalkBack, as the alpha 0 View.
                         .semantics { if (selectionMode) hideFromAccessibility() }
                         .graphicsLayer { alpha = geometry().completeAlpha }
                         // The View's view_complete_overlay: nothing past the data start is drawn (#957).

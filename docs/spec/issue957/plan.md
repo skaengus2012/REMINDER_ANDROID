@@ -21,8 +21,9 @@ resolve-conflict flow). #958 changes the drag code at the same time, so the drag
 An `Animatable` per Content row (`rememberSelectionFraction` in the list), started at
 `scheduleListContentSelectionFraction(selectionMode)`; on a change a `LaunchedEffect` keyed by the target animates it
 with `tween(250, FastOutSlowInEasing)` when the row is shown in the list, snaps it when the row is composed but not
-shown (prefetched, the View's not-attached path; the dragged row counts as shown, since the mirror shows it), and
-does nothing at the target
+shown (prefetched, the View's not-attached path; the dragged row counts as shown, since the mirror shows it), snaps
+on the effect's first run (a composition paused and resumed across a change was never drawn), and does nothing at the
+target
 (`scheduleListContentSelectionTransitionOf`). It is read only through the row's `selectionFraction` lambda (layout and
 graphics layer), so the row does not recompose every frame.
 - First composition: the state starts at its target, so a new row, a row scrolled in (Lazy item reuse resets
@@ -38,7 +39,8 @@ graphics layer), so the row does not recompose every frame.
   so it animates, as an attached ViewHolder does.
 - The slots are composed from the change itself (`selectionMode || alpha > 0` for the selection button and handle,
   `!selectionMode || alpha > 0` for the complete button), not one frame later, so the first animation frame does not
-  recompose. Input and semantics still follow `selectionMode`, and a slot fading out is hidden from TalkBack (the
+  recompose. Only the fading side's derived visibility is read in composition, so the row composes again only when
+  that side has faded out. Input and semantics still follow `selectionMode`, and a slot fading out is hidden from TalkBack (the
   View's alpha 0 views are not focusable either).
 
 ### D3. Mask over the complete button (FR-3)
@@ -55,8 +57,9 @@ the target end padding), and the card lays its texts out for that width: their c
 transition, and Compose skips measuring a child whose constraints did not change and is not dirty.
 - The card's parameter becomes `textCardWidth: (() -> Int)?`, the card width the texts are laid out for, since the
   text metrics are the card's. The row width is known only in measure, so the row keeps the target card width in a
-  small holder written in its measure just before the card is measured. The lambda's identity follows the target, so
-  the card is measured again on the change frame.
+  small holder written in its measure just before the card is measured. The lambda changes with the selection mode, so
+  the card is measured again on the change frame; a row width change also changes the card's own constraints, except
+  mid-transition while the card is capped.
 - The View centres the locked texts: `textview_link` has a fixed width between its start (10 dp) and end (6 dp before
   the icon) constraints with the default bias 0.5, and the title follows its start and end. So the text start moves by
   half the difference (entering +15 dp easing to 0, leaving −15 dp, past the card start, easing to 0). The card copies
@@ -106,3 +109,4 @@ testStrategy: unit+ui
 | 2026-12-22 | D2 slot composition and prefetch note; D4 text centring and intended differences; D5 one dragged slot instead of a registry | Design review (Opus) |
 | 2026-12-22 | D2 snap for rows not shown, TalkBack hides fading slots; D4 rounding as ConstraintLayout | Code review round 1 |
 | 2026-12-22 | D2 the dragged row counts as shown; D4 rounding as the direct centring, RTL half pixel note | Code review round 2 |
+| 2026-12-22 | D2 first-run snap and fading-side-only reads; D4 lambda wording | GitHub code and performance reviews |

@@ -190,24 +190,24 @@ class ScheduleListContentSelectionTest {
     }
 
     @Test
-    fun `Given the mode an element belongs to, When composed read, Then it is composed in that mode`() {
-        assertThat(scheduleListContentSlotComposed(inMode = true, visible = false), equalTo(true))
+    fun `Given the mode an element belongs to, When composed read, Then it is composed without reading its visibility`() {
+        assertThat(scheduleListContentSlotComposed(inMode = true, visible = { error("not read in its mode") }), equalTo(true))
     }
 
     @Test
     fun `Given the other mode, When composed read, Then it stays composed only while it is visible`() {
-        assertThat(scheduleListContentSlotComposed(inMode = false, visible = true), equalTo(true))
-        assertThat(scheduleListContentSlotComposed(inMode = false, visible = false), equalTo(false))
+        assertThat(scheduleListContentSlotComposed(inMode = false, visible = { true }), equalTo(true))
+        assertThat(scheduleListContentSlotComposed(inMode = false, visible = { false }), equalTo(false))
     }
 
     @Test
     fun `Given a shown row away from the target, When the transition read, Then it animates`() {
         assertThat(
-            scheduleListContentSelectionTransitionOf(rowShown = true, value = 0f, target = 1f),
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 0f, target = 1f),
             equalTo(ScheduleListContentSelectionTransition.Animate)
         )
         assertThat(
-            scheduleListContentSelectionTransitionOf(rowShown = true, value = 0.4f, target = 0f),
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 0.4f, target = 0f),
             equalTo(ScheduleListContentSelectionTransition.Animate)
         )
     }
@@ -215,7 +215,7 @@ class ScheduleListContentSelectionTest {
     @Test
     fun `Given a row not shown away from the target, When the transition read, Then it snaps to the target`() {
         assertThat(
-            scheduleListContentSelectionTransitionOf(rowShown = false, value = 0f, target = 1f),
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { false }, value = 0f, target = 1f),
             equalTo(ScheduleListContentSelectionTransition.Snap)
         )
     }
@@ -223,11 +223,45 @@ class ScheduleListContentSelectionTest {
     @Test
     fun `Given a row at the target, When the transition read, Then nothing runs`() {
         assertThat(
-            scheduleListContentSelectionTransitionOf(rowShown = true, value = 1f, target = 1f),
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 1f, target = 1f),
             equalTo(ScheduleListContentSelectionTransition.None)
         )
         assertThat(
-            scheduleListContentSelectionTransitionOf(rowShown = false, value = 0f, target = 0f),
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { false }, value = 0f, target = 0f),
+            equalTo(ScheduleListContentSelectionTransition.None)
+        )
+    }
+
+    @Test
+    fun `Given a row leaving the screen during the transition, When the transition read, Then it snaps to the target`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { false }, value = 0.4f, target = 0f),
+            equalTo(ScheduleListContentSelectionTransition.Snap)
+        )
+    }
+
+    @Test
+    fun `Given the first run away from the target, When the transition read, Then it snaps without asking if shown`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(
+                firstRun = true,
+                rowShown = { error("not read on the first run") },
+                value = 0f,
+                target = 1f
+            ),
+            equalTo(ScheduleListContentSelectionTransition.Snap)
+        )
+    }
+
+    @Test
+    fun `Given a row at the target, When the transition read, Then it does not ask if the row is shown`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(
+                firstRun = true,
+                rowShown = { error("not read at the target") },
+                value = 1f,
+                target = 1f
+            ),
             equalTo(ScheduleListContentSelectionTransition.None)
         )
     }

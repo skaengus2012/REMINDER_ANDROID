@@ -45,7 +45,7 @@ class ScheduleListLinkCardRulesTest {
     }
 
     @Test
-    fun `Given texts wider than the card, When text start read, Then they start before the text start`() {
+    fun `Given texts wider than the text space, When text start read, Then they start before the text start`() {
         assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 234, metrics = Metrics), equalTo(5))
         assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 254, metrics = Metrics), equalTo(-5))
     }
@@ -54,13 +54,13 @@ class ScheduleListLinkCardRulesTest {
     fun `Given less space than the texts with a half pixel, When text start read, Then the offset is truncated towards 0`() {
         assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 315, metrics = Metrics), equalTo(-35))
         assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 225, metrics = Metrics), equalTo(10))
-        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 314, metrics = Metrics), equalTo(-35))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 269, textWidth = 224, metrics = Metrics), equalTo(10))
     }
 
     @Test
-    fun `Given an odd difference, When text start read, Then the half pixel rounds up`() {
+    fun `Given more space than the texts with a half pixel, When text start read, Then the offset rounds up`() {
         assertThat(scheduleListLinkCardTextStart(cardWidth = 271, textWidth = 224, metrics = Metrics), equalTo(11))
-        assertThat(scheduleListLinkCardTextStart(cardWidth = 269, textWidth = 224, metrics = Metrics), equalTo(10))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 273, textWidth = 224, metrics = Metrics), equalTo(12))
     }
 
     @Test

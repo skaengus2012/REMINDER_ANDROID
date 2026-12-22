@@ -458,8 +458,9 @@ private fun LazyListState.toolbarBackgroundAlpha(): Float {
 
 /**
  * The selection fraction of one Content row (#957), as the View's per ViewHolder animator. It starts at its target, so
- * a row composed for the first time (scrolled in, recreated) shows the final state. On a change a row shown in the list
- * animates from its current value, also in the middle of a transition, and a composed row that is not shown
+ * a row composed for the first time (scrolled in, recreated) shows the final state; a change before the row's
+ * composition is first applied (a paused prefetch) also takes the target at once. On a later change a row shown in the
+ * list animates from its current value, also in the middle of a transition, and a composed row that is not shown
  * (prefetched) takes the target at once, as a ViewHolder that is not attached
  * ([scheduleListContentSelectionTransitionOf]). The state is read only in layout and drawing.
  */
@@ -468,14 +469,28 @@ private fun rememberSelectionFraction(selectionMode: Boolean, rowShown: () -> Bo
     val target = scheduleListContentSelectionFraction(selectionMode)
     val fraction = remember { Animatable(target) }
     val currentRowShown by rememberUpdatedState(rowShown)
+    val runs = remember { EffectRuns() }
     LaunchedEffect(fraction, target) {
-        when (scheduleListContentSelectionTransitionOf(currentRowShown(), fraction.value, target)) {
+        val firstRun = runs.started.not()
+        runs.started = true
+        val transition = scheduleListContentSelectionTransitionOf(
+            firstRun = firstRun,
+            rowShown = { currentRowShown() },
+            value = fraction.value,
+            target = target
+        )
+        when (transition) {
             ScheduleListContentSelectionTransition.Animate -> fraction.animateTo(target, SelectionTransitionSpec)
             ScheduleListContentSelectionTransition.Snap -> fraction.snapTo(target)
             ScheduleListContentSelectionTransition.None -> Unit
         }
     }
     return fraction.asState()
+}
+
+/** Whether a row's selection effect has run once, kept across its restarts; read and written in the effect only. */
+private class EffectRuns {
+    var started: Boolean = false
 }
 
 private const val BOTTOM_APPBAR_ALPHA_DURATION_MILLIS = 300

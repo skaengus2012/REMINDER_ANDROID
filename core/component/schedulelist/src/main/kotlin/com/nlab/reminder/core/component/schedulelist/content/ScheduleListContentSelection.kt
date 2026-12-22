@@ -116,10 +116,12 @@ internal fun scheduleListContentLinkCardWidth(
 /**
  * Whether a selection element is composed: always in the mode it belongs to ([inMode]), and in the other mode only
  * while the transition (#957) still shows it ([visible]: its alpha is above 0). Composing it from the mode change
- * itself, not from the first frame its alpha leaves 0, keeps that frame free of a new composition. Input and semantics
- * follow the mode.
+ * itself, not from the first frame its alpha leaves 0, keeps that frame free of a new composition. [visible] is read
+ * only outside the element's mode, so a composition observes the fading side alone, which changes only at its end.
+ * Input and semantics follow the mode.
  */
-internal fun scheduleListContentSlotComposed(inMode: Boolean, visible: Boolean): Boolean = inMode || visible
+internal inline fun scheduleListContentSlotComposed(inMode: Boolean, visible: () -> Boolean): Boolean =
+    inMode || visible()
 
 /**
  * How much of the complete button, placed at [completeStart], is drawn: the part before [dataStart], clamped to
@@ -163,14 +165,19 @@ internal enum class ScheduleListContentSelectionTransition {
 /**
  * The transition of a row whose fraction is [value] towards [target]. Only a row shown in the list ([rowShown])
  * animates; a composed row that is not shown (prefetched, kept for reuse) takes the target at once, as the View applies
- * the final state to a ViewHolder that is not attached.
+ * the final state to a ViewHolder that is not attached. The first run ([firstRun]), when the row's composition is
+ * first applied, also takes the target at once: the row has never been drawn, which a composition paused and resumed
+ * across a mode change can otherwise animate. [rowShown] is asked only when the fraction is away from the target after
+ * the first run.
  */
-internal fun scheduleListContentSelectionTransitionOf(
-    rowShown: Boolean,
+internal inline fun scheduleListContentSelectionTransitionOf(
+    firstRun: Boolean,
+    rowShown: () -> Boolean,
     value: Float,
     target: Float,
 ): ScheduleListContentSelectionTransition = when {
     value == target -> ScheduleListContentSelectionTransition.None
-    rowShown -> ScheduleListContentSelectionTransition.Animate
+    firstRun -> ScheduleListContentSelectionTransition.Snap
+    rowShown() -> ScheduleListContentSelectionTransition.Animate
     else -> ScheduleListContentSelectionTransition.Snap
 }
