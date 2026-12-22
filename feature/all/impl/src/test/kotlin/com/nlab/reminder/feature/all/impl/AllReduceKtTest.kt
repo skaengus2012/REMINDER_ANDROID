@@ -128,7 +128,7 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given selection enabled, When state sync completed with changed resources, Then disable selection and clear store`() = runTest {
+    fun `Given selection enabled, When synced with changed list, Then disable selection and clear store`() = runTest {
         val current = genAllUiStateSuccess(selectionEnabled = true)
         val action = genAllActionStateSyncCompleted()
         val userSelectedSchedulesStore = genUserSelectedSchedulesStore(
@@ -323,7 +323,7 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given only uncompleted items, When item position updated, Then update order with empty completed group`() = runTest {
+    fun `Given only uncompleted items, When item position updated, Then completed group is empty`() = runTest {
         val (uncompleted, _) = genUncompletedAndCompletedResources()
         val snapshot = uncompleted.shuffled()
         val expectedQuery = UpdateAllScheduleQuery.ReorderWithCompletedGroup(
@@ -344,7 +344,7 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given only completed items, When item position updated, Then update order with empty uncompleted group`() = runTest {
+    fun `Given only completed items, When item position updated, Then uncompleted group is empty`() = runTest {
         val (_, completed) = genUncompletedAndCompletedResources()
         val snapshot = completed.shuffled()
         val expectedQuery = UpdateAllScheduleQuery.ReorderWithCompletedGroup(
@@ -498,7 +498,7 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given no selected schedules, When selected schedules deletion clicked, Then confirmation is absent`() = runTest {
+    fun `Given no selection, When selected schedules deletion clicked, Then confirmation is absent`() = runTest {
         genAllReduce().test()
             .givenCurrent(
                 genAllUiStateSuccess(
@@ -516,7 +516,7 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given selected schedules, When selected schedules deletion clicked, Then confirmation has selected ids`() = runTest {
+    fun `Given selection, When selected schedules deletion clicked, Then confirmation has selected ids`() = runTest {
         val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, false, true))
         genAllReduce().test()
             .givenCurrent(genAllUiStateSuccess(scheduleResources = scheduleResources))
@@ -944,7 +944,7 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given completion update failed with user message, When item completion updated, Then throw it as is`() = runTest {
+    fun `Given completion failed with user message, When item completion updated, Then throw it as is`() = runTest {
         val origin = genUserMessageException()
         val traces = genAllReduce(
             environment = genAllEnvironment(
@@ -999,7 +999,8 @@ private fun genUserSelectedSchedulesStore(
     selectedIds: Set<ScheduleId>
 ): UserSelectedSchedulesStore = UserSelectedSchedulesStore().apply { replace(selectedIds) }
 
-private fun genUncompletedAndCompletedResources(): Pair<List<UserScheduleListResource>, List<UserScheduleListResource>> {
+private fun genUncompletedAndCompletedResources(
+): Pair<List<UserScheduleListResource>, List<UserScheduleListResource>> {
     val uncompleted = (1..3).map { index ->
         genUserScheduleListResource(
             schedule = genScheduleListResource(id = ScheduleId(rawId = index.toLong()), isComplete = false)
