@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -206,8 +207,8 @@ internal class ScheduleListRowEdit(
     /** The row's height in pixels, for the focus scroll; the real row writes it. */
     var height: Int by mutableIntStateOf(0)
 
-    /** Brings the whole row into view; set by the real row. */
-    var bringIntoView: (suspend () -> Unit)? = null
+    /** Brings the whole row into view; the real row attaches it, the mirror does not. */
+    val bringIntoViewRequester: BringIntoViewRequester = BringIntoViewRequester()
 
     /** A press on the row keeps its fields from taking focus until the finger lifts (#950 C4). */
     var pressGuarded: Boolean = false
