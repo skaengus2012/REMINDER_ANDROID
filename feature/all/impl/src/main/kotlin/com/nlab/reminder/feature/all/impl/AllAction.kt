@@ -55,6 +55,12 @@ internal sealed interface AllAction {
         val tagNames: Set<NonBlankString>
     ) : AllAction
 
+    /**
+     * Internal action, dispatched only by the reducer (an invalid or failed reorder). The UI does not send it.
+     *
+     * Increases `replayStamp` so the list replays [AllUiState.Success.scheduleResources], only when the state still
+     * has [prevScheduleResources] and [prevReplayStamp].
+     */
     data class ScheduleRestoreRequested(
         val prevScheduleResources: List<UserScheduleListResource>,
         val prevReplayStamp: Long,
@@ -66,8 +72,15 @@ internal sealed interface AllAction {
 
     data class SelectionModeClicked(val enabled: Boolean) : AllAction
 
+    /**
+     * Internal action, dispatched only by the reducer to turn off selection when the synced list changes.
+     * The UI sends [SelectionModeClicked] instead.
+     */
     data class SelectionModeChangeRequested(val enabled: Boolean) : AllAction
 
+    /**
+     * Internal action, dispatched only by the bootstrap when the list report is synced. The UI does not send it.
+     */
     data class StateSyncCompleted(
         val entryAt: Instant,
         val userScheduleListResourceReport: UserScheduleListResourceReport

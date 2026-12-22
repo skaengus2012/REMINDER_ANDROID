@@ -121,8 +121,14 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
             }
         }
 
-        suspendEffect<SelectionModeClicked> {
-            dispatch(SelectionModeChangeRequested(enabled = action.enabled))
+        transition<SelectionModeClicked> {
+            current.copy(selectionEnabled = action.enabled)
+        }
+
+        effect<SelectionModeClicked> {
+            if (action.enabled.not()) {
+                environment.userSelectedSchedulesStore.clear()
+            }
         }
 
         transition<SelectionModeChangeRequested> {
@@ -217,12 +223,19 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
         }
 
         transition<SelectedSchedulesDeletionClicked> {
-            val selectedIds = current.scheduleResources.mapToScheduleIds { it.selected }
+            // Read the store, not scheduleResources[*].selected: the flags reach the list later through the flow.
+            // Keep only ids in the current list, the same filter the list flow applies.
+            // The store is up to date here because ItemSelectionUpdated is queued before this action:
+            // the store runs actions one at a time in order, its plain effect writes the store inline,
+            // and the list UI dispatches ItemSelectionUpdated from a Main.immediate collector in the same
+            // turn as the tap (ScheduleListFragment). A new list UI must keep that dispatch order.
+            val userSelectedIds = environment.userSelectedSchedulesStore.selectedIds.value
+            val targetIds = current.scheduleResources.mapToScheduleIds { it.schedule.id in userSelectedIds }
             current.copy(
-                schedulesDeletionConfirmation = if (selectedIds.isEmpty()) {
+                schedulesDeletionConfirmation = if (targetIds.isEmpty()) {
                     ScheduleDeletionConfirmation.Absent
                 } else {
-                    ScheduleDeletionConfirmation.Present(targetIds = selectedIds.toNonEmptySet())
+                    ScheduleDeletionConfirmation.Present(targetIds = targetIds.toNonEmptySet())
                 }
             )
         }

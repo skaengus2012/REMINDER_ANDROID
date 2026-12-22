@@ -499,11 +499,14 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given no selection, When selected schedules deletion clicked, Then confirmation is absent`() = runTest {
-        genAllReduce().test()
+    fun `Given empty store, When selected schedules deletion clicked, Then confirmation is absent`() = runTest {
+        genAllReduce(
+            environment = genAllEnvironment(userSelectedSchedulesStore = genUserSelectedSchedulesStore(emptySet()))
+        ).test()
             .givenCurrent(
                 genAllUiStateSuccess(
-                    scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(false, false, false)),
+                    // Stale flags of the list must not be used.
+                    scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, true, true)),
                     schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
                         targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
                     )
@@ -517,19 +520,68 @@ class AllReduceKtTest {
     }
 
     @Test
-    fun `Given selection, When selected schedules deletion clicked, Then confirmation has selected ids`() = runTest {
-        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, false, true))
-        genAllReduce().test()
+    fun `Given selection store, When selected schedules deletion clicked, Then confirm ids from store`() = runTest {
+        // Stale flags of the list must not be used.
+        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(false, true, false))
+        val selectedIds = setOf(scheduleResources[0].schedule.id, scheduleResources[2].schedule.id)
+        genAllReduce(
+            environment = genAllEnvironment(userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds))
+        ).test()
             .givenCurrent(genAllUiStateSuccess(scheduleResources = scheduleResources))
             .actionToDispatch(AllAction.SelectedSchedulesDeletionClicked)
             .transitionScenario()
             .expectedNextState {
                 current.copy(
                     schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
-                        targetIds = setOf(scheduleResources[0].schedule.id, scheduleResources[2].schedule.id)
-                            .toNonEmptySet()
+                        targetIds = selectedIds.toNonEmptySet()
                     )
                 )
+            }
+    }
+
+    @Test
+    fun `Given store ids not in list, When selected schedules deletion clicked, Then drop those ids`() = runTest {
+        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(false, false, false))
+        val listedId = scheduleResources[1].schedule.id
+        val missingId = ScheduleId(rawId = scheduleResources.maxOf { it.schedule.id.rawId } + 1)
+        genAllReduce(
+            environment = genAllEnvironment(
+                userSelectedSchedulesStore = genUserSelectedSchedulesStore(setOf(listedId, missingId))
+            )
+        ).test()
+            .givenCurrent(genAllUiStateSuccess(scheduleResources = scheduleResources))
+            .actionToDispatch(AllAction.SelectedSchedulesDeletionClicked)
+            .transitionScenario()
+            .expectedNextState {
+                current.copy(
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(listedId).toNonEmptySet()
+                    )
+                )
+            }
+    }
+
+    @Test
+    fun `Given only ids not in list, When selected deletion clicked, Then confirmation is absent`() = runTest {
+        val scheduleResources = genUserScheduleListResourcesWith(selectedFlags = listOf(true, true, true))
+        val missingId = ScheduleId(rawId = scheduleResources.maxOf { it.schedule.id.rawId } + 1)
+        genAllReduce(
+            environment = genAllEnvironment(
+                userSelectedSchedulesStore = genUserSelectedSchedulesStore(setOf(missingId))
+            )
+        ).test()
+            .givenCurrent(
+                genAllUiStateSuccess(
+                    scheduleResources = scheduleResources,
+                    schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(
+                        targetIds = setOf(ScheduleId(rawId = 1)).toNonEmptySet()
+                    )
+                )
+            )
+            .actionToDispatch(AllAction.SelectedSchedulesDeletionClicked)
+            .transitionScenario()
+            .expectedNextState {
+                current.copy(schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Absent)
             }
     }
 
@@ -660,6 +712,69 @@ class AllReduceKtTest {
             .transitionScenario(dispatchWithEffect = true)
             .expectedNextState { current.copy(selectionEnabled = false) }
         assertThat(userSelectedSchedulesStore.selectedIds.value, equalTo(emptySet()))
+    }
+
+    @Test
+    fun `When selection mode clicked, Then update selectionEnabled by transition`() = runTest {
+        val enabled = genBoolean()
+        genAllReduce().test()
+            .givenCurrent(genAllUiStateSuccess(selectionEnabled = enabled.not()))
+            .actionToDispatch(AllAction.SelectionModeClicked(enabled = enabled))
+            .transitionScenario()
+            .expectedNextState { current.copy(selectionEnabled = enabled) }
+    }
+
+    @Test
+    fun `When selection mode enabled, Then keep store without dispatching other actions`() = runTest {
+        val selectedIds = setOf(ScheduleId(rawId = 1))
+        val userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds = selectedIds)
+        val action = AllAction.SelectionModeClicked(enabled = true)
+        val environment = genAllEnvironment(userSelectedSchedulesStore = userSelectedSchedulesStore)
+        val traces = genAllReduce(environment)
+            .test()
+            .givenCurrent(genAllUiStateSuccess(selectionEnabled = false))
+            .actionToDispatch(action)
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.dispatchedActions(), equalTo(listOf(action)))
+        assertThat(traces.errors(), equalTo(emptyList()))
+        assertThat(userSelectedSchedulesStore.selectedIds.value, equalTo(selectedIds))
+    }
+
+    @Test
+    fun `When selection mode disabled, Then clear store without dispatching other actions`() = runTest {
+        val userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds = setOf(ScheduleId(rawId = 1)))
+        val action = AllAction.SelectionModeClicked(enabled = false)
+        val environment = genAllEnvironment(userSelectedSchedulesStore = userSelectedSchedulesStore)
+        val traces = genAllReduce(environment)
+            .test()
+            .givenCurrent(genAllUiStateSuccess(selectionEnabled = true))
+            .actionToDispatch(action)
+            .effectScenario()
+            .launchAndGetTrace()
+
+        assertThat(traces.dispatchedActions(), equalTo(listOf(action)))
+        assertThat(traces.errors(), equalTo(emptyList()))
+        assertThat(userSelectedSchedulesStore.selectedIds.value, equalTo(emptySet()))
+    }
+
+    @Test
+    fun `When selection mode change requested, Then update selection and clear store only when disabled`() = runTest {
+        listOf(true, false).forEach { enabled ->
+            val selectedIds = setOf(ScheduleId(rawId = 1))
+            val userSelectedSchedulesStore = genUserSelectedSchedulesStore(selectedIds = selectedIds)
+            genAllReduce(environment = genAllEnvironment(userSelectedSchedulesStore = userSelectedSchedulesStore))
+                .test()
+                .givenCurrent(genAllUiStateSuccess(selectionEnabled = enabled.not()))
+                .actionToDispatch(AllAction.SelectionModeChangeRequested(enabled = enabled))
+                .transitionScenario(dispatchWithEffect = true)
+                .expectedNextState { current.copy(selectionEnabled = enabled) }
+            assertThat(
+                userSelectedSchedulesStore.selectedIds.value,
+                equalTo(if (enabled) selectedIds else emptySet())
+            )
+        }
     }
 
     @Test
