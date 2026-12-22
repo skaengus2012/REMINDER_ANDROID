@@ -15,7 +15,7 @@ requirements.md의 FR-1 ~ FR-4, NFR-1 ~ NFR-2를 따른다.
 
 ## 설계
 1. **누적 로직 분리**: `runtime/AccumulatedStateIn.kt`에 composable이 아닌 internal 함수 `StateFlow<T>.accumulatedStateIn(scope, started, accumulator, initialValueTransform): StateFlow<R>`를 둔다. composable은 `remember(this, coroutineScope)` 안에서 이 함수를 `coroutineScope + Dispatchers.Default`, `SharingStarted.WhileSubscribed(5_000)`로 호출한다. 시그니처는 그대로다.
-2. **seed 갱신**: 마지막 누적 값을 함수 안의 지역 변수(`latest`)에 둔다. 시작값은 `initialValueTransform(value)`이다. upstream은 `flow { emitAll(scan(latest) { prev, next -> accumulator(prev, next).also { latest = it } }) }`로, collect할 때마다 그 시점의 `latest`로 `scan`을 시작한다.
+2. **seed 갱신**: 마지막 누적 값을 함수 안의 지역 변수(`lastAccumulated`)에 둔다. 시작값은 `initialValueTransform(value)`이다. upstream은 `flow { emitAll(scan(lastAccumulated) { prev, next -> accumulator(prev, next).also { lastAccumulated = it } }) }`로, collect할 때마다 그 시점의 `lastAccumulated`로 `scan`을 시작한다.
    - `stateIn`이 upstream collect를 한 coroutine에서 순서대로(이전 collect를 끝낸 뒤 다음 collect) 실행하므로 `latest`에 동시 접근은 없다.
    - `stateIn`의 결과 값을 다시 읽는 방식(`lateinit` 결과 참조)은 쓰지 않는다. `SharingStarted.Eagerly`이면 결과가 대입되기 전에 collect가 시작될 수 있기 때문이다.
    - `scan`이 처음 내보내는 seed는 현재 `StateFlow` 값과 같으므로 `StateFlow`가 걸러 새 값이 나가지 않는다. 지금처럼 처음 값으로 잠시 돌아가는 일도 없어진다.
@@ -59,3 +59,4 @@ testStrategy: unit
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | 최초 작성 | requirements.md, 상위 리뷰의 계획 |
+| 2026-12-22 | 설계 2번의 변수 이름을 구현에 맞췄다(`lastAccumulated`) | 구현 |
