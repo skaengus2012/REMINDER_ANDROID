@@ -1,0 +1,178 @@
+/*
+ * Copyright (C) 2026 The N's lab Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.nlab.reminder.core.component.schedulelist.content
+
+import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
+import kotlin.math.absoluteValue
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * The rules of the swipe clamp (#960), as `ScheduleListItemTouchCallback` and `SwipeableViewHolderDelegate` of the View
+ * list apply them. Offsets are absolute translations, as the View's `translationX`: negative (content moves left) in a
+ * left-to-right layout, positive in a right-to-left one.
+ *
+ * @author Thalys
+ */
+internal object ScheduleListSwipeRules {
+    /** The clamp may be pulled to 1.75 times its width (`maxClampSwipeWidthMultiplier`). */
+    const val MAX_CLAMP_MULTIPLIER = 1.75f
+
+    /** On release the clamp opens when at least half of it shows (`clampSwipeThreshold`). */
+    const val OPEN_THRESHOLD = 0.5f
+
+    /** Open and close run 250 ms (`SWIPE_CANCEL_ANIMATE_DURATION`). */
+    const val ANIMATION_DURATION_MILLIS = 250
+
+    /** A close waits 100 ms first, so a touch that opens the clamp again does not see it shrink at once. */
+    const val CLOSE_DELAY_MILLIS = 100
+}
+
+/**
+ * The offset while a finger swipes: half the finger's travel ([dragX], from the DOWN, as `ItemTouchHelper`'s dX) added
+ * to [pivot], the offset when the swipe started, so a swipe goes on from where the row was. Clamped between closed and
+ * [ScheduleListSwipeRules.MAX_CLAMP_MULTIPLIER] times [clampWidth] on the side the clamp opens to.
+ *
+ * Unlike the View, moving back shrinks the offset, so a swipe back closes the clamp (#932 D20: no ratchet).
+ */
+internal fun scheduleListSwipeOffset(pivot: Float, dragX: Float, clampWidth: Float, isRtl: Boolean): Float {
+    val maxWidth = clampWidth * ScheduleListSwipeRules.MAX_CLAMP_MULTIPLIER
+    val adjusted = dragX / 2f + pivot
+    return if (isRtl) max(0f, min(adjusted, maxWidth)) else min(0f, max(adjusted, -maxWidth))
+}
+
+/**
+ * Where a released row settles: open (the full [clampWidth] on its side) when at least
+ * [ScheduleListSwipeRules.OPEN_THRESHOLD] of the clamp shows, closed (0) otherwise. The speed of the finger does not
+ * matter: the View's swipe threshold 2 and an escape velocity above the velocity cap never let a row be swiped away.
+ */
+internal fun scheduleListSwipeSettleTarget(offset: Float, clampWidth: Float, isRtl: Boolean): Float = when {
+    clampWidth <= 0f -> 0f
+    offset.absoluteValue >= clampWidth * ScheduleListSwipeRules.OPEN_THRESHOLD -> if (isRtl) clampWidth else -clampWidth
+    else -> 0f
+}
+
+/** What a finger's travel since its DOWN says about a swipe. */
+internal enum class ScheduleListSwipeAxis {
+    /** Still within the touch slop on both axes. */
+    Undecided,
+
+    /** Past the slop and more horizontal than vertical: a swipe may start. */
+    Horizontal,
+
+    /** Past the slop and not more horizontal: the list scrolls, and no swipe starts in this gesture. */
+    Vertical,
+}
+
+/**
+ * `ItemTouchHelper.checkSelectForSwipe`: undecided while both [dx] and [dy] are under [touchSlop]; then a swipe only
+ * when the travel is strictly more horizontal than vertical.
+ */
+internal fun scheduleListSwipeAxisOf(dx: Float, dy: Float, touchSlop: Float): ScheduleListSwipeAxis {
+    val absDx = dx.absoluteValue
+    val absDy = dy.absoluteValue
+    return when {
+        absDx < touchSlop && absDy < touchSlop -> ScheduleListSwipeAxis.Undecided
+        absDx > absDy -> ScheduleListSwipeAxis.Horizontal
+        else -> ScheduleListSwipeAxis.Vertical
+    }
+}
+
+/**
+ * Whether a DOWN at [touchX] (row pixels from its left edge) lands on the uncovered clamp of a row at [offset], as
+ * `isTouchInClampArea`. Such a DOWN keeps the clamp open, so its buttons can be pressed.
+ */
+internal fun scheduleListSwipeInClampArea(offset: Float, rowWidth: Int, touchX: Float, isRtl: Boolean): Boolean = when {
+    offset == 0f -> false
+    isRtl -> touchX < offset
+    else -> touchX > rowWidth + offset
+}
+
+/**
+ * Where the clamp's two buttons sit for [offset], in pixels from the row's start edge (its left edge left-to-right;
+ * mirrored for right-to-left), as `SwipeableViewHolderDelegate.onSwipe`: both slide in from the end edge, the details
+ * button twice as fast as the delete button, and the backgrounds widen only when pulled past the open width.
+ *
+ * @property detailsStart the start of the details button and its background.
+ * @property deleteStart the start of the delete button and its background.
+ * @property backgroundWidth the width of each background: the button width, scaled by the pulled fraction past 1.
+ */
+internal data class ScheduleListSwipeButtonsGeometry(
+    val detailsStart: Float,
+    val deleteStart: Float,
+    val backgroundWidth: Float,
+)
+
+/**
+ * @param rowWidth the width of the row.
+ * @param buttonWidth the width of one button (60 dp); the clamp is two buttons wide.
+ */
+internal fun scheduleListSwipeButtonsGeometry(
+    offset: Float,
+    rowWidth: Float,
+    buttonWidth: Float,
+): ScheduleListSwipeButtonsGeometry {
+    val clampWidth = buttonWidth * 2f
+    val fraction = if (clampWidth > 0f) offset.absoluteValue / clampWidth else 0f
+    // The View: translationX = (clampWidth - (left - clampLeft)) * (1 - fraction), with the details background at the
+    // clamp's left and the delete background one button further.
+    val remaining = 1f - fraction
+    val clampStart = rowWidth - clampWidth
+    return ScheduleListSwipeButtonsGeometry(
+        detailsStart = clampStart + clampWidth * remaining,
+        deleteStart = clampStart + buttonWidth + buttonWidth * remaining,
+        backgroundWidth = buttonWidth * max(fraction, 1f)
+    )
+}
+
+/**
+ * `DecelerateInterpolator(2.5)`, the clamp's open animation: `1 - (1 - t)^5`.
+ */
+internal fun scheduleListSwipeOpenEasing(fraction: Float): Float {
+    val inverse = 1f - fraction
+    return 1f - inverse * inverse * inverse * inverse * inverse
+}
+
+/** `AccelerateInterpolator()`, the clamp's close animation: `t^2`. */
+internal fun scheduleListSwipeCloseEasing(fraction: Float): Float = fraction * fraction
+
+/**
+ * Whether a swipe may start on [item] (#960), checked when the finger passes the touch slop: only a schedule row,
+ * only while no drag runs or settles and drag-to-select does not own the gesture, not when the gesture's DOWN stopped
+ * a scroll (the View's RecyclerView is then dragging), and only when the contract allows it
+ * ([ScheduleListContentInteraction.canStartSwipe]: not in selection mode, no range selection, the detail not focused,
+ * no completion waiting to apply and no delete running, #822).
+ */
+internal fun scheduleListCanStartSwipe(
+    item: ScheduleListItem?,
+    reorderIdle: Boolean,
+    dragSelectOwnsGesture: Boolean,
+    scrollingAtDown: Boolean,
+    conditions: ScheduleListContentConditions,
+): Boolean = item is ScheduleListItem.Content
+    && reorderIdle
+    && dragSelectOwnsGesture.not()
+    && scrollingAtDown.not()
+    && scheduleListContentInteractionOf(conditions.copy(listDragging = false)).canStartSwipe
+
+/**
+ * The delete part of #822: a delete runs while the row whose delete button was pressed ([deletingKeys]) is still
+ * there, and also, for every row, while such a row has left the list ([shownKeys]) but still fades out, because rows
+ * then move into its place.
+ */
+internal fun scheduleListSwipeDeleteRunning(key: String, deletingKeys: Set<String>, shownKeys: Collection<String>): Boolean =
+    key in deletingKeys || deletingKeys.any { it !in shownKeys }

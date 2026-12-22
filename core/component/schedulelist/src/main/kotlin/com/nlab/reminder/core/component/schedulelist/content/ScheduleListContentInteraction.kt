@@ -27,7 +27,8 @@ import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
  * @property rowDragging this row is being dragged.
  * @property listDragging any row of the list is being dragged (true while [rowDragging] is).
  * @property rowSwiping this row's clamp offset is not 0, an open clamp included.
- * @property listSwiping any row's clamp offset is not 0 (true while [rowSwiping] is).
+ * @property listSwiping a swipe follows a finger on any row (the View's swipe action state, #960). An open clamp that
+ * no finger holds does not count: a drag start closes it, as in the View.
  * @property titleHasRangeSelection the title has a selected range, not only a cursor.
  * @property noteHasRangeSelection the note has a selected range, not only a cursor.
  *
