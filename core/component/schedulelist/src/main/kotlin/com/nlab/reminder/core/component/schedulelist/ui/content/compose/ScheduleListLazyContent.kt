@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFocusScrollInput
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusScrollNeeded
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartDragSelect
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartHandleDrag
@@ -110,7 +112,6 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -331,28 +332,41 @@ internal fun ScheduleListLazyContent(
         onDispose { editController.dispose() }
     }
     SideEffect {
-        editController.isShown = { key -> key in dragController.reorder.shownKeys }
+        // A key that left a shown list is a schedule that is gone; a hidden list still saves (#961 FR-10).
+        editController.isShown = { key ->
+            val display = dragController.reorder.display
+            display !is ScheduleListDisplay.Shown || key in dragController.reorder.shownKeys
+        }
         editController.isDragged = { key -> dragController.reorder.draggedKey == key }
     }
-    // The focused row is brought fully into view (the View's scrollToPosition after the focus): when it gets focus,
-    // when its size changes while it fits the list (the note appears with the focus), and once the keyboard has
-    // settled, because the list shrinks with it (#950 C7). Read in snapshots, so the keyboard animation recomposes
-    // nothing.
+    // The focused row is brought fully into view (the View's scrollToPosition after the focus), as
+    // scheduleListFocusScrollNeeded says: on focus, once an opening keyboard has settled (the list shrinks with it,
+    // #950 C7), and when a shown row that fits changes its size. Read in snapshots, so the keyboard animation
+    // recomposes nothing.
     val imeInsets = WindowInsets.ime
     val imeTargetInsets = WindowInsets.imeAnimationTarget
     LaunchedEffect(editController, listState, imeInsets, imeTargetInsets, density) {
         snapshotFlow { editController.focusedKey }.collectLatest { key ->
             val edit = key?.let(editController::rowEdit) ?: return@collectLatest
+            var previous: ScheduleListFocusScrollInput? = null
             snapshotFlow {
                 val imeBottom = imeInsets.getBottom(density)
-                val imeSettled = imeBottom == imeTargetInsets.getBottom(density)
+                if (imeBottom != imeTargetInsets.getBottom(density)) return@snapshotFlow null
+                val layoutInfo = listState.layoutInfo
                 val height = edit.height
-                val fittingHeight = if (height <= listState.layoutInfo.viewportSize.height) height else -1
-                if (imeSettled) imeBottom to fittingHeight else null
+                ScheduleListFocusScrollInput(
+                    settledImeBottom = imeBottom,
+                    fittingHeight = if (height <= layoutInfo.viewportSize.height) height else -1,
+                    rowVisible = layoutInfo.visibleItemsInfo.any { it.key == key }
+                )
             }
-                .filter { it != null }
+                .filterNotNull()
                 .distinctUntilChanged()
-                .collectLatest { edit.bringIntoView?.invoke() }
+                .collectLatest { input ->
+                    val needed = scheduleListFocusScrollNeeded(previous = previous, current = input)
+                    previous = input
+                    if (needed) edit.bringIntoView?.invoke()
+                }
         }
     }
 

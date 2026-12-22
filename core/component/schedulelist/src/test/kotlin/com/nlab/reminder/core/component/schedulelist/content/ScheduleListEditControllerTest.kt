@@ -366,6 +366,19 @@ class ScheduleListEditControllerTest {
         assertThat(edit.shouldGuardPress(), equalTo(false))
     }
 
+    @Test
+    fun `Given an entry another composition left behind, When the row attaches again, Then the old one's detach leaves it alone`() = runTest {
+        val controller = controller()
+        val old = controller.row()
+        val new = controller.row()
+
+        controller.detach(old)
+        new.focus()
+
+        assertThat(controller.rowEdit(KEY) === new, equalTo(true))
+        assertThat(controller.focusedKey, equalTo(KEY))
+    }
+
     private companion object {
         const val KEY = 1L
     }

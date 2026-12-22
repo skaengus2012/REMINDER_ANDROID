@@ -59,8 +59,8 @@ internal data class ScheduleListTitleInput(val value: TextFieldValue, val moveTo
  * The title takes no line break: the View's title has `imeOptions="actionNext"` with a raw input type that is not
  * multi-line, so Enter is the Next action and moves to the note.
  *
- * - One line break inserted where nothing was removed is Enter (a hardware key, or an IME that commits it): it is
- *   dropped and focus moves to the note.
+ * - One line break inserted alone is Enter (a hardware key, or an IME that commits it), also over a selected range:
+ *   the change is dropped and focus moves to the note.
  * - Any other inserted line break (a paste) becomes a space. Each `\r` and `\n` becomes one space, so the text
  *   keeps its length and the selection and composition stay valid. The View keeps pasted breaks; #961 lists this as
  *   an intended difference.
@@ -78,9 +78,9 @@ internal fun scheduleListTitleInputOf(old: TextFieldValue, new: TextFieldValue):
     var suffix = 0
     while (suffix < maxSuffix && oldText[oldText.length - 1 - suffix] == newText[newText.length - 1 - suffix]) suffix++
     val insertedEnd = newText.length - suffix
-    val removedLength = oldText.length - suffix - prefix
 
-    if (removedLength == 0 && insertedEnd - prefix == 1 && newText[prefix] == '\n') {
+    if (insertedEnd - prefix == 1 && newText[prefix] == '\n') {
+        // Enter over a selected range too: the View's Next action leaves the text as it is.
         return ScheduleListTitleInput(value = old, moveToNote = true)
     }
     var hasLineBreak = false
@@ -194,3 +194,35 @@ internal fun scheduleListHasRangeSelection(focused: Boolean, value: TextFieldVal
  */
 internal fun scheduleListEditPressGuarded(rowFocused: Boolean, canStartLongPressDrag: Boolean): Boolean =
     rowFocused.not() && canStartLongPressDrag
+
+/**
+ * What the focus scroll of the focused row reads (#961): the keyboard inset once it has settled, the row's height
+ * while it fits the list (-1 when taller), and whether the row is at least partly shown.
+ *
+ * @author Thalys
+ */
+internal data class ScheduleListFocusScrollInput(
+    val settledImeBottom: Int,
+    val fittingHeight: Int,
+    val rowVisible: Boolean,
+)
+
+/**
+ * Whether the focused row is brought fully into view again (the View's \`scrollToPosition\` when focus arrives, and
+ * #950 C7: once more after the keyboard has opened, because the list shrinks with it).
+ *
+ * - The first value after the focus arrives: always.
+ * - The keyboard inset settled higher than before (opening): yes; lower (closing): no, so hiding the keyboard does
+ *   not pull back a row the user scrolled away (D22).
+ * - The row's height changed while it fits the list (the note appears with the focus) and the row is shown: yes.
+ *   A row taller than the list is left to the text field's own cursor scroll.
+ */
+internal fun scheduleListFocusScrollNeeded(
+    previous: ScheduleListFocusScrollInput?,
+    current: ScheduleListFocusScrollInput,
+): Boolean = when {
+    previous == null -> true
+    current.settledImeBottom > previous.settledImeBottom -> true
+    current.fittingHeight != previous.fittingHeight -> current.fittingHeight >= 0 && current.rowVisible
+    else -> false
+}

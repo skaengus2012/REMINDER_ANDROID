@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
@@ -79,11 +80,13 @@ internal class ScheduleListEditController(
     /** The entry of [key], or null when its row is not composed. */
     fun rowEdit(key: Any): ScheduleListRowEdit? = rows[key]
 
-    /** The entry of [key], created from the row's values the first time. */
+    /**
+     * A new entry for the row of [key], from the row's values. It replaces an entry a composition left behind (one
+     * that was thrown away never detaches), so a row never shares an entry another composition may detach.
+     */
     fun attach(key: Any, id: ScheduleId, title: String, note: String, tags: List<Tag>): ScheduleListRowEdit =
-        rows.getOrPut(key) {
-            ScheduleListRowEdit(owner = this, key = key, id = id, title = title, note = note, tags = tags)
-        }
+        ScheduleListRowEdit(owner = this, key = key, id = id, title = title, note = note, tags = tags)
+            .also { rows[key] = it }
 
     /** The row of [edit] left the composition: a pending or running edit is saved at once. */
     fun detach(edit: ScheduleListRowEdit) {
@@ -176,12 +179,13 @@ internal class ScheduleListRowEdit(
     note: String,
     tags: List<Tag>,
 ) {
-    var id: ScheduleId = id
+    // Snapshot state, so a write from a composition that is thrown away is thrown away with it.
+    var id: ScheduleId by mutableStateOf(id)
         private set
-    var tags: List<Tag> = tags
+    var tags: List<Tag> by mutableStateOf(tags)
         private set
-    private var lastExternalTitle: String = title
-    private var lastExternalNote: String = note
+    private var lastExternalTitle: String by mutableStateOf(title)
+    private var lastExternalNote: String by mutableStateOf(note)
 
     var title: TextFieldValue by mutableStateOf(TextFieldValue(title))
         private set
@@ -229,10 +233,16 @@ internal class ScheduleListRowEdit(
     fun noteHasRangeSelection(): Boolean =
         scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Note, value = note)
 
-    /** Takes the row's values from the list ([scheduleListSyncedFieldValue]). Writes nothing when nothing changed. */
-    fun syncExternal(id: ScheduleId, title: String, note: String, tags: List<Tag>) {
-        this.id = id
-        this.tags = tags
+    /**
+     * Takes the row's values from the list ([scheduleListSyncedFieldValue]). Writes nothing when nothing changed. It
+     * runs in the row's composition, so its reads are not observed: typing must not recompose the item around it.
+     */
+    fun syncExternal(id: ScheduleId, title: String, note: String, tags: List<Tag>): Unit =
+        Snapshot.withoutReadObservation { applyExternal(id, title, note, tags) }
+
+    private fun applyExternal(id: ScheduleId, title: String, note: String, tags: List<Tag>) {
+        if (this.id != id) this.id = id
+        if (this.tags != tags) this.tags = tags
         if (title != lastExternalTitle) {
             val synced = scheduleListSyncedFieldValue(
                 current = this.title,

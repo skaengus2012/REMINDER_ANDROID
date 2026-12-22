@@ -208,6 +208,8 @@ internal fun ScheduleListContentRow(
     val noteVisible = edit.noteVisible
     val noteFocusRequester = remember { FocusRequester() }
     val currentNoteVisible by rememberUpdatedState(noteVisible)
+    // Next waits for the note: it is composed a frame after the focus (its visibility is written by the effect above),
+    // and Next in that frame does nothing.
     val moveToNote: () -> Unit = remember(noteFocusRequester) {
         { if (currentNoteVisible) noteFocusRequester.requestFocus() }
     }

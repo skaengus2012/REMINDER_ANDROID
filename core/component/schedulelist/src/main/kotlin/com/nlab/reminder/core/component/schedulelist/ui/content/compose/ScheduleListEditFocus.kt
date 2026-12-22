@@ -28,7 +28,8 @@ import androidx.compose.ui.input.pointer.pointerInput
  * One focus group for the text fields of a list row (#961), reused by the forms of #963.
  *
  * [onFocusChanged] gets whether any field of the group has focus, so moving between the fields of one row is not a
- * loss (the View's combined focus of title, note and detail).
+ * loss (the View's combined focus of title, note and detail). The row's buttons are inside the group too, so a
+ * hardware keyboard or D-pad that focuses one counts as the row being focused; touch never focuses them.
  */
 internal fun Modifier.scheduleListEditFocusGroup(onFocusChanged: (hasFocus: Boolean) -> Unit): Modifier =
     onFocusChanged { state -> onFocusChanged(state.hasFocus) }.focusGroup()

@@ -84,13 +84,21 @@ class ScheduleListEditRulesTest {
     }
 
     @Test
-    fun `Given a line break that replaces a selection, When the title changes, Then it becomes a space`() {
+    fun `Given Enter over a selected range, When the title changes, Then the text stays and focus moves to the note`() {
         val old = TextFieldValue("abc", selection = TextRange(1, 2))
         val new = TextFieldValue("a\nc", selection = TextRange(2))
 
+        assertThat(scheduleListTitleInputOf(old, new), equalTo(ScheduleListTitleInput(value = old, moveToNote = true)))
+    }
+
+    @Test
+    fun `Given pasted text with one line break inside, When it replaces a selection, Then the break becomes a space`() {
+        val old = TextFieldValue("abc", selection = TextRange(1, 2))
+        val new = TextFieldValue("ax\nyc", selection = TextRange(4))
+
         assertThat(
             scheduleListTitleInputOf(old, new),
-            equalTo(ScheduleListTitleInput(value = TextFieldValue("a c", selection = TextRange(2)), moveToNote = false))
+            equalTo(ScheduleListTitleInput(value = TextFieldValue("ax yc", selection = TextRange(4)), moveToNote = false))
         )
     }
 
@@ -255,4 +263,48 @@ class ScheduleListEditRulesTest {
         assertThat(scheduleListEditPressGuarded(rowFocused = true, canStartLongPressDrag = true), equalTo(false))
         assertThat(scheduleListEditPressGuarded(rowFocused = false, canStartLongPressDrag = false), equalTo(false))
     }
+
+    @Test
+    fun `The first value after the focus brings the row into view`() {
+        assertThat(scheduleListFocusScrollNeeded(previous = null, current = scrollInput()), equalTo(true))
+    }
+
+    @Test
+    fun `A keyboard that settled higher brings the row into view, a lower one does not`() {
+        val closed = scrollInput(settledImeBottom = 0)
+        val open = scrollInput(settledImeBottom = 900)
+
+        assertThat(scheduleListFocusScrollNeeded(previous = closed, current = open), equalTo(true))
+        assertThat(scheduleListFocusScrollNeeded(previous = open, current = closed), equalTo(false))
+    }
+
+    @Test
+    fun `A new height of a shown row that fits brings it into view`() {
+        val before = scrollInput(fittingHeight = 100)
+
+        assertThat(
+            scheduleListFocusScrollNeeded(previous = before, current = scrollInput(fittingHeight = 150)),
+            equalTo(true)
+        )
+        assertThat(
+            scheduleListFocusScrollNeeded(previous = before, current = scrollInput(fittingHeight = 150, rowVisible = false)),
+            equalTo(false)
+        )
+        assertThat(
+            scheduleListFocusScrollNeeded(previous = before, current = scrollInput(fittingHeight = -1)),
+            equalTo(false)
+        )
+    }
+
+    @Test
+    fun `The same values bring nothing into view`() {
+        assertThat(scheduleListFocusScrollNeeded(previous = scrollInput(), current = scrollInput()), equalTo(false))
+    }
+
+    private fun scrollInput(settledImeBottom: Int = 0, fittingHeight: Int = 100, rowVisible: Boolean = true) =
+        ScheduleListFocusScrollInput(
+            settledImeBottom = settledImeBottom,
+            fittingHeight = fittingHeight,
+            rowVisible = rowVisible
+        )
 }
