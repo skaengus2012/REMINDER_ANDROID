@@ -19,6 +19,8 @@ package com.nlab.reminder.core.androidx.compose.runtime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 
@@ -26,6 +28,8 @@ import kotlinx.coroutines.flow.stateIn
  * Accumulates the values of this [StateFlow] with [accumulator] and shares the result as a [StateFlow].
  *
  * The first value is [initialValueTransform] applied to the current value.
+ * Each new collection of this flow, such as a restart by [SharingStarted.WhileSubscribed],
+ * starts from the last accumulated value, so [accumulator] always receives its own previous result as `prev`.
  *
  * @author Thalys
  */
@@ -36,7 +40,15 @@ internal fun <T, R> StateFlow<T>.accumulatedStateIn(
     initialValueTransform: (T) -> R,
 ): StateFlow<R> {
     val initialValue = initialValueTransform(value)
-    return scan(initial = initialValue, operation = accumulator).stateIn(
+    // stateIn collects the upstream from one coroutine, one collection after another, so no synchronization is needed.
+    var lastAccumulated = initialValue
+    return flow {
+        emitAll(
+            this@accumulatedStateIn.scan(initial = lastAccumulated) { prev, next ->
+                accumulator(prev, next).also { lastAccumulated = it }
+            }
+        )
+    }.stateIn(
         scope = scope,
         started = started,
         initialValue = initialValue
