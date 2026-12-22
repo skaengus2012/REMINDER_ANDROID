@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -159,5 +161,24 @@ class AccumulatedStateInTest {
 
         assertThat(fixture.prevs, equalTo(listOf(lastAccumulated)))
         assertThat(fixture.state.value.source, equalTo(3))
+    }
+
+    @Test
+    fun `Given eagerly started on unconfined dispatcher, When created, Then upstream value accumulated onto initial value`() = runTest {
+        val upstream = MutableStateFlow(1)
+        val prevs = mutableListOf<String>()
+
+        val state = upstream.accumulatedStateIn(
+            scope = backgroundScope + UnconfinedTestDispatcher(testScheduler),
+            started = SharingStarted.Eagerly,
+            accumulator = { prev, next ->
+                prevs += prev
+                "$prev>$next"
+            },
+            initialValueTransform = { "init$it" }
+        )
+
+        assertThat(prevs, equalTo(listOf("init1")))
+        assertThat(state.value, equalTo("init1>1"))
     }
 }
