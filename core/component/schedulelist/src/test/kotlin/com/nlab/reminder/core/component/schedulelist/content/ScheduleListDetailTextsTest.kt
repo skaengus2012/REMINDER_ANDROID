@@ -96,6 +96,31 @@ class ScheduleListDetailTextsTest {
     }
 
     @Test
+    fun `Given the same schedules and environment, When next built, Then the same cache is returned`() {
+        val sources = listOf(contentItem(timing = timingAt(1)).source(), contentItem(timing = timingAt(2)).source())
+        val first = ScheduleListDetailTexts.Empty.next(sources, "env", recording(mutableListOf()))
+
+        val second = first.next(sources.map { it.copy(tags = it.tags.toList()) }, "env", recording(mutableListOf()))
+
+        assertThat(second, sameInstance(first))
+    }
+
+    @Test
+    fun `Given one schedule less, When next built, Then a new cache keeps the texts of the others`() {
+        val kept = contentItem(timing = timingAt(1)).source()
+        val removed = contentItem(timing = timingAt(2)).source()
+        val first = ScheduleListDetailTexts.Empty.next(listOf(kept, removed), "env", recording(mutableListOf()))
+
+        val second = first.next(listOf(kept), "env", recording(mutableListOf()))
+
+        assertThat(second, not(sameInstance(first)))
+        assertThat(
+            second.find(kept.id, kept.timing, kept.tags),
+            sameInstance(first.find(kept.id, kept.timing, kept.tags))
+        )
+    }
+
+    @Test
     fun `Given a changed timing or tags, When next built, Then only that schedule is built again`() {
         val builds = mutableListOf<String>()
         val kept = contentItem(timing = timingAt(1)).source()

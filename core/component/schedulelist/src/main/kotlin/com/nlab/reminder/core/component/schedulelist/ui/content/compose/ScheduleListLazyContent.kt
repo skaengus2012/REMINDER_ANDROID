@@ -248,6 +248,8 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
+        // Read here, so that each row gets only its own text and rows whose text did not change are skipped.
+        val currentDetailTexts = detailTexts
         val keys = remember(items) { scheduleListItemKeys(items) }
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
@@ -266,12 +268,15 @@ internal fun ScheduleListLazyContent(
                 key = { index -> keys[index] },
                 contentType = { index -> scheduleListItemContentType(items[index]) }
             ) { index ->
+                val item = items[index]
                 ScheduleListLazyItem(
-                    item = items[index],
+                    item = item,
                     theme = theme,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
-                    detailTexts = detailTexts,
+                    detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
+                        currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
+                    },
                     buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,

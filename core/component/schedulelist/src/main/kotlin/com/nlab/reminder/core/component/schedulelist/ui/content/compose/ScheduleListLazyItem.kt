@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
-import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
@@ -50,8 +49,9 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
- * @param detailTexts the detail texts built off the main thread for the shown items (#964).
- * @param buildDetailTextNow builds a detail text on the main thread when [detailTexts] has none for a row.
+ * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
+ * when there is none.
+ * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
  */
 @Composable
 internal fun ScheduleListLazyItem(
@@ -59,7 +59,7 @@ internal fun ScheduleListLazyItem(
     theme: ScheduleListTheme,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
-    detailTexts: ScheduleListDetailTexts,
+    detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
     titleFirstLineHeight: Int,
     onCompletedSchedulesCleanupRequested: () -> Unit,
@@ -94,7 +94,7 @@ internal fun ScheduleListLazyItem(
                     rememberDetailText(
                         schedule = schedule,
                         completionChecked = completionChecked,
-                        detailTexts = detailTexts,
+                        detailText = detailText,
                         buildDetailTextNow = buildDetailTextNow
                     )
                 } else EmptyDetailText,
@@ -153,13 +153,12 @@ private fun TemporaryTitleRow(
 private fun rememberDetailText(
     schedule: ScheduleListResource,
     completionChecked: Boolean,
-    detailTexts: ScheduleListDetailTexts,
+    detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
 ): AnnotatedString {
-    val detail = remember(detailTexts, schedule.id, schedule.timing, schedule.tags) {
+    val detail = detailText ?: remember(schedule.timing, schedule.tags) {
         // A miss would mean the texts and the items were not published together; building here keeps the row right.
-        detailTexts.find(schedule.id, schedule.timing, schedule.tags)
-            ?: buildDetailTextNow(schedule.timing, schedule.tags)
+        buildDetailTextNow(schedule.timing, schedule.tags)
     }
     val overdueColor = PlaneatTheme.colors.red1
     val tagColor = PlaneatTheme.colors.point1Sub

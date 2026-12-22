@@ -16,7 +16,6 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
-import androidx.compose.runtime.Immutable
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
@@ -29,9 +28,11 @@ import kotlinx.coroutines.flow.merge
 /**
  * The detail texts of the schedules in the current list, built for one environment.
  *
+ * Rows are given their own [ScheduleListDetailText], not this cache, so a list update does not recompose rows whose
+ * text did not change.
+ *
  * @author Thalys
  */
-@Immutable
 internal class ScheduleListDetailTexts private constructor(
     private val environment: Any?,
     private val entries: Map<ScheduleId, Entry>,
@@ -45,7 +46,8 @@ internal class ScheduleListDetailTexts private constructor(
     /**
      * The texts of [sources] for [environment]. A text of this cache is used again when the environment is equal and
      * its schedule has an equal timing and equal tags (data class `equals`, which first checks identity), so only
-     * changed schedules are built again. Only [sources] are kept, so the cache never grows past the list.
+     * changed schedules are built again. Only [sources] are kept, so the cache never grows past the list. When every
+     * text is used again for the same schedules, this cache itself is returned.
      */
     fun <E : Any> next(
         sources: List<ScheduleListDetailSource>,
@@ -53,16 +55,19 @@ internal class ScheduleListDetailTexts private constructor(
         build: (timing: ScheduleTiming?, tags: List<Tag>, environment: E) -> ScheduleListDetailText,
     ): ScheduleListDetailTexts {
         val reusable = this.environment == environment
+        var allReused = reusable
         val nextEntries = HashMap<ScheduleId, Entry>(sources.size)
         sources.forEach { source ->
             val previous = if (reusable) entries[source.id] else null
-            val text = previous
+            val reusedText = previous
                 ?.takeIf { it.timing == source.timing && it.tags == source.tags }
                 ?.text
-                ?: build(source.timing, source.tags, environment)
+            if (reusedText == null) allReused = false
+            val text = reusedText ?: build(source.timing, source.tags, environment)
             nextEntries[source.id] = Entry(timing = source.timing, tags = source.tags, text = text)
         }
-        return ScheduleListDetailTexts(environment = environment, entries = nextEntries)
+        return if (allReused && nextEntries.size == entries.size) this
+        else ScheduleListDetailTexts(environment = environment, entries = nextEntries)
     }
 
     private class Entry(
