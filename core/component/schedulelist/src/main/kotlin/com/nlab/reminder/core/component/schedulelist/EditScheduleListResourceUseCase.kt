@@ -23,17 +23,28 @@ import com.nlab.reminder.core.data.repository.ScheduleRepository
 import com.nlab.reminder.core.data.repository.TagRepository
 import com.nlab.reminder.core.kotlin.NonBlankString
 import com.nlab.reminder.core.kotlin.collections.toSet
+import com.nlab.reminder.core.kotlinx.coroutines.di.qualifiers.coroutine.AppScope
 import com.nlab.reminder.core.kotlinx.coroutines.suspendRunCatching
 import dagger.Reusable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import javax.inject.Inject
 
 /**
+ * Saves an edit of a schedule from a list.
+ *
+ * The write runs in [coroutineScope], the app's scope, so it finishes even when the caller's scope ends first: a list
+ * saves an edit in progress when the screen closes (#961, #963), and the screen's store is cleared in the same pass.
+ * It starts undispatched, so writes reach the repository in the order they were asked for.
+ *
  * @author Thalys
  */
 @Reusable
 class EditScheduleListResourceUseCase @Inject constructor(
     private val scheduleRepository: ScheduleRepository,
     private val tagRepository: TagRepository,
+    @param:AppScope private val coroutineScope: CoroutineScope,
 ) {
     suspend operator fun invoke(
         originResource: ScheduleListResource,
@@ -49,6 +60,16 @@ class EditScheduleListResourceUseCase @Inject constructor(
             return Result.success(Unit)
         }
 
+        return coroutineScope.async(start = CoroutineStart.UNDISPATCHED) { save(originResource, title, note, tagNames) }
+            .await()
+    }
+
+    private suspend fun save(
+        originResource: ScheduleListResource,
+        title: NonBlankString,
+        note: NonBlankString?,
+        tagNames: Set<NonBlankString>,
+    ): Result<Unit> {
         return suspendRunCatching {
             val tagIds = tagRepository.saveBulk(query = SaveBulkTagQuery.Add(tagNames))
                 .getOrThrow()

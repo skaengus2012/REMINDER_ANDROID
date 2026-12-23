@@ -19,6 +19,7 @@ package com.nlab.reminder.feature.all.impl
 import com.nlab.reminder.core.component.schedule.DeleteScheduleUseCase
 import com.nlab.reminder.core.component.currenttime.GetCurrentTimeSnapshotStreamUseCase
 import com.nlab.reminder.core.component.schedule.UpdateScheduleCompletionUseCase
+import com.nlab.reminder.core.component.schedulelist.AddScheduleListResourceUseCase
 import com.nlab.reminder.core.component.schedulelist.EditScheduleListResourceUseCase
 import com.nlab.reminder.core.component.schedulelist.UserSelectedSchedulesStore
 import com.nlab.reminder.core.data.repository.CompletedScheduleShownRepository
@@ -38,6 +39,7 @@ internal fun genAllEnvironment(
     updateScheduleCompletion: UpdateScheduleCompletionUseCase = mockk(),
     userSelectedSchedulesStore: UserSelectedSchedulesStore = mockk(),
     editScheduleListResource: EditScheduleListResourceUseCase = mockk(),
+    addScheduleListResource: AddScheduleListResourceUseCase = mockk(),
     isScheduleListResourceChanged: IsScheduleListResourceChangedUseCase = mockk()
 ): AllEnvironment = AllEnvironment(
     deleteSchedule = deleteSchedule,
@@ -48,5 +50,6 @@ internal fun genAllEnvironment(
     updateScheduleCompletion = updateScheduleCompletion,
     userSelectedSchedulesStore = userSelectedSchedulesStore,
     editScheduleListResource = editScheduleListResource,
+    addScheduleListResource = addScheduleListResource,
     isScheduleListResourceChanged = isScheduleListResourceChanged
 )

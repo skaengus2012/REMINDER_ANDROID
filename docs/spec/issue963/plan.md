@@ -19,6 +19,7 @@ the focus scroll and the keyboard handling of #961. The controller adds a plan 1
 | F9 | API | `ScheduleListLazyContent(onSimpleAdd)` through `rememberUpdatedState`; the public `ScheduleListContent` signature does not change. |
 | F10 | Debug dummy list | `ScheduleListFormDebugActivity` in `app/src/debug` (exported only there): an in-memory list of Content rows with inline forms Type1, Type2, None and a footer form, adds and edits applied in memory and logged, reorder applied, a toolbar with Done. The list implementation is read from the same `scheduleListImpl` extra without saving it, so MainActivity's choice is unchanged. |
 | F11 | Focus scroll | Height and requester on the whole item, so the footer's bottom space is brought above the keyboard (the View scrolls after layout). |
+| F13 | Writes outlive the screen | The leave-time add (F2) and the #961 leave-time save reach the All screen's store, whose scope is cleared when the screen closes, in the same pass. `AddScheduleListResourceUseCase` (new) and `EditScheduleListResourceUseCase` run their write in the app scope (`@AppScope`, started undispatched so writes keep their order), as `EnsuredDeleteScheduleUseCase` does, so the write finishes after the caller is cancelled. Rejected: a separate issue (leaves a known silent loss in the feature that promises "leaving saves"). Reviewed by a separate model; the device check stays. |
 | F12 | Tags | View ids as test tags: footer `layout_form` (form part) and `view_bottomPadding`; form `image_completeDeco`, `edittext_title`, `edittext_note` (while shown), `button_info` (while focused), `view_line1`/`view_line2`. Semantics are not merged. |
 
 ## Tasks
@@ -47,3 +48,4 @@ testStrategy: unit+ui
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial plan, decisions reviewed by a separate model | requirements.md |
+| 2026-12-23 | GitHub reviews: note and footer space shown at once, entry-based focus clear on detach, F13 app-scope writes | PR #1053 reviews |

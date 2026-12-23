@@ -21,11 +21,8 @@ import com.nlab.reminder.core.component.schedulelist.ScheduleDeletionConfirmatio
 import com.nlab.reminder.core.component.schedulelist.clear
 import com.nlab.reminder.core.component.schedulelist.mapToScheduleIds
 import com.nlab.reminder.core.component.schedulelist.mapToScheduleIdsList
-import com.nlab.reminder.core.data.model.ScheduleContent
-import com.nlab.reminder.core.data.repository.SaveScheduleQuery
 import com.nlab.reminder.core.data.repository.UpdateAllScheduleQuery
 import com.nlab.reminder.core.kotlin.collections.toNonEmptySet
-import com.nlab.reminder.core.kotlin.tryToNonBlankStringOrNull
 import com.nlab.reminder.core.kotlin.tryToPositiveInt
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
@@ -172,17 +169,7 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
         }
 
         suspendEffect<ScheduleAdditionSubmitted> {
-            environment.scheduleRepository.save(
-                query = SaveScheduleQuery.Add(
-                    content = ScheduleContent(
-                        title = action.title,
-                        note = action.note.tryToNonBlankStringOrNull(),
-                        link = null,
-                        tagIds = emptySet(),
-                        timing = null
-                    )
-                )
-            )
+            environment.addScheduleListResource(title = action.title, note = action.note)
             // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
         }
 

@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModel
 import com.nlab.reminder.core.component.currenttime.GetCurrentTimeSnapshotStreamUseCase
 import com.nlab.reminder.core.component.schedule.DeleteScheduleUseCase
 import com.nlab.reminder.core.component.schedule.UpdateScheduleCompletionUseCase
+import com.nlab.reminder.core.component.schedulelist.AddScheduleListResourceUseCase
 import com.nlab.reminder.core.component.schedulelist.IsScheduleListResourceChangedUseCase
 import com.nlab.reminder.core.component.schedulelist.EditScheduleListResourceUseCase
 import com.nlab.reminder.core.component.schedulelist.UserSelectedSchedulesStore
@@ -43,5 +44,6 @@ internal class AllEnvironment @Inject constructor(
     val updateScheduleCompletion: UpdateScheduleCompletionUseCase,
     val userSelectedSchedulesStore: UserSelectedSchedulesStore,
     val editScheduleListResource: EditScheduleListResourceUseCase,
+    val addScheduleListResource: AddScheduleListResourceUseCase,
     val isScheduleListResourceChanged: IsScheduleListResourceChangedUseCase
 ) : ViewModel()
