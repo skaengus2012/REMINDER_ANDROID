@@ -98,6 +98,17 @@ class ScheduleListFormRulesTest {
         )
     }
 
+    @Test
+    fun `Given a part that turns on, When it is shown, Then it shows at once, before the wait writes`() {
+        assertThat(scheduleListFormShownWithHideWait(target = true, keptByWait = false), equalTo(true))
+    }
+
+    @Test
+    fun `Given a part that turned off, When the wait still keeps it, Then it stays shown until the wait ends`() {
+        assertThat(scheduleListFormShownWithHideWait(target = false, keptByWait = true), equalTo(true))
+        assertThat(scheduleListFormShownWithHideWait(target = false, keptByWait = false), equalTo(false))
+    }
+
     private companion object {
         const val NEW_PLAN = "New plan"
     }

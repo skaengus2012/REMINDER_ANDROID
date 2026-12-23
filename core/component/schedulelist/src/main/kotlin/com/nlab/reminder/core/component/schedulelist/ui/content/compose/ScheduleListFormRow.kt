@@ -68,6 +68,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFormEdi
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentNoteVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentTitleBox
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListFormHeight
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListFormShownWithHideWait
 import com.nlab.reminder.core.component.schedulelist.ui.content.FormBottomLine
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
 import com.nlab.reminder.core.designsystem.component.PlaneatTextField
@@ -122,6 +123,11 @@ internal fun ScheduleListFormRow(
             form.noteVisible = noteTarget
         }
     }
+    // Shown at once in the frame the target turns on, as the View's collectWithHiddenDebounce shows at once; the
+    // effects only keep a hidden target shown for the wait.
+    val noteShown = scheduleListFormShownWithHideWait(target = noteTarget, keptByWait = noteVisible)
+    val bottomSpaceShown = footer &&
+        scheduleListFormShownWithHideWait(target = rowFocused, keptByWait = form.bottomSpaceVisible)
     if (footer && rowFocused != form.bottomSpaceVisible) {
         // The footer's space below the form while it is focused (FooterFormViewHolder), hidden with the same wait.
         LaunchedEffect(form, rowFocused) {
@@ -130,10 +136,10 @@ internal fun ScheduleListFormRow(
         }
     }
     val noteFocusRequester = remember { FocusRequester() }
-    val currentNoteVisible by rememberUpdatedState(noteVisible)
-    // Next waits for the note: it is composed a frame after the focus, and Next in that frame does nothing.
+    val currentNoteShown by rememberUpdatedState(noteShown)
+    // Next moves only to a composed note; the note composes in the frame the form takes focus.
     val moveToNote: () -> Unit = remember(noteFocusRequester) {
-        { if (currentNoteVisible) noteFocusRequester.requestFocus() }
+        { if (currentNoteShown) noteFocusRequester.requestFocus() }
     }
     val titleValue: () -> TextFieldValue = remember(form) { { form.title } }
     val noteValue: () -> TextFieldValue = remember(form) { { form.note } }
@@ -177,7 +183,7 @@ internal fun ScheduleListFormRow(
                         .layoutId(FormSlot.Title)
                         .testTag("edittext_title")
                 )
-                if (noteVisible) {
+                if (noteShown) {
                     FormTextField(
                         value = noteValue,
                         onValueChange = onNoteValueChange,
@@ -290,7 +296,7 @@ internal fun ScheduleListFormRow(
                     .testTag("layout_form")
                     .then(focusGroupModifier)
             )
-            if (form.bottomSpaceVisible) {
+            if (bottomSpaceShown) {
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()

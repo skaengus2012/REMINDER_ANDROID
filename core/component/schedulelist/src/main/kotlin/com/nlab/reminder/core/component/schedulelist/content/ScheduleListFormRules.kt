@@ -55,3 +55,10 @@ internal fun scheduleListFormHeight(
     lineMargin: Int,
     lineHeight: Int,
 ): Int = max(minHeight, if (lineShown) lastTextBottom + lineMargin + lineHeight else lastTextBottom)
+
+/**
+ * Whether a part that hides after a wait (the note, the footer's bottom space) is shown: at once when its [target] is
+ * on, and while the wait keeps it ([keptByWait], the last value the wait wrote), as the View's
+ * `collectWithHiddenDebounce`, which shows at once and waits only to hide.
+ */
+internal fun scheduleListFormShownWithHideWait(target: Boolean, keptByWait: Boolean): Boolean = target || keptByWait
