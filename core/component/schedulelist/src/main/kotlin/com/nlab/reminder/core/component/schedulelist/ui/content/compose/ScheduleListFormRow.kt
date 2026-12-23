@@ -391,13 +391,12 @@ private fun FormTextField(
         textStyle = textStyle,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
+        // One call site for the inner field, so the first typed character does not rebuild its layout and cursor.
         decorationBox = { innerTextField ->
-            if (hint != null && currentValue.text.isEmpty()) {
-                Box {
+            Box {
+                if (hint != null && currentValue.text.isEmpty()) {
                     Text(text = hint, style = style, color = hintColor)
-                    innerTextField()
                 }
-            } else {
                 innerTextField()
             }
         }
