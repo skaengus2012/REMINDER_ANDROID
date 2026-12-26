@@ -54,6 +54,8 @@ Everything, with the environment record and a pass/fail summary:
 ```bash
 bash maestro/scripts/run-baseline.sh            # results in maestro/results/<timestamp>/
 ```
+On the View list, H2 fails in its assertion flow because of the known defect #1018; the
+summary counts that as an expected failure, not a failure, and says so if it ever passes.
 
 One flow (add `--udid <serial>` after `maestro` when more than one device is connected):
 ```bash
