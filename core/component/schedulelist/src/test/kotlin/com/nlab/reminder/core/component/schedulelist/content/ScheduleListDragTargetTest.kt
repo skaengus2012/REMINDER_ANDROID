@@ -156,4 +156,20 @@ class ScheduleListDragTargetTest {
         assertThat(target(draggedKey = "a", drawnTop = 300f, rows = gapRows), nullValue())
         assertThat(target(draggedKey = "a", drawnTop = 60f, rows = gapRows), equalTo("b"))
     }
+
+    @Test
+    fun `Given a row on the far side of the slot that overlaps the drawn row, When target read, Then it is no candidate`() {
+        // Rows can overlap while one animates. o ends above the slot's bottom, so moving down does not pass it.
+        val downRows = listOf(
+            ScheduleListDragRowBounds(key = "o", top = 0, size = 180),
+            ScheduleListDragRowBounds(key = "d", top = 100, size = 100),
+        )
+        assertThat(target(draggedKey = "d", drawnTop = 160f, rows = downRows), nullValue())
+        // o starts below the slot's top, so moving up does not pass it.
+        val upRows = listOf(
+            ScheduleListDragRowBounds(key = "d", top = 100, size = 100),
+            ScheduleListDragRowBounds(key = "o", top = 120, size = 180),
+        )
+        assertThat(target(draggedKey = "d", drawnTop = 40f, rows = upRows), nullValue())
+    }
 }
