@@ -91,8 +91,10 @@ class AllScheduleEditTest {
     }
 }
 
-private fun genEditUseCase(): EditScheduleListResourceUseCase = mockk {
-    coEvery { invoke(any(), any(), any(), any()) } returns Result.success(Unit)
+private fun genEditUseCase(): EditScheduleListResourceUseCase {
+    val useCase = mockk<EditScheduleListResourceUseCase>()
+    coEvery { useCase.invoke(any(), any(), any(), any()) } returns Result.success(Unit)
+    return useCase
 }
 
 private fun genSimpleEdit(id: ScheduleId): SimpleEdit = SimpleEdit(
