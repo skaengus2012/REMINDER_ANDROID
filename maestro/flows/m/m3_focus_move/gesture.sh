@@ -7,9 +7,14 @@
 #   2. Tap past the end of M-05's title (focus, keyboard up), and read both rows.
 #   3. Tap past the end of M-06's title, read the keyboard 5 times over about 2 s, then
 #      read both rows again.
-# Pass: M-05's top did not move (a scroll moves every row); M-06 stayed right below
-# M-05; M-05 only lost its note line, so its height is now that of the unfocused M-06
-# before the tap; M-06's title has focus; the keyboard stayed up.
+# Pass: M-05's top or M-06's top did not move (a scroll moves every row, so one row
+# staying put rules it out); M-06 stayed right below M-05; M-05 only lost its note line,
+# so its height is now that of the unfocused M-06 before the tap; M-06's title has focus;
+# the keyboard stayed up.
+# Which row stays put depends on the list: on the View list scrolled to the middle, the
+# RecyclerView keeps the newly focused M-06 in place and the rows above it move down by the
+# hidden note line (57 px on a Pixel 6, #1049 rerun); at the top of the list the rows
+# above cannot move down, so M-06 moves up instead. The script prints which row stayed.
 # The rows are read before and after only: a scroll that moved and came back, or a short
 # keyboard drop between two reads, is left to the recording (method M + R).
 # Moving focus from title to note with the keyboard's Next key (#950 C10, step 2) is
@@ -93,8 +98,12 @@ focus_status=0
 bash "$SCRIPTS/bounds.sh" --id edittext_title --near-text M-06 --focused >/dev/null 2>&1 || focus_status=$?
 
 [[ "$dropped" == no ]] || { echo "M3: the keyboard went down after the tap on M-06" >&2; exit 2; }
-if ! within "$after_5_top" "$before_5_top"; then
-  echo "M3: the list scrolled: M-05's top $before_5_top -> $after_5_top" >&2
+if within "$after_6_top" "$before_6_top"; then
+  anchor="M-06 stayed at $after_6_top; M-05's top $before_5_top -> $after_5_top"
+elif within "$after_5_top" "$before_5_top"; then
+  anchor="M-05 stayed at $after_5_top; M-06's top $before_6_top -> $after_6_top"
+else
+  echo "M3: the list scrolled: M-05's top $before_5_top -> $after_5_top, M-06's top $before_6_top -> $after_6_top" >&2
   exit 2
 fi
 if ! within $((after_6_top - after_5_bottom)) $((before_6_top - before_5_bottom)); then
@@ -113,4 +122,4 @@ case "$focus_status" in
   1) echo "M3: M-06's title did not take focus" >&2; exit 2 ;;
   *) echo "M3: could not read the screen after the tap" >&2; exit 3 ;;
 esac
-echo "M3: focus moved to M-06 without scrolling (M-05's top stayed at $after_5_top; its height $before_5_height -> $after_5_height px as the note line hid), and the keyboard stayed up"
+echo "M3: focus moved to M-06 without scrolling ($anchor; M-05's height $before_5_height -> $after_5_height px as the note line hid), and the keyboard stayed up"
