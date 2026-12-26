@@ -48,6 +48,7 @@ import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailScrolledAway
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserScrollingOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListLongPressConditionsOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
@@ -398,17 +399,40 @@ internal fun ScheduleListLazyContent(
     }
 
     // A focused row stays composed when it is scrolled away, and so does the detail's View with its focus (#962
-    // device check 20-2); the View list recycles the row, which ends editing. The Compose list ends it the same way.
+    // device check 20-2); the View list recycles the row, which ends editing. The Compose list ends it the same way,
+    // but only for the user's scroll: a row near the bottom is covered by the keyboard before the list brings it up.
     LaunchedEffect(editController, listState) {
-        snapshotFlow {
-            editController.focusedKey?.takeIf { key ->
-                scheduleListDetailScrolledAway(
-                    detailFocused = editController.detailFocused(key),
-                    rowVisible = listState.layoutInfo.isVisible(key),
-                    scrolling = listState.isScrollInProgress
-                )
+        var listDragged by mutableStateOf(false)
+        launch {
+            listState.interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is DragInteraction.Start -> listDragged = true
+                    is DragInteraction.Stop, is DragInteraction.Cancel -> listDragged = false
+                }
             }
-        }.collect { key -> key?.let(editController::rowEdit)?.leaveDetail?.invoke() }
+        }
+        var userScrolling = false
+        snapshotFlow {
+            val key = editController.focusedKey?.takeIf(editController::detailFocused)
+            ScheduleListDetailScrollInput(
+                hiddenDetailKey = key?.takeUnless(listState.layoutInfo::isVisible),
+                dragging = listDragged,
+                scrollInProgress = listState.isScrollInProgress
+            )
+        }.collect { input ->
+            userScrolling = scheduleListUserScrollingOf(
+                wasUserScrolling = userScrolling,
+                dragging = input.dragging,
+                scrollInProgress = input.scrollInProgress
+            )
+            val key = input.hiddenDetailKey ?: return@collect
+            val scrolledAway = scheduleListDetailScrolledAway(
+                detailFocused = true,
+                rowVisible = false,
+                userScrolling = userScrolling
+            )
+            if (scrolledAway) editController.rowEdit(key)?.leaveDetail?.invoke()
+        }
     }
 
     LaunchedEffect(dragController, lifecycle) {
@@ -860,6 +884,13 @@ private fun ScheduleListItem.Content.toDetachedRowEdit(key: Any): ScheduleListRo
 }
 
 /** Whether the row of [key] is laid out in the viewport; an index loop, as it runs on scrolled frames. */
+/** What the scroll-away check of a focused detail reads (#962): the focused detail's key while its row is not shown. */
+private data class ScheduleListDetailScrollInput(
+    val hiddenDetailKey: Any?,
+    val dragging: Boolean,
+    val scrollInProgress: Boolean,
+)
+
 private fun LazyListLayoutInfo.isVisible(key: Any): Boolean {
     val visibleItems = visibleItemsInfo
     for (i in visibleItems.indices) {

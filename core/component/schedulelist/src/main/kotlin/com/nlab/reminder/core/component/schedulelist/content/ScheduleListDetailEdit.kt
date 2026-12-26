@@ -140,10 +140,29 @@ internal fun scheduleListDetailFocusable(
  * Whether the focused row's detail was scrolled out of the list (#962 device check 20-2): Compose keeps a focused row
  * composed and its View keeps the focus, so the row would stay in editing. The View list's RecyclerView recycles the
  * row, which drops the focus, saves and hides the keyboard; the Compose list ends the row's editing the same way. Only
- * a scroll counts, so a row that the keyboard covers for a moment before it is brought into view stays in editing.
+ * the user's scroll counts ([scheduleListUserScrollingOf]): a row that the keyboard covers, and that the list then
+ * scrolls into view itself, stays in editing (#962 device recheck of 2a4f6cd0, a row near the bottom).
  */
-internal fun scheduleListDetailScrolledAway(detailFocused: Boolean, rowVisible: Boolean, scrolling: Boolean): Boolean =
-    detailFocused && rowVisible.not() && scrolling
+internal fun scheduleListDetailScrolledAway(
+    detailFocused: Boolean,
+    rowVisible: Boolean,
+    userScrolling: Boolean,
+): Boolean = detailFocused && rowVisible.not() && userScrolling
+
+/**
+ * Whether the list scrolls because of the user (#962): while the user drags it, and through the fling that follows the
+ * drag, until the list stops. A scroll from code, such as the one that brings a focused row above the keyboard, is not
+ * the user's.
+ *
+ * @param wasUserScrolling the previous value.
+ * @param dragging the user drags the list now.
+ * @param scrollInProgress the list scrolls now, by anything.
+ */
+internal fun scheduleListUserScrollingOf(
+    wasUserScrolling: Boolean,
+    dragging: Boolean,
+    scrollInProgress: Boolean,
+): Boolean = dragging || (wasUserScrolling && scrollInProgress)
 
 /**
  * The contract's conditions for a long press on a row (#956, #961, #962), with [blockedAtDown] read at the press's
