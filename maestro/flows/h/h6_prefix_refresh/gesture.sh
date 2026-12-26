@@ -10,8 +10,9 @@
 # The cursor position after the refresh (the View moves it to the end, an intended
 # difference), Korean composition during a refresh and the entry time refresh are checked
 # by hand (method M + H).
-# A run killed with SIGKILL leaves the device on the other time zone; set it back in
-# Settings > System > Date & time.
+# The time zone and automatic time zone are read back after they are set back; if they
+# differ, the script says so and exits 3. A run killed with SIGKILL leaves the device on the
+# other zone; set it back in Settings > System > Date & time.
 #
 # Exit status: 0 as expected, 1 the field is not there, 2 a check failed,
 # 3 the screen, the keyboard state or the time zone could not be read or set.
@@ -50,8 +51,10 @@ TIME_PATTERN='[0-9]{1,2}:[0-9]{2}'
 original_zone="$(adb_value getprop persist.sys.timezone)" || { echo "H6: could not read the time zone" >&2; exit 3; }
 original_auto="$(adb_value settings get global auto_time_zone)" || { echo "H6: could not read auto time zone" >&2; exit 3; }
 [[ -n "$original_zone" ]] || { echo "H6: the device reports no time zone" >&2; exit 3; }
+# Compare offsets, not names: a zone with Seoul's offset (Asia/Tokyo) would show the same prefix.
+original_offset="$(adb_value date +%z)" || { echo "H6: could not read the time zone offset" >&2; exit 3; }
 other_zone=Asia/Seoul
-[[ "$original_zone" != Asia/Seoul ]] || other_zone=America/New_York
+[[ "$original_offset" != +0900 ]] || other_zone=America/New_York
 
 set_zone() { # ZONE: cmd alarm, or the time zone detector where alarm refuses it (Android 12+)
   "$ADB" shell cmd alarm set-timezone "$1" >/dev/null 2>&1 \
@@ -61,9 +64,42 @@ restore() {
   set_zone "$original_zone" || true
   if [[ "$original_auto" =~ ^[01]$ ]]; then
     "$ADB" shell settings put global auto_time_zone "$original_auto" >/dev/null 2>&1 || true
+  else
+    # Never set on this device ("null"): remove the 0 written below.
+    "$ADB" shell settings delete global auto_time_zone >/dev/null 2>&1 || true
   fi
 }
-trap restore EXIT
+# Reads the zone and auto time zone back after restore(). Prints what differs; returns 1 then.
+# With automatic time zone on, the device may pick another zone by itself, so a different
+# zone is only a warning in that case.
+restore_check() {
+  local zone auto
+  zone="$(adb_value getprop persist.sys.timezone 2>/dev/null)" || zone="?"
+  auto="$(adb_value settings get global auto_time_zone 2>/dev/null)" || auto="?"
+  if [[ "$auto" != "$original_auto" ]]; then
+    echo "auto_time_zone is '$auto', expected '$original_auto'"
+    return 1
+  fi
+  if [[ "$zone" != "$original_zone" ]]; then
+    if [[ "$original_auto" == 1 ]]; then
+      echo "warning: the zone is $zone (automatic time zone is on, so the device may have picked it), was $original_zone" >&2
+      return 0
+    fi
+    echo "the time zone is '$zone', expected '$original_zone'"
+    return 1
+  fi
+}
+on_exit() {
+  local status=$?
+  restore
+  sleep 1
+  local problem
+  if ! problem="$(restore_check)"; then
+    echo "H6: COULD NOT SET THE DEVICE BACK: $problem. Fix it in Settings > System > Date & time." >&2
+  fi
+  exit "$status"
+}
+trap on_exit EXIT INT TERM HUP
 
 "$ADB" shell settings put global auto_time_zone 0 || { echo "H6: could not turn off auto time zone" >&2; exit 3; }
 set_zone "$other_zone" || { echo "H6: could not set the time zone (cmd alarm and cmd time_zone_detector)" >&2; exit 3; }
@@ -96,7 +132,12 @@ case "$focus_status" in
 esac
 [[ "$keyboard" == shown ]] || { echo "H6: the keyboard was $keyboard after the time zone change" >&2; exit 2; }
 
-trap - EXIT
 restore
 sleep 2
+if ! problem="$(restore_check)"; then
+  echo "H6: COULD NOT SET THE DEVICE BACK: $problem. Fix it in Settings > System > Date & time." >&2
+  trap - EXIT INT TERM HUP
+  exit 3
+fi
+trap - EXIT INT TERM HUP
 echo "H6: the prefix changed from '$prefix_before' to '$prefix_after' ($other_zone) and the typed text stayed; time zone set back to $original_zone"
