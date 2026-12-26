@@ -119,6 +119,7 @@ internal class ScheduleListEditController(
     /** Whether [key]'s title or note is focused with a selected range. */
     fun hasRangeSelection(key: Any): Boolean = titleHasRangeSelection(key) || noteHasRangeSelection(key)
 
+<<<<<<< HEAD
     /** Whether [key]'s detail field has focus (the contract: swipe and drag cannot start, #962). */
     fun detailFocused(key: Any): Boolean = rows[key]?.focusedField == ScheduleListEditField.Detail
 
@@ -128,6 +129,15 @@ internal class ScheduleListEditController(
      * can move the focus away before the long press is checked (#962 device check 15).
      */
     fun longPressBlockedAtDown(key: Any): Boolean = hasRangeSelection(key) || detailFocused(key)
+=======
+    /**
+     * The row of [key] started to be dragged: a range its field's own long press selected under the finger is dropped,
+     * so it is not left selected, with its menu, after the drop (#961 J2). Its fields are disabled by the drag.
+     */
+    fun onDragStarted(key: Any) {
+        rows[key]?.collapseSelections()
+    }
+>>>>>>> origin/feature/issue961
 
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
@@ -385,10 +395,16 @@ internal class ScheduleListRowEdit(
         else rowFocused = focused
     }
 
+<<<<<<< HEAD
     internal fun clearDetailEdit() {
         detailTagNames = null
         detailTypedText = null
         if (detailUserEdited) detailUserEdited = false
+=======
+    internal fun collapseSelections() {
+        if (title.selection.collapsed.not()) title = title.copy(selection = TextRange(title.selection.max))
+        if (note.selection.collapsed.not()) note = note.copy(selection = TextRange(note.selection.max))
+>>>>>>> origin/feature/issue961
     }
 
     internal fun restoreTitle() {

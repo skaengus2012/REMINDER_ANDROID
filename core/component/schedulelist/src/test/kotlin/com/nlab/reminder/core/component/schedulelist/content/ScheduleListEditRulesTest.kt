@@ -248,6 +248,15 @@ class ScheduleListEditRulesTest {
     }
 
     @Test
+    fun `Given a dragged row, When its field collapses a selected range, Then the change is taken`() {
+        val current = TextFieldValue("abc", selection = TextRange(0, 2))
+        val new = TextFieldValue("abc", selection = TextRange(2))
+
+        assertThat(scheduleListAcceptedFieldValue(current, new, fieldFocused = true, rowDragged = true), equalTo(new))
+        assertThat(scheduleListAcceptedFieldValue(current, new, fieldFocused = false, rowDragged = true), equalTo(new))
+    }
+
+    @Test
     fun `Range selection counts only in the focused field and only when not collapsed`() {
         val range = TextFieldValue("abc", selection = TextRange(0, 2))
         val cursor = TextFieldValue("abc", selection = TextRange(2))

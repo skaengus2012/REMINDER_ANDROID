@@ -669,6 +669,21 @@ class ScheduleListEditControllerTest {
         assertThat(controller.row().canFocus(), equalTo(false))
     }
 
+    @Test
+    fun `Given the field's long press selected a word, When the row starts to be dragged, Then the selection collapses`() = runTest {
+        val controller = controller()
+        val edit = controller.row(title = "title", note = "note")
+        edit.focus()
+        edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(0, 5)))
+
+        controller.onDragStarted(KEY)
+        controller.onDragStarted("absent")
+
+        assertThat(edit.title.selection, equalTo(TextRange(5)))
+        assertThat(edit.note.selection, equalTo(TextRange(4)))
+        assertThat(controller.hasRangeSelection(KEY), equalTo(false))
+    }
+
     private companion object {
         const val KEY = 1L
     }
