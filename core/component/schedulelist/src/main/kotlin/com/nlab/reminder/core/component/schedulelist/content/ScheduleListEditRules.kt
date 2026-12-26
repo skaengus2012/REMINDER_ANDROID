@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.content
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
@@ -207,6 +208,17 @@ internal data class ScheduleListFocusScrollInput(
     val fittingHeight: Int,
     val rowVisible: Boolean,
 )
+
+/**
+ * The area of the focused row brought into view (#961, #963): the row and, below it, the list's bottom scroll padding.
+ * The View's list has that padding (`ScheduleListFragment`'s `updatePadding`), so its focus scroll stops the row
+ * above it; the Compose list's bring-into-view counts its content padding as visible, so the area takes it in.
+ *
+ * @param height the row's height in pixels.
+ * @param bottomPadding the list's bottom scroll padding in pixels.
+ */
+internal fun scheduleListFocusScrollRect(height: Int, bottomPadding: Float): Rect =
+    Rect(left = 0f, top = 0f, right = 1f, bottom = height + bottomPadding.coerceAtLeast(0f))
 
 /**
  * Whether the focused row is brought fully into view again (the View's \`scrollToPosition\` when focus arrives, and

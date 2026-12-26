@@ -33,6 +33,19 @@ import org.junit.Test
  */
 class ScheduleListEditRulesTest {
     @Test
+    fun `Given a bottom scroll padding, When the focus scroll area is asked, Then it is the row and the padding below`() {
+        val rect = scheduleListFocusScrollRect(height = 137, bottomPadding = 63f)
+
+        assertThat(rect.top, equalTo(0f))
+        assertThat(rect.bottom, equalTo(200f))
+    }
+
+    @Test
+    fun `Given a negative padding, When the focus scroll area is asked, Then it is the row only`() {
+        assertThat(scheduleListFocusScrollRect(height = 137, bottomPadding = -1f).bottom, equalTo(137f))
+    }
+
+    @Test
     fun `Given typed text without a line break, When the title changes, Then the value is taken as it is`() {
         val old = TextFieldValue("ab", selection = TextRange(2))
         val new = TextFieldValue("abc", selection = TextRange(3))

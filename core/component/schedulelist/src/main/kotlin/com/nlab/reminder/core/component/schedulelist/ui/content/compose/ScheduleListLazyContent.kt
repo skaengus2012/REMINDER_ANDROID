@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusScrollRect
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
@@ -372,6 +373,7 @@ internal fun ScheduleListLazyContent(
     // recomposes nothing.
     val imeInsets = WindowInsets.ime
     val imeTargetInsets = WindowInsets.imeAnimationTarget
+    val currentBottomScrollPaddingPx by rememberUpdatedState(with(density) { listBottomScrollPadding.toPx() })
     LaunchedEffect(editController, listState, imeInsets, imeTargetInsets, density) {
         snapshotFlow { editController.focusedKey }.collectLatest { key ->
             val edit = key?.let(editController::focusScrollTarget) ?: return@collectLatest
@@ -393,7 +395,14 @@ internal fun ScheduleListLazyContent(
                 .collect { input ->
                     val needed = scheduleListFocusScrollNeeded(previous = previous, current = input)
                     previous = input
-                    if (needed) edit.bringIntoViewRequester.bringIntoView()
+                    // With the list's bottom padding below the row, as the View's padded list (#963 device check).
+                    if (needed) {
+                        val rect = scheduleListFocusScrollRect(
+                            height = edit.height,
+                            bottomPadding = currentBottomScrollPaddingPx
+                        )
+                        edit.bringIntoViewRequester.bringIntoView(rect)
+                    }
                 }
         }
     }
