@@ -139,6 +139,28 @@ internal fun scheduleListCanStartHandleDrag(
     && scheduleListContentInteractionOf(conditions.copy(listDragging = false)).canStartHandleDrag
 
 /**
+ * Whether pressing [item]'s selection button starts drag-to-select (#959): only a schedule row, only after the first
+ * selection sync (before it the decided selection is not the one the rows show), not while a drag runs (a settling
+ * drop does not block it: the order is fixed, as in the View), not when the press stops a scroll (the View's
+ * RecyclerView takes such a DOWN), and only when the contract enables the button
+ * ([ScheduleListContentInteraction.selectionButtonEnabled]: selection mode).
+ *
+ * @param dragging a drag of the list follows a finger.
+ * @param scrollInProgress the list was scrolling when the press arrived.
+ */
+internal fun scheduleListCanStartDragSelect(
+    item: ScheduleListItem?,
+    selectionSynced: Boolean,
+    dragging: Boolean,
+    scrollInProgress: Boolean,
+    conditions: ScheduleListContentConditions,
+): Boolean = item is ScheduleListItem.Content
+    && selectionSynced
+    && dragging.not()
+    && scrollInProgress.not()
+    && scheduleListContentInteractionOf(conditions).selectionButtonEnabled
+
+/**
  * Whether a dragged row scales down (#958): the View scales a row whose link thumbnail is shown, and shows the
  * thumbnail whenever the link metadata has an image URL (`ContentViewHolder.isScaleOnDraggingNeeded`).
  */

@@ -1,42 +1,32 @@
 # I3 assert: dragging from I3-1's selection button down to I3-3's selects the
 # plans passed over (I3-1 to I3-3) and leaves I3-4 unselected.
+# The state is read through wait_row_button_state.yaml: `selected` on the View
+# list, `checked` on the Compose list (SCHEDULE_LIST_IMPL=compose, #959).
 # Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
 ---
 - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: true
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I3-1"
-    timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: true
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I3-2"
-    timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: true
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I3-3"
-    timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: false
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I3-4"
-    timeout: 5000
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I3-1"
+      STATE: "true"
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I3-2"
+      STATE: "true"
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I3-3"
+      STATE: "true"
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I3-4"
+      STATE: "false"

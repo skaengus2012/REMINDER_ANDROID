@@ -53,7 +53,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
- * @param onSelectionPress a touch press on a Content row's selection button.
+ * @param onSelectionPress a DOWN on a Content row's selection button, with its pointer (#959).
  * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
  * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
  * @param rowDragging this row is dragged (or settles after the drop).
@@ -74,7 +74,7 @@ internal fun ScheduleListLazyItem(
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
-    onSelectionPress: (ScheduleListItem.Content) -> Unit,
+    onSelectionPress: (PointerId) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
     onHandlePress: (PointerId) -> Unit,
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
@@ -110,7 +110,6 @@ internal fun ScheduleListLazyItem(
                 derivedStateOf { isCompletionChecked(item) }
             }.value
             val selected = remember(item, isSelected) { derivedStateOf { isSelected(item) } }.value
-            val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
             val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
@@ -132,7 +131,7 @@ internal fun ScheduleListLazyItem(
                 completionChecked = completionChecked,
                 selectionMode = selectionMode,
                 selected = selected,
-                onSelectionPress = { currentOnSelectionPress(item) },
+                onSelectionPress = onSelectionPress,
                 onSelectionClick = { currentOnSelectionClick(item) },
                 onHandlePress = onHandlePress,
                 rowDragging = rowDragging,
