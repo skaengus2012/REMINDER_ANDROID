@@ -33,9 +33,10 @@ Planeat bottom sheet가 열려 있는 동안 status bar와 navigation bar가 현
 - `BasePlaneatBottomSheet` / `PlaneatBottomSheet`를 사용하는 모든 bottom sheet (현재는 태그 삭제 sheet)
 - sheet의 기본 content color가 Planeat 테마(`content1`)를 따르도록 바뀌는 것 (허용)
 - `PlaneatDialog`, `PlaneatDropdownMenu`, 태그 편집 dialog에 같은 system bar 문제가 있는지 확인하고, 있으면 이번 PR에서 수정
+- 근본 원인 수정: `PlaneatTheme`이 Planeat 색을 Material `colorScheme`에 연결하고, 루트의 기본 content color를 `content1`로 지정
 
 ### 제외
-- 새 자동화 테스트 추가
+- UI 자동화 테스트 추가 (색 매핑 unit test는 포함)
 - 이번 작업 중의 기기 / 에뮬레이터 검증 (`adb`, 에뮬레이터, Maestro 사용 안 함). 작업 완료 후 사용자가 따로 요청할 때 수행한다.
 
 ## 기능 요구사항
@@ -46,12 +47,13 @@ Planeat bottom sheet가 열려 있는 동안 status bar와 navigation bar가 현
 | FR-2 | Planeat bottom sheet가 열려 있는 동안 navigation bar는 light / dark 모드 각각에서 현재 테마에 맞는 모양이어야 한다. | 본문 (Needs, Expected) |
 | FR-3 | FR-1, FR-2는 `BasePlaneatBottomSheet` / `PlaneatBottomSheet`의 모든 호출부에 적용되어야 한다. | 본문 (Needs, 영향 범위 설명) |
 | FR-4 | `PlaneatDialog`, `PlaneatDropdownMenu`, 태그 편집 dialog에 같은 system bar 문제가 있는지 확인하고, 있으면 이번 PR에서 수정해야 한다. 현 단계의 확인은 소스 분석으로 할 수 있다. | 사용자 결정 (2026-12-26) |
+| FR-5 | `PlaneatTheme`의 Material `colorScheme`은 light / dark 모드에 맞는 Planeat 색을 사용하고, 색을 지정하지 않은 content의 기본색은 `content1`이어야 한다. | 사용자 결정 (2026-12-27) |
 
 ## 비기능 요구사항
 
 | ID | 요구사항 | 출처 |
 |----|----------|------|
-| NFR-1 | 회귀 확인은 Maestro와 스크린샷을 사용한 수동 / UI QA로 하며, 사용자가 따로 요청할 때 수행한다. 새 자동화 테스트는 요구하지 않는다. | 사용자 결정 (2026-12-26) |
+| NFR-1 | 회귀 확인은 Maestro와 스크린샷을 사용한 수동 / UI QA로 하며, 사용자가 따로 요청할 때 수행한다. 새 UI 자동화 테스트는 요구하지 않는다. | 사용자 결정 (2026-12-26) |
 
 ## 인수 조건
 
@@ -100,4 +102,5 @@ Planeat bottom sheet가 열려 있는 동안 status bar와 navigation bar가 현
 | 날짜 | 변경 내용 | 출처 |
 |------|-----------|------|
 | 2026-12-26 | 최초 작성 | 본문 |
+| 2026-12-27 | 근본 원인 수정(FR-5)을 범위에 추가, 색 매핑 unit test 포함 | 사용자 결정 |
 | 2026-12-26 | content color 변경 허용, FR-4와 NFR-1 추가, 기기 검증 보류와 자동화 테스트 제외 반영, overlay 소스 분석 결과 추가, 미해결 질문 4건 해소 | 사용자 결정 |
