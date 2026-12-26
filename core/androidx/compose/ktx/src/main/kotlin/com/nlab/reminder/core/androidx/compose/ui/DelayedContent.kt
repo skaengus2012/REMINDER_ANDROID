@@ -46,16 +46,20 @@ fun DelayedContent(
     }
 }
 
-@Composable
-fun rememberDelayedContentState(visible: Boolean = false): DelayedContentState =
-    rememberSaveable(visible, saver = DelayedContentState.Saver()) { DelayedContentState(initial = visible) }
-
 /**
- * A state that is not saved, so the delay starts over whenever the content enters the composition again.
- * Use it for content which appears repeatedly, like the loading of each task.
+ * @param saveable If `false`, the state is not saved, so the delay starts over whenever the content enters
+ * the composition again. Use it for content which appears repeatedly, like the loading of each task.
  */
 @Composable
-fun rememberUnsavedDelayedContentState(): DelayedContentState = remember { DelayedContentState(initial = false) }
+fun rememberDelayedContentState(
+    visible: Boolean = false,
+    saveable: Boolean = true
+): DelayedContentState =
+    if (saveable) {
+        rememberSaveable(visible, saver = DelayedContentState.Saver()) { DelayedContentState(initial = visible) }
+    } else {
+        remember(visible) { DelayedContentState(initial = visible) }
+    }
 
 @Stable
 class DelayedContentState internal constructor(initial: Boolean) {
