@@ -244,11 +244,8 @@ internal fun ScheduleListContentRow(
                     // The View enables the handle only in selection mode.
                     enabled = selectionMode && isMirror.not(),
                     label = resources.dragLabel,
-<<<<<<< HEAD
-                    onPress = onHandlePress,
-=======
                     size = resources.buttonSize,
->>>>>>> origin/feature/issue955
+                    onPress = onHandlePress,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -493,27 +490,17 @@ private fun SelectionButton(
 }
 
 /**
-<<<<<<< HEAD
- * The View's `button_dragHandle` (#955): `ic_drag_handle` in a 50 dp target with 13 dp padding, tinted `content_3`,
- * labelled for TalkBack (D26). A DOWN reports [onPress] (#958) and consumes nothing; the list's drag gesture takes it
- * in the same event and starts the drag, which TalkBack's double tap and hold passes through. No accessibility action:
- * one would take that DOWN.
-=======
  * The View's `button_dragHandle` (#955): `ic_drag_handle` in a `schedule_checkbox_touchable_size` target (52 dp in
- * the app) with 13 dp padding, tinted `content_3`,
- * labelled for TalkBack (D26). No action yet: #958 starts the drag on its press, which TalkBack's double tap and hold
- * passes through.
->>>>>>> origin/feature/issue955
+ * the app) with 13 dp padding, tinted `content_3`, labelled for TalkBack (D26). A DOWN reports [onPress] (#958) and
+ * consumes nothing; the list's drag gesture takes it in the same event and starts the drag, which TalkBack's double
+ * tap and hold passes through. No accessibility action: one would take that DOWN.
  */
 @Composable
 private fun DragHandle(
     enabled: Boolean,
     label: String,
-<<<<<<< HEAD
-    onPress: (PointerId) -> Unit,
-=======
     size: Dp,
->>>>>>> origin/feature/issue955
+    onPress: (PointerId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentOnPress by rememberUpdatedState(onPress)
