@@ -65,11 +65,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-<<<<<<< HEAD
 import androidx.compose.ui.text.input.TextFieldValue
-=======
 import androidx.compose.ui.text.style.TextDirection
->>>>>>> origin/feature/issue959
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
