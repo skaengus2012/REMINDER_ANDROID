@@ -16,7 +16,10 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -34,7 +38,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionTransition
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionTransitionOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionFraction
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -355,8 +362,23 @@ internal fun ScheduleListLazyContent(
         val currentKeys by rememberUpdatedState(keys)
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
-        val itemContent: @Composable (item: ScheduleListItem, rowDragging: Boolean, isMirror: Boolean, Modifier) -> Unit =
-            { item, rowDragging, isMirror, itemModifier ->
+        // The selection fraction of the dragged row (#957), so the mirror follows its transition (D26). Set while the
+        // row is dragged and composed (it is pinned), cleared when it leaves.
+        val draggedSelectionFraction = remember { mutableStateOf<State<Float>?>(null) }
+        val mirrorSelectionFraction: () -> Float = remember {
+            {
+                draggedSelectionFraction.value?.value
+                    ?: scheduleListContentSelectionFraction(currentMultiSelectionEnabled)
+            }
+        }
+        val itemContent: @Composable (
+            item: ScheduleListItem,
+            rowDragging: Boolean,
+            isMirror: Boolean,
+            selectionFraction: () -> Float,
+            Modifier,
+        ) -> Unit =
+            { item, rowDragging, isMirror, selectionFraction, itemModifier ->
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -365,6 +387,7 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
+                    selectionFraction = selectionFraction,
                     onSelectionClick = onSelectionClick,
                     linkThumbnailHeights = linkThumbnailHeights,
                     timingTextOf = timingTextOf,
@@ -393,7 +416,7 @@ internal fun ScheduleListLazyContent(
             mirrorContent = { draggedKey ->
                 val index = keys.indexOf(draggedKey)
                 val item = items.getOrNull(index)
-                if (item != null) itemContent(item, true, true, Modifier)
+                if (item != null) itemContent(item, true, true, mirrorSelectionFraction, Modifier)
             }
         ) {
             LazyColumn(
@@ -427,7 +450,20 @@ internal fun ScheduleListLazyContent(
                     contentType = { index -> scheduleListItemContentType(items[index]) }
                 ) { index ->
                     val key = keys[index]
+                    val item = items[index]
                     val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
+                    val selectionFractionState = if (item is ScheduleListItem.Content) {
+                        rememberSelectionFraction(
+                            selectionMode = multiSelectionEnabled,
+                            // The dragged row counts as shown even off screen, since the mirror shows it.
+                            rowShown = { isDragged || listState.layoutInfo.visibleItemsInfo.any { it.key == key } }
+                        )
+                    } else {
+                        null
+                    }
+                    val selectionFraction: () -> Float = remember(selectionFractionState) {
+                        { selectionFractionState?.value ?: 0f }
+                    }
                     if (isDragged) {
                         // Keeps the dragged row composed when it scrolls away (#958 auto scroll, #961 edit state).
                         val pinnableContainer = LocalPinnableContainer.current
@@ -435,11 +471,20 @@ internal fun ScheduleListLazyContent(
                             val handle = pinnableContainer?.pin()
                             onDispose { handle?.release() }
                         }
+                        DisposableEffect(selectionFractionState) {
+                            draggedSelectionFraction.value = selectionFractionState
+                            onDispose {
+                                if (draggedSelectionFraction.value === selectionFractionState) {
+                                    draggedSelectionFraction.value = null
+                                }
+                            }
+                        }
                     }
                     itemContent(
-                        items[index],
+                        item,
                         isDragged,
                         false,
+                        selectionFraction,
                         if (isDragged) {
                             Modifier
                                 .zIndex(1f)
@@ -477,6 +522,51 @@ private fun LazyListState.toolbarBackgroundAlpha(): Float? {
     )
 }
 
+/**
+ * The selection fraction of one Content row (#957), as the View's per ViewHolder animator. It starts at its target, so
+ * a row composed for the first time (scrolled in, recreated) shows the final state; a change before the row's
+ * composition is first applied (a paused prefetch) also takes the target at once. On a later change a row shown in the
+ * list animates from its current value, also in the middle of a transition, and a composed row that is not shown
+ * (prefetched) takes the target at once, as a ViewHolder that is not attached
+ * ([scheduleListContentSelectionTransitionOf]). The state is read only in layout and drawing.
+ */
+@Composable
+private fun rememberSelectionFraction(selectionMode: Boolean, rowShown: () -> Boolean): State<Float> {
+    val target = scheduleListContentSelectionFraction(selectionMode)
+    val fraction = remember { Animatable(target) }
+    val currentRowShown by rememberUpdatedState(rowShown)
+    val runs = remember { EffectRuns() }
+    LaunchedEffect(fraction, target) {
+        val firstRun = runs.started.not()
+        runs.started = true
+        val transition = scheduleListContentSelectionTransitionOf(
+            firstRun = firstRun,
+            rowShown = { currentRowShown() },
+            value = fraction.value,
+            target = target
+        )
+        when (transition) {
+            ScheduleListContentSelectionTransition.Animate -> fraction.animateTo(target, SelectionTransitionSpec)
+            ScheduleListContentSelectionTransition.Snap -> fraction.snapTo(target)
+            ScheduleListContentSelectionTransition.None -> Unit
+        }
+    }
+    return fraction.asState()
+}
+
+/** Whether a row's selection effect has run once, kept across its restarts; read and written in the effect only. */
+private class EffectRuns {
+    var started: Boolean = false
+}
+
 private const val BOTTOM_APPBAR_ALPHA_DURATION_MILLIS = 300
+
+private const val SELECTION_TRANSITION_DURATION_MILLIS = 250
+
+/** The View's `ContentSelectionAnimDelegate`: 250 ms with FastOutSlowIn, the cubic (0.4, 0, 0.2, 1) (#957). */
+private val SelectionTransitionSpec: AnimationSpec<Float> = tween(
+    durationMillis = SELECTION_TRANSITION_DURATION_MILLIS,
+    easing = FastOutSlowInEasing
+)
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }

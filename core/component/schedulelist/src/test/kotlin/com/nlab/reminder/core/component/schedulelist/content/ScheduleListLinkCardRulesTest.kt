@@ -35,6 +35,35 @@ class ScheduleListLinkCardRulesTest {
     }
 
     @Test
+    fun `Given the texts at the card width, When text start read, Then it is the text start`() {
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 300, textWidth = 254, metrics = Metrics), equalTo(10))
+    }
+
+    @Test
+    fun `Given texts narrower than the card, When text start read, Then they are centred in the text space`() {
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 300, textWidth = 224, metrics = Metrics), equalTo(25))
+    }
+
+    @Test
+    fun `Given texts wider than the text space, When text start read, Then they start before the text start`() {
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 234, metrics = Metrics), equalTo(5))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 254, metrics = Metrics), equalTo(-5))
+    }
+
+    @Test
+    fun `Given less space than the texts with a half pixel, When text start read, Then the offset is truncated towards 0`() {
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 315, metrics = Metrics), equalTo(-35))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 270, textWidth = 225, metrics = Metrics), equalTo(10))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 269, textWidth = 224, metrics = Metrics), equalTo(10))
+    }
+
+    @Test
+    fun `Given more space than the texts with a half pixel, When text start read, Then the offset rounds up`() {
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 271, textWidth = 224, metrics = Metrics), equalTo(11))
+        assertThat(scheduleListLinkCardTextStart(cardWidth = 273, textWidth = 224, metrics = Metrics), equalTo(12))
+    }
+
+    @Test
     fun `Given a thumbnail and a title, When placed, Then the title follows the thumbnail and the url follows both margins`() {
         assertThat(
             scheduleListLinkCardPlacementOf(

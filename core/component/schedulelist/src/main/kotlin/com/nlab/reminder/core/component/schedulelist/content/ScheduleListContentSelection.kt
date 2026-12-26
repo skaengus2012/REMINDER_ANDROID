@@ -106,8 +106,8 @@ internal fun scheduleListContentSelectionShown(selectionMode: Boolean, fraction:
     selectionMode || fraction > 0f
 
 /**
- * The selection fraction without a transition: 1 in selection mode, 0 outside. Until #957 animates it, the first
- * state, a row scrolled in and a rotation all show the final layout at once.
+ * The target selection fraction: 1 in selection mode, 0 outside. The transition (#957) animates towards it; a row
+ * composed for the first time starts at it, so the first state, a row scrolled in and a rotation show the final layout.
  */
 internal fun scheduleListContentSelectionFraction(selectionMode: Boolean): Float = if (selectionMode) 1f else 0f
 
@@ -133,3 +133,62 @@ internal fun scheduleListContentLinkCardWidth(
     endPadding: Float,
     maxWidth: Float,
 ): Float = min(maxWidth, max(0f, rowWidth - dataStart - endPadding))
+
+/**
+ * How much of the complete button, placed at [completeStart], is drawn: the part before [dataStart], clamped to
+ * 0..[buttonSize]. The View's `view_complete_overlay` (`bg_2`, from the data start to 96 dp, from the row top to the
+ * line) hides the rest while the button moves towards the end (#957); the button is always above the line, and nothing
+ * else of the row is drawn under the overlay, so clipping the button is the same.
+ */
+internal fun scheduleListContentCompleteVisibleWidth(completeStart: Int, buttonSize: Int, dataStart: Int): Int =
+    (dataStart - completeStart).coerceIn(0, buttonSize)
+
+/**
+ * A horizontal clip in an element's own drawing coordinates, which are not mirrored in RTL.
+ *
+ * @author Thalys
+ */
+internal data class ScheduleListContentClip(val left: Float, val right: Float)
+
+/**
+ * The clip that keeps [visibleWidth] of an element [width] wide on its start side: the left in LTR, the right in RTL.
+ */
+internal fun scheduleListContentStartClip(visibleWidth: Float, width: Float, isLtr: Boolean): ScheduleListContentClip =
+    if (isLtr) ScheduleListContentClip(left = 0f, right = visibleWidth)
+    else ScheduleListContentClip(left = width - visibleWidth, right = width)
+
+/**
+ * What a row's selection fraction does when its target changes (#957).
+ *
+ * @author Thalys
+ */
+internal enum class ScheduleListContentSelectionTransition {
+    /** The 250 ms transition from the current value. */
+    Animate,
+
+    /** The target at once. */
+    Snap,
+
+    /** Nothing: the fraction is already at the target. */
+    None,
+}
+
+/**
+ * The transition of a row whose fraction is [value] towards [target]. Only a row shown in the list ([rowShown])
+ * animates; a composed row that is not shown (prefetched, kept for reuse) takes the target at once, as the View applies
+ * the final state to a ViewHolder that is not attached. The first run ([firstRun]), when the row's composition is
+ * first applied, also takes the target at once: the row has never been drawn, which a composition paused and resumed
+ * across a mode change can otherwise animate. [rowShown] is asked only when the fraction is away from the target after
+ * the first run.
+ */
+internal inline fun scheduleListContentSelectionTransitionOf(
+    firstRun: Boolean,
+    rowShown: () -> Boolean,
+    value: Float,
+    target: Float,
+): ScheduleListContentSelectionTransition = when {
+    value == target -> ScheduleListContentSelectionTransition.None
+    firstRun -> ScheduleListContentSelectionTransition.Snap
+    rowShown() -> ScheduleListContentSelectionTransition.Animate
+    else -> ScheduleListContentSelectionTransition.Snap
+}

@@ -56,6 +56,7 @@ import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPrevi
 import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkCardMetrics
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListLinkCardPlacementOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListLinkCardTextStart
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListLinkCardTextWidth
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -72,9 +73,13 @@ import kotlin.math.max
  * icon are not important for accessibility). It has no click (#932 D2).
  *
  * @param thumbnailHeight the fixed thumbnail height for the card width; see `ScheduleListLinkThumbnailHeights`.
- * @param textWidth the width of the link title and the url for the card width, or null for
- * [scheduleListLinkCardTextWidth]; never below 0. The View keeps the texts at the target width during the selection
- * transition, so #957 returns the text width for the target card width here.
+ * @param textCardWidth the card width the link title and the url are laid out for, or null for the card's own width.
+ * During the selection transition (#957) the row passes the target card width, as the View fixes the texts at the
+ * target width: their constraints then stay the same while the card width animates, so they are not measured again
+ * every frame, and they are centred in the current text space ([scheduleListLinkCardTextStart]), as the View's.
+ * @param thumbnailCardWidth the card width the thumbnail height is taken from, or null for the card's own width. The
+ * row passes the card width outside selection mode (#957), so a row first measured in selection mode, as after the
+ * screen is recreated there, gets the same thumbnail height as the View's.
  *
  * @author Thalys
  */
@@ -85,7 +90,8 @@ internal fun ScheduleListLinkCard(
     imageUrl: String?,
     thumbnailHeight: (width: Int) -> Int,
     modifier: Modifier = Modifier,
-    textWidth: ((cardWidth: Int) -> Int)? = null,
+    textCardWidth: (() -> Int)? = null,
+    thumbnailCardWidth: (() -> Int)? = null,
 ) {
     val label = stringResource(StringIds.content_description_open_link)
     // Once per density, not on every measure: the card measures every frame while its width animates (#957).
@@ -142,14 +148,17 @@ internal fun ScheduleListLinkCard(
     ) { measurables, constraints ->
         require(constraints.hasBoundedWidth) { "The link card needs a bounded width." }
         val cardWidth = constraints.maxWidth
-        val textConstraints = Constraints.fixedWidth(
-            textWidth?.invoke(cardWidth) ?: scheduleListLinkCardTextWidth(cardWidth = cardWidth, metrics = metrics)
+        val textWidth = scheduleListLinkCardTextWidth(
+            cardWidth = textCardWidth?.invoke() ?: cardWidth,
+            metrics = metrics
         )
+        val textStart = scheduleListLinkCardTextStart(cardWidth = cardWidth, textWidth = textWidth, metrics = metrics)
+        val textConstraints = Constraints.fixedWidth(textWidth)
         fun measure(id: LinkCardSlot, measureConstraints: Constraints): Placeable? =
             measurables.firstOrNull { it.layoutId == id }?.measure(measureConstraints)
 
         val thumbnail = measurables.firstOrNull { it.layoutId == LinkCardSlot.Thumbnail }
-            ?.measure(Constraints.fixed(cardWidth, thumbnailHeight(cardWidth)))
+            ?.measure(Constraints.fixed(cardWidth, thumbnailHeight(thumbnailCardWidth?.invoke() ?: cardWidth)))
         val titleText = measure(LinkCardSlot.Title, textConstraints)
         val urlText = measure(LinkCardSlot.Url, textConstraints)
         val icon = measure(LinkCardSlot.Icon, Constraints.fixed(metrics.iconSize, metrics.iconSize))
@@ -163,9 +172,9 @@ internal fun ScheduleListLinkCard(
         layout(cardWidth, placement.height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
             thumbnail?.placeRelative(x = 0, y = 0)
             if (titleText != null && placement.titleTop != null) {
-                titleText.placeRelative(x = metrics.textStart, y = placement.titleTop)
+                titleText.placeRelative(x = textStart, y = placement.titleTop)
             }
-            urlText?.placeRelative(x = metrics.textStart, y = placement.urlTop)
+            urlText?.placeRelative(x = textStart, y = placement.urlTop)
             icon?.placeRelative(x = placement.iconStart, y = placement.iconTop)
         }
     }

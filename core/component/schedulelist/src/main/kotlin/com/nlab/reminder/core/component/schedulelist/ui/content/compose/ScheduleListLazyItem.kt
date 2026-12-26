@@ -56,6 +56,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a touch press on a Content row's selection button.
  * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
+ * @param selectionFraction the selection fraction of a Content row (#957), animated by the list and read only in
+ * layout and drawing.
  * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
@@ -76,6 +78,7 @@ internal fun ScheduleListLazyItem(
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
+    selectionFraction: () -> Float,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
     linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
@@ -120,13 +123,15 @@ internal fun ScheduleListLazyItem(
             )
             // Only the id is captured, so the remembered lambda stays the same while the plan changes elsewhere.
             val scheduleId = schedule.id
-            val linkCard: (@Composable (Modifier) -> Unit)? = schedule.link?.let { link ->
-                @Composable { cardModifier: Modifier ->
+            val linkCard: (@Composable (Modifier, () -> Int, () -> Int) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier, textCardWidth: () -> Int, thumbnailCardWidth: () -> Int ->
                     ScheduleListLinkCard(
                         url = link.rawLink.value,
                         title = schedule.linkMetadata?.title?.value,
                         imageUrl = schedule.linkMetadata?.imageUrl?.value,
                         thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = scheduleId, width = width) },
+                        textCardWidth = textCardWidth,
+                        thumbnailCardWidth = thumbnailCardWidth,
                         modifier = cardModifier
                     )
                 }
@@ -147,6 +152,7 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
+                selectionFraction = selectionFraction,
                 onSelectionClick = { currentOnSelectionClick(item) },
                 linkCard = linkCard,
                 rowDragging = rowDragging,
