@@ -46,7 +46,7 @@ sealed class TagEditState private constructor() {
     ) : TagEditState(), Processable
 
     /**
-     * @property revision Increases on every [rollback]. The delete sheet is hidden before the task starts, so the UI
+     * @property revision Increases on every rollback. The delete sheet is hidden before the task starts, so the UI
      * needs a different value to show a new sheet, even if it never observed [Processing] in between.
      */
     @ExcludeFromGeneratedTestReport
@@ -54,9 +54,7 @@ sealed class TagEditState private constructor() {
         val tag: Tag,
         val usageCount: NonNegativeInt,
         val revision: Int = 0,
-    ) : TagEditState(), Processable, Rollbackable {
-        override fun rollback(): Delete = copy(revision = revision + 1)
-    }
+    ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
     class Processing private constructor(val state: TagEditState) : TagEditState() {

@@ -17,11 +17,18 @@
 package com.nlab.reminder.core.component.tag.edit
 
 /**
- * A state which needs a different value to be restored when a task started from it fails.
- * Other states are restored as they are.
+ * The state to restore when a task which started from this state fails.
+ *
+ * [TagEditState.Delete] needs a different value to be restored. Other states are restored as they are.
+ * Every type is listed without `else`, so that a new type does not compile until its rollback is decided.
  *
  * @author Doohyun
  */
-sealed interface Rollbackable {
-    fun rollback(): TagEditState
+internal fun TagEditState.rollback(): TagEditState = when (this) {
+    is TagEditState.Delete -> copy(revision = revision + 1)
+    is TagEditState.None,
+    is TagEditState.AwaitTaskSelection,
+    is TagEditState.Rename,
+    is TagEditState.Merge,
+    is TagEditState.Processing -> this
 }
