@@ -17,10 +17,10 @@
 package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.TagEditState
-import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
+import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
 import com.nlab.reminder.core.component.usermessage.UserMessageFactory
 import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
-import com.nlab.reminder.core.kotlinx.coroutines.flow.map
+import com.nlab.reminder.core.kotlinx.coroutines.flow.mapNotNull
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
 import com.nlab.reminder.feature.home.impl.HomeAction.*
@@ -126,12 +126,22 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
     }
 }
 
-private fun Flow<Result<TagEditStateTransition>>.mapOrThrowCompareAndSetTagEditState(
+private fun Flow<TagEditTaskEvent>.mapOrThrowCompareAndSetTagEditState(
     userMessageFactory: UserMessageFactory
-): Flow<CompareAndSetTagEditState> = map { transitionResult ->
-    val transition = transitionResult.getOrThrowMessage { userMessageFactory.createExceptionSource() }
-    CompareAndSetTagEditState(
-        expectedState = transition.previous,
-        newState = transition.updated
-    )
+): Flow<CompareAndSetTagEditState> = mapNotNull { event ->
+    when (event) {
+        is TagEditTaskEvent.ApplyTransition -> {
+            CompareAndSetTagEditState(
+                expectedState = event.transition.previous,
+                newState = event.transition.updated
+            )
+        }
+
+        is TagEditTaskEvent.Finished.Success -> null
+
+        is TagEditTaskEvent.Finished.Failure -> {
+            Result.failure<CompareAndSetTagEditState>(event.cause)
+                .getOrThrowMessage { userMessageFactory.createExceptionSource() }
+        }
+    }
 }

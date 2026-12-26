@@ -21,6 +21,7 @@ import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
 import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
 import com.nlab.reminder.core.component.tag.edit.TagEditTask
+import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
 import com.nlab.reminder.core.component.tag.edit.genTagEditStateExcludeTypeOf
 import com.nlab.reminder.core.component.tag.edit.genTagEditStateTypeOf
 import com.nlab.reminder.core.component.usermessage.UserMessageException
@@ -31,6 +32,7 @@ import com.nlab.statekit.test.reduce.LaunchedTrace
 import com.nlab.statekit.test.reduce.expectedNotChanged
 import com.nlab.statekit.test.reduce.test
 import com.nlab.testkit.faker.genBothify
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -444,6 +446,50 @@ class HomeReduceKtTest {
         )
     }
 
+    /**
+     * The rollback must be dispatched before the failure stops the collection.
+     * The thrown user message is verified by `delete failed, When confirm delete, Then throw user err`.
+     */
+    @Test
+    fun `Given delete, delete failed, When confirm delete, Then restore delete with next revision`() = runTest {
+        val current = genTagEditStateTypeOf<TagEditState.Delete>() as TagEditState.Delete
+        val processing = TagEditState.Processing(current)
+        val restored = current.copy(revision = current.revision.next())
+        val traces = genHomeReduce(
+            environment = genHomeEnvironment(
+                tagEditStateMachine = TagEditStateMachine(
+                    tagRepository = mockk { coEvery { delete(any()) } returns Result.failure(Throwable()) }
+                ),
+                getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
+                userMessageFactory = mockk {
+                    every { createExceptionSource() } returns genUserMessageExceptionSource()
+                }
+            )
+        )
+            .test()
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = current))
+            .actionToDispatch(HomeAction.TagDeleteConfirmClicked)
+            .effectScenario(dispatchWithTransition = true)
+            .launchAndGetTrace()
+
+        val actualCasWithState = traces
+            .filterIsInstance<LaunchedTrace.ActionDispatched<*, *, *, *>>()
+            .mapNotNull { trace ->
+                (trace.action as? HomeAction.CompareAndSetTagEditState)?.let { casAction ->
+                    casAction to (trace.current as HomeUiState.Success).tagEditState
+                }
+            }
+        assertThat(
+            actualCasWithState,
+            equalTo(
+                listOf(
+                    HomeAction.CompareAndSetTagEditState(current, processing) to current,
+                    HomeAction.CompareAndSetTagEditState(processing, restored) to processing,
+                )
+            )
+        )
+    }
+
     @Test
     fun `Given success with not none tagEditState, When tag Edit cancel clicked, Then update to none`() = runTest {
         genHomeReduce().test()
@@ -472,9 +518,10 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     updated: TagEditState
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
     every { this@mockk(task) } returns flowOf(
-        Result.success(
+        TagEditTaskEvent.ApplyTransition(
             TagEditStateTransition(previous, updated)
-        )
+        ),
+        TagEditTaskEvent.Finished.Success
     )
 }
 
@@ -482,7 +529,7 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     task: TagEditTask,
     throwable: Throwable
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(Result.failure(throwable))
+    every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished.Failure(throwable))
 }
 
 private fun assertUserMessageException(

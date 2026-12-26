@@ -45,10 +45,15 @@ sealed class TagEditState private constructor() {
         val to: Tag,
     ) : TagEditState(), Processable
 
+    /**
+     * @property revision Moves to the next one on every rollback. The delete sheet is hidden before the task starts, so
+     * the UI needs a different value to show a new sheet, even if it never observed [Processing] in between.
+     */
     @ExcludeFromGeneratedTestReport
     data class Delete(
         val tag: Tag,
         val usageCount: NonNegativeInt,
+        val revision: Revision = Revision(),
     ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
