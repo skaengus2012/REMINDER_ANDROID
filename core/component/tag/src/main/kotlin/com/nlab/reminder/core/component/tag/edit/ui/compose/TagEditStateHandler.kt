@@ -19,7 +19,10 @@ package com.nlab.reminder.core.component.tag.edit.ui.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
+import com.nlab.reminder.core.androidx.compose.ui.rememberUnsavedDelayedContentState
 import com.nlab.reminder.core.component.tag.edit.TagEditState
+import com.nlab.reminder.core.designsystem.component.PlaneatLoadingContent
 
 /**
  * @author Doohyun
@@ -85,7 +88,11 @@ fun TagEditStateHandler(
         }
 
         is TagEditState.Processing -> {
-            TagProcessingDialog()
+            // Most tasks finish quickly, so the loading is delayed to avoid flickering.
+            // A saved state could show the loading of the next task without the delay.
+            DelayedContent(delayTimeMillis = 500, visibleState = rememberUnsavedDelayedContentState()) {
+                PlaneatLoadingContent()
+            }
         }
     }
 }
