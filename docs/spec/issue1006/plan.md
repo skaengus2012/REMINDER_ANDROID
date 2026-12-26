@@ -27,7 +27,7 @@
 - `onFailure`에서 `current != next`이면 롤백 전이를 먼저 emit하고, 이어서 `Result.failure`를 emit한다.
 - `HomeReduce`는 바꾸지 않는다. effect 안의 `dispatch`는 상태를 바로 갱신하므로, 롤백 `CompareAndSetTagEditState`가 적용된 뒤에 실패 `Result`에서 throw한다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
-- `TagEditStateHandler`는 `Processing`에 `TagProcessingDialog`를 보인다. `FLAG_DIM_BEHIND`를 제거한 `Dialog`가 바로 입력을 차단하고, `DelayedContent(500ms)`로 감싼 `PlaneatLoading`만 늦게 보인다.
+- `TagEditStateHandler`는 `Processing`에 `TagProcessingDialog`를 보인다. `FLAG_DIM_BEHIND`를 제거한 `Dialog`가 바로 입력을 차단하고, `DelayedContent(500ms)`로 감싼 `PlaneatLoading`만 늦게 보인다. 표시 상태는 저장하지 않아(`rememberUnsavedDelayedContentState`), 화면이 다시 만들어지면 지연을 처음부터 센다.
 
 ### 알려진 사항
 - 작업이 끝나지 않으면 입력 차단도 풀리지 않는다. 지금의 작업은 모두 로컬 DB 호출이라 시간 제한을 두지 않는다.
@@ -80,3 +80,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-26 | Close the sheet before deleting, reset to None on delete failure, show a delayed loading during Processing | User |
 | 2026-12-26 | Restore a failed delete with a new `revision` and remove `TagEditTask.rollback` | PR #1012 review |
 | 2026-12-27 | Block input during Processing with a dialog (FR-8) | PR #1012 review |
+| 2026-12-27 | Do not save the loading visibility of Processing (FR-7) | PR #1012 review |

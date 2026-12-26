@@ -28,6 +28,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
+import com.nlab.reminder.core.androidx.compose.ui.rememberUnsavedDelayedContentState
 import com.nlab.reminder.core.designsystem.component.PlaneatLoading
 
 /**
@@ -48,7 +49,8 @@ internal fun TagProcessingDialog() {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) }
         Box(modifier = Modifier.size(36.dp)) {
-            DelayedContent(delayTimeMillis = 500) {
+            // A saved state could show the loading of the next task without the delay.
+            DelayedContent(delayTimeMillis = 500, visibleState = rememberUnsavedDelayedContentState()) {
                 PlaneatLoading()
             }
         }

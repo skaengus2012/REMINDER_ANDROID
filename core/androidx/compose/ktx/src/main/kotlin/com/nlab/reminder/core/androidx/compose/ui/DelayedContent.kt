@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,6 +49,13 @@ fun DelayedContent(
 @Composable
 fun rememberDelayedContentState(visible: Boolean = false): DelayedContentState =
     rememberSaveable(visible, saver = DelayedContentState.Saver()) { DelayedContentState(initial = visible) }
+
+/**
+ * A state that is not saved, so the delay starts over whenever the content enters the composition again.
+ * Use it for content which appears repeatedly, like the loading of each task.
+ */
+@Composable
+fun rememberUnsavedDelayedContentState(): DelayedContentState = remember { DelayedContentState(initial = false) }
 
 @Stable
 class DelayedContentState internal constructor(initial: Boolean) {
