@@ -49,10 +49,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
+import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentTone
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentInteractionOf
@@ -122,7 +124,7 @@ internal fun ScheduleListContentRow(
     val fieldsEnabled = editingAvailable && interaction.fieldsEnabled
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
-        infoButtonSize = ButtonSize.value,
+        infoButtonSize = resources.buttonSize.value,
         goneMargin = resources.horizontalPaddingMedium.value
     ).dp
     val lineColor = PlaneatTheme.colors.bgLine1
@@ -138,6 +140,7 @@ internal fun ScheduleListContentRow(
                 theme = theme,
                 onToggle = onCompletionToggle,
                 label = resources.completeToggleLabel,
+                resources = resources,
                 modifier = Modifier.layoutId(ContentRowSlot.Complete)
             )
             ContentTextField(
@@ -181,6 +184,7 @@ internal fun ScheduleListContentRow(
                 InfoIcon(
                     theme = theme,
                     label = resources.infoLabel,
+                    size = resources.buttonSize,
                     modifier = Modifier.layoutId(ContentRowSlot.Info)
                 )
             }
@@ -192,7 +196,7 @@ internal fun ScheduleListContentRow(
             )
         }
     ) { measurables, constraints ->
-        val buttonSizePx = ButtonSize.roundToPx()
+        val buttonSizePx = resources.buttonSize.roundToPx()
         val dataStartPx = DataStart.roundToPx()
         val textWidth = (constraints.maxWidth - dataStartPx - textEndPadding.roundToPx()).coerceAtLeast(0)
         val textConstraints = Constraints(minWidth = textWidth, maxWidth = textWidth)
@@ -208,7 +212,7 @@ internal fun ScheduleListContentRow(
         val gap = TextGap.toPx()
         val titleBox = scheduleListContentTitleBox(
             centerY = buttonSizePx / 2f,
-            minHeight = TitleMinHeight.toPx(),
+            minHeight = resources.titleMinHeight.toPx(),
             textHeight = titleField?.height?.toFloat() ?: 0f,
             firstLineHeight = titleFirstLineHeight.toFloat()
         )
@@ -239,8 +243,10 @@ internal fun ScheduleListContentRow(
 }
 
 /**
- * The View's `button_complete`: a 50 dp target drawing a 20 dp circle (15 dp padding, `fitXY`). Unchecked, a 1.5 dp
- * `content_3` ring; checked, a ring and an 11 dp dot (4.5 dp inset) in the theme point colour. No ripple (D24).
+ * The View's `button_complete`: a `schedule_checkbox_touchable_size` target drawing a circle inside its
+ * `schedule_checkbox_padding` (`fitXY`): 52 dp and a 22 dp circle in the app, which overrides the library's 50 dp.
+ * Unchecked, a `schedule_check_external_dither` `content_3` ring; checked, a ring and a dot (4.5 dp inset) in the
+ * theme point colour. No ripple (D24).
  *
  * A tap, or a TalkBack activation, calls [onToggle] with the opposite of [checked] (#965). `toggleable` also gives the
  * checkbox role, the toggle state and the disabled state; the drawing does not read [enabled], so a disabled button
@@ -253,12 +259,13 @@ private fun CompleteButton(
     theme: ScheduleListTheme,
     onToggle: (Boolean) -> Unit,
     label: String,
+    resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
 ) {
     val color = if (checked) theme.pointColor() else PlaneatTheme.colors.content3
     Box(
         modifier = modifier
-            .size(ButtonSize)
+            .size(resources.buttonSize)
             .testTag("button_complete")
             .toggleable(
                 value = checked,
@@ -271,10 +278,11 @@ private fun CompleteButton(
             .semantics { contentDescription = label }
             .drawWithCache {
                 // Built when the size or the read values change, not on every draw.
-                val strokeWidth = CheckStrokeWidth.toPx()
+                val strokeWidth = resources.checkStrokeWidth.toPx()
+                val checkSize = resources.buttonSize.toPx() - resources.checkPadding.toPx() * 2
                 val stroke = Stroke(width = strokeWidth)
-                val ringRadius = CheckSize.toPx() / 2 - strokeWidth / 2
-                val dotRadius = CheckSize.toPx() / 2 - CheckDotInset.toPx()
+                val ringRadius = checkSize / 2 - strokeWidth / 2
+                val dotRadius = checkSize / 2 - CheckDotInset.toPx()
                 onDrawBehind {
                     drawCircle(color = color, radius = ringRadius, center = center, style = stroke)
                     if (checked) drawCircle(color = color, radius = dotRadius, center = center)
@@ -291,6 +299,7 @@ private fun CompleteButton(
 private fun InfoIcon(
     theme: ScheduleListTheme,
     label: String,
+    size: Dp,
     modifier: Modifier = Modifier,
 ) {
     Image(
@@ -298,7 +307,7 @@ private fun InfoIcon(
         contentDescription = null,
         colorFilter = ColorFilter.tint(theme.pointColor()),
         modifier = modifier
-            .size(ButtonSize)
+            .size(size)
             .testTag("button_info")
             .semantics { contentDescription = label }
             .padding(InfoPadding)
@@ -327,7 +336,8 @@ private fun ScheduleDetailField(
         modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = true,
         enabled = enabled,
-        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color),
+        // The direction comes from the text, as in the other fields and the View's EditText.
+        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color, textDirection = TextDirection.Content),
     )
 }
 
@@ -352,11 +362,13 @@ private fun ContentTextField(
         modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = readOnly,
         enabled = enabled,
-        textStyle = style.copy(color = color),
+        // Paragraph direction from the text, as the View EditText (FIRST_STRONG): Latin or Hangul text stays
+        // left-aligned under an RTL layout, and "#home #work " keeps its order.
+        textStyle = style.copy(color = color, textDirection = TextDirection.Content),
         decorationBox = { innerTextField ->
             if (hint != null && text.isEmpty()) {
                 Box {
-                    Text(text = hint, style = style, color = hintColor)
+                    Text(text = hint, style = style.copy(textDirection = TextDirection.Content), color = hintColor)
                     innerTextField()
                 }
             } else {
@@ -391,6 +403,10 @@ internal fun ScheduleListTheme.pointColor(): Color = when (this) {
 @Immutable
 internal class ScheduleListContentRowResources(
     val horizontalPaddingMedium: Dp,
+    val buttonSize: Dp,
+    val checkPadding: Dp,
+    val checkStrokeWidth: Dp,
+    val titleMinHeight: Dp,
     val addNoteHint: String,
     val completeToggleLabel: String,
     val infoLabel: String,
@@ -399,12 +415,30 @@ internal class ScheduleListContentRowResources(
 @Composable
 internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowResources {
     val horizontalPaddingMedium = dimensionResource(DimenIds.horizontal_padding_medium)
+    // Resources, not constants: the app overrides some of them (schedule_checkbox_touchable_size is 52 dp there).
+    val buttonSize = dimensionResource(R.dimen.schedule_checkbox_touchable_size)
+    val checkPadding = dimensionResource(R.dimen.schedule_checkbox_padding)
+    val checkStrokeWidth = dimensionResource(R.dimen.schedule_check_external_dither)
+    val titleMinHeight = dimensionResource(R.dimen.schedule_check_size)
     val addNoteHint = stringResource(StringIds.add_note)
     val completeToggleLabel = stringResource(StringIds.content_description_complete_toggle)
     val infoLabel = stringResource(StringIds.content_description_info)
-    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel) {
+    return remember(
+        horizontalPaddingMedium,
+        buttonSize,
+        checkPadding,
+        checkStrokeWidth,
+        titleMinHeight,
+        addNoteHint,
+        completeToggleLabel,
+        infoLabel
+    ) {
         ScheduleListContentRowResources(
             horizontalPaddingMedium = horizontalPaddingMedium,
+            buttonSize = buttonSize,
+            checkPadding = checkPadding,
+            checkStrokeWidth = checkStrokeWidth,
+            titleMinHeight = titleMinHeight,
             addNoteHint = addNoteHint,
             completeToggleLabel = completeToggleLabel,
             infoLabel = infoLabel,
@@ -414,14 +448,10 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
 
 private enum class ContentRowSlot { Complete, Title, Note, Detail, Info, Line }
 
-// From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
-private val ButtonSize = 50.dp // schedule_checkbox_touchable_size
+// From the View layout. Sizes the app overrides are read as resources in rememberScheduleListContentRowResources.
 private val DataStart = 57.dp // schedule_data_start
-private val CheckSize = 20.dp // 50 dp - 2 × schedule_checkbox_padding (15 dp)
-private val CheckStrokeWidth = 1.5.dp // schedule_check_external_dither
 private val CheckDotInset = 4.5.dp
 private val InfoPadding = 11.5.dp
-private val TitleMinHeight = 22.dp // schedule_check_size
 private val TextGap = 2.dp
 private val LineMargin = 15.dp
 private val LineThickness = 0.5.dp
