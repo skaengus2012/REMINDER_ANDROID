@@ -25,13 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
-||||||| fe7a325e
-import androidx.compose.ui.graphics.Color
-=======
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
->>>>>>> origin/feature/issue953
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
