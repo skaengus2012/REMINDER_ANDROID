@@ -200,27 +200,11 @@ internal fun ScheduleListContentRow(
     // compose again.
     // Positions are in pixels from the rounded sizes the row already uses, so fraction 0 and 1 land on the same pixels
     // as the button and text starts; alphas do not depend on the unit.
-<<<<<<< HEAD
-    val geometryAt: Density.(fraction: Float) -> ScheduleListContentSelectionGeometry = remember(goneMargin) {
+    val geometryAt: Density.(fraction: Float) -> ScheduleListContentSelectionGeometry = remember(resources) {
         { fraction ->
-||||||| 6635cdf6
-    val geometry: Density.() -> ScheduleListContentSelectionGeometry = remember(goneMargin) {
-        {
-=======
-    val geometry: Density.() -> ScheduleListContentSelectionGeometry = remember(resources) {
-        {
->>>>>>> origin/feature/issue966
             scheduleListContentSelectionGeometryOf(
-<<<<<<< HEAD
                 fraction = fraction,
-                buttonSize = ButtonSize.roundToPx().toFloat(),
-||||||| 6635cdf6
-                fraction = currentSelectionFraction(),
-                buttonSize = ButtonSize.roundToPx().toFloat(),
-=======
-                fraction = currentSelectionFraction(),
                 buttonSize = resources.buttonSize.roundToPx().toFloat(),
->>>>>>> origin/feature/issue966
                 dataStart = DataStart.roundToPx().toFloat(),
                 completeShift = CompleteShift.toPx(),
                 linkCardEndPadding = goneMargin.toPx(),
@@ -269,7 +253,7 @@ internal fun ScheduleListContentRow(
                         .drawWithContent {
                             val visibleWidth = scheduleListContentCompleteVisibleWidth(
                                 completeStart = geometry().completeStart.roundToInt(),
-                                buttonSize = ButtonSize.roundToPx(),
+                                buttonSize = resources.buttonSize.roundToPx(),
                                 dataStart = DataStart.roundToPx()
                             )
                             val clip = scheduleListContentStartClip(
@@ -767,7 +751,6 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
 
 private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, LinkCard, Info, Line }
 
-<<<<<<< HEAD
 /**
  * The target link card width in pixels, written in the row's measure and read in the card's measure (#957). Not
  * snapshot state, because a write in measure would invalidate it; the card is measured again through its lambda.
@@ -776,14 +759,7 @@ private class LinkCardTargetWidth {
     var width: Int = 0
 }
 
-// From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
-private val ButtonSize = 50.dp // schedule_checkbox_touchable_size
-||||||| 6635cdf6
-// From core/component/schedulelist/src/main/res/values/dimens.xml and the View layout.
-private val ButtonSize = 50.dp // schedule_checkbox_touchable_size
-=======
 // From the View layout. Sizes the app overrides are read as resources in rememberScheduleListContentRowResources.
->>>>>>> origin/feature/issue966
 private val DataStart = 57.dp // schedule_data_start
 private val CompleteShift = 39.dp // schedule_data_start_complete_selection (96 dp) − schedule_data_start
 private val HandlePadding = 13.dp

@@ -45,7 +45,7 @@ graphics layer), so the row does not recompose every frame.
 
 ### D3. Mask over the complete button (FR-3)
 The View's `view_complete_overlay` (`bg_2`, 57 to 96 dp, row top to the line) hides the complete button as it moves
-from 7..57 dp to 46..96 dp; the button is always above the line. So the button's drawing is clipped at the data start:
+from 5..57 dp to 44..96 dp (the app's 52 dp button, #954); the button is always above the line. So the button's drawing is clipped at the data start:
 `scheduleListContentCompleteVisibleWidth(completeStart, buttonSize, dataStart)` = `dataStart − completeStart`,
 clamped to 0..buttonSize, from the same rounded start the button is placed at. The clip keeps the start side (the
 right side in RTL, from the draw scope's layout direction).
@@ -111,3 +111,4 @@ testStrategy: unit+ui
 | 2026-12-22 | D2 the dragged row counts as shown; D4 rounding as the direct centring, RTL half pixel note | Code review round 2 |
 | 2026-12-22 | D2 first-run snap and fading-side-only reads; D4 lambda wording | GitHub code and performance reviews |
 | 2026-12-22 | D2 slot composition from #955's shown rules after merging feature/issue966 | Merge of the #955 review |
+| 2026-12-26 | D3 positions with the app's 52 dp button after merging #954's device check fix | Merge of feature/issue966 |
