@@ -74,21 +74,25 @@ internal fun Modifier.scheduleListEditPressGuard(
  * change is dropped by the form's accepted values; its haptic is muted by the row while the form is not focused) and
  * it consumes the lift, so the field takes no tap: the guard clears in the lift's Initial pass and [onLongPressRelease]
  * runs after its Final pass. A press that something else took before the timeout (the list scrolled) or a cancelled
- * one does nothing more, so the scroll still flings. [onPressStart] runs on every DOWN, and [onLongPressLift] in the
- * Initial pass of a lift that will focus, before the field handles it. Only the timeout's delay is waited; no clock is
- * read. Consumes nothing. Keep the lambdas the same instances, or the gesture restarts.
+ * one does nothing more, so the scroll still flings. [onLongPressLift] runs in the Initial pass of a lift that will
+ * focus, before the field handles it; [onUnguardedLongPress] when a press that is not guarded (the form is focused)
+ * outlasts the timeout. Only the timeout's delay is waited; no clock is read. Consumes nothing. Keep the lambdas the
+ * same instances, or the gesture restarts.
  */
 internal fun Modifier.scheduleListFormPressGuard(
     shouldGuard: () -> Boolean,
     setGuarded: (Boolean) -> Unit,
-    onPressStart: () -> Unit,
     onLongPressLift: () -> Unit,
     onLongPressRelease: () -> Unit,
-): Modifier = pointerInput(shouldGuard, setGuarded, onPressStart, onLongPressLift, onLongPressRelease) {
+    onUnguardedLongPress: () -> Unit,
+): Modifier = pointerInput(shouldGuard, setGuarded, onLongPressLift, onLongPressRelease, onUnguardedLongPress) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        onPressStart()
-        if (shouldGuard().not()) return@awaitEachGesture
+        if (shouldGuard().not()) {
+            val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitAllUp(onTaken = {}) }
+            if (lifted == null) onUnguardedLongPress()
+            return@awaitEachGesture
+        }
         setGuarded(true)
         var guarded = true
         try {
