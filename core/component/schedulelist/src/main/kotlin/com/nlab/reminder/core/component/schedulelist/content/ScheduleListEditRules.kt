@@ -214,11 +214,17 @@ internal data class ScheduleListFocusScrollInput(
  * The View's list has that padding (`ScheduleListFragment`'s `updatePadding`), so its focus scroll stops the row
  * above it; the Compose list's bring-into-view counts its content padding as visible, so the area takes it in.
  *
+ * The padding is cut to what the list has room for below the row, so a row that fits but not with all the padding
+ * is still brought fully into view.
+ *
  * @param height the row's height in pixels.
  * @param bottomPadding the list's bottom scroll padding in pixels.
+ * @param viewportHeight the list's height in pixels.
  */
-internal fun scheduleListFocusScrollRect(height: Int, bottomPadding: Float): Rect =
-    Rect(left = 0f, top = 0f, right = 1f, bottom = height + bottomPadding.coerceAtLeast(0f))
+internal fun scheduleListFocusScrollRect(height: Int, bottomPadding: Int, viewportHeight: Int): Rect {
+    val padding = bottomPadding.coerceIn(0, (viewportHeight - height).coerceAtLeast(0))
+    return Rect(left = 0f, top = 0f, right = 1f, bottom = (height + padding).toFloat())
+}
 
 /**
  * Whether the focused row is brought fully into view again (the View's \`scrollToPosition\` when focus arrives, and

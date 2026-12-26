@@ -70,9 +70,10 @@ internal fun Modifier.scheduleListEditPressGuard(
  * On the DOWN, when [shouldGuard] says so, [setGuarded] turns on, so the fields' `focusProperties` refuse the focus the
  * field's long press asks for. A lift within the long-press timeout is a tap: the guard clears in the Initial pass,
  * before the field handles the lift. A lift after it is consumed in the Initial pass, so the field takes it for no
- * tap, and the guard clears only after the Final pass. Only the timeout's delay is waited; no clock is read. Keep
- * [shouldGuard] and [setGuarded] the same instances, or the gesture restarts. Consumes nothing else, so the list still
- * scrolls.
+ * tap, and the guard clears only after the Final pass. A press that something else took (the list scrolled, which
+ * already cancels the field's tap) keeps its lift, so the scroll still flings. Only the timeout's delay is waited; no
+ * clock is read. Keep [shouldGuard] and [setGuarded] the same instances, or the gesture restarts. Consumes nothing
+ * else.
  */
 internal fun Modifier.scheduleListFormPressGuard(
     shouldGuard: () -> Boolean,
@@ -83,11 +84,13 @@ internal fun Modifier.scheduleListFormPressGuard(
         if (shouldGuard().not()) return@awaitEachGesture
         setGuarded(true)
         try {
+            var taken = false
             val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                awaitAllUp(PointerEventPass.Initial)
+                awaitAllUp(onTaken = { taken = true })
             }
             if (tapped != null) return@awaitEachGesture
-            awaitAllUp(PointerEventPass.Initial).changes.forEach { change -> change.consume() }
+            val up = awaitAllUp(onTaken = { taken = true })
+            if (taken.not()) up.changes.forEach { change -> change.consume() }
             awaitPointerEvent(PointerEventPass.Final)
         } finally {
             setGuarded(false)
@@ -95,10 +98,14 @@ internal fun Modifier.scheduleListFormPressGuard(
     }
 }
 
-private suspend fun AwaitPointerEventScope.awaitAllUp(pass: PointerEventPass): PointerEvent {
-    var event: PointerEvent
-    do {
-        event = awaitPointerEvent(pass)
-    } while (event.changes.any { it.pressed })
-    return event
+/**
+ * Waits in the Initial pass for the event that lifts the last finger and returns it before the other handlers see it.
+ * [onTaken] is called when another handler consumed an event of the press before (the Final pass of each earlier one).
+ */
+private suspend fun AwaitPointerEventScope.awaitAllUp(onTaken: () -> Unit): PointerEvent {
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        if (event.changes.none { it.pressed }) return event
+        if (awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) onTaken()
+    }
 }

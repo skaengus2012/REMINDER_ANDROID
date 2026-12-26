@@ -373,7 +373,8 @@ internal fun ScheduleListLazyContent(
     // recomposes nothing.
     val imeInsets = WindowInsets.ime
     val imeTargetInsets = WindowInsets.imeAnimationTarget
-    val currentBottomScrollPaddingPx by rememberUpdatedState(with(density) { listBottomScrollPadding.toPx() })
+    // Rounded as the content padding is.
+    val currentBottomScrollPaddingPx by rememberUpdatedState(with(density) { listBottomScrollPadding.roundToPx() })
     LaunchedEffect(editController, listState, imeInsets, imeTargetInsets, density) {
         snapshotFlow { editController.focusedKey }.collectLatest { key ->
             val edit = key?.let(editController::focusScrollTarget) ?: return@collectLatest
@@ -399,7 +400,8 @@ internal fun ScheduleListLazyContent(
                     if (needed) {
                         val rect = scheduleListFocusScrollRect(
                             height = edit.height,
-                            bottomPadding = currentBottomScrollPaddingPx
+                            bottomPadding = currentBottomScrollPaddingPx,
+                            viewportHeight = listState.layoutInfo.viewportSize.height
                         )
                         edit.bringIntoViewRequester.bringIntoView(rect)
                     }
