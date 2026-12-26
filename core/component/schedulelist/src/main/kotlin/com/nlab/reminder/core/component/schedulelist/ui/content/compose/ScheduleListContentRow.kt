@@ -608,7 +608,8 @@ private fun ScheduleDetailField(
         modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = true,
         enabled = enabled,
-        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color),
+        // The direction comes from the text, as in the other fields and the View's EditText.
+        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color, textDirection = TextDirection.Content),
     )
 }
 
