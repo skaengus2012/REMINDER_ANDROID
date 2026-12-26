@@ -74,6 +74,7 @@ tags:
           end: 50%, 45%
           duration: 2000
       - waitForAnimationToEnd
+      - runFlow: ../common/separate_sticky_header.yaml
       - assertVisible:
           id: "(.*:id/)?container_stickyHeader"
           containsDescendants:
@@ -81,6 +82,7 @@ tags:
 - stopRecording
 - takeScreenshot: "d1_scrolled_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
 # The same header stays pinned after a rotation.
+- runFlow: ../common/separate_sticky_header.yaml
 - copyTextFrom:
     text: "(Group [0-9]+|Sub group [0-9]+-[0-9]+)"
     childOf:

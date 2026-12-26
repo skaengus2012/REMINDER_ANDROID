@@ -1,0 +1,19 @@
+# Moves the list a little when no pinned header is found, so the next check can find it.
+# When a header row sits flush with the top of the list, the pinned header covers it exactly, and on
+# the device run of #967 (PR #1028) the check for the pinned header failed at such a stop in both the
+# View and the Compose list, while the recording showed the header pinned. A short move puts the
+# pinned header and the row apart. The cause was read from the screen, not from the hierarchy.
+appId: com.nlab.reminder.debug
+---
+- runFlow:
+    when:
+      notVisible:
+        id: "(.*:id/)?container_stickyHeader"
+        containsDescendants:
+          - text: "(Group [0-9]+|Dummy group [0-9]+|Sub group [0-9]+-[0-9]+)"
+    commands:
+      - swipe:
+          start: 50%, 60%
+          end: 50%, 56%
+          duration: 1000
+      - waitForAnimationToEnd
