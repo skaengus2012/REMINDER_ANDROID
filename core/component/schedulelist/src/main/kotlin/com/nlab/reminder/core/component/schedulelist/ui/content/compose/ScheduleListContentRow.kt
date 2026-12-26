@@ -705,7 +705,9 @@ private fun ContentTextField(
         ScheduleListEditField.Title -> edit.title
         ScheduleListEditField.Note -> edit.note
     }
-    val textStyle = remember(style, color) { style.copy(color = color) }
+    // Paragraph direction from the text, as the View EditText (FIRST_STRONG): Latin or Hangul text stays left-aligned
+    // under an RTL layout.
+    val textStyle = remember(style, color) { style.copy(color = color, textDirection = TextDirection.Content) }
     PlaneatTextField(
         value = value,
         onValueChange = onValueChange,
@@ -714,17 +716,9 @@ private fun ContentTextField(
             .onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
         readOnly = readOnly,
         enabled = enabled,
-<<<<<<< HEAD
         textStyle = textStyle,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-||||||| cda0c433a
-        textStyle = style.copy(color = color),
-=======
-        // Paragraph direction from the text, as the View EditText (FIRST_STRONG): Latin or Hangul text stays
-        // left-aligned under an RTL layout, and "#home #work " keeps its order.
-        textStyle = style.copy(color = color, textDirection = TextDirection.Content),
->>>>>>> origin/feature/issue960
         decorationBox = { innerTextField ->
             if (hint != null && value.text.isEmpty()) {
                 Box {
