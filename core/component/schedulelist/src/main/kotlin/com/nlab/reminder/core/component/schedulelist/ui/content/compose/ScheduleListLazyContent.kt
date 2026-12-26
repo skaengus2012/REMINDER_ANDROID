@@ -49,6 +49,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContent
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailScrolledAway
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListLongPressConditionsOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFocusScrollInput
@@ -576,28 +577,23 @@ internal fun ScheduleListLazyContent(
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         // Derived, so only the start and the end of editing recompose the rows, not a move between rows.
         val listEditing by remember(editController) { derivedStateOf { editController.focusedKey != null } }
-        // Whether a long press on a row starts a drag, given whether the row has a range selection (#961): the drag
-        // passes the selection at its DOWN, the rows' press guard the live one (#950 C4).
+        // Whether a long press on a row starts a drag, given whether the row's state blocks it (#961, #962): the drag
+        // passes the state at its DOWN, a range selection or a focused detail, the rows' press guard the live range.
         val canStartLongPressWith: (Any, Boolean) -> Boolean = remember(
             dragController,
             dragSelectController,
-            swipeController
+            swipeController,
+            editController
         ) {
-            { key, rangeSelected ->
+            { key, blocked ->
                 dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
                     item = currentItems.getOrNull(currentKeys.indexOf(key)),
                     reorderIdle = dragController.reorder.isIdle,
-                    conditions = ScheduleListContentConditions(
+                    conditions = scheduleListLongPressConditionsOf(
                         selectionMode = currentMultiSelectionEnabled,
                         listSwiping = swipeController.ownsGesture,
-<<<<<<< HEAD
-                        titleHasRangeSelection = editController.titleHasRangeSelection(key),
-                        noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                        blockedAtDown = blocked,
                         detailFocused = editController.detailFocused(key)
-=======
-                        // Either field's range: the contract blocks the long press on both alike.
-                        titleHasRangeSelection = rangeSelected
->>>>>>> origin/feature/issue961
                     )
                 )
             }
@@ -739,18 +735,10 @@ internal fun ScheduleListLazyContent(
                     )
                     .scheduleListDrag(
                         controller = { dragController },
-<<<<<<< HEAD
-                        canStartLongPress = canStartLongPress,
-                        // A range selection or a focused detail at the DOWN blocks the long press though the
-                        // field's own long press may clear it before the long press is checked (#932 contract, as
-                        // the View).
-                        blocksLongPressAtDown = editController::longPressBlockedAtDown,
-=======
                         canStartLongPress = canStartLongPressWith,
-                        // The selection at the DOWN decides (#932 contract, as the View): the field's own long press
-                        // may change it before the long press is checked.
-                        rangeSelectedAtDown = editController::hasRangeSelection,
->>>>>>> origin/feature/issue961
+                        // The state at the DOWN decides (#932 contract, as the View): a range selection or a focused
+                        // detail. A field's own long press may change either before the long press is checked.
+                        rangeSelectedAtDown = editController::longPressBlockedAtDown,
                         canStartFromHandle = { key, scrollInProgress ->
                             dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),

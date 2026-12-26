@@ -17,7 +17,9 @@ package com.nlab.reminder.core.component.schedulelist.content
 
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.data.model.LinkMetadata
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.kotlin.toNonBlankString
+import kotlinx.coroutines.test.TestScope
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
@@ -61,6 +63,41 @@ class ScheduleListDragStartTest {
         assertThat(canStart(conditions = ScheduleListContentConditions(noteHasRangeSelection = true)), equalTo(false))
         assertThat(canStart(conditions = ScheduleListContentConditions(detailFocused = true)), equalTo(false))
     }
+
+    @Test
+    fun `Given the detail focused at the DOWN, When the focus moves before the long press, Then no drag starts`() {
+        val controller = ScheduleListEditController(scope = TestScope(), onSave = {})
+        val edit = controller.attach(key = KEY, id = ScheduleId(1), title = "title", note = "", tags = emptyList())
+        edit.onRowFocusChanged(focused = true)
+        edit.onDetailViewFocusChanged(focused = true)
+        val blockedAtDown = controller.longPressBlockedAtDown(KEY)
+
+        // A field's own long press, on the same timeout, takes the focus first.
+        edit.onDetailViewFocusChanged(focused = false)
+        edit.onFieldFocusChanged(ScheduleListEditField.Note, focused = true)
+
+        assertThat(canStart(conditions = longPressConditions(controller, blockedAtDown)), equalTo(false))
+    }
+
+    @Test
+    fun `Given the title focused with a cursor only at the DOWN, When long pressed, Then a drag starts`() {
+        val controller = ScheduleListEditController(scope = TestScope(), onSave = {})
+        val edit = controller.attach(key = KEY, id = ScheduleId(1), title = "title", note = "", tags = emptyList())
+        edit.onRowFocusChanged(focused = true)
+        edit.onFieldFocusChanged(ScheduleListEditField.Title, focused = true)
+
+        val blockedAtDown = controller.longPressBlockedAtDown(KEY)
+
+        assertThat(canStart(conditions = longPressConditions(controller, blockedAtDown)), equalTo(true))
+    }
+
+    private fun longPressConditions(controller: ScheduleListEditController, blockedAtDown: Boolean) =
+        scheduleListLongPressConditionsOf(
+            selectionMode = false,
+            listSwiping = false,
+            blockedAtDown = blockedAtDown,
+            detailFocused = controller.detailFocused(KEY)
+        )
 
     @Test
     fun `Given a completion waiting to apply, When long pressed, Then a drag still starts`() {
@@ -185,5 +222,9 @@ class ScheduleListDragStartTest {
                 )
             )
         )
+    }
+
+    private companion object {
+        const val KEY = 1L
     }
 }
