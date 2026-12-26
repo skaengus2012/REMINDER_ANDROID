@@ -3,10 +3,11 @@
 # tapped, selected or changed by the keyboard.
 #   1. With the field not focused, a tap on the prefix is ignored: no focus, no
 #      keyboard, no selection popups.
-#   2. Tap past the end of the text (focus, cursor at the end), then tap the prefix
-#      again: focus stays and no insertion handle opens.
+#   2. Tap past the end of the text (focus, cursor at the end), wait for its insertion
+#      handle to fade, then tap the prefix: focus stays and no popup opens.
 #   3. Select all (Ctrl+A) and delete: only the tag goes; the prefix stays as it was.
-#   4. Three more backspaces at the start of the text: the prefix still stays.
+#   4. Three more backspaces at the start of the text, with focus and keyboard checked
+#      before and after: the prefix still stays.
 # assert.yaml then checks the plan after leaving the field.
 # Copying (the prefix is not in copied text) and dragging a selection into the prefix
 # are checked by hand (method M + H). Ctrl+A needs `input keycombination` (Android 13+).
@@ -69,17 +70,21 @@ case "$before" in
 esac
 prefix="$(trim "${before%%#gamma*}")"
 [[ -n "$prefix" ]] || { echo "H5: H-TIME's details text has no timing prefix: '$before'" >&2; exit 2; }
-# The tap at the end showed the View's insertion handle, a popup that fades a few seconds
-# later, so require only that the prefix tap opens no more popups than were there.
-p_before="$(popups)"
+# The tap at the end shows the insertion handle, a popup that fades a few seconds later.
+# Wait for it to go (at most 6 s), so a handle opened by the prefix tap cannot hide behind it.
+waited=0
+while :; do
+  p="$(popups)"
+  [[ "$p" != 0 ]] || break
+  [[ $waited -lt 12 ]] || { echo "H5: the insertion handle from the tap at the end did not go away" >&2; exit 3; }
+  sleep 0.5
+  waited=$((waited + 1))
+done
 tap --start
 sleep 1
 f="$(focus)"; p="$(popups)"; t="$(field_text)"
 [[ "$f" == focused ]] || { echo "H5: a tap on the prefix took focus away" >&2; exit 2; }
-if [[ "$p" -gt "$p_before" ]]; then
-  echo "H5: a tap on the prefix opened a handle or selection popup ($p_before -> $p)" >&2
-  exit 2
-fi
+[[ "$p" == 0 ]] || { echo "H5: a tap on the prefix opened $p handle or selection popup(s)" >&2; exit 2; }
 [[ "$t" == "$before" ]] || { echo "H5: a tap on the prefix changed the text to '$t'" >&2; exit 2; }
 
 # 3. Select all and delete.
@@ -94,13 +99,20 @@ if [[ "$after_select_all" != "$prefix" ]]; then
   exit 2
 fi
 
-# 4. More backspaces where the tags were.
+# 4. More backspaces where the tags were. The field must still have focus and the keyboard,
+#    or the backspaces would go nowhere and prove nothing.
+f="$(focus)"; k="$(keyboard)"
+[[ "$f" == focused ]] || { echo "H5: the field lost focus after select all and delete" >&2; exit 2; }
+[[ "$k" == shown ]] || { echo "H5: the keyboard went down after select all and delete" >&2; exit 2; }
 for _ in 1 2 3; do
   "$ADB" shell input keyevent 67 || { echo "H5: input keyevent failed" >&2; exit 3; }
 done
 sleep 1
 t="$(field_text)"
 after_backspace="$(trim "$t")"
+f="$(focus)"; k="$(keyboard)"
+[[ "$f" == focused ]] || { echo "H5: the field lost focus during the backspaces" >&2; exit 2; }
+[[ "$k" == shown ]] || { echo "H5: the keyboard went down during the backspaces" >&2; exit 2; }
 if [[ "$after_backspace" != "$prefix" ]]; then
   echo "H5: after more backspaces the text is '$after_backspace', expected the prefix '$prefix'" >&2
   exit 2
