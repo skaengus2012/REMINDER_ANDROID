@@ -289,7 +289,7 @@ class TagEditStateMachineTest {
 
     /**
      * Success: processAndGet is None.
-     * Failure: processAndGet is the failure from delete.
+     * Failure: processAndGet is the failure from delete, and the state rolls back to None.
      */
     @Test
     fun `Given delete state, When try delete, Then Processing, None or failure`() = runTest {
@@ -300,6 +300,7 @@ class TagEditStateMachineTest {
             ).delete(current).run {
                 assertThat(next, equalTo(TagEditState.Processing(current)))
                 assertThat(processAndGet(), equalTo(deleteResult.map { TagEditState.None }))
+                assertThat(rollback, equalTo(TagEditState.None))
             }
         }
 

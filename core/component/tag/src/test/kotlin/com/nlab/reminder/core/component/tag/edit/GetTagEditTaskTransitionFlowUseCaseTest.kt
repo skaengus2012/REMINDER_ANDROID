@@ -134,4 +134,33 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         )
         verify(next = current, expectedSuccessTransitions = emptyList())
     }
+
+    @Test
+    fun `Given task with rollback, When failed, Then emit rollback target before failure`() = runTest {
+        // given
+        val current = genAwaitTaskSelectionState()
+        val next = TagEditState.Processing(current)
+        val rollback = TagEditState.None
+        val throwable = RuntimeException()
+        val task = TagEditTask(
+            current = current,
+            next = next,
+            processAndGet = { Result.failure(throwable) },
+            rollback = rollback
+        )
+        val expectedTransitions = listOf(
+            Result.success(TagEditStateTransition(previous = current, updated = next)),
+            Result.success(TagEditStateTransition(previous = next, updated = rollback)),
+            Result.failure(throwable)
+        )
+
+        // when
+        val actualTransitions = mutableListOf<Result<TagEditStateTransition>>()
+        backgroundScope.launch(unconfinedTestDispatcher()) {
+            getTagEditTaskTransitionFlow(task).toList(actualTransitions)
+        }
+
+        // then
+        assertThat(actualTransitions, equalTo(expectedTransitions))
+    }
 }
