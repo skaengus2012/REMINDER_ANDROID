@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -705,7 +706,14 @@ private fun ContentTextField(
         decorationBox = { innerTextField ->
             if (hint != null && value.text.isEmpty()) {
                 Box {
-                    Text(text = hint, style = style.copy(textDirection = TextDirection.Content), color = hintColor)
+                    // As wide as the field, so the text's own direction places it: a Box alone puts it at the layout's
+                    // start, the right edge under an RTL layout, where the View keeps Latin and Hangul hints left.
+                    Text(
+                        text = hint,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = style.copy(textDirection = TextDirection.Content),
+                        color = hintColor
+                    )
                     innerTextField()
                 }
             } else {

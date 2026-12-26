@@ -161,7 +161,9 @@ internal fun scheduleListSimpleEditOf(
  * Only the focused field of a row that is not dragged edits its text or selects a range. Without that, the text
  * field's own long press on another row would select a word there while the list starts a drag (#950 C4). A field
  * that is not focused still takes a cursor move (a tap places it, possibly before the focus arrives) and a change of
- * the composition only (a field that loses focus clears it; dropping that would leave the underline drawn).
+ * the composition only (a field that loses focus clears it; dropping that would leave the underline drawn). A dragged
+ * row still takes the end of a range selection (a field that loses focus collapses it), so a word its own long press
+ * selected is not left selected after the drop (#961 J2).
  *
  * @param fieldFocused this field has focus.
  * @param rowDragged the row is dragged, read at the change, not through recomposition.
@@ -175,7 +177,7 @@ internal fun scheduleListAcceptedFieldValue(
     val sameText = new.text == current.text
     return when {
         sameText && new.selection == current.selection -> new
-        rowDragged -> null
+        rowDragged -> new.takeIf { sameText && current.selection.collapsed.not() && new.selection.collapsed }
         fieldFocused -> new
         sameText && new.selection.collapsed -> new
         else -> null

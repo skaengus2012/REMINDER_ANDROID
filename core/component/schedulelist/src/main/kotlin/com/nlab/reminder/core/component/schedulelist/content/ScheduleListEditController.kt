@@ -186,6 +186,14 @@ internal class ScheduleListEditController(
      */
     fun longPressBlockedAtDown(key: Any): Boolean = hasRangeSelection(key) || detailFocused(key)
 
+    /**
+     * The row of [key] started to be dragged: a range its field's own long press selected under the finger is dropped,
+     * so it is not left selected, with its menu, after the drop (#961 J2). Its fields are disabled by the drag.
+     */
+    fun onDragStarted(key: Any) {
+        rows[key]?.collapseSelections()
+    }
+
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
         saveJobs.values.forEach { it.cancel() }
@@ -484,6 +492,11 @@ internal class ScheduleListRowEdit(
         detailTagNames = null
         detailTypedText = null
         if (detailUserEdited) detailUserEdited = false
+    }
+
+    internal fun collapseSelections() {
+        if (title.selection.collapsed.not()) title = title.copy(selection = TextRange(title.selection.max))
+        if (note.selection.collapsed.not()) note = note.copy(selection = TextRange(note.selection.max))
     }
 
     internal fun restoreTitle() {
