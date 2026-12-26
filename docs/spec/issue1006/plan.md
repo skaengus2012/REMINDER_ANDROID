@@ -16,7 +16,7 @@
 - FR-5: 삭제가 실패하면 삭제 바텀시트가 다시 나오고 실패를 보고한다.
 - FR-6: 삭제 바텀시트는 애니메이션과 함께 닫힌 뒤 삭제를 실행한다.
 - FR-7: `Processing`이 길어지면 loading을 보인다.
-- FR-8: `Processing` 동안 터치와 뒤로 가기를 차단한다.
+- FR-8: (Dropped 2026-12-27) `Processing` 동안의 입력 차단. 차단이 없어도 데이터와 상태에 문제가 없어 폐기했다.
 - NFR-1: 롤백을 검증하는 테스트를 둔다.
 
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
@@ -27,12 +27,12 @@
 - `onFailure`에서 `current != next`이면 롤백 전이를 먼저 emit하고, 이어서 `Result.failure`를 emit한다.
 - `HomeReduce`는 바꾸지 않는다. effect 안의 `dispatch`는 상태를 바로 갱신하므로, 롤백 `CompareAndSetTagEditState`가 적용된 뒤에 실패 `Result`에서 throw한다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
-- `TagEditStateHandler`는 `Processing`에 `TagProcessingDialog`를 보인다. `FLAG_DIM_BEHIND`를 제거한 `Dialog`가 바로 입력을 차단하고, `DelayedContent(500ms)`로 감싼 `PlaneatLoading`만 늦게 보인다. 표시 상태는 저장하지 않아(`rememberUnsavedDelayedContentState`), 화면이 다시 만들어지면 지연을 처음부터 센다.
+- `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다. 표시 상태는 저장하지 않아(`rememberUnsavedDelayedContentState`), 화면이 다시 만들어지면 지연을 처음부터 센다.
 
 ### 알려진 사항
-- 작업이 끝나지 않으면 입력 차단도 풀리지 않는다. 지금의 작업은 모두 로컬 DB 호출이라 시간 제한을 두지 않는다.
+- loading은 터치를 막지 않는다. 편집은 `None`에서만 시작하므로 처리 중의 long press는 무시되고 작업이 겹치지 않는다. 화면을 이동해도 작업은 계속되며, 그 사이에 실패하면 돌아왔을 때 다이얼로그나 시트가 다시 보인다.
 - 처리 중에는 다이얼로그와 시트가 보이지 않는다. 실패하면 닫혔다가 다시 나온다.
-- 이름 변경: 복원된 다이얼로그는 `current`의 `shouldUserInputReady`를 그대로 쓰므로, 키보드가 자동으로 다시 올라오지 않는다.
+- 이름 변경: 실패로 복원된 다이얼로그에는 키보드가 다시 올라와 있었다(2026-12-27 에뮬레이터 관찰).
 
 ## Tasks
 1. 롤백 전이를 TDD로 추가한다.
@@ -58,22 +58,26 @@ testStrategy: unit+ui
 - UI QA(Maestro): debug build(`com.nlab.reminder.debug`). Home에 태그가 1개 이상 있어야 한다.
 
 ### UI QA (2026-12-26, 에뮬레이터 `Lite_API_35`, 통과)
-QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag` table의 DB trigger로, 지연은 다른 `sqlite3` 프로세스의 `BEGIN IMMEDIATE`로 만들었다.
-1. 삭제 성공: 시트가 닫히고 태그가 사라진다.
-2. 삭제 실패: 시트가 닫혔다가 다시 나오고 toast가 뜨며 태그가 남는다. 다시 삭제를 눌러 실패해도 같다.
-3. 취소 버튼, 뒤로 가기: 시트가 닫힌다.
-4. 삭제 지연: 0.2초에는 loading이 없고 약 1초에 보이며, 끝나면 사라진다.
-5. 이름 변경 실패: 입력한 텍스트를 유지한 채 다이얼로그가 복원된다.
-6. 한 프레임 안의 삭제 실패: `delete`가 바로 실패를 돌려주는 임시 빌드로 확인했다. `key(state.revision)`이 없으면 시트가 숨겨진 채로 남고, 있으면 다시 나온다.
-
-4번은 `revision` 적용 전 빌드에서 확인했고, loading 코드는 그 뒤 바뀌지 않았다.
+QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag` table의 DB trigger로 만들었다. 삭제, 이름 변경, loading은 아래 2026-12-27 QA에서 다시 확인했고, 다음 두 항목은 해당 코드(`TagDeleteBottomSheet`, `key(state.revision)`)가 바뀌지 않아 이 결과를 유지한다.
+1. 취소 버튼, 뒤로 가기: 삭제 시트가 닫힌다.
+2. 한 프레임 안의 삭제 실패: `delete`가 바로 실패를 돌려주는 임시 빌드로 확인했다. `key(state.revision)`이 없으면 시트가 숨겨진 채로 남고, 있으면 다시 나온다.
 
 ### UI QA (2026-12-27, 에뮬레이터 `Pixel_10_Pro_Fold`, 통과)
-QA 전용 applicationId의 빌드로 확인했다. 지연은 `startDelete`, `delete`, loading의 지연 시간을 늘린 임시 빌드로 만들었다.
-1. 처리 중 차단: loading 전과 후 모두 카드 터치와 뒤로 가기가 동작하지 않고, 끝나면 태그가 사라진다.
-2. 처리 중 status bar icon이 처리 전과 같게 보인다.
-3. loading이 보일 때 dark mode를 전환해 화면을 다시 만들면, loading은 지연 시간이 지난 뒤에 다시 보인다.
-4. 임시 변경 없는 빌드: 삭제 성공, 삭제 실패(시트 재표시와 toast).
+입력 차단을 제거한 최종 코드를 QA 전용 applicationId의 빌드로 확인했다.
+
+임시 변경 없는 빌드:
+1. 삭제, 이름 변경, 병합 성공: 결과가 태그 목록에 반영된다.
+2. 삭제, 이름 변경, 병합 실패: toast가 뜨고 삭제 시트, 입력한 텍스트가 남은 이름 변경 다이얼로그, 병합 다이얼로그가 각각 다시 나온다.
+
+`save`, `delete`에 8초 지연을 넣은 임시 빌드(loading 지연은 500ms 그대로):
+
+3. 삭제, 이름 변경, 병합 처리 중 약 1초에 loading이 보인다.
+4. 처리 중 태그 long press는 무시되고, 작업은 끝까지 실행된다.
+5. 삭제 중 "전체" 화면으로 이동한 사이에 실패하면, Home으로 돌아왔을 때 삭제 시트가 다시 나온다.
+
+`startDelete` 3초, `delete` 8초, loading 지연 5초의 임시 빌드:
+
+6. loading이 보일 때 다른 화면에 다녀온 뒤 다음 태그를 삭제하면, loading은 지연 없이 보이지 않는다.
 
 ## Change History
 | Date | Change | Source |
@@ -90,3 +94,4 @@ QA 전용 applicationId의 빌드로 확인했다. 지연은 `startDelete`, `del
 | 2026-12-27 | Do not save the loading visibility of Processing (FR-7) | PR #1012 review |
 | 2026-12-27 | Matched the HomeReduce rollback test description to its assertions | PR #1012 review |
 | 2026-12-27 | Recorded UI QA of the input blocking and the loading delay | PR #1012 review |
+| 2026-12-27 | Removed the input blocking (FR-8), rewrote the UI QA for the final code, and corrected the keyboard note | PR #1012 review |
