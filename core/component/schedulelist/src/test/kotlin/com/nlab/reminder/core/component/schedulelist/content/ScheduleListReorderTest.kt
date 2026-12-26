@@ -245,6 +245,7 @@ class ScheduleListReorderTest {
         val dragging = idle.startDrag(keyA)!!
         val settling = dragging.drop().reorder
         assertThat(idle.isIdle, equalTo(true))
+        assertThat(idle.isDragging, equalTo(false))
         assertThat(dragging.isIdle, equalTo(false))
         assertThat(dragging.isDragging, equalTo(true))
         assertThat(settling.isDragging, equalTo(false))
@@ -292,5 +293,32 @@ class ScheduleListReorderTest {
         val dragging = idle.startDrag(keyA)!!
         assertThat(dragging.shownKeys, sameInstance(idle.shownKeys))
         assertThat(dragging.drop().reorder.shownKeys, sameInstance(idle.shownKeys))
+    }
+
+    @Test
+    fun `Given rows that take no move, When asked, Then each is not movable`() {
+        listOf(
+            ScheduleListItem.BottomAppbarPadding,
+            ScheduleListItem.ClearableCompletedSubHeadline(completedScheduleCount = 1.toNonNegativeInt()),
+            ScheduleListItem.FooterForm(formBottomLine = FormBottomLine.Type1),
+            headline,
+            ScheduleListItem.HeadlinePadding,
+        ).forEach { item -> assertThat(isScheduleListItemMovable(item), equalTo(false)) }
+    }
+
+    @Test
+    fun `Given a drag whose row is not shown, When moved, Then it is rejected`() {
+        val dragOfA = ScheduleListReorderDrag(key = keyA, settling = false, moved = false)
+        val hidden = ScheduleListReorder(display = ScheduleListDisplay.Hidden, drag = dragOfA)
+        assertThat(hidden.move(key = keyA, targetKey = keyB), nullValue())
+        val withoutA = ScheduleListReorder(display = shown(b, c), drag = dragOfA)
+        assertThat(withoutA.move(key = keyA, targetKey = keyB), nullValue())
+    }
+
+    @Test
+    fun `Given a drag over a hidden list, When a list arrives, Then an empty order is emitted`() {
+        val dragOfA = ScheduleListReorderDrag(key = keyA, settling = false, moved = false)
+        val step = ScheduleListReorder(display = ScheduleListDisplay.Hidden, drag = dragOfA).offer(shown(a))
+        assertThat(step.effects, equalTo(listOf(EndDrag, PositionUpdate(ItemPositionUpdate(snapshot = emptyList())))))
     }
 }

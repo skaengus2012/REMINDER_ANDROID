@@ -37,6 +37,9 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.nlab.reminder.core.component.schedulelist.content.SCROLLBAR_NOT_SCROLLING
 import com.nlab.reminder.core.component.schedulelist.content.NO_SCROLLBAR_THUMB
 import com.nlab.reminder.core.component.schedulelist.content.ScrollbarItems
@@ -46,10 +49,14 @@ import com.nlab.reminder.core.component.schedulelist.content.scrollbarThumbLengt
 import com.nlab.reminder.core.component.schedulelist.content.scrollbarThumbOffset
 import com.nlab.reminder.core.component.schedulelist.content.toScrollbarVisibility
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The alpha of the scrollbar: 1 at once when a scroll moves [state], then a 250 ms linear fade that starts 300 ms
  * after the last move, as the platform scrollbar of the View list does.
+ *
+ * Each time the screen starts (first shown, back from the background), it is also 1 at once and fades 1200 ms later,
+ * as the View list shows its scrollbar for a moment when its window becomes visible.
  *
  * @author Thalys
  */
@@ -57,25 +64,34 @@ import kotlinx.coroutines.flow.collectLatest
 internal fun rememberScrollbarAlpha(state: LazyListState): State<Float> {
     // Driven inside the effect, so a scroll start or stop changes only this state, which only drawing reads.
     val alpha = remember { Animatable(0f) }
-    LaunchedEffect(state, alpha) {
-        snapshotFlow {
-            if (state.isScrollInProgress) {
-                scrollbarScrollPosition(index = state.firstVisibleItemIndex, offset = state.firstVisibleItemScrollOffset)
-            } else {
-                SCROLLBAR_NOT_SCROLLING
-            }
-        }
-            .toScrollbarVisibility()
-            .collectLatest { visible ->
-                if (visible) {
-                    alpha.snapTo(1f)
-                } else {
-                    alpha.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(durationMillis = SCROLLBAR_FADE_DURATION_MILLIS, easing = LinearEasing)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(state, alpha, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            snapshotFlow {
+                if (state.isScrollInProgress) {
+                    scrollbarScrollPosition(
+                        index = state.firstVisibleItemIndex,
+                        offset = state.firstVisibleItemScrollOffset
                     )
+                } else {
+                    SCROLLBAR_NOT_SCROLLING
                 }
             }
+                .toScrollbarVisibility(initialHideDelay = SCROLLBAR_INITIAL_HIDE_DELAY)
+                .collectLatest { visible ->
+                    if (visible) {
+                        alpha.snapTo(1f)
+                    } else {
+                        alpha.animateTo(
+                            targetValue = 0f,
+                            animationSpec = tween(
+                                durationMillis = SCROLLBAR_FADE_DURATION_MILLIS,
+                                easing = LinearEasing
+                            )
+                        )
+                    }
+                }
+        }
     }
     return alpha.asState()
 }
@@ -177,3 +193,6 @@ private class LazyListScrollbarItems : ScrollbarItems {
 }
 
 private const val SCROLLBAR_FADE_DURATION_MILLIS = 250
+
+/** Four times the hide delay, as the View list waits after its window becomes visible. */
+private val SCROLLBAR_INITIAL_HIDE_DELAY = 1200.milliseconds
