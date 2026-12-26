@@ -68,6 +68,13 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 
 4번은 `revision` 적용 전 빌드에서 확인했고, loading 코드는 그 뒤 바뀌지 않았다.
 
+### UI QA (2026-12-27, 에뮬레이터 `Pixel_10_Pro_Fold`, 통과)
+QA 전용 applicationId의 빌드로 확인했다. 지연은 `startDelete`, `delete`, loading의 지연 시간을 늘린 임시 빌드로 만들었다.
+1. 처리 중 차단: loading 전과 후 모두 카드 터치와 뒤로 가기가 동작하지 않고, 끝나면 태그가 사라진다.
+2. 처리 중 status bar icon이 처리 전과 같게 보인다.
+3. loading이 보일 때 dark mode를 전환해 화면을 다시 만들면, loading은 지연 시간이 지난 뒤에 다시 보인다.
+4. 임시 변경 없는 빌드: 삭제 성공, 삭제 실패(시트 재표시와 toast).
+
 ## Change History
 | Date | Change | Source |
 |------|--------|--------|
@@ -82,3 +89,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-27 | Block input during Processing with a dialog (FR-8) | PR #1012 review |
 | 2026-12-27 | Do not save the loading visibility of Processing (FR-7) | PR #1012 review |
 | 2026-12-27 | Matched the HomeReduce rollback test description to its assertions | PR #1012 review |
+| 2026-12-27 | Recorded UI QA of the input blocking and the loading delay | PR #1012 review |
