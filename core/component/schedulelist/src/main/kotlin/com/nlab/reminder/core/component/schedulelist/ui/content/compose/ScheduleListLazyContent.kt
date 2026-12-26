@@ -25,6 +25,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.currentStateAsState
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
+import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +110,7 @@ internal fun ScheduleListLazyContent(
     onSelectionUpdated: (SelectionUpdate) -> Unit,
     onCompletionUpdated: (CompletionUpdate) -> Unit,
     onCompletedSchedulesCleanupRequested: () -> Unit,
+    onItemPositionUpdated: (ItemPositionUpdate) -> Unit,
     listBottomScrollPadding: Dp,
     toolbarState: ScheduleListToolbarState?,
     bottomAppbarState: ScheduleListBottomAppbarState?,
@@ -110,7 +122,6 @@ internal fun ScheduleListLazyContent(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val userInteractionSync = remember(coroutineScope) { ScheduleListUserInteractionSync(scope = coroutineScope) }
-    var display by remember { mutableStateOf<ScheduleListDisplay>(ScheduleListDisplay.Hidden) }
     // Until the list shows a synced completion value, rows show the completion of their item, so completed rows never
     // flash unchecked. Asking for a sync is not enough: the value reaches the state through SyncableState's coroutines.
     var completionSynced by remember { mutableStateOf(false) }
@@ -157,38 +168,47 @@ internal fun ScheduleListLazyContent(
     val currentAdaptation by rememberUpdatedState(scheduleListItemsAdaptation)
     val currentOnSelectionUpdated by rememberUpdatedState(onSelectionUpdated)
     val currentOnCompletionUpdated by rememberUpdatedState(onCompletionUpdated)
+    val currentOnItemPositionUpdated by rememberUpdatedState(onItemPositionUpdated)
 
-    LaunchedEffect(listState, lifecycle) {
-        snapshotFlow { currentAdaptation }
-            .toScheduleListDisplays(isShown = { display is ScheduleListDisplay.Shown })
-            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
-            .flowOn(Dispatchers.Default)
-            .flowWithLifecycle(lifecycle)
-            .collect { newDisplay ->
-                // TODO #956: wait for a running drag to end before the items change, as the View list does.
+    val dragController = remember(listState, coroutineScope) {
+        ScheduleListDragController(
+            listState = listState,
+            scope = coroutineScope,
+            onShow = { previous, newDisplay ->
                 // The same display collected again (after returning from the background) needs no restore. A new
                 // replay usually brings the same items instance, so the stamp tells the two apart.
-                val previous = display as? ScheduleListDisplay.Shown
+                val previousShown = previous as? ScheduleListDisplay.Shown
                 val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
-                    previous != null &&
-                    previous.items === newDisplay.items &&
-                    previous.replayStamp == newDisplay.replayStamp
+                    previousShown != null &&
+                    previousShown.items === newDisplay.items &&
+                    previousShown.replayStamp == newDisplay.replayStamp
                 if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
                     currentTimingFormatter.releaseCache()
                 }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
-                    val index = listState.firstVisibleItemIndex
-                    val offset = listState.firstVisibleItemScrollOffset
-                    display = newDisplay
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
-                        index = index.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
-                        scrollOffset = offset
+                        index = listState.firstVisibleItemIndex.coerceAtMost(maxOf(0, newDisplay.items.lastIndex)),
+                        scrollOffset = listState.firstVisibleItemScrollOffset
                     )
-                } else {
-                    display = newDisplay
                 }
-            }
+            },
+            onPositionUpdated = { update -> currentOnItemPositionUpdated(update) }
+        )
+    }
+    DisposableEffect(dragController) {
+        onDispose { dragController.dispose() }
+    }
+
+    LaunchedEffect(dragController, lifecycle) {
+        snapshotFlow { currentAdaptation }
+            .toScheduleListDisplays(isShown = { dragController.reorder.display is ScheduleListDisplay.Shown })
+            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .flowOn(Dispatchers.Default)
+            .flowWithLifecycle(lifecycle)
+            // During a drag a new list ends the drag and waits for the drop (the View list's stopDragging); of the
+            // lists that arrive meanwhile only the latest is shown.
+            .collect(dragController::offer)
     }
 
     // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
@@ -230,7 +250,7 @@ internal fun ScheduleListLazyContent(
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     snapshotFlow {
-                        val shown = display as? ScheduleListDisplay.Shown
+                        val shown = dragController.reorder.display as? ScheduleListDisplay.Shown
                         if (shown == null) null
                         else scheduleListToolbarTitleVisible(
                             itemCount = shown.items.size,
@@ -239,7 +259,7 @@ internal fun ScheduleListLazyContent(
                     }.filterNotNull().collect { toolbarState.titleVisible = it }
                 }
                 snapshotFlow {
-                    if (display !is ScheduleListDisplay.Shown) null
+                    if (dragController.reorder.display !is ScheduleListDisplay.Shown) null
                     else listState.toolbarBackgroundAlpha()
                 }.filterNotNull().collect { toolbarState.backgroundAlpha = it }
             }
@@ -254,7 +274,7 @@ internal fun ScheduleListLazyContent(
                     targets = snapshotFlow {
                         val layoutInfo = listState.layoutInfo
                         scheduleListBottomAppbarTargetAlpha(
-                            display = display,
+                            display = dragController.reorder.display,
                             viewportHeight = layoutInfo.viewportSize.height,
                             visibleItemCount = layoutInfo.visibleItemsInfo.size,
                             canScrollForward = listState.canScrollForward
@@ -277,7 +297,7 @@ internal fun ScheduleListLazyContent(
         }
     }
 
-    val currentDisplay = display
+    val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
         val keys = currentDisplay.keys
@@ -285,35 +305,108 @@ internal fun ScheduleListLazyContent(
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-        LazyColumn(
-            modifier = modifier
-                .testTag("recyclerview_schedule")
-                .drawVerticalScrollbar(
-                    state = listState,
-                    alpha = scrollbarAlpha,
-                    color = scrollbarColor,
-                    bottomContentPadding = listBottomScrollPadding
-                ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
+        val haptic = LocalHapticFeedback.current
+        val listLifecycleState by lifecycle.currentStateAsState()
+        // The gesture is not restarted on recomposition, so it reads these through State.
+        val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
+        val currentItems by rememberUpdatedState(items)
+        val currentKeys by rememberUpdatedState(keys)
+        // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
+        val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
+        val itemContent: @Composable (item: ScheduleListItem, rowDragging: Boolean, isMirror: Boolean, Modifier) -> Unit =
+            { item, rowDragging, isMirror, itemModifier ->
                 ScheduleListLazyItem(
-                    item = items[index],
+                    item = item,
                     theme = theme,
                     horizontalPadding = horizontalPadding,
                     selectionMode = multiSelectionEnabled,
                     isCompletionChecked = isCompletionChecked,
                     timingTextOf = timingTextOf,
                     titleFirstLineHeight = titleFirstLineHeight,
+                    rowDragging = rowDragging,
+                    listDragging = listDragging,
+                    isMirror = isMirror,
                     contentRowResources = contentRowResources,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = Modifier.animateItem()
+                    modifier = itemModifier
                 )
+            }
+
+        if (dragController.reorder.isDragging) {
+            LaunchedEffect(dragController) {
+                // After each measure, so a move is checked again once the last one is laid out. Finger moves are
+                // checked by the gesture itself.
+                snapshotFlow { listState.layoutInfo }
+                    .collect { dragController.moveIfNeeded() }
+            }
+        }
+
+        ScheduleListDragLayer(
+            dragController = dragController,
+            visible = listLifecycleState.isAtLeast(Lifecycle.State.STARTED),
+            mirrorContent = { draggedKey ->
+                val index = keys.indexOf(draggedKey)
+                val item = items.getOrNull(index)
+                if (item != null) itemContent(item, true, true, Modifier)
+            }
+        ) {
+            LazyColumn(
+                modifier = modifier
+                    .testTag("recyclerview_schedule")
+                    .onPlaced { dragController.listCoordinates = it }
+                    .scheduleListLongPressDrag(
+                        controller = { dragController },
+                        canStart = { key ->
+                            scheduleListCanStartLongPressDrag(
+                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                reorderIdle = dragController.reorder.isIdle,
+                                // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                            )
+                        },
+                        onStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                    )
+                    .drawVerticalScrollbar(
+                        state = listState,
+                        alpha = scrollbarAlpha,
+                        color = scrollbarColor,
+                        bottomContentPadding = listBottomScrollPadding
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+            ) {
+                items(
+                    count = items.size,
+                    key = { index -> keys[index] },
+                    contentType = { index -> scheduleListItemContentType(items[index]) }
+                ) { index ->
+                    val key = keys[index]
+                    val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
+                    if (isDragged) {
+                        // Keeps the dragged row composed when it scrolls away (#958 auto scroll, #961 edit state).
+                        val pinnableContainer = LocalPinnableContainer.current
+                        DisposableEffect(pinnableContainer) {
+                            val handle = pinnableContainer?.pin()
+                            onDispose { handle?.release() }
+                        }
+                    }
+                    itemContent(
+                        items[index],
+                        isDragged,
+                        false,
+                        if (isDragged) {
+                            Modifier
+                                .zIndex(1f)
+                                .animateItem(placementSpec = null)
+                                .scheduleListDraggedRow(
+                                    dragController = dragController,
+                                    hidden = dragController.mirrorShown
+                                )
+                        } else {
+                            Modifier.animateItem()
+                        }
+                    )
+                }
             }
         }
     }

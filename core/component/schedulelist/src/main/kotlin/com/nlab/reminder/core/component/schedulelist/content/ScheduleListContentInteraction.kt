@@ -15,6 +15,8 @@
  */
 package com.nlab.reminder.core.component.schedulelist.content
 
+import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
+
 /**
  * What is going on around one Content row, as the interaction contract of #932 reads it.
  *
@@ -96,3 +98,18 @@ internal fun scheduleListContentInteractionOf(
         clampAllowed = selectionMode.not(),
     )
 }
+
+/**
+ * Whether a long press on [item] starts a drag (#956): only a schedule row, only while no drag runs or settles, and
+ * only when the contract allows it ([ScheduleListContentInteraction.canStartLongPressDrag]: not in selection mode,
+ * no swipe, no range selection, the detail not focused).
+ *
+ * @param conditions the row's conditions; [ScheduleListContentConditions.listDragging] is taken from [reorderIdle].
+ */
+internal fun scheduleListCanStartLongPressDrag(
+    item: ScheduleListItem?,
+    reorderIdle: Boolean,
+    conditions: ScheduleListContentConditions,
+): Boolean = item is ScheduleListItem.Content
+    && reorderIdle
+    && scheduleListContentInteractionOf(conditions.copy(listDragging = false)).canStartLongPressDrag

@@ -33,6 +33,7 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 | `scheduleList:toolbarEditComplete` | Toolbar complete button shown while a list field has focus | same |
 | `all:menuSelect` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllScreen.kt` |
 | `all:menuCompletedVisibility` | All menu, show or hide completed item (popup) | same |
+| `scheduleList:dragMirror` | Compose list: the drag mirror, drawn by the app-level overlay while a plan is dragged (#956) | `core/component/schedulelist/.../ui/content/compose/ScheduleListDragOverlay.kt` |
 
 ## View ids in the schedule list
 From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
@@ -54,6 +55,8 @@ From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
 The Compose Content row (#954) tags its elements with the View ids: `layout_content`, `button_complete`,
 `edittext_title`, `edittext_note`, `edittext_detail`, `view_line`, and `button_info` while the row is focused (#961).
 The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
+While a plan is dragged (#956), the mirror is the same row inside `scheduleList:dragMirror`, with the same tags,
+and the row in the list is hidden from accessibility, so a dump shows one copy of each id: the mirror's.
 
 Notes:
 - The content mirror layout only exists while a plan is being dragged.
