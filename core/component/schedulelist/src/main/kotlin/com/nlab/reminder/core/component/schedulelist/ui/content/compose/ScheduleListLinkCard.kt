@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -111,7 +112,12 @@ internal fun ScheduleListLinkCard(
             if (title != null) {
                 Text(
                     text = title,
-                    style = PlaneatTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    // Paragraph direction from the text, as the View TextView (FIRST_STRONG): a Latin or Hangul
+                    // title stays left-aligned under an RTL layout.
+                    style = PlaneatTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        textDirection = TextDirection.Content
+                    ),
                     color = PlaneatTheme.colors.content1,
                     modifier = Modifier.layoutId(LinkCardSlot.Title)
                 )
@@ -120,7 +126,7 @@ internal fun ScheduleListLinkCard(
             // last character that fits rather than at a break opportunity.
             Text(
                 text = url,
-                style = PlaneatTheme.typography.bodySmall,
+                style = PlaneatTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                 color = PlaneatTheme.colors.content2,
                 maxLines = 1,
                 softWrap = false,
