@@ -52,8 +52,9 @@ class AllScheduleAddTest {
     }
 }
 
-private fun genAddUseCase(): AddScheduleListResourceUseCase = mockk {
-    coEvery { invoke(any(), any()) } returns Result.success(Unit)
-}
+private fun genAddUseCase(): AddScheduleListResourceUseCase =
+    mockk<AddScheduleListResourceUseCase>().also { useCase ->
+        coEvery { useCase.invoke(title = any(), note = any()) } returns Result.success(Unit)
+    }
 
 private fun genSimpleAdd(): SimpleAdd = SimpleAdd(headerKey = null, title = "title".toNonBlankString(), note = "note")
