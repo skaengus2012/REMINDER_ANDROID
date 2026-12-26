@@ -51,7 +51,11 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
+<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusScrollRect
+=======
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailScrolledAway
+>>>>>>> origin/feature/issue962
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
@@ -422,6 +426,20 @@ internal fun ScheduleListLazyContent(
             delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
             if (hostView.rootView.findFocus()?.onCheckIsTextEditor() != true) hostView.hideSoftInputFromWindow()
         }
+    }
+
+    // A focused row stays composed when it is scrolled away, and so does the detail's View with its focus (#962
+    // device check 20-2); the View list recycles the row, which ends editing. The Compose list ends it the same way.
+    LaunchedEffect(editController, listState) {
+        snapshotFlow {
+            editController.focusedKey?.takeIf { key ->
+                scheduleListDetailScrolledAway(
+                    detailFocused = editController.detailFocused(key),
+                    rowVisible = listState.layoutInfo.isVisible(key),
+                    scrolling = listState.isScrollInProgress
+                )
+            }
+        }.collect { key -> key?.let(editController::rowEdit)?.leaveDetail?.invoke() }
     }
 
     LaunchedEffect(dragController, lifecycle) {

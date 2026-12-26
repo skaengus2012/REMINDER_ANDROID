@@ -338,6 +338,12 @@ internal class ScheduleListRowEdit(
     var detailTypedText: CharSequence? by mutableStateOf(null)
         private set
 
+    /**
+     * Ends the row's editing from its detail field when the row is scrolled out of the list (#962): set by the field's
+     * View while it shows this row, null otherwise.
+     */
+    internal var leaveDetail: (() -> Unit)? = null
+
     /** Counts the times the detail must show the list's values again (a blank title restored, #962). */
     var detailResetCount: Int by mutableIntStateOf(0)
         private set
