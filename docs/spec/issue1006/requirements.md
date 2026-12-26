@@ -45,7 +45,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 |----|-------------|--------|
 | FR-1 | 태그 작업이 실패하면 작업을 시작했던 상태로 `tagEditState`를 복원하여 태그 편집을 다시 사용할 수 있어야 한다. | Body (Needs) |
 | FR-2 | 실패는 복원 후에도 사용자에게 계속 보고되어야 한다. | Body (Needs) |
-| FR-3 | 실패 시 롤백 전이(`next` -> `current`)는 예외가 throw되기 전에 적용되어야 한다. 롤백과 실패는 하나의 결과(`TagEditTaskResult.Failed`)로 전달한다. | Body (Needs), PR #1012 review |
+| FR-3 | 롤백 전이(`next` -> `current`)는 실패 결과보다 먼저 emit되어야 한다. `HomeReduce`가 실패 결과에서 throw하므로 그 뒤에 emit된 것은 적용되지 않는다. | Body (Needs) |
 | FR-4 | 위 복원은 `TagRepository.save`(이름 변경, 병합), `TagRepository.getUsageCount`(이름 변경/삭제 다이얼로그 열기), `TagRepository.delete`(삭제) 실패 모두에 적용되어야 한다. | Body (Affected operations) |
 | FR-5 | 삭제가 실패하면 삭제 바텀시트가 다시 나와야 하고 실패를 보고해야 한다. 아주 빨리 실패해도 시트가 숨겨진 채로 남지 않아야 한다. | User |
 | FR-6 | 삭제 바텀시트는 애니메이션과 함께 닫힌 뒤 삭제를 실행해야 한다. | User |
@@ -64,7 +64,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 - [ ] 처리가 지연될 때만 loading이 보인다.
 - (Dropped, FR-8) 처리 중에는 아래 화면을 조작할 수 없다.
 - [ ] 각 실패에서 사용자에게 실패가 여전히 보고된다.
-- [ ] 롤백 전이가 예외를 throw하기 전에 적용됨이 테스트로 검증된다.
+- [ ] 롤백 전이가 실패 결과보다 먼저 emit됨이 테스트로 검증된다.
 - [ ] 롤백 상태를 단언하는 테스트가 추가되어 회귀 시 실패한다.
 
 ## Impact
@@ -103,3 +103,4 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | 2026-12-27 | Added FR-8 (block input during Processing) | PR #1012 review |
 | 2026-12-27 | Dropped FR-8 (input blocking during Processing) | PR #1012 review |
 | 2026-12-27 | Deliver the rollback and the failure as one result (FR-3) | PR #1012 review |
+| 2026-12-27 | Emit the rollback as a state change before the failure again (FR-3) | PR #1012 review |

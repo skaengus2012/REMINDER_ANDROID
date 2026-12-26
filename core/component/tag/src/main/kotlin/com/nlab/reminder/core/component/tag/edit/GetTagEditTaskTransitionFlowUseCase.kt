@@ -28,9 +28,10 @@ import javax.inject.Inject
  * - If the current and next states differ, emits [TagEditTaskResult.Changed] from `current` to `next`.
  * - Then performs the processing via [TagEditTask.processAndGet], and:
  *    - If the resulting state is different from `next`, emits another [TagEditTaskResult.Changed].
- *    - If an error occurs during processing, emits [TagEditTaskResult.Failed] containing the exception and the
- *      rollback transition from `next` back to `current`. The rollback is `null` if they do not differ.
- *      The state to go back to is decided by [rollback] of `current`.
+ *    - If an error occurs during processing, emits [TagEditTaskResult.Changed] containing the rollback transition
+ *      from `next` back to `current` (only if they differ), and then [TagEditTaskResult.Failed] containing the
+ *      exception. The state to go back to is decided by [rollback] of `current`.
+ *      The rollback comes first so that collectors which stop on failure still restore the state.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
  *
@@ -39,7 +40,7 @@ import javax.inject.Inject
 @Reusable
 class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
     /**
-     * @return A cold flow that emits up to two [TagEditTaskResult] depending on the state transitions and any errors.
+     * @return A cold flow that emits up to three [TagEditTaskResult] depending on the state transitions and any errors.
      */
     operator fun invoke(task: TagEditTask): Flow<TagEditTaskResult> = flow {
         val current = task.current
@@ -54,10 +55,10 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
                 }
             }
             .onFailure { t ->
-                val rollback = if (current == next) null else {
-                    TagEditStateTransition(next, current.rollback())
+                if (current != next) {
+                    emit(TagEditTaskResult.Changed(TagEditStateTransition(next, current.rollback())))
                 }
-                emit(TagEditTaskResult.Failed(rollback = rollback, cause = t))
+                emit(TagEditTaskResult.Failed(t))
             }
     }
 }

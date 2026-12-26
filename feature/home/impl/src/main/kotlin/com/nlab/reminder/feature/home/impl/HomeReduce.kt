@@ -17,16 +17,15 @@
 package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.TagEditState
-import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
 import com.nlab.reminder.core.component.tag.edit.TagEditTaskResult
 import com.nlab.reminder.core.component.usermessage.UserMessageFactory
 import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
+import com.nlab.reminder.core.kotlinx.coroutines.flow.map
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
 import com.nlab.reminder.feature.home.impl.HomeAction.*
 import com.nlab.reminder.feature.home.impl.HomeUiState.*
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.transform
 
 internal typealias HomeReduce = Reduce<HomeAction, HomeUiState>
 
@@ -129,22 +128,18 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
 
 private fun Flow<TagEditTaskResult>.mapOrThrowCompareAndSetTagEditState(
     userMessageFactory: UserMessageFactory
-): Flow<CompareAndSetTagEditState> = transform { result ->
+): Flow<CompareAndSetTagEditState> = map { result ->
     when (result) {
         is TagEditTaskResult.Changed -> {
-            emit(CompareAndSetTagEditState(result.transition))
+            CompareAndSetTagEditState(
+                expectedState = result.transition.previous,
+                newState = result.transition.updated
+            )
         }
 
         is TagEditTaskResult.Failed -> {
-            // The state is restored first, because nothing is applied after the failure is thrown.
-            result.rollback?.let { emit(CompareAndSetTagEditState(it)) }
-            Result.failure<Unit>(result.cause)
+            Result.failure<CompareAndSetTagEditState>(result.cause)
                 .getOrThrowMessage { userMessageFactory.createExceptionSource() }
         }
     }
 }
-
-private fun CompareAndSetTagEditState(transition: TagEditStateTransition) = CompareAndSetTagEditState(
-    expectedState = transition.previous,
-    newState = transition.updated
-)

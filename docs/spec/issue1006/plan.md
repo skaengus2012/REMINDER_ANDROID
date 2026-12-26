@@ -11,7 +11,7 @@
 ## Requirements
 - FR-1: 실패하면 작업의 `current` 상태로 복원한다.
 - FR-2: 복원 후에도 실패를 보고한다(`UserMessageException` 경로와 문구 유지).
-- FR-3: 롤백 전이(`next` -> `current`)를 예외 throw 전에 적용한다. 롤백과 실패는 `TagEditTaskResult.Failed` 하나로 전달한다.
+- FR-3: 롤백 전이(`next` -> `current`)를 실패 결과보다 먼저 emit한다.
 - FR-4: `save`(이름 변경, 병합), `getUsageCount`(이름 변경/삭제 다이얼로그 열기), `delete` 실패에 모두 적용한다.
 - FR-5: 삭제가 실패하면 삭제 바텀시트가 다시 나오고 실패를 보고한다.
 - FR-6: 삭제 바텀시트는 애니메이션과 함께 닫힌 뒤 삭제를 실행한다.
@@ -24,8 +24,8 @@
 ## Architecture/Design
 - 복원할 상태는 `TagEditStateExt.kt`의 `TagEditState.rollback()`이 정한다. `Delete`는 `revision`을 1 올리고 다른 상태는 그대로 돌려준다. `else` 없는 `when`이라 타입이 추가되면 컴파일되지 않는다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
-- UseCase는 `TagEditTaskResult`(sealed)를 내보낸다. 상태 전이는 `Changed`, 실패는 롤백 전이(`current == next`이면 `null`)와 예외를 담은 `Failed` 하나다.
-- `HomeReduce`는 `Failed`를 받으면 롤백 `CompareAndSetTagEditState`를 먼저 emit한 뒤 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
+- UseCase는 `TagEditTaskResult`(sealed)를 내보낸다. 상태 전이는 `Changed`, 실패는 `Failed`다. 실패하면 `current != next`일 때 롤백 `Changed`를 먼저, 이어서 `Failed`를 emit한다.
+- `HomeReduce`는 `Changed`를 `CompareAndSetTagEditState`로 바꾸고 `Failed`에서 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
 - `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다. 표시 상태는 저장하지 않아(`rememberDelayedContentState`의 `saveable` 기본값 `false`), 화면이 다시 만들어지면 지연을 처음부터 센다. 기존의 `HomeScreen`, `AllScreen` 호출부는 `saveable = true`로 이전 동작을 유지한다.
 
@@ -36,8 +36,8 @@
 
 ## Tasks
 1. 롤백 전이를 TDD로 추가한다.
-   - `GetTagEditTaskTransitionFlowUseCaseTest`의 `Given task with next and failure` 테스트 기대값을 `next` 전이 -> 롤백을 담은 실패 순서로 바꿔 실패를 확인한다.
-   - `current == next`인 task가 실패하면 롤백 없는 실패만 emit하는 테스트를 추가한다.
+   - `GetTagEditTaskTransitionFlowUseCaseTest`의 `Given task with next and failure` 테스트 기대값을 `next` 전이 -> 롤백 전이 -> 실패 순서로 바꿔 실패를 확인한다.
+   - `current == next`인 task가 실패하면 실패만 emit하는 테스트를 추가한다.
    - `GetTagEditTaskTransitionFlowUseCase`를 수정하고 KDoc을 갱신한다.
    - **Verify**: `./gradlew :core:component:tag:test`
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
@@ -104,3 +104,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Replaced the consecutive success and failure results with the sealed `TagEditTaskResult` | PR #1012 review |
 | 2026-12-27 | Replaced `Rollbackable` with the exhaustive `TagEditState.rollback` extension | PR #1012 review |
 | 2026-12-27 | Rechecked every UI QA item on the latest code and replaced the earlier records | PR #1012 review |
+| 2026-12-27 | Removed the rollback from `Failed` and emit it as `Changed` before the failure | PR #1012 review |

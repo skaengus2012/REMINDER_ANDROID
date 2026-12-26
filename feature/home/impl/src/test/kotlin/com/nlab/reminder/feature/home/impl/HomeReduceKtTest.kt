@@ -528,9 +528,7 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     task: TagEditTask,
     throwable: Throwable
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(
-        TagEditTaskResult.Failed(rollback = null, cause = throwable)
-    )
+    every { this@mockk(task) } returns flowOf(TagEditTaskResult.Failed(throwable))
 }
 
 private fun assertUserMessageException(

@@ -40,14 +40,8 @@ sealed interface TagEditTaskResult {
     @ExcludeFromGeneratedTestReport
     data class Changed(val transition: TagEditStateTransition) : TagEditTaskResult
 
-    /**
-     * @property rollback The transition which restores the state. `null` if the task did not change the state.
-     */
     @ExcludeFromGeneratedTestReport
-    data class Failed(
-        val rollback: TagEditStateTransition?,
-        val cause: Throwable
-    ) : TagEditTaskResult
+    data class Failed(val cause: Throwable) : TagEditTaskResult
 }
 
 internal fun TagEditTask(current: TagEditState): TagEditTask = TagEditTask(current = current, next = current)

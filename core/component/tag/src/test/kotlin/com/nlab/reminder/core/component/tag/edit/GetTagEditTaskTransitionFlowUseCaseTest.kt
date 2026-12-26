@@ -97,11 +97,11 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     }
 
     /**
-     * Changed: emits next, then the failure with the rollback to current.
-     * Not changed: emits the failure without a rollback.
+     * Changed: emits next, the rollback to current, then the failure.
+     * Not changed: emits the failure only.
      */
     @Test
-    fun `Given task with failure, When invoke, Then emit failure with rollback only if changed`() = runTest {
+    fun `Given task with failure, When invoke, Then emit rollback before failure only if changed`() = runTest {
         val current = genAwaitTaskSelectionState()
         fun verify(next: TagEditState, expectedResults: (cause: Throwable) -> List<TagEditTaskResult>) {
             // given
@@ -128,16 +128,14 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
             expectedResults = { cause ->
                 listOf(
                     TagEditTaskResult.Changed(TagEditStateTransition(previous = current, updated = next)),
-                    TagEditTaskResult.Failed(
-                        rollback = TagEditStateTransition(previous = next, updated = current),
-                        cause = cause
-                    )
+                    TagEditTaskResult.Changed(TagEditStateTransition(previous = next, updated = current)),
+                    TagEditTaskResult.Failed(cause)
                 )
             }
         )
         verify(
             next = current,
-            expectedResults = { cause -> listOf(TagEditTaskResult.Failed(rollback = null, cause = cause)) }
+            expectedResults = { cause -> listOf(TagEditTaskResult.Failed(cause)) }
         )
     }
 }
