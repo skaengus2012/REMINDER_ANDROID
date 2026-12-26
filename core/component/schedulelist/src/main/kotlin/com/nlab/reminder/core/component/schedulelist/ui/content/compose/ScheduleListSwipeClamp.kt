@@ -40,10 +40,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeAnimation
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeAxis
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeController
@@ -64,10 +66,11 @@ internal val ScheduleListSwipeButtonWidth = 60.dp
 
 /**
  * The clamp behind a swiped row (#960), the View's `layout_schedule_adapter_item_content_clamp`: a details button on
- * `dark_gray1` and a delete button on `red1`, both white `BodySmall` text, sliding in from the end edge as the row
- * moves by [offset] ([scheduleListSwipeDetailsStart]). The backgrounds widen only when the row is pulled past the
- * open width. No dim (#932 D21: the View's dim is a `Space` and never draws), and no pressed look, as the View's
- * transparent buttons (the pressed colour of D24 waits for a design change after the baseline).
+ * `dark_gray1` and a delete button on `red1`, both white `BodySmall` text in the button's medium weight, sliding in
+ * from the end edge as the row moves by [offset] ([scheduleListSwipeDetailsStart]). The backgrounds widen only when
+ * the row is pulled past the open width. No dim (#932 D21: the View's dim is a `Space` and never draws), and no
+ * pressed look, as the View's transparent buttons (the pressed colour of D24 waits for a design change after the
+ * baseline).
  *
  * [offset] is read only in drawing and placement, so a moving row neither recomposes nor measures the clamp again.
  * Compose it only while the row is not closed, so TalkBack sees the buttons only when they show, as in the View.
@@ -127,6 +130,14 @@ internal fun ScheduleListSwipeClamp(
     }
 }
 
+/*
+ * The View's clamp buttons are Material3 `Button`s whose `BodySmall` style sets only the size, so the rest of the text
+ * comes from the button's own `TextAppearance.Material3.LabelLarge`: the medium weight and its 0.1 sp at 14 sp
+ * letter spacing (#960 device check 21: the View text is bolder and slightly wider).
+ */
+private val ClampButtonFontWeight = FontWeight.Medium
+private val ClampButtonLetterSpacing = 0.00714286.em
+
 /**
  * One clamp button with its background, drawn from the button's start edge [backgroundWidth] wide (it takes the
  * button's width in pixels). The background is wider than the button only when the row is pulled past the open width,
@@ -154,7 +165,10 @@ private fun ClampButton(
         Text(
             text = text,
             color = PlaneatTheme.colors.white,
-            style = PlaneatTheme.typography.bodySmall,
+            style = PlaneatTheme.typography.bodySmall.copy(
+                fontWeight = ClampButtonFontWeight,
+                letterSpacing = ClampButtonLetterSpacing
+            ),
             textAlign = TextAlign.Center
         )
     }
