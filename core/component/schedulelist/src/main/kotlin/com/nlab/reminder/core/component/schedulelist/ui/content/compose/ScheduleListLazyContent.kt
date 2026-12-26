@@ -704,12 +704,9 @@ internal fun ScheduleListLazyContent(
                     onClampDetailsClick = onClampDetailsClick,
                     onClampDeleteClick = onClampDeleteClick,
                     rowEdit = rowEdit,
-<<<<<<< HEAD
                     formEdit = formEdit,
-                    formResources = formResources
-=======
+                    formResources = formResources,
                     listEditing = listEditing
->>>>>>> origin/feature/issue962
                 )
             }
 

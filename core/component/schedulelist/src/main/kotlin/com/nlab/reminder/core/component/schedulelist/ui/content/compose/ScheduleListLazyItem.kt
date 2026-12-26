@@ -114,12 +114,9 @@ internal fun ScheduleListLazyItem(
     onClampDetailsClick: (ScheduleId) -> Unit = {},
     onClampDeleteClick: (ScheduleId) -> Unit = {},
     rowEdit: ScheduleListRowEdit? = null,
-<<<<<<< HEAD
     formEdit: ScheduleListFormEdit? = null,
     formResources: ScheduleListFormResources? = null,
-=======
     listEditing: Boolean = false,
->>>>>>> origin/feature/issue962
 ) {
     when (item) {
         is ScheduleListItem.Headline -> Headline(
