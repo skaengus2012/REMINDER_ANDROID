@@ -104,3 +104,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Review round 1: next header searched from the first visible row (a pinned index can be a frame old), one offset function with lambdas, Maestro rotation value and screenshots, note that the Compose tap check needs #954 | Code review |
 | 2026-12-22 | CI coverage: the offset function is no longer inline (Jacoco could not see inlined lines); dummy list tests for the remaining branches | CI |
 | 2026-12-22 | Review (code, performance): D5 insertion place matches the code; the overlay clips at the list top, keeps its touch node across header kinds and moves on a layer | PR review |
+| 2026-12-26 | Device runs: D1 moves the list a little when the pinned header is not found (a header row flush with the top, or the end of the list where the next header pushes the pinned header up) | Device check |
