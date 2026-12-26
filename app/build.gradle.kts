@@ -99,6 +99,7 @@ dependencies {
     debugImplementation(libs.flocon)
     debugImplementation(libs.flocon.network.core)
     debugImplementation(libs.flocon.okhttp)
+    debugImplementation(libs.flocon.tables)
     debugImplementation(libs.squeare.leakcanary)
 
     testImplementation(projects.testkit)
