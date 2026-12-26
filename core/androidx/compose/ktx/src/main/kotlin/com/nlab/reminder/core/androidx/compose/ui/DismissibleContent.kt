@@ -32,6 +32,9 @@ import androidx.compose.runtime.setValue
  * when its exit animation ends, which removes it. Calling `onDismissed` while [value] is not null
  * does nothing.
  *
+ * A null [value] always means that there is nothing to show, so [T] cannot be nullable.
+ * To show content for a value that can be null, wrap it in a non-null type.
+ *
  * @author Doohyun
  */
 @Composable
