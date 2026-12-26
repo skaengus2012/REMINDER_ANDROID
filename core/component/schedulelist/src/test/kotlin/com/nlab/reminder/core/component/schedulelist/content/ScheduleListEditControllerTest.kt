@@ -384,7 +384,6 @@ class ScheduleListEditControllerTest {
     }
 
     @Test
-<<<<<<< HEAD
     fun `Given the detail View takes focus, When read, Then the row is focused and the detail blocks swipe and drag`() = runTest {
         val controller = controller()
         val edit = controller.attach(key = KEY, id = id, title = "title", note = "", tags = listOf(genTag()))
@@ -553,7 +552,9 @@ class ScheduleListEditControllerTest {
         edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(0, 2)))
 
         assertThat(controller.longPressBlockedAtDown(KEY), equalTo(true))
-=======
+    }
+
+    @Test
     fun `Given a preview row without a list, When it is focused, Then it keeps its focus to itself and takes input`() = runTest {
         val edit = ScheduleListRowEdit(owner = null, key = KEY, id = id, title = "title", note = "", tags = emptyList())
 
@@ -666,7 +667,6 @@ class ScheduleListEditControllerTest {
         controller.isDragged = { true }
 
         assertThat(controller.row().canFocus(), equalTo(false))
->>>>>>> origin/feature/issue961
     }
 
     private companion object {
