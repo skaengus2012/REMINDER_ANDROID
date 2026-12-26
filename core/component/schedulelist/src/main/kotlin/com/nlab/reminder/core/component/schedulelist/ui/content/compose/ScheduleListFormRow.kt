@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -382,7 +383,9 @@ private fun FormTextField(
 ) {
     val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
     val currentValue = value()
-    val textStyle = remember(style, color) { style.copy(color = color) }
+    // Paragraph direction from the text, as the View EditText (FIRST_STRONG) and the Content row's fields: Latin or
+    // Hangul text stays left-aligned under an RTL layout.
+    val textStyle = remember(style, color) { style.copy(color = color, textDirection = TextDirection.Content) }
     PlaneatTextField(
         value = currentValue,
         onValueChange = onValueChange,
@@ -395,7 +398,7 @@ private fun FormTextField(
         decorationBox = { innerTextField ->
             Box {
                 if (hint != null && currentValue.text.isEmpty()) {
-                    Text(text = hint, style = style, color = hintColor)
+                    Text(text = hint, style = textStyle, color = hintColor)
                 }
                 innerTextField()
             }
