@@ -446,22 +446,31 @@ private class ScheduleListHandlePress(val key: Any, val pointerId: PointerId)
  *
  * Callbacks are read when called, so they may change between compositions without restarting the gesture.
  *
- * @param canStartLongPress whether a long press on the row of a key starts a drag.
+ * @param canStartLongPress whether a long press on the row of a key starts a drag, given whether the row had a range
+ * selection at the DOWN.
+ * @param rangeSelectedAtDown whether the row of a key has a range selection in a field, read in the `Initial` pass of
+ * the DOWN, before the row's fields see it (#961). The long press goes by this value, not by the selection when it
+ * fires: the focused field's own long press, on the same timeout, may select a word (a press on the text) or clear the
+ * selection (a press beside it) first.
  * @param canStartFromHandle whether a press on the handle of a key starts a drag; `scrollInProgress` tells whether the
  * list was scrolling when the press arrived.
  * @param scaleNeeded whether the row of a key shrinks while dragged.
  */
 internal fun Modifier.scheduleListDrag(
     controller: () -> ScheduleListDragController,
-    canStartLongPress: (key: Any) -> Boolean,
+    canStartLongPress: (key: Any, rangeSelectedAtDown: Boolean) -> Boolean,
     canStartFromHandle: (key: Any, scrollInProgress: Boolean) -> Boolean,
     scaleNeeded: (key: Any) -> Boolean,
     onStarted: () -> Unit,
+    rangeSelectedAtDown: (key: Any) -> Boolean = { false },
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         // Read before the list's scroll handles the DOWN, which stops a fling.
         val scrollingAtDown = controller().isListScrolling
+        // Read before the row's fields handle the DOWN.
+        val keyAtDown = controller().keyAt(down.position)
+        val rangeAtDown = keyAtDown?.let(rangeSelectedAtDown) == true
         // The same DOWN after the rows' Main pass, where a handle reports its press.
         val downFinal = awaitPointerEvent(PointerEventPass.Final)
         val dragController = controller()
@@ -484,7 +493,8 @@ internal fun Modifier.scheduleListDrag(
             }
             if (endedBeforeLongPress != null) return@awaitEachGesture
             val longPressKey = dragController.keyAt(down.position) ?: return@awaitEachGesture
-            if (canStartLongPress(longPressKey).not()) return@awaitEachGesture
+            val rangeSelected = if (longPressKey == keyAtDown) rangeAtDown else rangeSelectedAtDown(longPressKey)
+            if (canStartLongPress(longPressKey, rangeSelected).not()) return@awaitEachGesture
             longPressKey
         }
         if (dragController.start(key, down.position, scaleNeeded = scaleNeeded(key)).not()) return@awaitEachGesture

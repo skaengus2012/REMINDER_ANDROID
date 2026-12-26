@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
@@ -67,6 +68,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
+ * @param listEditing a row of the list is focused (#961); see `ScheduleListContentRow`.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
  * a row must keep what it shows in its parameters, not in state only the list's copy has. Side effects that belong
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
@@ -76,6 +78,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param swiping the row's clamp is not closed; the clamp is composed behind the row only then.
  * @param onClampDetailsClick a tap on the clamp's details button, with the row's schedule.
  * @param onClampDeleteClick a tap on the clamp's delete button, with the row's schedule.
+ * @param rowEdit the edit state of a Content row, kept by the list (#961); the mirror gets the dragged row's. Not
+ * null for a Content row.
  *
  * @author Thalys
  */
@@ -104,6 +108,8 @@ internal fun ScheduleListLazyItem(
     swiping: Boolean = false,
     onClampDetailsClick: (ScheduleId) -> Unit = {},
     onClampDeleteClick: (ScheduleId) -> Unit = {},
+    rowEdit: ScheduleListRowEdit? = null,
+    listEditing: Boolean = false,
 ) {
     when (item) {
         is ScheduleListItem.Headline -> Headline(
@@ -131,6 +137,16 @@ internal fun ScheduleListLazyItem(
             val selected = remember(item, isSelected) { derivedStateOf { isSelected(item) } }.value
             val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
+            val edit = checkNotNull(rowEdit) { "A Content row needs its edit state" }
+            // The list's values: an edited row keeps its typed text (#961). Only the real row takes them.
+            if (isMirror.not()) {
+                edit.syncExternal(
+                    id = schedule.id,
+                    title = schedule.title.value,
+                    note = schedule.note?.value.orEmpty(),
+                    tags = schedule.tags
+                )
+            }
             val onRowCompletionToggle: (Boolean) -> Unit = remember(schedule.id, onCompletionToggle) {
                 { targetCompleted -> onCompletionToggle(schedule.id, targetCompleted) }
             }
@@ -157,8 +173,7 @@ internal fun ScheduleListLazyItem(
                     )
                 }
                 ScheduleListContentRow(
-                    title = schedule.title.value,
-                    note = schedule.note?.value,
+                    edit = edit,
                     detailText = if (detailVisible) {
                         rememberDetailText(
                             schedule = schedule,
@@ -177,6 +192,7 @@ internal fun ScheduleListLazyItem(
                     onHandlePress = onHandlePress,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
+                    listEditing = listEditing,
                     isMirror = isMirror,
                     theme = theme,
                     titleFirstLineHeight = titleFirstLineHeight,

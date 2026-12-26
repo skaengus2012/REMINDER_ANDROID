@@ -1,0 +1,328 @@
+/*
+ * Copyright (C) 2026 The N's lab Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.nlab.reminder.core.component.schedulelist.content
+
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
+import com.nlab.reminder.core.data.model.ScheduleId
+import com.nlab.reminder.core.data.model.Tag
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * The editing of the Content rows of one list (#961): one [ScheduleListRowEdit] per row key, the row that has focus,
+ * the saves that wait for a lost focus to be confirmed, and the toolbar's Done button.
+ *
+ * The row and its drag mirror read the same [ScheduleListRowEdit], so the mirror shows the typed text (#956 D10).
+ * The real row creates its entry with [attach] and drops it with [detach]; the mirror only reads it with [rowEdit].
+ *
+ * Mirrors `ContentViewHolder` and `ScheduleListFragment`:
+ * - a row whose focus group loses focus saves [ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS] later
+ *   ([scheduleListSimpleEditOf]); focus coming back in that time cancels the save; a blank title is not saved and
+ *   comes back from the list;
+ * - [editCompleteVisible] (the toolbar's Done button) is on while a row is focused and goes off the same time after
+ *   no row is.
+ *
+ * A row that leaves the composition while it is edited saves at once (back, rotation, the list hidden), unless its
+ * key is no longer shown ([isShown]), which means its schedule is gone. Each edit session saves once.
+ *
+ * Call every function on the thread of [scope]'s dispatcher (the main thread for a UI scope).
+ *
+ * @author Thalys
+ */
+internal class ScheduleListEditController(
+    private val scope: CoroutineScope,
+    private val onSave: (SimpleEdit) -> Unit,
+) {
+    /** Whether a row key is in the shown list. */
+    var isShown: (key: Any) -> Boolean = { true }
+
+    /** Whether a row is dragged now, read when a field asks for focus or changes, not through recomposition. */
+    var isDragged: (key: Any) -> Boolean = { false }
+
+    /** Whether a long press on a row would start a drag now (the drag's own start check, #956). */
+    var canStartLongPressDrag: (key: Any) -> Boolean = { false }
+
+    private val rows = HashMap<Any, ScheduleListRowEdit>()
+    private val saveJobs = HashMap<ScheduleListRowEdit, Job>()
+    private var editCompleteHideJob: Job? = null
+
+    /** The key of the row whose focus group has focus, or null. */
+    var focusedKey: Any? by mutableStateOf(null)
+        private set
+
+    /** Whether the toolbar shows its Done button (the View's `editCompleteVisible`). */
+    var editCompleteVisible: Boolean by mutableStateOf(false)
+        private set
+
+    /** The entry of [key], or null when its row is not composed. */
+    fun rowEdit(key: Any): ScheduleListRowEdit? = rows[key]
+
+    /**
+     * A new entry for the row of [key], from the row's values. It replaces an entry a composition left behind (one
+     * that was thrown away never detaches), so a row never shares an entry another composition may detach.
+     */
+    fun attach(key: Any, id: ScheduleId, title: String, note: String, tags: List<Tag>): ScheduleListRowEdit =
+        ScheduleListRowEdit(owner = this, key = key, id = id, title = title, note = note, tags = tags)
+            .also { rows[key] = it }
+
+    /** The row of [edit] left the composition: a pending or running edit is saved at once. */
+    fun detach(edit: ScheduleListRowEdit) {
+        if (rows[edit.key] === edit) rows.remove(edit.key)
+        if (edit.detached) return
+        val wasEditing = edit.editing
+        edit.detached = true
+        saveJobs.remove(edit)?.cancel()
+        edit.savePending = false
+        edit.rowFocused = false
+        edit.focusedField = null
+        edit.pressGuarded = false
+        if (focusedKey == edit.key) {
+            focusedKey = null
+            hideEditCompleteLater()
+        }
+        if (wasEditing) confirm(edit)
+    }
+
+    /** Whether [key]'s title is focused with a selected range (the contract's range selection). */
+    fun titleHasRangeSelection(key: Any): Boolean = rows[key]?.titleHasRangeSelection() ?: false
+
+    /** Whether [key]'s note is focused with a selected range (the contract's range selection). */
+    fun noteHasRangeSelection(key: Any): Boolean = rows[key]?.noteHasRangeSelection() ?: false
+
+    /** Whether [key]'s title or note is focused with a selected range. */
+    fun hasRangeSelection(key: Any): Boolean = titleHasRangeSelection(key) || noteHasRangeSelection(key)
+
+    /**
+     * The row of [key] started to be dragged: a range its field's own long press selected under the finger is dropped,
+     * so it is not left selected, with its menu, after the drop (#961 J2). Its fields are disabled by the drag.
+     */
+    fun onDragStarted(key: Any) {
+        rows[key]?.collapseSelections()
+    }
+
+    /** Stops the waiting jobs; the list left. */
+    fun dispose() {
+        saveJobs.values.forEach { it.cancel() }
+        saveJobs.clear()
+        editCompleteHideJob?.cancel()
+    }
+
+    internal fun onRowFocusChanged(edit: ScheduleListRowEdit, focused: Boolean) {
+        if (edit.detached || edit.rowFocused == focused) return
+        edit.rowFocused = focused
+        if (focused) {
+            saveJobs.remove(edit)?.cancel()
+            edit.savePending = false
+            focusedKey = edit.key
+            editCompleteHideJob?.cancel()
+            editCompleteVisible = true
+        } else {
+            if (focusedKey == edit.key) focusedKey = null
+            edit.focusedField = null
+            edit.savePending = true
+            saveJobs[edit] = scope.launch {
+                delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
+                saveJobs.remove(edit)
+                edit.savePending = false
+                confirm(edit)
+            }
+            hideEditCompleteLater()
+        }
+    }
+
+    private fun hideEditCompleteLater() {
+        editCompleteHideJob?.cancel()
+        editCompleteHideJob = scope.launch {
+            delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
+            if (focusedKey == null) editCompleteVisible = false
+        }
+    }
+
+    private fun confirm(edit: ScheduleListRowEdit) {
+        if (isShown(edit.key).not()) return
+        val simpleEdit = scheduleListSimpleEditOf(
+            id = edit.id,
+            title = edit.title.text,
+            note = edit.note.text,
+            tagNames = edit.tags.mapTo(LinkedHashSet()) { it.name }
+        )
+        if (simpleEdit == null) edit.restoreTitle() else onSave(simpleEdit)
+    }
+}
+
+/**
+ * The edit state of one Content row (#961), kept by the list so that the row and its drag mirror show the same.
+ *
+ * [title] and [note] are the field values; [rowFocused] is whether the row's focus group has focus and
+ * [focusedField] which field has it. [noteVisible] is written by the row (its hiding waits, as the View's
+ * `collectWithHiddenDebounce`). A row of a preview has no owner and keeps focus to itself.
+ *
+ * @author Thalys
+ */
+internal class ScheduleListRowEdit(
+    private val owner: ScheduleListEditController?,
+    val key: Any,
+    id: ScheduleId,
+    title: String,
+    note: String,
+    tags: List<Tag>,
+) {
+    // Snapshot state, so a write from a composition that is thrown away is thrown away with it.
+    var id: ScheduleId by mutableStateOf(id)
+        private set
+    var tags: List<Tag> by mutableStateOf(tags)
+        private set
+    private var lastExternalTitle: String by mutableStateOf(title)
+    private var lastExternalNote: String by mutableStateOf(note)
+
+    var title: TextFieldValue by mutableStateOf(TextFieldValue(title))
+        private set
+
+    /** The note starts with the cursor at the end, as the View's first bind, so Next from the title lands there. */
+    var note: TextFieldValue by mutableStateOf(TextFieldValue(note, selection = TextRange(note.length)))
+        private set
+
+    var rowFocused: Boolean by mutableStateOf(false)
+        internal set
+
+    var focusedField: ScheduleListEditField? by mutableStateOf(null)
+        internal set
+
+    /** Whether the note shows; the row writes it. */
+    var noteVisible: Boolean by mutableStateOf(scheduleListContentNoteVisible(note = note, rowFocused = false))
+
+    /** The row's height in pixels, for the focus scroll; the real row writes it. */
+    var height: Int by mutableIntStateOf(0)
+
+    /** Brings the whole row into view; the real row attaches it, the mirror does not. */
+    val bringIntoViewRequester: BringIntoViewRequester = BringIntoViewRequester()
+
+    /** A press on the row keeps its fields from taking focus until the finger lifts (#950 C4). */
+    var pressGuarded: Boolean = false
+
+    internal var savePending: Boolean = false
+    internal var detached: Boolean = false
+
+    /** Focused, or the save of a lost focus still waits: typed text is kept. */
+    val editing: Boolean get() = rowFocused || savePending
+
+    /** Whether the fields may take focus now: not while the row is dragged or a press guard is on. */
+    fun canFocus(): Boolean = pressGuarded.not() && owner?.isDragged(key) != true
+
+    /** Whether a press at this moment should guard the fields ([scheduleListEditPressGuarded]). */
+    fun shouldGuardPress(): Boolean = scheduleListEditPressGuarded(
+        rowFocused = rowFocused,
+        canStartLongPressDrag = owner?.canStartLongPressDrag(key) == true
+    )
+
+    fun titleHasRangeSelection(): Boolean =
+        scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Title, value = title)
+
+    fun noteHasRangeSelection(): Boolean =
+        scheduleListHasRangeSelection(focused = focusedField == ScheduleListEditField.Note, value = note)
+
+    /**
+     * Takes the row's values from the list ([scheduleListSyncedFieldValue]). Writes nothing when nothing changed. It
+     * runs in the row's composition, so its reads are not observed: typing must not recompose the item around it.
+     */
+    fun syncExternal(id: ScheduleId, title: String, note: String, tags: List<Tag>): Unit =
+        Snapshot.withoutReadObservation { applyExternal(id, title, note, tags) }
+
+    private fun applyExternal(id: ScheduleId, title: String, note: String, tags: List<Tag>) {
+        if (this.id != id) this.id = id
+        if (this.tags != tags) this.tags = tags
+        if (title != lastExternalTitle) {
+            val synced = scheduleListSyncedFieldValue(
+                current = this.title,
+                lastExternal = lastExternalTitle,
+                external = title,
+                editing = editing,
+                cursorAtEnd = false
+            )
+            if (synced != this.title) this.title = synced
+            lastExternalTitle = title
+        }
+        if (note != lastExternalNote) {
+            val synced = scheduleListSyncedFieldValue(
+                current = this.note,
+                lastExternal = lastExternalNote,
+                external = note,
+                editing = editing,
+                cursorAtEnd = true
+            )
+            if (synced != this.note) this.note = synced
+            lastExternalNote = note
+        }
+    }
+
+    /**
+     * A change from the title field. Returns true when it was Enter, and focus should move to the note
+     * ([scheduleListTitleInputOf]).
+     */
+    fun onTitleValueChange(value: TextFieldValue): Boolean {
+        val accepted = acceptedValue(ScheduleListEditField.Title, title, value) ?: return false
+        val input = scheduleListTitleInputOf(old = title, new = accepted)
+        title = input.value
+        return input.moveToNote
+    }
+
+    /** A change from the note field; line breaks stay. */
+    fun onNoteValueChange(value: TextFieldValue) {
+        note = acceptedValue(ScheduleListEditField.Note, note, value) ?: return
+    }
+
+    fun onFieldFocusChanged(field: ScheduleListEditField, focused: Boolean) {
+        if (detached) return
+        if (focused) focusedField = field
+        else if (focusedField == field) focusedField = null
+    }
+
+    fun onRowFocusChanged(focused: Boolean) {
+        if (owner != null) owner.onRowFocusChanged(this, focused)
+        else rowFocused = focused
+    }
+
+    internal fun collapseSelections() {
+        if (title.selection.collapsed.not()) title = title.copy(selection = TextRange(title.selection.max))
+        if (note.selection.collapsed.not()) note = note.copy(selection = TextRange(note.selection.max))
+    }
+
+    internal fun restoreTitle() {
+        title = TextFieldValue(lastExternalTitle)
+    }
+
+    private fun acceptedValue(
+        field: ScheduleListEditField,
+        current: TextFieldValue,
+        value: TextFieldValue
+    ): TextFieldValue? = scheduleListAcceptedFieldValue(
+        current = current,
+        new = value,
+        fieldFocused = focusedField == field,
+        rowDragged = owner?.isDragged(key) == true
+    )
+}
