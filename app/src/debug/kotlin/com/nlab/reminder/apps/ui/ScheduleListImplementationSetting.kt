@@ -65,6 +65,13 @@ internal object ScheduleListImplementationSetting {
         return true
     }
 
+    /**
+     * The choice of the launch intent, else the saved choice, without saving it, so a debug screen that reads it
+     * (`ScheduleListFormDebugActivity`, #963) leaves MainActivity's choice as it was.
+     */
+    fun peek(activity: Activity): ScheduleListImplementation =
+        activity.intent.toImplementationOrNull() ?: load(activity)
+
     private fun Intent.toImplementationOrNull(): ScheduleListImplementation? {
         val value = getStringExtra(EXTRA_KEY) ?: return null
         return ScheduleListImplementation.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }

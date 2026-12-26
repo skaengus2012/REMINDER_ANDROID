@@ -2,7 +2,8 @@
 # original order comes back: uncompleted plans first, then the completed plan.
 # This flow alone cannot tell "restored" from "never moved", so gesture.sh checks
 # that A2-2 was below A2-1 before it released the touch.
-# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags. The button state is read through
+# wait_row_button_state.yaml, so the scenario runs on both lists (SCHEDULE_LIST_IMPL).
 appId: com.nlab.reminder.debug
 ---
 - waitForAnimationToEnd
@@ -14,21 +15,15 @@ appId: com.nlab.reminder.debug
     text: "A2-3"
     above:
       text: "A2-1"
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_complete"
-      selected: true
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "A2-1"
-    timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_complete"
-      selected: false
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "A2-2"
-    timeout: 5000
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "A2-1"
+      STATE: "true"
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "A2-2"
+      STATE: "false"

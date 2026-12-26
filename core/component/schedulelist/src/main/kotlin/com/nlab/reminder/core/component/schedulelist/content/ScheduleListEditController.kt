@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleAdd
 import com.nlab.reminder.core.component.schedulelist.ui.content.SimpleEdit
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.Tag
@@ -50,6 +51,13 @@ import kotlinx.coroutines.launch
  * A row that leaves the composition while it is edited saves at once (back, rotation, the list hidden), unless its
  * key is no longer shown ([isShown]), which means its schedule is gone. Each edit session saves once.
  *
+ * Forms (#963) keep a [ScheduleListFormEdit] here too, with [attachForm] and [detachForm], so they share [focusedKey],
+ * [editCompleteVisible] and the focus scroll ([focusScrollTarget]). A form that loses focus adds its plan
+ * [ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS] later ([scheduleListSimpleAddOf], `FormViewHolderDelegate`) and
+ * clears its fields; a blank title adds nothing and keeps them. A form that leaves the composition while edited adds at
+ * once, as a row saves, except on a configuration change ([isChangingConfigurations]): the View drops the typed text
+ * there, and half-typed text must not become a plan.
+ *
  * Call every function on the thread of [scope]'s dispatcher (the main thread for a UI scope).
  *
  * @author Thalys
@@ -57,6 +65,7 @@ import kotlinx.coroutines.launch
 internal class ScheduleListEditController(
     private val scope: CoroutineScope,
     private val onSave: (SimpleEdit) -> Unit,
+    private val onAdd: (SimpleAdd) -> Unit = {},
 ) {
     /** Whether a row key is in the shown list. */
     var isShown: (key: Any) -> Boolean = { true }
@@ -67,8 +76,17 @@ internal class ScheduleListEditController(
     /** Whether a long press on a row would start a drag now (the drag's own start check, #956). */
     var canStartLongPressDrag: (key: Any) -> Boolean = { false }
 
+    /** Whether the host is being recreated for a configuration change, read when a form leaves (#963). */
+    var isChangingConfigurations: () -> Boolean = { false }
+
     private val rows = HashMap<Any, ScheduleListRowEdit>()
-    private val saveJobs = HashMap<ScheduleListRowEdit, Job>()
+    private val forms = HashMap<Any, ScheduleListFormEdit>()
+
+    /**
+     * The waiting saves of rows and adds of forms, by their edit. The edits compare by identity (keep them plain
+     * classes, not data classes), so a new entry for the same key never cancels the old one's job.
+     */
+    private val saveJobs = HashMap<Any, Job>()
     private var editCompleteHideJob: Job? = null
 
     /** The key of the row whose focus group has focus, or null. */
@@ -82,6 +100,12 @@ internal class ScheduleListEditController(
     /** The entry of [key], or null when its row is not composed. */
     fun rowEdit(key: Any): ScheduleListRowEdit? = rows[key]
 
+    /** The form entry of [key], or null when its form is not composed (#963). */
+    fun formEdit(key: Any): ScheduleListFormEdit? = forms[key]
+
+    /** The row or form of [key] that the focus scroll brings into view, or null when it is not composed. */
+    fun focusScrollTarget(key: Any): ScheduleListFocusScrollTarget? = rows[key] ?: forms[key]
+
     /**
      * A new entry for the row of [key], from the row's values. It replaces an entry a composition left behind (one
      * that was thrown away never detaches), so a row never shares an entry another composition may detach.
@@ -89,6 +113,39 @@ internal class ScheduleListEditController(
     fun attach(key: Any, id: ScheduleId, title: String, note: String, tags: List<Tag>): ScheduleListRowEdit =
         ScheduleListRowEdit(owner = this, key = key, id = id, title = title, note = note, tags = tags)
             .also { rows[key] = it }
+
+    /**
+     * A new entry for the form of [key] with empty fields (#963), replacing one a composition left behind, as [attach].
+     *
+     * @param item the form's item, see [ScheduleListFormEdit.syncItem].
+     * @param newPlanTitle the title a blank title becomes when the note takes focus.
+     */
+    fun attachForm(key: Any, item: Any, newPlanTitle: String): ScheduleListFormEdit =
+        ScheduleListFormEdit(owner = this, key = key, item = item, newPlanTitle = newPlanTitle)
+            .also { forms[key] = it }
+
+    /**
+     * The form of [form] left the composition: a pending or running edit adds its plan at once, unless the host is
+     * being recreated for a configuration change (the typed text is dropped, as the View's).
+     */
+    fun detachForm(form: ScheduleListFormEdit) {
+        if (forms[form.key] === form) forms.remove(form.key)
+        if (form.detached) return
+        val wasEditing = form.editing
+        // This entry's own focus, not its key: a new entry of the same key may have the focus now.
+        val wasFocused = form.rowFocused
+        form.detached = true
+        saveJobs.remove(form)?.cancel()
+        form.savePending = false
+        form.pressGuarded = false
+        form.rowFocused = false
+        form.focusedField = null
+        if (wasFocused && focusedKey == form.key) {
+            focusedKey = null
+            hideEditCompleteLater()
+        }
+        if (wasEditing && isChangingConfigurations().not()) confirmForm(form)
+    }
 
     /** The row of [edit] left the composition: a pending or running edit is saved at once. */
     fun detach(edit: ScheduleListRowEdit) {
@@ -148,23 +205,50 @@ internal class ScheduleListEditController(
         if (edit.detached || edit.rowFocused == focused) return
         edit.rowFocused = focused
         if (focused) {
-            saveJobs.remove(edit)?.cancel()
             edit.savePending = false
-            focusedKey = edit.key
-            editCompleteHideJob?.cancel()
-            editCompleteVisible = true
+            onFocusGained(edit = edit, key = edit.key)
         } else {
-            if (focusedKey == edit.key) focusedKey = null
             edit.focusedField = null
             edit.savePending = true
-            saveJobs[edit] = scope.launch {
-                delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
-                saveJobs.remove(edit)
+            onFocusLost(edit = edit, key = edit.key) {
                 edit.savePending = false
                 confirm(edit)
             }
-            hideEditCompleteLater()
         }
+    }
+
+    internal fun onFormFocusChanged(form: ScheduleListFormEdit, focused: Boolean) {
+        if (form.detached || form.rowFocused == focused) return
+        form.rowFocused = focused
+        if (focused) {
+            form.savePending = false
+            onFocusGained(edit = form, key = form.key)
+        } else {
+            form.focusedField = null
+            form.savePending = true
+            onFocusLost(edit = form, key = form.key) {
+                form.savePending = false
+                confirmForm(form)
+            }
+        }
+    }
+
+    private fun onFocusGained(edit: Any, key: Any) {
+        saveJobs.remove(edit)?.cancel()
+        focusedKey = key
+        editCompleteHideJob?.cancel()
+        editCompleteVisible = true
+    }
+
+    /** Runs [confirm] once the lost focus has stayed lost for the confirm time. */
+    private fun onFocusLost(edit: Any, key: Any, confirm: () -> Unit) {
+        if (focusedKey == key) focusedKey = null
+        saveJobs[edit] = scope.launch {
+            delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
+            saveJobs.remove(edit)
+            confirm()
+        }
+        hideEditCompleteLater()
     }
 
     private fun hideEditCompleteLater() {
@@ -187,6 +271,17 @@ internal class ScheduleListEditController(
         edit.clearDetailEdit()
         if (simpleEdit == null) edit.restoreTitle() else onSave(simpleEdit)
     }
+
+    /**
+     * As the View: a blank title adds nothing and keeps the text; otherwise the fields clear, then the plan is
+     * added.
+     */
+    private fun confirmForm(form: ScheduleListFormEdit) {
+        if (isShown(form.key).not()) return
+        val simpleAdd = scheduleListSimpleAddOf(title = form.title.text, note = form.note.text) ?: return
+        form.clear()
+        onAdd(simpleAdd)
+    }
 }
 
 /**
@@ -205,7 +300,7 @@ internal class ScheduleListRowEdit(
     title: String,
     note: String,
     tags: List<Tag>,
-) {
+) : ScheduleListFocusScrollTarget {
     // Snapshot state, so a write from a composition that is thrown away is thrown away with it.
     var id: ScheduleId by mutableStateOf(id)
         private set
@@ -265,10 +360,10 @@ internal class ScheduleListRowEdit(
     var noteVisible: Boolean by mutableStateOf(scheduleListContentNoteVisible(note = note, rowFocused = false))
 
     /** The row's height in pixels, for the focus scroll; the real row writes it. */
-    var height: Int by mutableIntStateOf(0)
+    override var height: Int by mutableIntStateOf(0)
 
     /** Brings the whole row into view; the real row attaches it, the mirror does not. */
-    val bringIntoViewRequester: BringIntoViewRequester = BringIntoViewRequester()
+    override val bringIntoViewRequester: BringIntoViewRequester = BringIntoViewRequester()
 
     /** A press on the row keeps its fields from taking focus until the finger lifts (#950 C4). */
     var pressGuarded: Boolean = false

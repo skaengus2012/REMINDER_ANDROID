@@ -63,6 +63,11 @@ The row does not merge its semantics, so the fields stay children of `layout_con
 While a plan is dragged (#956), the mirror is the same row inside `scheduleList:dragMirror`, with the same tags,
 and the row in the list is hidden from accessibility, so a dump shows one copy of each id: the mirror's.
 
+The Compose forms (#963) use the form layout ids: the footer form is `layout_form` with the form's ids inside it
+(`image_completeDeco`, `edittext_title`, `edittext_note` while the note shows, `button_info` while the form is
+focused, `view_line1` or `view_line2`) and `view_bottomPadding` next to it while focused; an inline form has the same
+ids and no root id, as in the View. `textview_guideTitle` has no Compose element.
+
 Notes:
 - The content mirror layout only exists while a plan is being dragged.
 - `layout_form` is the footer form at the end of the list; its children use the form layout ids.

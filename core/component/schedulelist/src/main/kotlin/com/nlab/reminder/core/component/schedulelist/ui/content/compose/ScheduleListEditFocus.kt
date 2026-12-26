@@ -21,6 +21,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 
@@ -58,5 +60,70 @@ internal fun Modifier.scheduleListEditPressGuard(
         } finally {
             setGuarded(false)
         }
+    }
+}
+
+/**
+ * A form field's press while the form is not focused, as the View's form (#963 device checks, item 18): a tap focuses
+ * the field as before; a long press neither selects text nor focuses the field while it is held, and the lift after it
+ * focuses the field ([onLongPressRelease]), as the View's `EditText` takes focus on the lift.
+ *
+ * On the DOWN, when [shouldGuard] says so, [setGuarded] turns on, so the fields' `focusProperties` refuse the focus the
+ * field's own long press asks for. A lift within the long-press timeout is a tap: the guard clears in the Initial pass,
+ * before the field handles the lift. After the timeout, the field's long press has run without focus (its selection
+ * change is dropped by the form's accepted values; its haptic is muted by the row while the form is not focused) and
+ * it consumes the lift, so the field takes no tap: the guard clears in the lift's Initial pass and [onLongPressRelease]
+ * runs after its Final pass. A press that something else took before the timeout (the list scrolled) or a cancelled
+ * one does nothing more, so the scroll still flings. [onLongPressLift] runs in the Initial pass of a lift that will
+ * focus, before the field handles it; [onUnguardedLongPress] when a press that is not guarded (the form is focused)
+ * outlasts the timeout. Only the timeout's delay is waited; no clock is read. Consumes nothing. Keep the lambdas the
+ * same instances, or the gesture restarts.
+ */
+internal fun Modifier.scheduleListFormPressGuard(
+    shouldGuard: () -> Boolean,
+    setGuarded: (Boolean) -> Unit,
+    onLongPressLift: () -> Unit,
+    onLongPressRelease: () -> Unit,
+    onUnguardedLongPress: () -> Unit,
+): Modifier = pointerInput(shouldGuard, setGuarded, onLongPressLift, onLongPressRelease, onUnguardedLongPress) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (shouldGuard().not()) {
+            val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitAllUp(onTaken = {}) }
+            if (lifted == null) onUnguardedLongPress()
+            return@awaitEachGesture
+        }
+        setGuarded(true)
+        var guarded = true
+        try {
+            var taken = false
+            val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                awaitAllUp(onTaken = { taken = true })
+            }
+            if (tapped != null) return@awaitEachGesture
+            // After the timeout the field's own long press consumes every move, so only a press taken before it (a
+            // scroll) counts. A lift that is already consumed is a cancelled gesture.
+            val up = awaitAllUp(onTaken = {})
+            val focuses = taken.not() && up.changes.none { it.isConsumed }
+            if (focuses) onLongPressLift()
+            setGuarded(false)
+            guarded = false
+            awaitPointerEvent(PointerEventPass.Final)
+            if (focuses) onLongPressRelease()
+        } finally {
+            if (guarded) setGuarded(false)
+        }
+    }
+}
+
+/**
+ * Waits in the Initial pass for the event that lifts the last finger and returns it before the other handlers see it.
+ * [onTaken] is called when another handler consumed an event of the press before (the Final pass of each earlier one).
+ */
+private suspend fun AwaitPointerEventScope.awaitAllUp(onTaken: () -> Unit): PointerEvent {
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        if (event.changes.none { it.pressed }) return event
+        if (awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) onTaken()
     }
 }
