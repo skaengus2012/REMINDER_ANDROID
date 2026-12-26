@@ -126,18 +126,11 @@ import kotlin.math.roundToInt
  * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
  * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
-<<<<<<< HEAD
- * Editing (#961): title and note are always text fields (#950), read-only while the row is not focused, and take
- * their values from [edit], which the list keeps, so the drag mirror shows the typed text. The fields form one focus
- * group; the info button and the note hint show while it has focus. The detail field (#962) is the View list's field
- * in an `AndroidView` ([ScheduleListDetailField]) inside the same group. A press that could become a long-press drag
- * keeps the fields from taking focus (#950 C4).
-=======
  * Editing (#961): title and note are always text fields (#950), read-only while no row of the list is focused (see
  * [listEditing]), and take their values from [edit], which the list keeps, so the drag mirror shows the typed text.
- * The fields form one focus group; the info button and the note hint show while it has focus. The detail field joins
- * the group but takes no focus until #962. A press that could become a long-press drag keeps the fields from taking focus (#950 C4).
->>>>>>> origin/feature/issue961
+ * The fields form one focus group; the info button and the note hint show while it has focus. The detail field (#962)
+ * is the View list's field in an `AndroidView` ([ScheduleListDetailField]) inside the same group. A press that could
+ * become a long-press drag keeps the fields from taking focus (#950 C4).
  *
  * Not here yet: the link card (#966). The swipe clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
  *

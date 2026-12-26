@@ -116,13 +116,11 @@ internal class ScheduleListEditController(
     /** Whether [key]'s note is focused with a selected range (the contract's range selection). */
     fun noteHasRangeSelection(key: Any): Boolean = rows[key]?.noteHasRangeSelection() ?: false
 
-<<<<<<< HEAD
-    /** Whether [key]'s detail field has focus (the contract: swipe and drag cannot start, #962). */
-    fun detailFocused(key: Any): Boolean = rows[key]?.focusedField == ScheduleListEditField.Detail
-=======
     /** Whether [key]'s title or note is focused with a selected range. */
     fun hasRangeSelection(key: Any): Boolean = titleHasRangeSelection(key) || noteHasRangeSelection(key)
->>>>>>> origin/feature/issue961
+
+    /** Whether [key]'s detail field has focus (the contract: swipe and drag cannot start, #962). */
+    fun detailFocused(key: Any): Boolean = rows[key]?.focusedField == ScheduleListEditField.Detail
 
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
