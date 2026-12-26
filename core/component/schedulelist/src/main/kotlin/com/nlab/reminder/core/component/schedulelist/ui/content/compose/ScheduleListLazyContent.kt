@@ -52,11 +52,8 @@ import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailScrolledAway
-<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusScrollRect
-=======
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserScrollingOf
->>>>>>> origin/feature/issue962
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListLongPressConditionsOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
