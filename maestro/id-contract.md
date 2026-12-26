@@ -79,6 +79,13 @@ Notes:
 The fixtures' plan titles (`H-TAG`, `H-TIME`, `M-01`...) and tag names (`alpha`, `beta`, `gamma`)
 are part of this contract: the H and M flows find rows and check text by them.
 
+## View and Compose differences the flows must handle
+- The complete button reports its state as `selected` in the View list and as `checked` in the
+  Compose list (`toggleable` with `Role.Checkbox`). `feature/issue963` adds
+  `flows/common/wait_row_button_state.yaml` for this and B1 uses it. H6's
+  `button_complete ... selected: true` check (`flows/h/h6_prefix_refresh/assert.yaml`) has to move
+  to that subflow when the two branches meet.
+
 ## State the flows rely on
 - `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.
 - Plan titles are fixed strings per flow (`A1-1`, `B1-2`, ...), and rows are found by them.
