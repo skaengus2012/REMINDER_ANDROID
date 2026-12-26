@@ -100,10 +100,20 @@ internal fun ScheduleListDetailField(
                 currentEdit.onDetailViewFocusChanged(hasFocus)
                 if (scheduleListDetailFocusLostWhileHidden(focused = hasFocus, shown = view.isShown)) {
                     // The row's focus group still has the hidden View's focus; clearing it ends editing, which saves.
-                    // A View that lost focus leaves the keyboard up, so it is hidden here too. Both are the list's
-                    // own, the same for every row this View is reused in.
-                    focusManager.clearFocus(force = true)
-                    hostView.hideSoftInputFromWindow()
+                    // A View that lost focus leaves the keyboard up, so it is hidden here too. Posted, because the
+                    // focus may be lost inside Compose's own placement or teardown, and checked again then: a View
+                    // that left its row (reused or released) or a screen that left does nothing. The focus manager
+                    // and the host are the list's own, the same for every row this View is reused in.
+                    view.post {
+                        val stillHidden = scheduleListDetailFocusLostWhileHidden(
+                            focused = view.hasFocus(),
+                            shown = view.isShown
+                        )
+                        if (holder.edit === currentEdit && stillHidden && hostView.isAttachedToWindow) {
+                            focusManager.clearFocus(force = true)
+                            hostView.hideSoftInputFromWindow()
+                        }
+                    }
                 }
             }
             // Registered after the field's own watcher, so its fix-ups (a tag restored, a space confirmed) are done.
