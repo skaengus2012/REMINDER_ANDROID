@@ -86,16 +86,21 @@ import kotlin.math.roundToInt
  * (`layout_schedule_adapter_item_form.xml`) of the Compose list (#963).
  *
  * A dashed circle sits in the complete button's place; the title and the note start at `schedule_data_start`; a
- * line of [bottomLine] type ends the form. The fields are always text fields, read-only while the form is not focused,
- * as the Content row's (#961); they are never disabled, because the View's forms stay editable in selection mode and
- * during a drag, and a form is never dragged. The fields and the info button form one focus group; the info button
- * and the note show while it has focus, and the footer adds a 50 dp space below (hiding waits 100 ms, as the View's
- * `collectWithHiddenDebounce`). The list adds the plan when the focus leaves ([ScheduleListFormEdit]).
+ * line of [bottomLine] type ends the form. The fields are always text fields, read-only while nothing in the list is
+ * focused ([listEditing]), as the Content row's (#961); they are never disabled, because the View's forms stay
+ * editable in selection mode and during a drag, and a form is never dragged. The fields and the info button form one
+ * focus group; the info button and the note show while it has focus, and the footer adds a 50 dp space below
+ * (hiding waits 100 ms, as the View's `collectWithHiddenDebounce`). The list adds the plan when the focus leaves
+ * ([ScheduleListFormEdit]).
  *
  * Sizes come from the dimension resources the View layout uses, so the app's `schedule_checkbox_touchable_size`
  * (52 dp) applies as it does to the View form.
  *
  * @param form the form's fields and focus, kept by the list.
+ * @param listEditing a row or a form of the list is focused. The form's fields are then writable, so a tap that moves
+ * the focus from a row to the form starts its input at once and the keyboard stays up, as between rows (#961
+ * d94ca117); a read-only field would start it a frame late, after the keyboard went down. A field that is not focused
+ * still takes no typing ([ScheduleListFormEdit]'s accepted values).
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * decoration, as the Content row.
  *
@@ -106,12 +111,14 @@ internal fun ScheduleListFormRow(
     form: ScheduleListFormEdit,
     bottomLine: FormBottomLine,
     footer: Boolean,
+    listEditing: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
     resources: ScheduleListFormResources,
     modifier: Modifier = Modifier,
 ) {
     val rowFocused = form.rowFocused
+    val fieldsReadOnly = rowFocused.not() && listEditing.not()
     val noteVisible = form.noteVisible
     // The note shows with text or while the form is focused (the View's registerEditNoteVisibility). Derived, so
     // typing invalidates nothing here until the target flips; hiding waits, so moving between fields does not blink.
@@ -176,7 +183,7 @@ internal fun ScheduleListFormRow(
                     onFocusChanged = onTitleFocusChanged,
                     style = PlaneatTheme.typography.bodyLarge,
                     color = colors.content1,
-                    readOnly = rowFocused.not(),
+                    readOnly = fieldsReadOnly,
                     // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
                     keyboardOptions = TitleKeyboardOptions,
                     keyboardActions = titleKeyboardActions,
@@ -191,7 +198,7 @@ internal fun ScheduleListFormRow(
                         onFocusChanged = onNoteFocusChanged,
                         style = PlaneatTheme.typography.bodyMedium,
                         color = colors.content2,
-                        readOnly = rowFocused.not(),
+                        readOnly = fieldsReadOnly,
                         // The View's note: multi-line, so Enter inserts a line break.
                         keyboardOptions = KeyboardOptions.Default,
                         keyboardActions = KeyboardActions.Default,
