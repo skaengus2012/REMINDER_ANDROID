@@ -33,11 +33,13 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkThumbnailHeights
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailText
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
@@ -54,6 +56,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a touch press on a Content row's selection button.
  * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
+ * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
@@ -74,6 +77,7 @@ internal fun ScheduleListLazyItem(
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
+    linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
@@ -114,6 +118,19 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
+            // Only the id is captured, so the remembered lambda stays the same while the plan changes elsewhere.
+            val scheduleId = schedule.id
+            val linkCard: (@Composable (Modifier) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier ->
+                    ScheduleListLinkCard(
+                        url = link.rawLink.value,
+                        title = schedule.linkMetadata?.title?.value,
+                        imageUrl = schedule.linkMetadata?.imageUrl?.value,
+                        thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = scheduleId, width = width) },
+                        modifier = cardModifier
+                    )
+                }
+            }
             ScheduleListContentRow(
                 title = schedule.title.value,
                 note = schedule.note?.value,
@@ -131,6 +148,7 @@ internal fun ScheduleListLazyItem(
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
                 onSelectionClick = { currentOnSelectionClick(item) },
+                linkCard = linkCard,
                 rowDragging = rowDragging,
                 listDragging = listDragging,
                 isMirror = isMirror,

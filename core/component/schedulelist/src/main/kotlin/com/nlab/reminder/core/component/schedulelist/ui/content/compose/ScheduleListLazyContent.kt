@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkThumbnailHeights
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
@@ -167,6 +168,8 @@ internal fun ScheduleListLazyContent(
         )
     }
     val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Not saveable: a recreated list measures the thumbnails again, as the View's new ViewHolders do (#966).
+    val linkThumbnailHeights = remember { ScheduleListLinkThumbnailHeights<ScheduleId>() }
     // Read once for the whole list, not in every row that scrolls in.
     val context = LocalContext.current
     val timeZone = LocalTimeZone.current
@@ -208,6 +211,12 @@ internal fun ScheduleListLazyContent(
                     previousShown.replayStamp == newDisplay.replayStamp
                 if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
                     currentTimingFormatter.releaseCache()
+                    // Only for a list from outside: a drag move reorders the same ids and never comes here.
+                    linkThumbnailHeights.retain(
+                        keys = newDisplay.items.mapNotNullTo(HashSet()) { item ->
+                            (item as? ScheduleListItem.Content)?.resource?.schedule?.id
+                        }
+                    )
                 }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
@@ -357,6 +366,7 @@ internal fun ScheduleListLazyContent(
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
+                    linkThumbnailHeights = linkThumbnailHeights,
                     timingTextOf = timingTextOf,
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,

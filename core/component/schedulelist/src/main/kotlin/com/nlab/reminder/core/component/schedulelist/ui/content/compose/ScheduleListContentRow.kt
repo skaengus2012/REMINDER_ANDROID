@@ -75,6 +75,7 @@ import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContent
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionGeometry
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentTone
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentInteractionOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentLinkCardWidth
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentLineTop
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompleteAlphaOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompleteShown
@@ -110,9 +111,12 @@ import kotlin.math.roundToInt
  * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
  * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
+ * Link card (#966): [linkCard] is placed 10 dp below the last text, from the data start to the link card end of the
+ * selection geometry (at most 500 dp), and the line follows it. Unlike the other selection values, that end is read
+ * in measure, because the card width animates in the transition (#957), as the View lays out every frame.
+ *
  * Not here yet: the click of the complete button (#965), the selection transition (#957), the handle drag (#958),
- * drag-to-select (#959), swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card
- * (#966).
+ * drag-to-select (#959), swipe (#960), editing and focus (#961, #962) and detail text styling (#964).
  *
  * @param detailText the detail line as plain text; empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
@@ -127,6 +131,7 @@ import kotlin.math.roundToInt
  * [scheduleListContentSelectionFraction] of [selectionMode].
  * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
+ * @param linkCard the link card (#966) given the modifier to apply, or null when the schedule has no link.
  *
  * @author Thalys
  */
@@ -150,6 +155,7 @@ internal fun ScheduleListContentRow(
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: () -> Unit = {},
     onSelectionClick: () -> Unit = {},
+    linkCard: (@Composable (Modifier) -> Unit)? = null,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
@@ -285,6 +291,7 @@ internal fun ScheduleListContentRow(
                         .testTag("edittext_detail")
                 )
             }
+            linkCard?.invoke(Modifier.layoutId(ContentRowSlot.LinkCard))
             if (rowFocused) {
                 InfoIcon(
                     theme = theme,
@@ -323,10 +330,22 @@ internal fun ScheduleListContentRow(
             textHeight = titleField?.height?.toFloat() ?: 0f,
             firstLineHeight = titleFirstLineHeight.toFloat()
         )
-        // The bottom of the last body element; #966 adds the link card as one more step (10 dp gap).
+        // The bottom of the last body element.
         var bottom = titleBox.top + titleBox.height
         val noteTop = noteField?.let { placeable -> (bottom + gap).also { bottom = it + placeable.height } }
         val detailTop = detail?.let { placeable -> (bottom + gap).also { bottom = it + placeable.height } }
+        val linkCardPlaceable = measurables.firstOrNull { it.layoutId == ContentRowSlot.LinkCard }?.let { measurable ->
+            val linkCardWidth = scheduleListContentLinkCardWidth(
+                rowWidth = constraints.maxWidth.toFloat(),
+                dataStart = dataStartPx.toFloat(),
+                endPadding = geometry().linkCardEndPadding,
+                maxWidth = LinkCardMaxWidth.toPx()
+            ).roundToInt()
+            measurable.measure(Constraints.fixedWidth(linkCardWidth))
+        }
+        val linkCardTop = linkCardPlaceable?.let { placeable ->
+            (bottom + LinkCardGap.roundToPx()).also { bottom = it + placeable.height }
+        }
         val lineTop = scheduleListContentLineTop(
             minTop = buttonSizePx.toFloat(),
             lastTextBottom = bottom,
@@ -361,6 +380,9 @@ internal fun ScheduleListContentRow(
             titleField?.placeRelative(x = dataStartPx, y = titleBox.textTop.roundToInt())
             if (noteField != null && noteTop != null) noteField.placeRelative(x = dataStartPx, y = noteTop.roundToInt())
             if (detail != null && detailTop != null) detail.placeRelative(x = dataStartPx, y = detailTop.roundToInt())
+            if (linkCardPlaceable != null && linkCardTop != null) {
+                linkCardPlaceable.placeRelative(x = dataStartPx, y = linkCardTop.roundToInt())
+            }
             line?.placeRelative(x = dataStartPx, y = lineTop)
         }
     }
@@ -687,7 +709,7 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
     }
 }
 
-private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, Info, Line }
+private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, LinkCard, Info, Line }
 
 // From the View layout. Sizes the app overrides are read as resources in rememberScheduleListContentRowResources.
 private val DataStart = 57.dp // schedule_data_start
@@ -698,6 +720,8 @@ private val InfoPadding = 11.5.dp
 private val TextGap = 2.dp
 private val LineMargin = 15.dp
 private val LineThickness = 0.5.dp
+private val LinkCardGap = 10.dp
+private val LinkCardMaxWidth = 500.dp
 
 @ComponentPreviews
 @Composable

@@ -16,6 +16,8 @@
 
 package com.nlab.reminder.apps.di
 
+import coil.EventListener
+import com.nlab.reminder.apps.image.TimberImageEventListener
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,4 +35,7 @@ internal object DebugAppsModule {
     @Provides
     @IntoSet
     fun provideFloconOkhttpInterceptor(): Interceptor = FloconOkhttpInterceptor()
+
+    @Provides
+    fun provideImageEventListenerFactory(): EventListener.Factory = TimberImageEventListener.Factory
 }
