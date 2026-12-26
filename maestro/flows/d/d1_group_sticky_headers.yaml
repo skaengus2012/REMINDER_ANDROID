@@ -1,0 +1,117 @@
+# D1: with the debug dummy list (#967), group and sub group headers appear, the header of the
+# first visible row sticks to the top, the next header takes over while scrolling, and the
+# sticky header is still there after a rotation.
+# No screen shows header rows yet, so the flow adds plans first and then relaunches the app with
+# the `scheduleListDummy` launch argument, which spreads the plans over dummy groups.
+# Plans are added on the View list: the Compose footer form is empty until #963.
+# Screenshots and the recording are named after SCHEDULE_LIST_IMPL, so the View baseline and the
+# Compose run can be compared (#932 D12).
+appId: com.nlab.reminder.debug
+tags:
+  - baseline
+  - area-d
+---
+- launchApp:
+    clearState: true
+    arguments:
+      scheduleListImpl: view
+      scheduleListDummy: none
+- extendedWaitUntil:
+    visible:
+      id: "home:categoryAll"
+    timeout: 10000
+- runFlow: ../common/open_all.yaml
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "D1-1"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "D1-2"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "D1-3"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "D1-4"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "D1-5"
+- runFlow:
+    file: ../common/add_item.yaml
+    env:
+      TITLE: "D1-6"
+# Relaunch with the plans kept, on the list under test, with the dummy headers.
+- launchApp:
+    clearState: false
+    stopApp: true
+    arguments:
+      scheduleListImpl: "${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+      scheduleListDummy: groupHeaders
+- extendedWaitUntil:
+    visible:
+      id: "home:categoryAll"
+    timeout: 10000
+- tapOn:
+    id: "home:categoryAll"
+- extendedWaitUntil:
+    visible:
+      text: "Group 1"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: "d1_top_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+- startRecording: "d1_scroll_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+# Slow swipes, so the hand-over between headers is visible in the recording.
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 45%
+          duration: 2000
+      - waitForAnimationToEnd
+      - runFlow: ../common/separate_sticky_header.yaml
+      - assertVisible:
+          id: "(.*:id/)?container_stickyHeader"
+          containsDescendants:
+            - text: "(Group [0-9]+|Dummy group [0-9]+|Sub group [0-9]+-[0-9]+)"
+- stopRecording
+- takeScreenshot: "d1_scrolled_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+# The same header stays pinned after a rotation.
+- runFlow: ../common/separate_sticky_header.yaml
+- copyTextFrom:
+    text: "(Group [0-9]+|Sub group [0-9]+-[0-9]+)"
+    childOf:
+      id: "(.*:id/)?container_stickyHeader"
+- takeScreenshot: "d1_rotate_before_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- assertVisible:
+    id: "(.*:id/)?container_stickyHeader"
+    containsDescendants:
+      - text: ${maestro.copiedText}
+- takeScreenshot: "d1_rotate_landscape_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible:
+    id: "(.*:id/)?container_stickyHeader"
+    containsDescendants:
+      - text: ${maestro.copiedText}
+- takeScreenshot: "d1_rotate_after_${typeof SCHEDULE_LIST_IMPL === 'undefined' ? 'view' : SCHEDULE_LIST_IMPL}"
+# Compose only: a tap on the sticky header does not reach the row under it, so no field gets focus.
+# The View list lets the tap through (intended difference, #967).
+# Until #954 the Compose plan rows have no field, so this check passes either way; it starts to
+# mean something with #954 and #961. Until then, check the tap by hand on the recording.
+- runFlow:
+    when:
+      true: ${typeof SCHEDULE_LIST_IMPL !== 'undefined' && SCHEDULE_LIST_IMPL == 'compose'}
+    commands:
+      - tapOn:
+          id: "(.*:id/)?container_stickyHeader"
+      - waitForAnimationToEnd
+      - assertNotVisible:
+          id: "scheduleList:toolbarEditComplete"

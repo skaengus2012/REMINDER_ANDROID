@@ -39,7 +39,7 @@ The H2–H6, J2–J4 and M2–M3 items come from the device runs of the #949 and
 ## D. Group and sticky headers
 | ID | Behavior | Method | Source | Status |
 |----|----------|--------|--------|--------|
-| D1 | Group headers and sticky headers appear, stick and hand over the same way while scrolling. | R | - | planned (#951) |
+| D1 | Group headers and sticky headers appear, stick and hand over the same way while scrolling. | M + R | `flows/d/d1_group_sticky_headers.yaml` (debug dummy list, #967) | flow |
 
 ## E. Content item layout
 | ID | Behavior | Method | Source | Status |

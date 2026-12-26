@@ -30,6 +30,7 @@ targets=(
   "a/a1_add_items.yaml"
   "a/a2_undo_replay"
   "b/b1_completion_toggle.yaml"
+  "d/d1_group_sticky_headers.yaml"
   "i/i1_selection_mode.yaml"
   "i/i2_tap_select.yaml"
   "i/i3_drag_select"

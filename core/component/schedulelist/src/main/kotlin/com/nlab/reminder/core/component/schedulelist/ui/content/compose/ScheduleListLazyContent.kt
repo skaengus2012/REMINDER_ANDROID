@@ -19,10 +19,13 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
@@ -217,31 +221,45 @@ internal fun ScheduleListLazyContent(
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-        LazyColumn(
-            modifier = modifier
-                .testTag("recyclerview_schedule")
-                .drawVerticalScrollbar(
-                    state = listState,
-                    alpha = scrollbarAlpha,
-                    color = scrollbarColor,
-                    bottomContentPadding = listBottomScrollPadding
-                ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-                ScheduleListLazyItem(
-                    item = items[index],
-                    theme = theme,
-                    horizontalPadding = horizontalPadding,
-                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = Modifier.animateItem()
-                )
+        // Shared with the sticky header, which scrolls the list when a drag starts on it.
+        val overscrollEffect = rememberOverscrollEffect()
+        // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
+        Box(modifier = modifier.clipToBounds()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("recyclerview_schedule")
+                    .drawVerticalScrollbar(
+                        state = listState,
+                        alpha = scrollbarAlpha,
+                        color = scrollbarColor,
+                        bottomContentPadding = listBottomScrollPadding
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+                overscrollEffect = overscrollEffect,
+            ) {
+                items(
+                    count = items.size,
+                    key = { index -> keys[index] },
+                    contentType = { index -> scheduleListItemContentType(items[index]) }
+                ) { index ->
+                    ScheduleListLazyItem(
+                        item = items[index],
+                        theme = theme,
+                        horizontalPadding = horizontalPadding,
+                        onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                        modifier = Modifier.animateItem()
+                    )
+                }
             }
+            // Drawn above the list and its scrollbar, as the View list's sticky header container.
+            ScheduleListStickyHeaderOverlay(
+                items = items,
+                listState = listState,
+                overscrollEffect = overscrollEffect,
+                horizontalPadding = horizontalPadding
+            )
         }
     }
 }
