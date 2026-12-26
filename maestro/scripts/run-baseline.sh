@@ -7,6 +7,12 @@
 #   -e SCHEDULE_LIST_IMPL=compose, go to every `maestro test` call.
 # Set ANDROID_SERIAL when more than one device is connected; it is passed to adb and to
 # Maestro (`--udid`).
+#
+# On the View list some scenarios fail because of known View defects that are not a
+# baseline. They are listed below and counted as "expected failure" when they fail in the
+# assertion flow (setup, seed and gesture passed); a failure anywhere else, or on the
+# Compose list, is a real failure. An expected failure that passes is reported too.
+# Exit status: 0 when nothing but expected failures failed, 1 otherwise.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -25,7 +31,7 @@ maestro_cmd=(maestro)
 
 bash "$SCRIPT_DIR/env-record.sh" | tee "$out_dir/environment.txt"
 
-# Flow files run with `maestro test`; directories are gesture scenarios.
+# Flow files run with `maestro test`; directories are scenarios (run-scenario.sh).
 targets=(
   "a/a1_add_items.yaml"
   "a/a2_undo_replay"
@@ -35,10 +41,39 @@ targets=(
   "i/i3_drag_select"
   "j/j2_drag_edited_row"
   "j/j3_drag_other_row"
+  "h/h2_tag_confirm"
+  "h/h3_tag_backspace"
+  "h/h4_type_over_tag"
+  "h/h5_timing_prefix"
+  "h/h6_prefix_refresh"
+  "m/m2_offscreen_edit"
+  "m/m3_focus_move"
 )
+
+# Scenario name and the defect it hits on the View list.
+expected_view_failures=(
+  "h2_tag_confirm #1018"
+)
+impl=view
+for arg in "$@"; do
+  [[ "$arg" != *SCHEDULE_LIST_IMPL=compose* ]] || impl=compose
+done
+expected_defect() { # NAME: prints the defect when NAME is expected to fail on this list
+  [[ "$impl" == view ]] || return 1
+  local entry
+  for entry in "${expected_view_failures[@]}"; do
+    if [[ "${entry%% *}" == "$1" ]]; then
+      echo "${entry#* }"
+      return 0
+    fi
+  done
+  return 1
+}
 
 passed=()
 failed=()
+expected=()
+unexpected_passes=()
 for target in "${targets[@]}"; do
   name="$(basename "${target%.yaml}")"
   echo
@@ -48,9 +83,21 @@ for target in "${targets[@]}"; do
   else
     "${maestro_cmd[@]}" test --debug-output "$out_dir/$name" "$@" "$FLOWS/$target" >"$out_dir/$name.log" 2>&1
   fi
-  if [[ $? -eq 0 ]]; then
+  status=$?
+  defect=""
+  defect="$(expected_defect "$name")" || defect=""
+  if [[ $status -eq 0 ]]; then
     passed+=("$name")
-    echo "pass"
+    if [[ -n "$defect" ]]; then
+      unexpected_passes+=("$name")
+      echo "pass, but expected to fail on the View list ($defect): check whether $defect is fixed"
+    else
+      echo "pass"
+    fi
+  elif [[ -n "$defect" ]] && grep -q "^==> .*/assert\.yaml" "$out_dir/$name.log"; then
+    # run-scenario.sh prints "==> ... assert.yaml" only after setup, seed and gesture passed.
+    expected+=("$name")
+    echo "expected failure ($defect) in the assertion flow (see $out_dir/$name.log)"
   else
     failed+=("$name")
     echo "FAIL (see $out_dir/$name.log)"
@@ -58,7 +105,13 @@ for target in "${targets[@]}"; do
 done
 
 echo
-echo "passed: ${#passed[@]}  failed: ${#failed[@]}"
+echo "passed: ${#passed[@]}  expected failures: ${#expected[@]}  failed: ${#failed[@]}"
+if [[ ${#expected[@]} -gt 0 ]]; then
+  for name in "${expected[@]}"; do echo "  expected failure: $name ($(expected_defect "$name"))"; done
+fi
+if [[ ${#unexpected_passes[@]} -gt 0 ]]; then
+  for name in "${unexpected_passes[@]}"; do echo "  passed though expected to fail: $name"; done
+fi
 # Empty arrays are not expanded under `set -u` in bash 3.2 (macOS), so check the count first.
 if [[ ${#failed[@]} -eq 0 ]]; then
   exit 0

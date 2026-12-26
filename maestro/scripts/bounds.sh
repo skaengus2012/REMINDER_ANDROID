@@ -2,11 +2,14 @@
 # Prints where an element is on the device screen, from a uiautomator dump.
 #
 # Usage:
-#   bounds.sh [--dump FILE] (--id NAME | --text TEXT) [--near-text TEXT] [--focused] [--index N] [--edges | --all]
+#   bounds.sh [--dump FILE] (--id NAME | --text TEXT) [--near-text TEXT] [--focused] [--index N]
+#             [--edges | --all | --print-text]
 #
 #   --id NAME         View resource id name (button_complete) or Compose test tag
 #   --text TEXT       exact text of the element
-#   --near-text TEXT  keep only elements whose parent holds this text (picks a list row)
+#   --near-text TEXT  keep only elements in the row that holds this text: the closest
+#                     ancestor-or-self holding it, if it holds no other element with the
+#                     same id (picks a list row, in the View and the flat Compose list)
 #   --focused         keep only the element that has input focus
 #   --index N         0-based index among the matches, in hierarchy order (default 0)
 #   --edges           print "left top right bottom" instead of the center "x y"
@@ -17,7 +20,7 @@
 # (set ANDROID_SERIAL when more than one is connected), retrying a few times
 # while the screen is still animating. Needs python3.
 #
-# Exit status: 0 found, 1 no element matches, 2 bad usage, 3 the dump could not be taken.
+# Exit status: 0 found, 1 no element matches, 2 bad usage, 3 the dump could not be taken or read.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

@@ -1,0 +1,48 @@
+# H4 assert: with the cursor in `#alpha` (gesture.sh), typing replaces the whole
+# tag with the typed text, so the field reads "xyz #beta " and no part of `#alpha`
+# is left.
+# Only the text is checked. That `xyz` has no tag style, typing in Korean (the
+# first syllable composes normally) and pasting over a tag are checked by hand
+# with the recording (method M + H). Maestro types with key events, which do not
+# go through the keyboard's composition. The View breaks the first Korean
+# syllable (#1019), a known defect that is not a baseline.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- inputText: "xyz"
+- extendedWaitUntil:
+    visible:
+      id: "(.*:id/)?edittext_detail"
+      text: "xyz\\s*#beta\\s*"
+      focused: true
+      childOf:
+        id: "(.*:id/)?layout_content"
+        containsDescendants:
+          - text: "H-TAG"
+    timeout: 3000
+- assertNotVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*(#xyz|alpha|lpha|pha).*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+- tapOn:
+    id: "scheduleList:toolbarEditComplete"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*alpha.*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# The other tag is still saved: a negative check alone also passes when the whole
+# details line is gone.
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#beta(\\s.*)?"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
