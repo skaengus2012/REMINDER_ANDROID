@@ -18,10 +18,17 @@ package com.nlab.statekit.dsl.reduce
 
 import com.nlab.statekit.dsl.TestAction
 import com.nlab.statekit.dsl.TestState
+import com.nlab.statekit.bootstrap.DeliveryStarted
+import com.nlab.statekit.bootstrap.collectAsBootstrap
 import com.nlab.statekit.store.createStore
+import com.nlab.testkit.faker.genBothify
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.backgroundUnconfinedScope
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -73,5 +80,51 @@ class DslReduceFactoryKtTest {
         verify(exactly = 1) {
             runner.invoke()
         }
+    }
+
+    @Test
+    fun `Given effect predicate throws on first bootstrap action, When store created, Then next bootstrap action applied and exception reported`() = runTest {
+        val exception = RuntimeException(genBothify())
+        val reportedExceptions = mutableListOf<Throwable>()
+        val store = createStore(
+            coroutineScope = backgroundUnconfinedScope + CoroutineExceptionHandler { _, t -> reportedExceptions += t },
+            initState = TestState.State1,
+            reduce = DslReduce<TestAction, TestState> {
+                transition { if (action == TestAction.Action2) TestState.State2 else current }
+                scope(isMatch = { if (action == TestAction.Action1) throw exception else false }) {
+                    effect {}
+                }
+            },
+            bootstrap = flowOf(TestAction.Action1, TestAction.Action2).collectAsBootstrap(DeliveryStarted.Eagerly)
+        )
+        advanceUntilIdle()
+
+        assertThat(store.state.value, equalTo(TestState.State2))
+        // Compare messages: coroutine stack trace recovery may rethrow a copy of the exception.
+        assertThat(reportedExceptions.map { it.message }, equalTo(listOf(exception.message)))
+    }
+
+    @Test
+    fun `Given effect transformSource throws on first bootstrap action, When store created, Then next bootstrap action applied and exception reported`() = runTest {
+        val exception = RuntimeException(genBothify())
+        val reportedExceptions = mutableListOf<Throwable>()
+        val store = createStore(
+            coroutineScope = backgroundUnconfinedScope + CoroutineExceptionHandler { _, t -> reportedExceptions += t },
+            initState = TestState.State1,
+            reduce = DslReduce<TestAction, TestState> {
+                transition { if (action == TestAction.Action2) TestState.State2 else current }
+                scope<TestAction, TestState>(
+                    transformSource = { if (action == TestAction.Action1) throw exception else null }
+                ) {
+                    effect {}
+                }
+            },
+            bootstrap = flowOf(TestAction.Action1, TestAction.Action2).collectAsBootstrap(DeliveryStarted.Eagerly)
+        )
+        advanceUntilIdle()
+
+        assertThat(store.state.value, equalTo(TestState.State2))
+        // Compare messages: coroutine stack trace recovery may rethrow a copy of the exception.
+        assertThat(reportedExceptions.map { it.message }, equalTo(listOf(exception.message)))
     }
 }

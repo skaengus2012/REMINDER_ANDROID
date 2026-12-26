@@ -18,15 +18,35 @@ package com.nlab.statekit.bootstrap
 
 import com.nlab.statekit.internal.infra.collectWhileSubscribed
 import com.nlab.statekit.dispatch.ActionDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
+ * When a flow bootstrap starts collecting its action stream.
+ *
+ * Exceptions are reported to the [kotlinx.coroutines.CoroutineExceptionHandler] of the store:
+ * - When dispatching one action fails (its transition or an effect throws), the exception is reported and the
+ *   next action of the stream is still dispatched.
+ * - When the action stream itself throws, the exception is reported and collecting stops.
+ *   [Eagerly] and [Lazily] do not collect again. [WhileSubscribed] collects again the next time the state becomes
+ *   subscribed after it was unsubscribed for [WhileSubscribed.stopTimeoutMillis].
+ *
+ * When the store has no handler, the exception is thrown from the bootstrap job and collecting stops.
+ *
+ * A [kotlinx.coroutines.CancellationException] stops collecting only when the bootstrap coroutine itself is
+ * cancelled. A cancellation exception thrown while the bootstrap is still active is reported to the handler like any
+ * other exception. When the store has no handler, it is rethrown and only cancels the bootstrap job silently: unlike
+ * other exceptions, it does not fail the store scope.
+ *
  * @author Doohyun
  */
 sealed interface DeliveryStarted {
@@ -48,10 +68,9 @@ internal class FlowBootstrap<out A : Any>(
         actionDispatcher: ActionDispatcher<A>,
         stateSubscriptionCount: StateFlow<Int>
     ): Set<Job> {
-        val flowCollector = actionDispatcher::dispatch
         val job = when (started) {
             is DeliveryStarted.Eagerly -> coroutineScope.launch {
-                actionStream.collect(flowCollector)
+                actionStream.collectReporting(actionDispatcher)
             }
 
             is DeliveryStarted.Lazily -> coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -61,16 +80,66 @@ internal class FlowBootstrap<out A : Any>(
                 }
 
                 stateSubscriptionCount.awaitUntilPositive()
-                actionStream.collect(flowCollector)
+                actionStream.collectReporting(actionDispatcher)
             }
 
             is DeliveryStarted.WhileSubscribed -> collectWhileSubscribed(
                 coroutineScope,
                 stateSubscriptionCount,
                 started.stopTimeoutMillis,
-                collector = { actionStream.collect(flowCollector) }
+                collector = { actionStream.collectReporting(actionDispatcher) }
             )
         }
         return setOf(job)
     }
+}
+
+/**
+ * Collects the action stream and dispatches each action.
+ *
+ * - When dispatching one action fails, the exception is reported and the next action is still dispatched.
+ * - When the upstream flow throws, the exception is reported and the collection ends normally.
+ * - A [CancellationException] is rethrown only when the bootstrap coroutine is cancelled.
+ *   Otherwise it is reported like any other exception.
+ *
+ * See [reportOrThrow] for how an exception is reported.
+ */
+private suspend fun <A : Any> Flow<A>.collectReporting(actionDispatcher: ActionDispatcher<A>) {
+    try {
+        collect { action -> actionDispatcher.dispatchReporting(action) }
+    } catch (e: CancellationException) {
+        reportUnlessCancelled(e)
+    } catch (t: Throwable) {
+        reportOrThrow(t)
+    }
+}
+
+private suspend fun <A : Any> ActionDispatcher<A>.dispatchReporting(action: A) {
+    try {
+        dispatch(action)
+    } catch (e: CancellationException) {
+        reportUnlessCancelled(e)
+    } catch (t: Throwable) {
+        reportOrThrow(t)
+    }
+}
+
+/**
+ * Rethrows when the bootstrap coroutine itself is cancelled.
+ * Otherwise [cancellationException] did not come from this coroutine (for example a cancellation of another job),
+ * so it is handled as a failure with [reportOrThrow].
+ */
+private suspend fun reportUnlessCancelled(cancellationException: CancellationException) {
+    currentCoroutineContext().ensureActive()
+    reportOrThrow(cancellationException)
+}
+
+/**
+ * Reports [throwable] to the [CoroutineExceptionHandler] of the current coroutine context.
+ * When the context has no handler, rethrows [throwable].
+ */
+private suspend fun reportOrThrow(throwable: Throwable) {
+    val coroutineContext = currentCoroutineContext()
+    val exceptionHandler = coroutineContext[CoroutineExceptionHandler] ?: throw throwable
+    exceptionHandler.handleException(coroutineContext, throwable)
 }
