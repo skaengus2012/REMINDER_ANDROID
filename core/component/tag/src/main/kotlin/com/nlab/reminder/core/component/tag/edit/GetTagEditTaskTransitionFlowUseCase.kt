@@ -70,7 +70,7 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
  * Every type is listed without `else`, so that a new type does not compile until its rollback is decided.
  */
 private fun TagEditState.rollback(): TagEditState = when (this) {
-    is TagEditState.Delete -> copy(revision = revision + 1)
+    is TagEditState.Delete -> copy(revision = revision.next())
     is TagEditState.None,
     is TagEditState.AwaitTaskSelection,
     is TagEditState.Rename,

@@ -169,7 +169,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         verify(
             current = delete,
             next = TagEditState.Processing(delete),
-            expectedRestored = delete.copy(revision = delete.revision + 1)
+            expectedRestored = delete.copy(revision = delete.revision.next())
         )
         verify(current = TagEditState.None, next = genRenameState(), expectedRestored = TagEditState.None)
         listOf(
