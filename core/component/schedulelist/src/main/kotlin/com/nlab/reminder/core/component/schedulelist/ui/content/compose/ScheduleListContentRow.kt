@@ -650,36 +650,6 @@ private fun InfoIcon(
 }
 
 /**
-<<<<<<< HEAD
-=======
- * The detail (timing and tags) field. Kept apart from the title and note so that #962 can replace the editing field
- * (#949 may keep it a View) without changing the row layout.
- *
- * Its value carries the span styles of [text] (#964), which a `TextFieldValue` draws over [color]. Edits would drop
- * them, so #962 may move the styles to a `visualTransformation`.
- */
-@Composable
-private fun ScheduleDetailField(
-    text: AnnotatedString,
-    color: Color,
-    enabled: Boolean,
-    canFocus: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val value = remember(text) { TextFieldValue(text) }
-    BasicTextField(
-        value = value,
-        onValueChange = {},
-        modifier = modifier.focusProperties { this.canFocus = canFocus },
-        readOnly = true,
-        enabled = enabled,
-        // The direction comes from the text, as in the other fields and the View's EditText.
-        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color, textDirection = TextDirection.Content),
-    )
-}
-
-/**
->>>>>>> origin/feature/issue961
  * A row text field (#950: always a `BasicTextField`, read-only while the row is not focused), with the cursor colour
  * of the design system.
  *
