@@ -140,8 +140,9 @@ import kotlin.math.roundToInt
  * (#957); without a list it is the target [scheduleListContentSelectionFraction] of [selectionMode].
  * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
- * @param linkCard the link card (#966) given the modifier to apply and the card width to lay its texts out for (read
- * in its measure), or null when the schedule has no link.
+ * @param linkCard the link card (#966) given the modifier to apply, the card width to lay its texts out for and the
+ * card width outside selection mode to take the thumbnail height from (both read in its measure), or null when the
+ * schedule has no link.
  *
  * @author Thalys
  */
@@ -165,7 +166,8 @@ internal fun ScheduleListContentRow(
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: () -> Unit = {},
     onSelectionClick: () -> Unit = {},
-    linkCard: (@Composable (modifier: Modifier, textCardWidth: () -> Int) -> Unit)? = null,
+    linkCard: (@Composable (modifier: Modifier, textCardWidth: () -> Int, thumbnailCardWidth: () -> Int) -> Unit)? =
+        null,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
@@ -229,6 +231,9 @@ internal fun ScheduleListContentRow(
     // a row width change also changes the card's own constraints, except mid-transition while the card is capped.
     val linkCardTarget = remember { LinkCardTargetWidth() }
     val linkCardTextCardWidth: () -> Int = remember(selectionMode) { { linkCardTarget.width } }
+    // The thumbnail height is kept from the first measure (#966), so it is taken from the card width outside selection
+    // mode, as the View's: a row first measured in selection mode (after the screen is recreated there) keeps it too.
+    val linkCardNormalWidth: () -> Int = remember { { linkCardTarget.normalWidth } }
 
     Layout(
         modifier = modifier
@@ -328,7 +333,7 @@ internal fun ScheduleListContentRow(
                         .testTag("edittext_detail")
                 )
             }
-            linkCard?.invoke(Modifier.layoutId(ContentRowSlot.LinkCard), linkCardTextCardWidth)
+            linkCard?.invoke(Modifier.layoutId(ContentRowSlot.LinkCard), linkCardTextCardWidth, linkCardNormalWidth)
             if (rowFocused) {
                 InfoIcon(
                     theme = theme,
@@ -380,6 +385,9 @@ internal fun ScheduleListContentRow(
             ).roundToInt()
             linkCardTarget.width = linkCardWidth(
                 endPadding = geometryAt(scheduleListContentSelectionFraction(selectionMode)).linkCardEndPadding
+            )
+            linkCardTarget.normalWidth = linkCardWidth(
+                endPadding = geometryAt(scheduleListContentSelectionFraction(false)).linkCardEndPadding
             )
             measurable.measure(Constraints.fixedWidth(linkCardWidth(endPadding = geometry().linkCardEndPadding)))
         }
@@ -752,11 +760,13 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
 private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, Detail, LinkCard, Info, Line }
 
 /**
- * The target link card width in pixels, written in the row's measure and read in the card's measure (#957). Not
- * snapshot state, because a write in measure would invalidate it; the card is measured again through its lambda.
+ * The target link card width and the card width outside selection mode, in pixels, written in the row's measure and
+ * read in the card's measure (#957). Not snapshot state, because a write in measure would invalidate it; the card is
+ * measured again through its lambda.
  */
 private class LinkCardTargetWidth {
     var width: Int = 0
+    var normalWidth: Int = 0
 }
 
 // From the View layout. Sizes the app overrides are read as resources in rememberScheduleListContentRowResources.

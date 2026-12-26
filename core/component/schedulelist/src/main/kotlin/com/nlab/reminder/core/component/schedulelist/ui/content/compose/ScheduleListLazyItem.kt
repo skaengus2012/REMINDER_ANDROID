@@ -123,14 +123,15 @@ internal fun ScheduleListLazyItem(
             )
             // Only the id is captured, so the remembered lambda stays the same while the plan changes elsewhere.
             val scheduleId = schedule.id
-            val linkCard: (@Composable (Modifier, () -> Int) -> Unit)? = schedule.link?.let { link ->
-                @Composable { cardModifier: Modifier, textCardWidth: () -> Int ->
+            val linkCard: (@Composable (Modifier, () -> Int, () -> Int) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier, textCardWidth: () -> Int, thumbnailCardWidth: () -> Int ->
                     ScheduleListLinkCard(
                         url = link.rawLink.value,
                         title = schedule.linkMetadata?.title?.value,
                         imageUrl = schedule.linkMetadata?.imageUrl?.value,
                         thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = scheduleId, width = width) },
                         textCardWidth = textCardWidth,
+                        thumbnailCardWidth = thumbnailCardWidth,
                         modifier = cardModifier
                     )
                 }

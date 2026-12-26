@@ -70,6 +70,11 @@ transition, and Compose skips measuring a child whose constraints did not change
   jumps at the end, and at the 500 dp cap it narrows the texts though the card keeps its width. The real target is
   used here. In RTL the View rounds the offset from the left edge and this rounds it from the start, so an odd free
   space can differ by 1 px.
+- The thumbnail height is kept from the first measured width (#966, as the View's `RatioLockedHeightImageView`). The
+  device check of bcc37c0d found that a row first measured in selection mode (the screen recreated there, e.g. by a
+  dark mode switch) kept a height from the narrower card (474 to 444 px), while the View kept its height. So the row
+  also gives the card its width outside selection mode (`thumbnailCardWidth`, from the same holder), and the height is
+  taken from it in every mode.
 
 ### D5. Mirror (FR-9)
 The list's `items` block keeps the dragged row's fraction state in one slot (`mutableStateOf<State<Float>?>`), set
@@ -112,3 +117,4 @@ testStrategy: unit+ui
 | 2026-12-22 | D2 first-run snap and fading-side-only reads; D4 lambda wording | GitHub code and performance reviews |
 | 2026-12-22 | D2 slot composition from #955's shown rules after merging feature/issue966 | Merge of the #955 review |
 | 2026-12-26 | D3 positions with the app's 52 dp button after merging #954's device check fix | Merge of feature/issue966 |
+| 2026-12-26 | D4 thumbnail height from the card width outside selection mode | Device check of bcc37c0d |

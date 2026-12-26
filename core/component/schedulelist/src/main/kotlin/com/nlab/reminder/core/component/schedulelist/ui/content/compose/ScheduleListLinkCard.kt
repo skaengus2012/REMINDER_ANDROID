@@ -77,6 +77,9 @@ import kotlin.math.max
  * During the selection transition (#957) the row passes the target card width, as the View fixes the texts at the
  * target width: their constraints then stay the same while the card width animates, so they are not measured again
  * every frame, and they are centred in the current text space ([scheduleListLinkCardTextStart]), as the View's.
+ * @param thumbnailCardWidth the card width the thumbnail height is taken from, or null for the card's own width. The
+ * row passes the card width outside selection mode (#957), so a row first measured in selection mode, as after the
+ * screen is recreated there, gets the same thumbnail height as the View's.
  *
  * @author Thalys
  */
@@ -88,6 +91,7 @@ internal fun ScheduleListLinkCard(
     thumbnailHeight: (width: Int) -> Int,
     modifier: Modifier = Modifier,
     textCardWidth: (() -> Int)? = null,
+    thumbnailCardWidth: (() -> Int)? = null,
 ) {
     val label = stringResource(StringIds.content_description_open_link)
     // Once per density, not on every measure: the card measures every frame while its width animates (#957).
@@ -154,7 +158,7 @@ internal fun ScheduleListLinkCard(
             measurables.firstOrNull { it.layoutId == id }?.measure(measureConstraints)
 
         val thumbnail = measurables.firstOrNull { it.layoutId == LinkCardSlot.Thumbnail }
-            ?.measure(Constraints.fixed(cardWidth, thumbnailHeight(cardWidth)))
+            ?.measure(Constraints.fixed(cardWidth, thumbnailHeight(thumbnailCardWidth?.invoke() ?: cardWidth)))
         val titleText = measure(LinkCardSlot.Title, textConstraints)
         val urlText = measure(LinkCardSlot.Url, textConstraints)
         val icon = measure(LinkCardSlot.Icon, Constraints.fixed(metrics.iconSize, metrics.iconSize))
