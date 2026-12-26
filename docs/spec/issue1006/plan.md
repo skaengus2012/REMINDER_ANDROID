@@ -43,7 +43,7 @@
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
    - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
    - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
-   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, Delete(revision + 1))` -> `UserMessageException` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지도 확인한다.
+   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, Delete(revision + 1))` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지도 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
    - 기존 실패 테스트는 그대로 둔다.
    - **Verify**: `./gradlew :feature:home:impl:test`
 3. 삭제의 롤백에 `revision`을 적용하고 `Processing`에 loading을 추가한다.
@@ -81,3 +81,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-26 | Restore a failed delete with a new `revision` and remove `TagEditTask.rollback` | PR #1012 review |
 | 2026-12-27 | Block input during Processing with a dialog (FR-8) | PR #1012 review |
 | 2026-12-27 | Do not save the loading visibility of Processing (FR-7) | PR #1012 review |
+| 2026-12-27 | Matched the HomeReduce rollback test description to its assertions | PR #1012 review |
