@@ -159,14 +159,19 @@ These were written without a device, so the first run (#948, task 8) confirms th
   should show `scheduleListImpl: view`.
 - Pressing a selection button and moving starts drag-to-select in I3.
 
-Checks for the first run of the H and M scenarios (#951), also written without a device:
+Checks for the first run of the H and M scenarios (#951), confirmed on the View list in the
+#1049 device run (Pixel 6, Android 17):
 - `seed.sh tags` prints `seeded tags 2`, and H-TAG and H-TIME appear in the list without a restart.
 - `tap-field.sh --end` puts the cursor at the end of a details line without selecting a tag, and
-  `--start` lands on H-TIME's timing prefix (H5 step 1 fails if the field takes focus).
-- Maestro's `inputText` confirms `#delta` with the space (H2), and `eraseText: 1` is one backspace (H3).
+  `--start` lands on H-TIME's timing prefix.
+- Maestro's `inputText` confirms `#delta` with the space (H2; the View shows `##delta`, #1018),
+  and `pressKey: Backspace` is one backspace (H3).
 - `input keycombination 113 29` (Ctrl+A) selects the text in the details field (H5).
-- `cmd alarm set-timezone` works from adb's shell and the prefix follows it (H6).
+- The time zone change refreshes the prefix (H6); which of `cmd alarm` and
+  `cmd time_zone_detector` did it was not recorded.
 - The swipes in M2 move M-02 off the top of the screen with the keyboard up.
+- With text selected, `popups.sh` counts 3 windows on both lists: the toolbar
+  (`PopupWindow:`) and two handles, which the Compose list titles `팝업 창`.
 
 If a selector or timing needs changing, update the flow, `id-contract.md` if an id changed, and
 the environment record below.

@@ -28,10 +28,11 @@ expect "no popups prints 0" 0 "0" --dump "$FIXTURES/windows_plain.txt"
 expect "package picks whose popups to count" 0 "1" --dump "$FIXTURES/windows_selection.txt" --package com.example.other
 expect "expect none passes with no popups" 0 "0" --dump "$FIXTURES/windows_plain.txt" --expect none
 expect "expect none fails with popups" 1 "2" --dump "$FIXTURES/windows_selection.txt" --expect none
-# windows_compose_selection.txt: 2 Compose popups titled in Korean and English (type SUB_PANEL),
-# the Activity, a dialog (type APPLICATION) and the keyboard.
-expect "counts Compose popups whatever their title" 0 "2" --dump "$FIXTURES/windows_compose_selection.txt"
-expect "expect none fails with Compose popups" 1 "2" --dump "$FIXTURES/windows_compose_selection.txt" --expect none
+# windows_compose_selection.txt: the popup windows of a Compose title selection as the #1049 device
+# run listed them (ko-KR): the toolbar (PopupWindow:, ABOVE_SUB_PANEL) and two handles titled
+# "팝업 창" (SUB_PANEL), plus the Activity, a dialog (type APPLICATION) and the keyboard.
+expect "counts Compose popups whatever their title" 0 "3" --dump "$FIXTURES/windows_compose_selection.txt"
+expect "expect none fails with Compose popups" 1 "3" --dump "$FIXTURES/windows_compose_selection.txt" --expect none
 expect "an unknown expected value is rejected" 2 "" --dump "$FIXTURES/windows_plain.txt" --expect some
 expect "an unknown option is rejected" 2 "" --wait 3
 expect "a missing dump file is rejected" 2 "" --dump "$FIXTURES/no_such_file.txt"

@@ -14,7 +14,8 @@
 # A popup is counted by its window type (APPLICATION_PANEL, APPLICATION_SUB_PANEL or
 # APPLICATION_ABOVE_SUB_PANEL), not by its title: a View popup is titled
 # "PopupWindow:<id>", but a Compose Popup (the Compose text field's handles) is titled
-# with the localized "Pop-Up Window" string, which changes with the device language.
+# with the localized "Pop-Up Window" string, which changes with the device language
+# ("팝업 창" on the ko-KR baseline device, #1049).
 # Exit status: 0 ok, 1 popups found with --expect none, 2 bad usage, 3 the windows could not be read.
 #
 # Environment:
