@@ -26,7 +26,7 @@ interaction contract holds with real focus and range selections.
 | FR-2 | Fields are enabled per the contract: disabled in selection mode, while the row is dragged or swiped, and in the drag mirror. Disabling a focused field ends editing (and saves). | Body; #932 contract |
 | FR-3 | Title: wraps, IME action Next, Enter (soft or hardware) moves to the note. Note: Enter inserts a line break. Pasted line breaks in the title become spaces; in the note they stay. | Body; layout XML; #932 spec corrections |
 | FR-4 | Save 100 ms after the row loses focus completely (title to note is not a loss), unless focused again: `SimpleEdit(id, trimmed title, trimmed note or null, tag names)`, even if unchanged. A blank title is not emitted and the latest title from the list comes back. | Body; `ContentViewHolder`, `FlowExt`; D6 |
-| FR-5 | The info button (label "Information", 50 dp, theme point tint, not clickable) shows only while the row is focused; the cursor shows only in the focused field. | Body; D24 |
+| FR-5 | The info button (label "Information", the touchable size `schedule_checkbox_touchable_size`, 52 dp in the app, theme point tint, not clickable) shows only while the row is focused; the cursor shows only in the focused field. | Body; D24 |
 | FR-6 | External values: the same text keeps value and selection; a changed note puts the cursor at the end; while the row is edited (focused or its save pending) typed text is kept. | Body; D6 |
 | FR-7 | The note shows when it has text or the row is focused; hiding waits 100 ms (not on the first value). | Body; `collectWithHiddenDebounce` |
 | FR-8 | Focus scrolls the row minimally so it is fully visible, also after the keyboard has opened (#950 C7). | Body; #950 |
@@ -63,3 +63,4 @@ interaction contract holds with real focus and range selections.
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | Initial draft | Body, #932, #950, View code |
+| 2026-12-26 | FR-5: the info button takes the app's touchable size (52 dp), and the fields take their text direction from the content, from the #954 device check | #1027 device check |

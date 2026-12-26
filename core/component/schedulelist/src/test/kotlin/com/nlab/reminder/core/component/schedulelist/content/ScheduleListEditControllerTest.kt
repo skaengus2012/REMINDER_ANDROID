@@ -305,9 +305,11 @@ class ScheduleListEditControllerTest {
         edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(0, 2)))
         assertThat(controller.titleHasRangeSelection(KEY), equalTo(true))
         assertThat(controller.noteHasRangeSelection(KEY), equalTo(false))
+        assertThat(controller.hasRangeSelection(KEY), equalTo(true))
 
         edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(2)))
         assertThat(controller.titleHasRangeSelection(KEY), equalTo(false))
+        assertThat(controller.hasRangeSelection(KEY), equalTo(false))
     }
 
     @Test
@@ -320,11 +322,13 @@ class ScheduleListEditControllerTest {
 
         assertThat(controller.noteHasRangeSelection(KEY), equalTo(true))
         assertThat(controller.titleHasRangeSelection(KEY), equalTo(false))
+        assertThat(controller.hasRangeSelection(KEY), equalTo(true))
     }
 
     @Test
     fun `Given a row that is not composed, Then it has no range selection`() = runTest {
         assertThat(controller().titleHasRangeSelection(KEY), equalTo(false))
+        assertThat(controller().hasRangeSelection(KEY), equalTo(false))
     }
 
     @Test

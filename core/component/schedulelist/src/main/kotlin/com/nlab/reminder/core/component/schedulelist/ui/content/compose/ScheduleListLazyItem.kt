@@ -69,6 +69,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
+ * @param listEditing a row of the list is focused (#961); see `ScheduleListContentRow`.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
  * a row must keep what it shows in its parameters, not in state only the list's copy has. Side effects that belong
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
@@ -109,6 +110,7 @@ internal fun ScheduleListLazyItem(
     onClampDetailsClick: (ScheduleId) -> Unit = {},
     onClampDeleteClick: (ScheduleId) -> Unit = {},
     rowEdit: ScheduleListRowEdit? = null,
+    listEditing: Boolean = false,
 ) {
     when (item) {
         is ScheduleListItem.Headline -> Headline(
@@ -193,6 +195,7 @@ internal fun ScheduleListLazyItem(
                     onHandlePress = onHandlePress,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
+                    listEditing = listEditing,
                     isMirror = isMirror,
                     theme = theme,
                     titleFirstLineHeight = titleFirstLineHeight,

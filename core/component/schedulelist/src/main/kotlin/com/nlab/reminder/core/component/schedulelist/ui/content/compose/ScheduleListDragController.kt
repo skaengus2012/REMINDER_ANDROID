@@ -447,6 +447,9 @@ private class ScheduleListHandlePress(val key: Any, val pointerId: PointerId)
  * Callbacks are read when called, so they may change between compositions without restarting the gesture.
  *
  * @param canStartLongPress whether a long press on the row of a key starts a drag.
+ * @param blocksLongPressAtDown whether the state at the DOWN keeps a long press on the row of a key from starting a
+ * drag, read in the `Initial` pass of the DOWN, before the row's fields see it (#961: a range selection, which the text
+ * field's own long press can clear before [canStartLongPress] is read).
  * @param canStartFromHandle whether a press on the handle of a key starts a drag; `scrollInProgress` tells whether the
  * list was scrolling when the press arrived.
  * @param scaleNeeded whether the row of a key shrinks while dragged.
@@ -457,11 +460,14 @@ internal fun Modifier.scheduleListDrag(
     canStartFromHandle: (key: Any, scrollInProgress: Boolean) -> Boolean,
     scaleNeeded: (key: Any) -> Boolean,
     onStarted: () -> Unit,
+    blocksLongPressAtDown: (key: Any) -> Boolean = { false },
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         // Read before the list's scroll handles the DOWN, which stops a fling.
         val scrollingAtDown = controller().isListScrolling
+        // Read before the row's fields handle the DOWN.
+        val longPressBlockedAtDown = controller().keyAt(down.position)?.let(blocksLongPressAtDown) == true
         // The same DOWN after the rows' Main pass, where a handle reports its press.
         val downFinal = awaitPointerEvent(PointerEventPass.Final)
         val dragController = controller()
@@ -482,7 +488,7 @@ internal fun Modifier.scheduleListDrag(
                         (change.position - down.position).getDistance() <= touchSlop
                 }
             }
-            if (endedBeforeLongPress != null) return@awaitEachGesture
+            if (endedBeforeLongPress != null || longPressBlockedAtDown) return@awaitEachGesture
             val longPressKey = dragController.keyAt(down.position) ?: return@awaitEachGesture
             if (canStartLongPress(longPressKey).not()) return@awaitEachGesture
             longPressKey
