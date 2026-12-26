@@ -32,7 +32,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun DelayedContent(
-    delayTimeMillis: Long,
+    delayTimeMillis: Long = 500,
     visibleState: DelayedContentState = rememberDelayedContentState(),
     content: @Composable () -> Unit
 ) {

@@ -87,7 +87,7 @@ fun TagEditStateHandler(
 
         is TagEditState.Processing -> {
             // Most tasks finish quickly, so the loading is delayed to avoid flickering.
-            DelayedContent(delayTimeMillis = 500) {
+            DelayedContent {
                 PlaneatLoadingContent()
             }
         }

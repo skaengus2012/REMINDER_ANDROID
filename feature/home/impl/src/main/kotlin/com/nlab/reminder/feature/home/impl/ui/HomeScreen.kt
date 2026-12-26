@@ -179,10 +179,7 @@ private fun HomeScreen(
 ) {
     when (uiState) {
         is HomeUiState.Loading -> {
-            DelayedContent(
-                delayTimeMillis = 500,
-                visibleState = rememberDelayedContentState(saveable = true)
-            ) {
+            DelayedContent(visibleState = rememberDelayedContentState(saveable = true)) {
                 PlaneatLoadingContent()
             }
         }
