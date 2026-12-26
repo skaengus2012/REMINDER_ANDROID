@@ -29,17 +29,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.doAfterTextChanged
 import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailSync
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailFocusLostWhileHidden
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailFocusable
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailSyncOf
 import com.nlab.reminder.core.component.schedulelist.ui.content.RepeatSymbolBaselineShiftSpan
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleDetailsEditText
+import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListDetailFieldLayout
 import com.nlab.reminder.core.component.schedulelist.ui.content.TagsDisplayFormatter
+import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.data.model.Tag
 
 /**
@@ -55,6 +60,10 @@ import com.nlab.reminder.core.data.model.Tag
  *   while the row is dragged (#950 C4).
  * - Typing (not binding) pushes the tag names into [edit] for the save; a copy of the text for the mirror is taken
  *   when the field loses focus or gets a new prefix under typed text.
+ * - The View sits in a [ScheduleListDetailFieldLayout], which takes the touches the field turns down (the timing
+ *   prefix), so they never reach the row's other fields.
+ * - A View that loses focus because it is hidden (a focused row scrolled far away, which Compose keeps composed) ends
+ *   the row's editing: the focus is cleared, which saves, and the keyboard hides, as the View list's recycled row.
  * - The View is reused when the list reuses the row; it then forgets the previous row's edit.
  *
  * @param tags the schedule's tags, as the list has them now.
@@ -71,10 +80,13 @@ internal fun ScheduleListDetailField(
     modifier: Modifier = Modifier,
 ) {
     val textColor = color.toArgb()
+    val focusManager = LocalFocusManager.current
+    val hostView = LocalView.current
     AndroidView(
         factory = { context ->
-            val view = LayoutInflater.from(context)
-                .inflate(R.layout.layout_schedule_compose_detail_field, null, false) as ScheduleDetailsEditText
+            val frame = LayoutInflater.from(context)
+                .inflate(R.layout.layout_schedule_compose_detail_field, null, false) as ScheduleListDetailFieldLayout
+            val view = frame.field
             // As ContentViewHolder: multi-line, with Enter as the Done action.
             view.setRawInputType(InputType.TYPE_CLASS_TEXT)
             val holder = DetailFieldHolder()
@@ -86,6 +98,13 @@ internal fun ScheduleListDetailField(
                 // The mirror's copy, taken once when typing ends here: a focused detail cannot be dragged.
                 if (hasFocus.not()) currentEdit.onDetailTextCopy(view.textCopy())
                 currentEdit.onDetailViewFocusChanged(hasFocus)
+                if (scheduleListDetailFocusLostWhileHidden(focused = hasFocus, shown = view.isShown)) {
+                    // The row's focus group still has the hidden View's focus; clearing it ends editing, which saves.
+                    // A View that lost focus leaves the keyboard up, so it is hidden here too. Both are the list's
+                    // own, the same for every row this View is reused in.
+                    focusManager.clearFocus(force = true)
+                    hostView.hideSoftInputFromWindow()
+                }
             }
             // Registered after the field's own watcher, so its fix-ups (a tag restored, a space confirmed) are done.
             // The text is read again: a nested setText leaves later watchers with the replaced Editable.
@@ -93,12 +112,13 @@ internal fun ScheduleListDetailField(
                 if (view.isBindingDetailText) return@doAfterTextChanged
                 holder.edit?.onDetailUserEdit(tagNames = view.getCurrentTagTexts())
             }
-            view
+            frame
         },
         modifier = modifier,
-        onReset = { view -> view.forgetRow() },
-        onRelease = { view -> view.forgetRow() },
-        update = { view ->
+        onReset = { frame -> frame.field.forgetRow() },
+        onRelease = { frame -> frame.field.forgetRow() },
+        update = { frame ->
+            val view = frame.field
             val holder = view.tag as DetailFieldHolder
             holder.edit = if (isMirror) null else edit
             if (view.currentTextColor != textColor) view.setTextColor(textColor)

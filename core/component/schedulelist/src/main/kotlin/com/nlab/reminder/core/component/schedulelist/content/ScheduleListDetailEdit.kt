@@ -137,6 +137,15 @@ internal fun scheduleListDetailFocusable(
 ): Boolean = isMirror.not() && enabled && (hasTags || detailFocused)
 
 /**
+ * Whether the detail field's View lost its focus because it is no longer shown (#962 device check 20-2): a focused row
+ * scrolled far away stays composed (Compose keeps a focused item), but its hidden View lets go of the focus while the
+ * row's focus group keeps it. The row then leaves editing, which saves and hides the keyboard, as the View list's
+ * recycled row does. A View that loses focus while shown moved it to another field, which the row handles itself.
+ */
+internal fun scheduleListDetailFocusLostWhileHidden(focused: Boolean, shown: Boolean): Boolean =
+    focused.not() && shown.not()
+
+/**
  * One step of the keyboard hide after the detail field (#962): a View that loses focus leaves the keyboard up, so as
  * `ScheduleListFragment` the keyboard hides once no row has been focused for 100 ms, but only when the detail had focus
  * last (the Compose fields hide it themselves).

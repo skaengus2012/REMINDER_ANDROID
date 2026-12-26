@@ -255,6 +255,17 @@ class ScheduleListDetailEditTest {
         )
     }
 
+    @Test
+    fun `Given the detail View lost focus while hidden, When read, Then the row leaves editing`() {
+        assertThat(scheduleListDetailFocusLostWhileHidden(focused = false, shown = false), equalTo(true))
+    }
+
+    @Test
+    fun `Given the detail View lost focus while shown or kept it, When read, Then the row stays as it is`() {
+        assertThat(scheduleListDetailFocusLostWhileHidden(focused = false, shown = true), equalTo(false))
+        assertThat(scheduleListDetailFocusLostWhileHidden(focused = true, shown = false), equalTo(false))
+    }
+
     private fun detailOf(
         dateTimeText: String = "",
         repeatText: String = "",
