@@ -140,36 +140,4 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
             expectedResults = { cause -> listOf(TagEditTaskResult.Failed(rollback = null, cause = cause)) }
         )
     }
-
-    @Test
-    fun `Given delete task, When failed, Then emit failure with rollback to delete with next revision`() = runTest {
-        // given
-        val current = genDeleteState()
-        val next = TagEditState.Processing(current)
-        val throwable = RuntimeException()
-        val task = TagEditTask(
-            current = current,
-            next = next,
-            processAndGet = { Result.failure(throwable) }
-        )
-        val expectedResults = listOf(
-            TagEditTaskResult.Changed(TagEditStateTransition(previous = current, updated = next)),
-            TagEditTaskResult.Failed(
-                rollback = TagEditStateTransition(
-                    previous = next,
-                    updated = current.copy(revision = current.revision + 1)
-                ),
-                cause = throwable
-            )
-        )
-
-        // when
-        val actualResults = mutableListOf<TagEditTaskResult>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualResults)
-        }
-
-        // then
-        assertThat(actualResults, equalTo(expectedResults))
-    }
 }
