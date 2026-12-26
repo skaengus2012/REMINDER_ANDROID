@@ -39,11 +39,18 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
+import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailScrolledAway
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserScrollingOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListKeyboardHideStepOf
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListLongPressConditionsOf
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDragSelectRows
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditController
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFocusScrollInput
@@ -112,6 +119,7 @@ import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
@@ -374,6 +382,58 @@ internal fun ScheduleListLazyContent(
                 }
         }
     }
+    // The detail field is a View, and a View that loses focus leaves the keyboard up (#962); Compose has no input
+    // session of its own to hide then. As ScheduleListFragment, the keyboard hides once no row has been focused for
+    // 100 ms, but only after the detail had focus (scheduleListKeyboardHideStepOf; the Compose fields hide it
+    // themselves) and only when no text editor, a View or a Compose field, took the focus meanwhile.
+    val hostView = LocalView.current
+    LaunchedEffect(editController, hostView) {
+        var armed = false
+        snapshotFlow { editController.focusedKey?.let(editController::detailFocused) }.collectLatest { detailFocused ->
+            val step = scheduleListKeyboardHideStepOf(armed = armed, detailFocused = detailFocused)
+            armed = step.armed
+            if (step.waitToHide.not()) return@collectLatest
+            delay(ScheduleListEditRules.FOCUS_LOST_CONFIRM_MILLIS)
+            if (hostView.rootView.findFocus()?.onCheckIsTextEditor() != true) hostView.hideSoftInputFromWindow()
+        }
+    }
+
+    // A focused row stays composed when it is scrolled away, and so does the detail's View with its focus (#962
+    // device check 20-2); the View list recycles the row, which ends editing. The Compose list ends it the same way,
+    // but only for the user's scroll: a row near the bottom is covered by the keyboard before the list brings it up.
+    LaunchedEffect(editController, listState) {
+        var listDragged by mutableStateOf(false)
+        launch {
+            listState.interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is DragInteraction.Start -> listDragged = true
+                    is DragInteraction.Stop, is DragInteraction.Cancel -> listDragged = false
+                }
+            }
+        }
+        var userScrolling = false
+        snapshotFlow {
+            val key = editController.focusedKey?.takeIf(editController::detailFocused)
+            ScheduleListDetailScrollInput(
+                hiddenDetailKey = key?.takeUnless(listState.layoutInfo::isVisible),
+                dragging = listDragged,
+                scrollInProgress = listState.isScrollInProgress
+            )
+        }.collect { input ->
+            userScrolling = scheduleListUserScrollingOf(
+                wasUserScrolling = userScrolling,
+                dragging = input.dragging,
+                scrollInProgress = input.scrollInProgress
+            )
+            val key = input.hiddenDetailKey ?: return@collect
+            val scrolledAway = scheduleListDetailScrolledAway(
+                detailFocused = true,
+                rowVisible = false,
+                userScrolling = userScrolling
+            )
+            if (scrolledAway) editController.rowEdit(key)?.leaveDetail?.invoke()
+        }
+    }
 
     LaunchedEffect(dragController, lifecycle) {
         // Owned by this pipeline, which builds one text at a time on the background dispatcher.
@@ -541,22 +601,23 @@ internal fun ScheduleListLazyContent(
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         // Derived, so only the start and the end of editing recompose the rows, not a move between rows.
         val listEditing by remember(editController) { derivedStateOf { editController.focusedKey != null } }
-        // Whether a long press on a row starts a drag, given whether the row has a range selection (#961): the drag
-        // passes the selection at its DOWN, the rows' press guard the live one (#950 C4).
+        // Whether a long press on a row starts a drag, given whether the row's state blocks it (#961, #962): the drag
+        // passes the state at its DOWN, a range selection or a focused detail, the rows' press guard the live range.
         val canStartLongPressWith: (Any, Boolean) -> Boolean = remember(
             dragController,
             dragSelectController,
-            swipeController
+            swipeController,
+            editController
         ) {
-            { key, rangeSelected ->
+            { key, blocked ->
                 dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
                     item = currentItems.getOrNull(currentKeys.indexOf(key)),
                     reorderIdle = dragController.reorder.isIdle,
-                    conditions = ScheduleListContentConditions(
+                    conditions = scheduleListLongPressConditionsOf(
                         selectionMode = currentMultiSelectionEnabled,
                         listSwiping = swipeController.ownsGesture,
-                        // Either field's range: the contract blocks the long press on both alike.
-                        titleHasRangeSelection = rangeSelected
+                        blockedAtDown = blocked,
+                        detailFocused = editController.detailFocused(key)
                     )
                 )
             }
@@ -699,20 +760,20 @@ internal fun ScheduleListLazyContent(
                     .scheduleListDrag(
                         controller = { dragController },
                         canStartLongPress = canStartLongPressWith,
-                        // The selection at the DOWN decides (#932 contract, as the View): the field's own long press
-                        // may change it before the long press is checked.
-                        rangeSelectedAtDown = editController::hasRangeSelection,
+                        // The state at the DOWN decides (#932 contract, as the View): a range selection or a focused
+                        // detail. A field's own long press may change either before the long press is checked.
+                        rangeSelectedAtDown = editController::longPressBlockedAtDown,
                         canStartFromHandle = { key, scrollInProgress ->
                             dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 scrollInProgress = scrollInProgress,
-                                // The detail field's focus joins with #962.
                                 conditions = ScheduleListContentConditions(
                                     selectionMode = currentMultiSelectionEnabled,
                                     listSwiping = swipeController.ownsGesture,
                                     titleHasRangeSelection = editController.titleHasRangeSelection(key),
-                                    noteHasRangeSelection = editController.noteHasRangeSelection(key)
+                                    noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                                    detailFocused = editController.detailFocused(key)
                                 )
                             )
                         },
@@ -744,11 +805,11 @@ internal fun ScheduleListLazyContent(
                                 reorderIdle = dragController.reorder.isIdle,
                                 dragSelectOwnsGesture = dragSelectController.ownsGesture,
                                 scrollingAtDown = scrollingAtDown,
-                                // The detail field's focus joins with #962.
                                 conditions = ScheduleListContentConditions(
                                     selectionMode = currentMultiSelectionEnabled,
                                     titleHasRangeSelection = editController.titleHasRangeSelection(key),
                                     noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                                    detailFocused = editController.detailFocused(key),
                                     // Read here, when a swipe would start, so a save does not recompose the row.
                                     completionPending = content != null && scheduleListContentCompletionPending(
                                         completionChecked = isCompletionChecked(content),
@@ -824,6 +885,13 @@ private fun ScheduleListItem.Content.toDetachedRowEdit(key: Any): ScheduleListRo
 }
 
 /** Whether the row of [key] is laid out in the viewport; an index loop, as it runs on scrolled frames. */
+/** What the scroll-away check of a focused detail reads (#962): the focused detail's key while its row is not shown. */
+private data class ScheduleListDetailScrollInput(
+    val hiddenDetailKey: Any?,
+    val dragging: Boolean,
+    val scrollInProgress: Boolean,
+)
+
 private fun LazyListLayoutInfo.isVisible(key: Any): Boolean {
     val visibleItems = visibleItemsInfo
     for (i in visibleItems.indices) {

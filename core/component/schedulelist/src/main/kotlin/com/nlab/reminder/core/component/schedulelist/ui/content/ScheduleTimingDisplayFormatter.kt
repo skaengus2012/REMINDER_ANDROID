@@ -235,7 +235,7 @@ internal fun ScheduleTimingDisplayFormatter.format(
     if (scheduleTiming == null || timeZone == null || entryAt == null) ""
     else format(context, scheduleTiming, timeZone, entryAt, completed)
 
-private class RepeatSymbolBaselineShiftSpan(resources: Resources) : MetricAffectingSpan() {
+internal class RepeatSymbolBaselineShiftSpan(resources: Resources) : MetricAffectingSpan() {
     private val shiftPx = resources.getDimensionPixelSize(R.dimen.schedule_repeat_symbol_baseline_adjust)
 
     override fun updateDrawState(tp: TextPaint) {

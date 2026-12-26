@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (C) 2026 The N's lab Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~        http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<!-- The detail field of the Compose list (#962): the View list's edittext_detail with the same attributes, except no
+     font padding (D23) and no saved state (its spans are not parcelable; the row edit keeps what matters), in a frame
+     that takes the touches the field turns down (the timing prefix). -->
+<com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListDetailFieldLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleDetailsEditText
+        android:id="@+id/edittext_detail"
+        style="@style/PlaneatTheme.Style.Typography.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:imeOptions="actionDone"
+        android:importantForAutofill="no"
+        android:includeFontPadding="false"
+        android:inputType="textMultiLine"
+        android:saveEnabled="false" />
+</com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListDetailFieldLayout>

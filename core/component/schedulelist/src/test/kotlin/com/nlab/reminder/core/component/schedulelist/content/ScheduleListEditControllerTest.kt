@@ -384,6 +384,177 @@ class ScheduleListEditControllerTest {
     }
 
     @Test
+    fun `Given the detail View takes focus, When read, Then the row is focused and the detail blocks swipe and drag`() = runTest {
+        val controller = controller()
+        val edit = controller.attach(key = KEY, id = id, title = "title", note = "", tags = listOf(genTag()))
+
+        edit.onDetailViewFocusChanged(focused = true)
+
+        assertThat(edit.rowFocused, equalTo(true))
+        assertThat(controller.focusedKey, equalTo(KEY))
+        assertThat(controller.detailFocused(KEY), equalTo(true))
+    }
+
+    @Test
+    fun `Given the detail View focused, When the group reports no focus first, Then nothing is saved`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.onRowFocusChanged(focused = true)
+        edit.onDetailViewFocusChanged(focused = true)
+
+        edit.onRowFocusChanged(focused = false)
+        waitConfirm()
+
+        assertThat(edit.rowFocused, equalTo(true))
+        assertThat(saved, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given the detail loses focus to the title, When read, Then the row stays focused and the detail no longer blocks`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.onRowFocusChanged(focused = true)
+        edit.onDetailViewFocusChanged(focused = true)
+
+        edit.onDetailViewFocusChanged(focused = false)
+        edit.onFieldFocusChanged(ScheduleListEditField.Title, focused = true)
+        waitConfirm()
+
+        assertThat(edit.rowFocused, equalTo(true))
+        assertThat(controller.detailFocused(KEY), equalTo(false))
+        assertThat(saved, equalTo(emptyList()))
+    }
+
+    @Test
+    fun `Given typed detail tags, When saved, Then the typed tag names go with the edit and are cleared`() = runTest {
+        val controller = controller()
+        val edit = controller.attach(key = KEY, id = id, title = "title", note = "", tags = listOf(genTag()))
+        val typed = setOf("typed".toNonBlankString())
+        edit.onDetailViewFocusChanged(focused = true)
+        edit.onDetailUserEdit(tagNames = typed)
+        assertThat(edit.detailUserEdited, equalTo(true))
+        assertThat(edit.detailKeptShown, equalTo(true))
+
+        edit.onDetailTextCopy("#typed ")
+        edit.onDetailViewFocusChanged(focused = false)
+        assertThat(edit.detailTypedText.toString(), equalTo("#typed "))
+        waitConfirm()
+
+        assertThat(saved.single().tagNames, equalTo(typed))
+        assertThat(edit.detailTagNames, nullValue())
+        assertThat(edit.detailTypedText, nullValue())
+        assertThat(edit.detailUserEdited, equalTo(false))
+        assertThat(edit.detailKeptShown, equalTo(false))
+    }
+
+    @Test
+    fun `Given a blank title, When the row loses focus, Then the detail is asked to show the list's values again`() = runTest {
+        val edit = controller().row(title = "title")
+        edit.focus()
+        edit.type(" ")
+        edit.onDetailUserEdit(tagNames = emptySet())
+        val resetCount = edit.detailResetCount
+
+        edit.blur()
+        waitConfirm()
+
+        assertThat(saved, equalTo(emptyList()))
+        assertThat(edit.detailResetCount, equalTo(resetCount + 1))
+        assertThat(edit.detailUserEdited, equalTo(false))
+    }
+
+    @Test
+    fun `Given a detached row, When its detail View reports, Then nothing is written`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        controller.detach(edit)
+
+        edit.onDetailViewFocusChanged(focused = true)
+        edit.onDetailUserEdit(tagNames = setOf("a".toNonBlankString()))
+
+        assertThat(edit.rowFocused, equalTo(false))
+        assertThat(edit.detailTagNames, nullValue())
+        assertThat(controller.focusedKey, nullValue())
+    }
+
+    @Test
+    fun `Given a row leaving while its detail was typed in, When detached, Then the typed tag names are saved at once`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        val typed = setOf("typed".toNonBlankString())
+        edit.onDetailViewFocusChanged(focused = true)
+        edit.onDetailUserEdit(tagNames = typed)
+
+        controller.detach(edit)
+
+        assertThat(saved.single().tagNames, equalTo(typed))
+    }
+
+    @Test
+    fun `Given nothing typed in the detail, When a text copy arrives, Then the mirror gets none`() = runTest {
+        val edit = controller().row()
+
+        edit.onDetailTextCopy("#a ")
+
+        assertThat(edit.detailTypedText, nullValue())
+    }
+
+    @Test
+    fun `Given the detail typed in, When typed in again, Then the latest tag names are kept`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        val latest = setOf("b".toNonBlankString())
+        edit.onDetailViewFocusChanged(focused = true)
+        edit.onDetailUserEdit(tagNames = setOf("a".toNonBlankString()))
+
+        edit.onDetailUserEdit(tagNames = latest)
+
+        assertThat(edit.detailUserEdited, equalTo(true))
+        assertThat(edit.detailTagNames, equalTo(latest))
+    }
+
+    @Test
+    fun `Given a detached row with typed detail, When a text copy arrives, Then the mirror gets none`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.onDetailUserEdit(tagNames = emptySet())
+        controller.detach(edit)
+
+        edit.onDetailTextCopy("#a ")
+
+        assertThat(edit.detailTypedText, nullValue())
+    }
+
+    @Test
+    fun `Given a key with no row, When the detail focus is read, Then it is not focused`() = runTest {
+        assertThat(controller().detailFocused(KEY), equalTo(false))
+    }
+
+    @Test
+    fun `Given the detail focused, When a press goes down, Then it cannot start a drag until the detail lets go`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(false))
+
+        edit.onDetailViewFocusChanged(focused = true)
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(true))
+
+        edit.onDetailViewFocusChanged(focused = false)
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(false))
+    }
+
+    @Test
+    fun `Given a range selected in the title, When a press goes down, Then the press cannot start a drag`() = runTest {
+        val controller = controller()
+        val edit = controller.row(title = "title")
+        edit.focus()
+
+        edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(0, 2)))
+
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(true))
+    }
+
+    @Test
     fun `Given a preview row without a list, When it is focused, Then it keeps its focus to itself and takes input`() = runTest {
         val edit = ScheduleListRowEdit(owner = null, key = KEY, id = id, title = "title", note = "", tags = emptyList())
 
