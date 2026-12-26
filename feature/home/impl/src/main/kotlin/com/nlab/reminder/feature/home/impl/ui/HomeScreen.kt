@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
+import com.nlab.reminder.core.androidx.compose.ui.rememberDelayedContentState
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.ComponentPreviews
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.DevicePreviews
 import com.nlab.reminder.core.data.model.Tag
@@ -178,13 +179,19 @@ private fun HomeScreen(
 ) {
     when (uiState) {
         is HomeUiState.Loading -> {
-            DelayedContent(delayTimeMillis = 500) {
+            DelayedContent(
+                delayTimeMillis = 500,
+                visibleState = rememberDelayedContentState(saveable = true)
+            ) {
                 PlaneatLoadingContent()
             }
         }
 
         is HomeUiState.Success -> {
-            DelayedContent(delayTimeMillis = 100) {
+            DelayedContent(
+                delayTimeMillis = 100,
+                visibleState = rememberDelayedContentState(saveable = true)
+            ) {
                 HomeContents(
                     modifier = modifier,
                     todayCount = uiState.todayScheduleCount,

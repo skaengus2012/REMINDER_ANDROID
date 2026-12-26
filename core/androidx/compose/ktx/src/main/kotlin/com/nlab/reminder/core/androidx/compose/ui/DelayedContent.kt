@@ -47,13 +47,13 @@ fun DelayedContent(
 }
 
 /**
- * @param saveable If `false`, the state is not saved, so the delay starts over whenever the content enters
- * the composition again. Use it for content which appears repeatedly, like the loading of each task.
+ * @param saveable If `true`, the visibility is saved, so the delay is skipped when the content which was already
+ * visible is restored. Otherwise the delay starts over whenever the content enters the composition again.
  */
 @Composable
 fun rememberDelayedContentState(
     visible: Boolean = false,
-    saveable: Boolean = true
+    saveable: Boolean = false
 ): DelayedContentState =
     if (saveable) {
         rememberSaveable(visible, saver = DelayedContentState.Saver()) { DelayedContentState(initial = visible) }

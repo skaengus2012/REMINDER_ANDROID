@@ -27,7 +27,7 @@
 - `onFailure`에서 `current != next`이면 롤백 전이를 먼저 emit하고, 이어서 `Result.failure`를 emit한다.
 - `HomeReduce`는 바꾸지 않는다. effect 안의 `dispatch`는 상태를 바로 갱신하므로, 롤백 `CompareAndSetTagEditState`가 적용된 뒤에 실패 `Result`에서 throw한다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
-- `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다. 표시 상태는 저장하지 않아(`rememberDelayedContentState(saveable = false)`), 화면이 다시 만들어지면 지연을 처음부터 센다.
+- `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다. 표시 상태는 저장하지 않아(`rememberDelayedContentState`의 `saveable` 기본값 `false`), 화면이 다시 만들어지면 지연을 처음부터 센다. 기존의 `HomeScreen`, `AllScreen` 호출부는 `saveable = true`로 이전 동작을 유지한다.
 
 ### 알려진 사항
 - loading은 터치를 막지 않는다. 편집은 `None`에서만 시작하므로 처리 중의 long press는 무시되고 작업이 겹치지 않는다. 화면을 이동해도 작업은 계속되며, 그 사이에 실패하면 돌아왔을 때 다이얼로그나 시트가 다시 보인다.
@@ -96,3 +96,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-27 | Recorded UI QA of the input blocking and the loading delay | PR #1012 review |
 | 2026-12-27 | Removed the input blocking (FR-8), rewrote the UI QA for the final code, and corrected the keyboard note | PR #1012 review |
 | 2026-12-27 | Replaced the separate unsaved state factory with a `saveable` parameter | PR #1012 review |
+| 2026-12-27 | Changed the `saveable` default to `false` and kept the existing callers saved | PR #1012 review |
