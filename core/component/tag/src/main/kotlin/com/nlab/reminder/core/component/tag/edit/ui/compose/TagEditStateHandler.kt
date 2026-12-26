@@ -18,7 +18,6 @@ package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.designsystem.component.PlaneatLoadingContent
@@ -78,7 +77,7 @@ fun TagEditStateHandler(
             // A failed delete comes back with a new revision, which needs a new sheet because the old one is hidden.
             key(state.revision) {
                 TagDeleteBottomSheet(
-                    tags = remember(state.tag) { listOf(state.tag) },
+                    tags = listOf(state.tag),
                     usageCount = state.usageCount,
                     onCancel = onCompleted,
                     onConfirm = onDeleteConfirmClicked
