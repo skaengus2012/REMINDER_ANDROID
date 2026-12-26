@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -415,6 +416,7 @@ internal fun ScheduleListLazyContent(
         ) {
             LazyColumn(
                 modifier = modifier
+                    .testTag("recyclerview_schedule")
                     .onPlaced { dragController.listCoordinates = it }
                     .scheduleListDrag(
                         controller = { dragController },

@@ -27,7 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.input.pointer.PointerId
+=======
+import androidx.compose.ui.platform.testTag
+>>>>>>> origin/feature/issue955
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
@@ -168,7 +172,8 @@ private fun Headline(
     Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding),
+            .padding(horizontal = horizontalPadding)
+            .testTag("textview_title"),
         text = text,
         color = theme.pointColor(),
         style = PlaneatTheme.typography.titleXlarge
