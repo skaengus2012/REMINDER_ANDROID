@@ -103,7 +103,7 @@ the cursor and Korean composition are checked by hand on the recording.
 |----|----------|--------|--------|--------|
 | M1 | Focusing a field scrolls it above the keyboard, and the edit complete button appears and clears focus. | M + R | - | planned (#951) |
 | M2 | A plan being edited that is scrolled off screen keeps editing: typing still goes into its field, and the keyboard stays up (#950 C6). | M + R | `flows/m/m2_offscreen_edit/` | flow |
-| M3 | Moving focus from title to note (IME Next), or tapping another visible plan, keeps the keyboard up and does not scroll when the target is visible (#950 C10, C11). | M + R | `flows/m/m3_focus_move/` (tapping another plan; IME Next by hand, since adb types a line break) | flow |
+| M3 | Moving focus from title to note (IME Next), or tapping another visible plan, keeps the keyboard up and does not scroll when the target is visible (#950 C10, C11). | M + R | `flows/m/m3_focus_move/` (tapping another plan in a list scrolled to the middle; IME Next by hand, since adb types a line break) | flow |
 
 ## N. Lifecycle
 | ID | Behavior | Method | Source | Status |

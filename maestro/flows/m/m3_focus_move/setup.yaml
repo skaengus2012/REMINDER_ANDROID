@@ -1,31 +1,7 @@
-# M3 setup: two plans, with M3-1's title being edited (focused, keyboard up).
+# M3 setup: a clean app with the All list open. run-scenario.sh then adds the
+# seed fixture named in ./seed (M-01 to M-20), so the list can scroll both ways.
 # Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
 ---
 - runFlow: ../../common/launch.yaml
 - runFlow: ../../common/open_all.yaml
-- runFlow:
-    file: ../../common/add_item.yaml
-    env:
-      TITLE: "M3-1"
-- runFlow:
-    file: ../../common/add_item.yaml
-    env:
-      TITLE: "M3-2"
-- tapOn:
-    id: "(.*:id/)?edittext_title"
-    childOf:
-      id: "(.*:id/)?layout_content"
-      containsDescendants:
-        - text: "M3-1"
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?edittext_title"
-      text: "M3-1"
-      focused: true
-    timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: "scheduleList:toolbarEditComplete"
-    timeout: 5000
-- waitForAnimationToEnd

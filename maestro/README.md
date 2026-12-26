@@ -170,6 +170,8 @@ Checks for the first run of the H and M scenarios (#951), confirmed on the View 
 - The time zone change refreshes the prefix (H6); which of `cmd alarm` and
   `cmd time_zone_detector` did it was not recorded.
 - The swipes in M2 move M-02 off the top of the screen with the keyboard up.
+- M3 (reworked after that run, not yet run on a device): one short swipe scrolls the seeded list
+  so that M-05 and M-06 stay above the keyboard.
 - With text selected, `popups.sh` counts 3 windows on both lists: the toolbar
   (`PopupWindow:`) and two handles, which the Compose list titles `팝업 창`.
 
