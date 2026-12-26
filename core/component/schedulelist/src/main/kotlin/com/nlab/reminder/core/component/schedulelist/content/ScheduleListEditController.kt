@@ -113,6 +113,9 @@ internal class ScheduleListEditController(
     /** Whether [key]'s note is focused with a selected range (the contract's range selection). */
     fun noteHasRangeSelection(key: Any): Boolean = rows[key]?.noteHasRangeSelection() ?: false
 
+    /** Whether [key]'s title or note is focused with a selected range. */
+    fun hasRangeSelection(key: Any): Boolean = titleHasRangeSelection(key) || noteHasRangeSelection(key)
+
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
         saveJobs.values.forEach { it.cancel() }
