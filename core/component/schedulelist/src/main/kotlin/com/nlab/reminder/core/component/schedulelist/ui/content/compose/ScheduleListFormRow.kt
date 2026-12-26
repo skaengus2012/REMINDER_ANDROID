@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
@@ -54,6 +55,9 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalTextToolbar
+import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -397,6 +401,7 @@ private fun FormInfoIcon(
  * it ([scheduleListFormPressGuard]).
  * @param focusRequester the field's requester; the press guard focuses the field with it when a long press lifts.
  * @param muteHaptics no haptic for the field's own long press: the form is not focused, and the View's form gives none.
+ * After such a long press the field's floating toolbar is held back too ([HeldBackTextToolbar]).
  */
 @Composable
 private fun FormTextField(
@@ -420,12 +425,18 @@ private fun FormTextField(
     val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
     val currentCanFocus by rememberUpdatedState(canFocus)
     val onLongPressRelease: () -> Unit = remember(focusRequester) { { focusRequester.requestFocus() } }
+    // The field's long press ran without focus, and its selection shows the floating toolbar when it ends; the View's
+    // form shows none after a long press, so the toolbar is held back until the next press on the field.
+    val platformTextToolbar = LocalTextToolbar.current
+    val textToolbar = remember(platformTextToolbar) { HeldBackTextToolbar(platformTextToolbar) }
+    val onPressStart: () -> Unit = remember(textToolbar) { { textToolbar.heldBack = false } }
+    val onLongPressLift: () -> Unit = remember(textToolbar) { { textToolbar.heldBack = true } }
     val currentValue = value()
     // Paragraph direction from the text, as the View EditText (FIRST_STRONG) and the Content row's fields: Latin or
     // Hangul text stays left-aligned under an RTL layout.
     val textStyle = remember(style, color) { style.copy(color = color, textDirection = TextDirection.Content) }
     val haptics = if (muteHaptics) NoHapticFeedback else LocalHapticFeedback.current
-    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+    CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalTextToolbar provides textToolbar) {
         PlaneatTextField(
             value = currentValue,
             onValueChange = onValueChange,
@@ -434,10 +445,15 @@ private fun FormTextField(
                 .scheduleListFormPressGuard(
                     shouldGuard = shouldGuardPress,
                     setGuarded = setPressGuarded,
+                    onPressStart = onPressStart,
+                    onLongPressLift = onLongPressLift,
                     onLongPressRelease = onLongPressRelease
                 )
                 .focusProperties { this.canFocus = currentCanFocus() }
-                .onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
+                .onFocusChanged { state ->
+                    if (state.isFocused.not()) textToolbar.heldBack = false
+                    currentOnFocusChanged(state.isFocused)
+                },
             readOnly = readOnly,
             textStyle = textStyle,
             keyboardOptions = keyboardOptions,
@@ -534,4 +550,60 @@ private val FooterBottomSpace = 50.dp
 /** A haptic feedback that does nothing, for a form field's long press while the form is not focused. */
 private object NoHapticFeedback : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+/**
+ * The text toolbar of a form field: [heldBack] after a long press on the field while the form was not focused, until
+ * the next press on the field or a focus loss. The View's form shows no toolbar after such a long press (#963 device
+ * recheck), while the text field's long press shows it when it ends. Otherwise every call goes to [delegate].
+ */
+private class HeldBackTextToolbar(private val delegate: TextToolbar) : TextToolbar {
+    var heldBack: Boolean = false
+        set(value) {
+            field = value
+            if (value) delegate.hide()
+        }
+
+    override val status: TextToolbarStatus
+        get() = if (heldBack) TextToolbarStatus.Hidden else delegate.status
+
+    override fun showMenu(
+        rect: Rect,
+        onCopyRequested: (() -> Unit)?,
+        onPasteRequested: (() -> Unit)?,
+        onCutRequested: (() -> Unit)?,
+        onSelectAllRequested: (() -> Unit)?,
+        onAutofillRequested: (() -> Unit)?,
+    ) {
+        if (heldBack) return
+        delegate.showMenu(
+            rect = rect,
+            onCopyRequested = onCopyRequested,
+            onPasteRequested = onPasteRequested,
+            onCutRequested = onCutRequested,
+            onSelectAllRequested = onSelectAllRequested,
+            onAutofillRequested = onAutofillRequested
+        )
+    }
+
+    override fun showMenu(
+        rect: Rect,
+        onCopyRequested: (() -> Unit)?,
+        onPasteRequested: (() -> Unit)?,
+        onCutRequested: (() -> Unit)?,
+        onSelectAllRequested: (() -> Unit)?,
+    ) {
+        if (heldBack) return
+        delegate.showMenu(
+            rect = rect,
+            onCopyRequested = onCopyRequested,
+            onPasteRequested = onPasteRequested,
+            onCutRequested = onCutRequested,
+            onSelectAllRequested = onSelectAllRequested
+        )
+    }
+
+    override fun hide() {
+        delegate.hide()
+    }
 }

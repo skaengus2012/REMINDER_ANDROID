@@ -74,16 +74,20 @@ internal fun Modifier.scheduleListEditPressGuard(
  * change is dropped by the form's accepted values; its haptic is muted by the row while the form is not focused) and
  * it consumes the lift, so the field takes no tap: the guard clears in the lift's Initial pass and [onLongPressRelease]
  * runs after its Final pass. A press that something else took before the timeout (the list scrolled) or a cancelled
- * one does nothing more, so the scroll still flings. Only the timeout's delay is waited; no clock is read. Consumes
- * nothing. Keep the lambdas the same instances, or the gesture restarts.
+ * one does nothing more, so the scroll still flings. [onPressStart] runs on every DOWN, and [onLongPressLift] in the
+ * Initial pass of a lift that will focus, before the field handles it. Only the timeout's delay is waited; no clock is
+ * read. Consumes nothing. Keep the lambdas the same instances, or the gesture restarts.
  */
 internal fun Modifier.scheduleListFormPressGuard(
     shouldGuard: () -> Boolean,
     setGuarded: (Boolean) -> Unit,
+    onPressStart: () -> Unit,
+    onLongPressLift: () -> Unit,
     onLongPressRelease: () -> Unit,
-): Modifier = pointerInput(shouldGuard, setGuarded, onLongPressRelease) {
+): Modifier = pointerInput(shouldGuard, setGuarded, onPressStart, onLongPressLift, onLongPressRelease) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        onPressStart()
         if (shouldGuard().not()) return@awaitEachGesture
         setGuarded(true)
         var guarded = true
@@ -96,11 +100,12 @@ internal fun Modifier.scheduleListFormPressGuard(
             // After the timeout the field's own long press consumes every move, so only a press taken before it (a
             // scroll) counts. A lift that is already consumed is a cancelled gesture.
             val up = awaitAllUp(onTaken = {})
-            val cancelled = up.changes.any { it.isConsumed }
+            val focuses = taken.not() && up.changes.none { it.isConsumed }
+            if (focuses) onLongPressLift()
             setGuarded(false)
             guarded = false
             awaitPointerEvent(PointerEventPass.Final)
-            if (taken.not() && cancelled.not()) onLongPressRelease()
+            if (focuses) onLongPressRelease()
         } finally {
             if (guarded) setGuarded(false)
         }
