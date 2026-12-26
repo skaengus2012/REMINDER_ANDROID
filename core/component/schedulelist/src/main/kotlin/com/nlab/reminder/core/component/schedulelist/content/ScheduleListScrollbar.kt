@@ -20,6 +20,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -130,17 +132,25 @@ internal fun scrollbarScrollPosition(index: Int, offset: Int): Long =
  * list, and hides [hideDelay] after the last move, before it fades out. A finger held still during a drag does not
  * keep it shown. A position that changes while no scroll is in progress (rows added above) does not show it.
  *
+ * With [initialHideDelay], it also shows as soon as collection starts and hides after that delay, as the View list
+ * shows its scrollbar for a moment when its window becomes visible. A scroll in that time shows it as usual.
+ *
  * @receiver the scroll position from [scrollbarScrollPosition] while a scroll is in progress, otherwise
  * [SCROLLBAR_NOT_SCROLLING].
  * @author Thalys
  */
 internal fun Flow<Long>.toScrollbarVisibility(
-    hideDelay: Duration = 300.milliseconds
-): Flow<Boolean> = filter { it != SCROLLBAR_NOT_SCROLLING }
-    .distinctUntilChanged()
-    .transformLatest {
-        emit(true)
-        delay(hideDelay)
-        emit(false)
-    }
-    .distinctUntilChanged()
+    hideDelay: Duration = 300.milliseconds,
+    initialHideDelay: Duration? = null,
+): Flow<Boolean> {
+    val hideDelays = filter { it != SCROLLBAR_NOT_SCROLLING }
+        .distinctUntilChanged()
+        .map { hideDelay }
+    return (if (initialHideDelay == null) hideDelays else hideDelays.onStart { emit(initialHideDelay) })
+        .transformLatest { delayBeforeHide ->
+            emit(true)
+            delay(delayBeforeHide)
+            emit(false)
+        }
+        .distinctUntilChanged()
+}
