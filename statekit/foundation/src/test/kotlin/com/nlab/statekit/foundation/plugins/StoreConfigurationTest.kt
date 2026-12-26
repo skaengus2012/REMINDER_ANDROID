@@ -32,5 +32,6 @@ class StoreConfigurationTest {
         assertThat(storeConfiguration.defaultCoroutineExceptionHandler, nullValue())
         assertThat(storeConfiguration.defaultEffects.isEmpty(), trueValue())
         assertThat(storeConfiguration.defaultSuspendEffects.isEmpty(), trueValue())
+        assertThat(storeConfiguration.defaultStateObservers.isEmpty(), trueValue())
     }
 }
