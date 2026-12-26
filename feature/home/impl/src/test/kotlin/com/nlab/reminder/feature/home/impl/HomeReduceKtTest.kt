@@ -21,6 +21,7 @@ import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
 import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
 import com.nlab.reminder.core.component.tag.edit.TagEditTask
+import com.nlab.reminder.core.component.tag.edit.TagEditTaskResult
 import com.nlab.reminder.core.component.tag.edit.genTagEditStateExcludeTypeOf
 import com.nlab.reminder.core.component.tag.edit.genTagEditStateTypeOf
 import com.nlab.reminder.core.component.usermessage.UserMessageException
@@ -517,7 +518,7 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     updated: TagEditState
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
     every { this@mockk(task) } returns flowOf(
-        Result.success(
+        TagEditTaskResult.Changed(
             TagEditStateTransition(previous, updated)
         )
     )
@@ -527,7 +528,9 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     task: TagEditTask,
     throwable: Throwable
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(Result.failure(throwable))
+    every { this@mockk(task) } returns flowOf(
+        TagEditTaskResult.Failed(rollback = null, cause = throwable)
+    )
 }
 
 private fun assertUserMessageException(
