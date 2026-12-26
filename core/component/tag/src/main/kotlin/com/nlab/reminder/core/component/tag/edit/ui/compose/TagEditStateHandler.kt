@@ -18,7 +18,9 @@ package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
 import com.nlab.reminder.core.component.tag.edit.TagEditState
+import com.nlab.reminder.core.designsystem.component.PlaneatLoadingContent
 
 /**
  * @author Doohyun
@@ -81,7 +83,10 @@ fun TagEditStateHandler(
         }
 
         is TagEditState.Processing -> {
-            // TODO If necessary, let's work on it.
+            // Most tasks finish quickly, so the loading is delayed to avoid flickering.
+            DelayedContent(delayTimeMillis = 500) {
+                PlaneatLoadingContent()
+            }
         }
     }
 }
