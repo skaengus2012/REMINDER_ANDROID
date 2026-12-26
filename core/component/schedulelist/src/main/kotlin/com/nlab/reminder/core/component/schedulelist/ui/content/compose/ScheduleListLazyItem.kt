@@ -22,24 +22,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
+import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
+import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailText
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
+import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * One row of the Compose schedule list.
  *
- * Content rows show only the title until #954. Group headers show only their title until #967, and forms are empty
- * until #963. Values that every row shares, such as [horizontalPadding], are read once by the list and passed in,
- * so a row that is composed while scrolling reads no resource or composition local for them.
+ * Group headers show only their title until #967, and forms are empty until #963. Values that every row shares,
+ * such as [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling
+ * reads no resource or composition local for them.
+ *
+ * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
+ * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
+ * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
+ * composition locals.
  *
  * @author Thalys
  */
@@ -48,6 +58,11 @@ internal fun ScheduleListLazyItem(
     item: ScheduleListItem,
     theme: ScheduleListTheme,
     horizontalPadding: Dp,
+    selectionMode: Boolean,
+    isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
+    timingTextOf: (ScheduleTiming?, Boolean) -> String,
+    titleFirstLineHeight: Int,
+    contentRowResources: ScheduleListContentRowResources,
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -69,11 +84,36 @@ internal fun ScheduleListLazyItem(
             onClearClicked = onCompletedSchedulesCleanupRequested,
             modifier = modifier
         )
-        is ScheduleListItem.Content -> TemporaryTitleRow(
-            title = item.resource.schedule.title.value,
-            horizontalPadding = horizontalPadding,
-            modifier = modifier
-        )
+        is ScheduleListItem.Content -> {
+            // Read once, so the derived state is observed once per composition.
+            val completionChecked = remember(item, isCompletionChecked) {
+                derivedStateOf { isCompletionChecked(item) }
+            }.value
+            val schedule = item.resource.schedule
+            val detailVisible = scheduleListContentDetailVisible(
+                hasTiming = schedule.timing != null,
+                tagCount = schedule.tags.size
+            )
+            ScheduleListContentRow(
+                title = schedule.title.value,
+                note = schedule.note?.value,
+                detailText = if (detailVisible) {
+                    rememberDetailText(
+                        schedule = schedule,
+                        completionChecked = completionChecked,
+                        timingTextOf = timingTextOf
+                    )
+                } else "",
+                detailVisible = detailVisible,
+                isLineVisible = item.isLineVisible,
+                completionChecked = completionChecked,
+                selectionMode = selectionMode,
+                theme = theme,
+                titleFirstLineHeight = titleFirstLineHeight,
+                resources = contentRowResources,
+                modifier = modifier
+            )
+        }
         is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
             title = item.title,
             horizontalPadding = horizontalPadding,
@@ -123,10 +163,18 @@ private fun TemporaryTitleRow(
     )
 }
 
+/**
+ * The detail line as plain text, as the View writes it (D3 of #954). The completion state is the synced one, as the
+ * View's `bindCompleted`. #964 replaces this with precomputed, styled text.
+ */
 @Composable
-@ReadOnlyComposable
-private fun ScheduleListTheme.pointColor(): Color = when (this) {
-    ScheduleListTheme.Point1 -> PlaneatTheme.colors.point1
-    ScheduleListTheme.Point2 -> PlaneatTheme.colors.point2
-    ScheduleListTheme.Point3 -> PlaneatTheme.colors.point3
+private fun rememberDetailText(
+    schedule: ScheduleListResource,
+    completionChecked: Boolean,
+    timingTextOf: (ScheduleTiming?, Boolean) -> String,
+): String = remember(schedule.timing, schedule.tags, completionChecked, timingTextOf) {
+    scheduleListContentDetailText(
+        timingText = timingTextOf(schedule.timing, completionChecked),
+        tagTexts = schedule.tags.map(::tagDisplayText)
+    )
 }

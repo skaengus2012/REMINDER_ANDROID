@@ -122,6 +122,9 @@ fun ScheduleListContent(
 
                 ScheduleListImplementation.Compose -> ScheduleListLazyContent(
                     scheduleListItemsAdaptation = scheduleListItemsAdaptation,
+                    entryAt = entryAt,
+                    multiSelectionEnabled = multiSelectionEnabled,
+                    triggerAtFormatPatterns = triggerAtFormatPatterns,
                     theme = theme,
                     onSelectionUpdated = onSelectionUpdated,
                     onCompletionUpdated = onCompletionUpdated,
