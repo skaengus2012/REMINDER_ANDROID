@@ -717,9 +717,10 @@ internal fun ScheduleListLazyContent(
                     .scheduleListDrag(
                         controller = { dragController },
                         canStartLongPress = canStartLongPress,
-                        // A range selection at the DOWN blocks the long press though the field's own long press
-                        // may clear it before the long press is checked (#932 contract, as the View).
-                        blocksLongPressAtDown = editController::hasRangeSelection,
+                        // A range selection or a focused detail at the DOWN blocks the long press though the
+                        // field's own long press may clear it before the long press is checked (#932 contract, as
+                        // the View).
+                        blocksLongPressAtDown = editController::longPressBlockedAtDown,
                         canStartFromHandle = { key, scrollInProgress ->
                             dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),

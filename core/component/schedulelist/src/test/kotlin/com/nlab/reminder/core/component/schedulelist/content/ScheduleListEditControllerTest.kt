@@ -530,6 +530,30 @@ class ScheduleListEditControllerTest {
         assertThat(controller().detailFocused(KEY), equalTo(false))
     }
 
+    @Test
+    fun `Given the detail focused, When a press goes down, Then it cannot start a drag until the detail lets go`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(false))
+
+        edit.onDetailViewFocusChanged(focused = true)
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(true))
+
+        edit.onDetailViewFocusChanged(focused = false)
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(false))
+    }
+
+    @Test
+    fun `Given a range selected in the title, When a press goes down, Then the press cannot start a drag`() = runTest {
+        val controller = controller()
+        val edit = controller.row(title = "title")
+        edit.focus()
+
+        edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(0, 2)))
+
+        assertThat(controller.longPressBlockedAtDown(KEY), equalTo(true))
+    }
+
     private companion object {
         const val KEY = 1L
     }
