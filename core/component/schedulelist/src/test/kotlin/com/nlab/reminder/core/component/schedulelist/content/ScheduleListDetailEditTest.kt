@@ -258,23 +258,40 @@ class ScheduleListDetailEditTest {
     @Test
     fun `Given the focused detail scrolled out of the list, When read, Then the row leaves editing`() {
         assertThat(
-            scheduleListDetailScrolledAway(detailFocused = true, rowVisible = false, scrolling = true),
+            scheduleListDetailScrolledAway(detailFocused = true, rowVisible = false, userScrolling = true),
             equalTo(true)
         )
     }
 
     @Test
-    fun `Given the row shown, not scrolled, or its detail not focused, When read, Then the row stays as it is`() {
+    fun `Given the user drags the list, When it then flings and stops, Then the user scrolls until it stops`() {
+        val dragging = scheduleListUserScrollingOf(false, dragging = true, scrollInProgress = true)
+        val flinging = scheduleListUserScrollingOf(dragging, dragging = false, scrollInProgress = true)
+        val stopped = scheduleListUserScrollingOf(flinging, dragging = false, scrollInProgress = false)
+
+        assertThat(listOf(dragging, flinging, stopped), equalTo(listOf(true, true, false)))
+    }
+
+    @Test
+    fun `Given the list scrolls from code, When read, Then the user does not scroll`() {
         assertThat(
-            scheduleListDetailScrolledAway(detailFocused = true, rowVisible = true, scrolling = true),
+            scheduleListUserScrollingOf(wasUserScrolling = false, dragging = false, scrollInProgress = true),
+            equalTo(false)
+        )
+    }
+
+    @Test
+    fun `Given the row shown, not scrolled by the user, or not focused, When read, Then the row stays as it is`() {
+        assertThat(
+            scheduleListDetailScrolledAway(detailFocused = true, rowVisible = true, userScrolling = true),
             equalTo(false)
         )
         assertThat(
-            scheduleListDetailScrolledAway(detailFocused = true, rowVisible = false, scrolling = false),
+            scheduleListDetailScrolledAway(detailFocused = true, rowVisible = false, userScrolling = false),
             equalTo(false)
         )
         assertThat(
-            scheduleListDetailScrolledAway(detailFocused = false, rowVisible = false, scrolling = true),
+            scheduleListDetailScrolledAway(detailFocused = false, rowVisible = false, userScrolling = true),
             equalTo(false)
         )
     }
