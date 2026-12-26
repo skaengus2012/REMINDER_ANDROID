@@ -22,7 +22,7 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- `TagEditState`의 `open fun rollback()`은 자기 자신을 돌려주고, `TagEditState.Delete`는 `revision`을 1 올린 값을 돌려주도록 override한다. UseCase는 상태 종류를 확인하지 않고 `current.rollback()`으로 복원한다.
+- 복원할 값이 달라야 하는 상태는 `Rollbackable`을 구현한다. `TagEditState.Delete`는 `revision`을 1 올린 값을 돌려준다. UseCase는 `Rollbackable`이면 `rollback()`을, 아니면 `current`를 쓴다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
 - `onFailure`에서 `current != next`이면 롤백 전이를 먼저 emit하고, 이어서 `Result.failure`를 emit한다.
 - `HomeReduce`는 바꾸지 않는다. effect 안의 `dispatch`는 상태를 바로 갱신하므로, 롤백 `CompareAndSetTagEditState`가 적용된 뒤에 실패 `Result`에서 throw한다.
@@ -98,3 +98,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-27 | Replaced the separate unsaved state factory with a `saveable` parameter | PR #1012 review |
 | 2026-12-27 | Changed the `saveable` default to `false` and kept the existing callers saved | PR #1012 review |
 | 2026-12-27 | Moved the rollback target into `TagEditState.rollback` so that the use case does not check the state type | PR #1012 review |
+| 2026-12-27 | Extracted the rollback target into the `Rollbackable` interface | PR #1012 review |

@@ -29,8 +29,8 @@ import javax.inject.Inject
  * - Then performs the processing via [TagEditTask.processAndGet], and:
  *    - If the resulting state is different from `next`, emits another [Result.success] with the transition.
  *    - If an error occurs during processing, emits a [Result.success] containing the rollback transition
- *      from `next` back to [TagEditState.rollback] of `current` (only if `current` and `next` differ), and then
- *      a [Result.failure] containing the exception.
+ *      from `next` back to `current` (only if they differ), and then a [Result.failure] containing the exception.
+ *      A [Rollbackable] `current` decides the state to go back to.
  *      The rollback comes first so that collectors which stop on failure still restore the state.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
@@ -56,7 +56,8 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
             }
             .onFailure { t ->
                 if (current != next) {
-                    emit(Result.success(TagEditStateTransition(next, current.rollback())))
+                    val rollback = (current as? Rollbackable)?.rollback() ?: current
+                    emit(Result.success(TagEditStateTransition(next, rollback)))
                 }
                 val errorResult = Result.failure<TagEditStateTransition>(t)
                 emit(errorResult)
