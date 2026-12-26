@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The N's lab Open Source Project
+ * Copyright (C) 2026 The N's lab Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +24,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -47,6 +48,17 @@ class AllScheduleAddTest {
         val cancelledScope = CoroutineScope(Job().apply { cancel() })
 
         cancelledScope.launchScheduleAdd(add = genSimpleAdd(), addScheduleListResource = useCase)
+
+        coVerify(exactly = 1) { useCase.invoke(title = any(), note = any()) }
+    }
+
+    @Test
+    fun `Given the add never ends, When launched, Then the use case is called before it returns`() = runTest {
+        val useCase = mockk<AddScheduleListResourceUseCase>().also { mock ->
+            coEvery { mock.invoke(title = any(), note = any()) } coAnswers { awaitCancellation() }
+        }
+
+        backgroundScope.launchScheduleAdd(add = genSimpleAdd(), addScheduleListResource = useCase)
 
         coVerify(exactly = 1) { useCase.invoke(title = any(), note = any()) }
     }
