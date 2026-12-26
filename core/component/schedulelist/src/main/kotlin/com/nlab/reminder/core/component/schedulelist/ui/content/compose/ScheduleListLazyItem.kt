@@ -31,12 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
-<<<<<<< HEAD
 import androidx.compose.ui.graphics.toArgb
-=======
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
->>>>>>> origin/feature/issue961
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
