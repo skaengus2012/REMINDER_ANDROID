@@ -74,8 +74,8 @@ internal fun Modifier.scheduleListEditPressGuard(
  * change is dropped by the form's accepted values; its haptic is muted by the row while the form is not focused) and
  * it consumes the lift, so the field takes no tap: the guard clears in the lift's Initial pass and [onLongPressRelease]
  * runs after its Final pass. A press that something else took before the timeout (the list scrolled) or a cancelled
- * one does nothing more, so the scroll still flings. Only the timeout's delay is waited; no clock is read. Consumes nothing. Keep the lambdas the same
- * instances, or the gesture restarts.
+ * one does nothing more, so the scroll still flings. Only the timeout's delay is waited; no clock is read. Consumes
+ * nothing. Keep the lambdas the same instances, or the gesture restarts.
  */
 internal fun Modifier.scheduleListFormPressGuard(
     shouldGuard: () -> Boolean,
