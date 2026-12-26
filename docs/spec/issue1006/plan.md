@@ -22,7 +22,7 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- 복원할 상태는 `TagEditStateExt.kt`의 `TagEditState.rollback()`이 정한다. `Delete`는 `revision`을 1 올리고 다른 상태는 그대로 돌려준다. `else` 없는 `when`이라 타입이 추가되면 컴파일되지 않는다.
+- 복원할 상태는 `GetTagEditTaskTransitionFlowUseCase.kt`의 private 함수 `TagEditState.rollback()`이 정한다. `Delete`는 `revision`을 1 올리고 다른 상태는 그대로 돌려준다. `else` 없는 `when`이라 타입이 추가되면 컴파일되지 않는다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
 - UseCase는 `TagEditTaskResult`(sealed)를 내보낸다. 상태 전이는 `Changed`, 실패는 `Failed`다. 실패하면 `current != next`일 때 롤백 `Changed`를 먼저, 이어서 `Failed`를 emit한다.
 - `HomeReduce`는 `Changed`를 `CompareAndSetTagEditState`로 바꾸고 `Failed`에서 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
@@ -105,3 +105,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Replaced `Rollbackable` with the exhaustive `TagEditState.rollback` extension | PR #1012 review |
 | 2026-12-27 | Rechecked every UI QA item on the latest code and replaced the earlier records | PR #1012 review |
 | 2026-12-27 | Removed the rollback from `Failed` and emit it as `Changed` before the failure | PR #1012 review |
+| 2026-12-27 | Moved `rollback` into the use case file as a private function | PR #1012 review |

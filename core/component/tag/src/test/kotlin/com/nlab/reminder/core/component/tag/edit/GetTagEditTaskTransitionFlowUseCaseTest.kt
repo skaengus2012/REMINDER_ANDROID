@@ -138,4 +138,45 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
             expectedResults = { cause -> listOf(TagEditTaskResult.Failed(cause)) }
         )
     }
+
+    @Test
+    fun `Given failed task, When invoke, Then rollback depends on the current state`() = runTest {
+        fun verify(current: TagEditState, next: TagEditState, expectedRestored: TagEditState) {
+            // given
+            val throwable = RuntimeException()
+            val task = TagEditTask(
+                current = current,
+                next = next,
+                processAndGet = { Result.failure(throwable) }
+            )
+            val expectedResults = listOf(
+                TagEditTaskResult.Changed(TagEditStateTransition(previous = current, updated = next)),
+                TagEditTaskResult.Changed(TagEditStateTransition(previous = next, updated = expectedRestored)),
+                TagEditTaskResult.Failed(throwable)
+            )
+
+            // when
+            val actualResults = mutableListOf<TagEditTaskResult>()
+            backgroundScope.launch(unconfinedTestDispatcher()) {
+                getTagEditTaskTransitionFlow(task).toList(actualResults)
+            }
+
+            // then
+            assertThat(actualResults, equalTo(expectedResults))
+        }
+
+        val delete = genDeleteState()
+        verify(
+            current = delete,
+            next = TagEditState.Processing(delete),
+            expectedRestored = delete.copy(revision = delete.revision + 1)
+        )
+        verify(current = TagEditState.None, next = genRenameState(), expectedRestored = TagEditState.None)
+        listOf(
+            genAwaitTaskSelectionState(),
+            genRenameState(),
+            genMergeState(),
+            TagEditState.Processing(genRenameState())
+        ).forEach { current -> verify(current = current, next = TagEditState.None, expectedRestored = current) }
+    }
 }
