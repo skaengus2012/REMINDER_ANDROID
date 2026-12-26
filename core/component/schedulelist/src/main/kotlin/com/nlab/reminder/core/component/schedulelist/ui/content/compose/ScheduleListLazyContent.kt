@@ -19,6 +19,7 @@ package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -53,41 +54,52 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeController
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListThrottleGate
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListBottomAppbarTargetAlpha
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartSwipe
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompletionPending
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListItemContentType
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeDeleteRunning
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListSwipeKeysToReset
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbarBackgroundAlpha
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbarTitleVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserInteractionOf
 import com.nlab.reminder.core.component.schedulelist.content.toScheduleListDisplays
+import com.nlab.reminder.core.component.schedulelist.content.toggleScheduleListCompletion
+import com.nlab.reminder.core.component.schedulelist.content.withScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
 import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
-import com.nlab.reminder.core.component.schedulelist.ui.content.DateTimeFormatPool
+import com.nlab.reminder.core.component.schedulelist.ui.content.Delete
+import com.nlab.reminder.core.component.schedulelist.ui.content.OpenDetail
+import com.nlab.reminder.core.component.schedulelist.ui.content.OpenDetailFrom
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItemsAdaptation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
-import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleTimingDisplayFormatter
 import com.nlab.reminder.core.component.schedulelist.ui.content.TriggerAtFormatPatterns
-import com.nlab.reminder.core.component.schedulelist.ui.content.format
 import com.nlab.reminder.core.component.schedulelist.ui.content.SelectionUpdate
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
+import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
-import com.nlab.reminder.core.ui.LocalTimeZone
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -119,6 +131,8 @@ internal fun ScheduleListLazyContent(
     onCompletionUpdated: (CompletionUpdate) -> Unit,
     onCompletedSchedulesCleanupRequested: () -> Unit,
     onItemPositionUpdated: (ItemPositionUpdate) -> Unit,
+    onDeleteRequested: (Delete) -> Unit,
+    onOpenDetailRequested: (OpenDetail) -> Unit,
     listBottomScrollPadding: Dp,
     toolbarState: ScheduleListToolbarState?,
     bottomAppbarState: ScheduleListBottomAppbarState?,
@@ -157,33 +171,21 @@ internal fun ScheduleListLazyContent(
     val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync) {
         { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
     }
-    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
-    // cache whenever new items are shown, because every list update brings new timing objects.
-    val dateTimeFormatPool = remember { DateTimeFormatPool() }
-    val timingFormatter = remember(triggerAtFormatPatterns) {
-        ScheduleTimingDisplayFormatter(
-            triggerAtFormatPatterns = triggerAtFormatPatterns,
-            dateTimeFormatPool = dateTimeFormatPool
-        )
-    }
-    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
-    // Read once for the whole list, not in every row that scrolls in.
-    val context = LocalContext.current
-    val timeZone = LocalTimeZone.current
-    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
-        { timing, completed ->
-            timingFormatter.format(
-                context = context,
-                scheduleTiming = timing,
-                timeZone = timeZone,
-                entryAt = entryAt,
-                completed = completed
-            ).toString()
-        }
-    }
     val contentRowResources = rememberScheduleListContentRowResources()
     val titleStyle = PlaneatTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    // Detail texts are built off the main thread together with each display (#964).
+    val detailEnvironment = rememberScheduleListDetailEnvironment(entryAt, triggerAtFormatPatterns, textMeasurer)
+    val currentDetailEnvironment by rememberUpdatedState(detailEnvironment)
+    var detailTexts by remember { mutableStateOf(ScheduleListDetailTexts.Empty) }
+    // The texts built with the latest list from outside. A drag can hold that list back until the drop (#956), so the
+    // texts are shown when the list is, not when they are built.
+    val builtDetailTexts = remember { ScheduleListBuiltDetailTexts() }
+    // A row whose text is missing builds it at once with this factory, which only the main thread uses.
+    val mainThreadDetailTextFactory = remember { ScheduleListDetailTextFactory() }
+    val buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText = remember {
+        { timing, tags -> mainThreadDetailTextFactory.build(timing, tags, currentDetailEnvironment) }
+    }
     // One line of title text, with Hangul and Latin so that fallback line spacing is included.
     val titleFirstLineHeight = remember(textMeasurer, titleStyle) {
         textMeasurer.measure(text = "가A", style = titleStyle, maxLines = 1).size.height
@@ -193,22 +195,79 @@ internal fun ScheduleListLazyContent(
     val currentOnSelectionUpdated by rememberUpdatedState(onSelectionUpdated)
     val currentOnCompletionUpdated by rememberUpdatedState(onCompletionUpdated)
     val currentOnItemPositionUpdated by rememberUpdatedState(onItemPositionUpdated)
+    val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
+    // One gate for the list, keyed by schedule, so each row keeps the View's 500 ms throttle (#965).
+    val completionToggleGate = remember(coroutineScope) { ScheduleListThrottleGate<ScheduleId>(scope = coroutineScope) }
+    val onCompletionToggle: (ScheduleId, Boolean) -> Unit = remember(userInteractionSync, completionToggleGate) {
+        { id, targetCompleted ->
+            toggleScheduleListCompletion(
+                update = CompletionUpdate(id = id, targetCompleted = targetCompleted),
+                // Checked here too, apart from the row's enabled state, so the tested policy does not rely on the row.
+                selectionMode = currentMultiSelectionEnabled,
+                gate = completionToggleGate,
+                updateCompletion = userInteractionSync::updateCompletion
+            )
+        }
+    }
+
+    // The swipe clamps (#960). Their animations run in the list's scope, which has the frame clock.
+    val swipeController = remember(coroutineScope) {
+        ScheduleListSwipeController(scope = coroutineScope, animate = ::animateScheduleListSwipe)
+    }
+    DisposableEffect(swipeController) {
+        onDispose { swipeController.dispose() }
+    }
+    // Selection mode closes every clamp, as the View's removeSwipeClamp on entering it, in the apply step of that
+    // composition. A closing clamp keeps its animation, so a later composition in selection mode changes nothing.
+    SideEffect { if (multiSelectionEnabled && swipeController.hasClampOrDeleting) swipeController.closeAll() }
+    // A user's drag scroll closes every clamp (the View's IDLE to DRAGGING); a fling or a scroll from code does not.
+    LaunchedEffect(swipeController, listState) {
+        listState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start && swipeController.downStoppedScroll.not()) {
+                swipeController.closeAll()
+            }
+        }
+    }
+    // The 500 ms throttle of each clamp button, per schedule, as the View's throttleClicks on each button.
+    val clampDetailsGate = remember(coroutineScope) { ScheduleListThrottleGate<ScheduleId>(scope = coroutineScope) }
+    val clampDeleteGate = remember(coroutineScope) { ScheduleListThrottleGate<ScheduleId>(scope = coroutineScope) }
+    val currentOnOpenDetailRequested by rememberUpdatedState(onOpenDetailRequested)
+    val currentOnDeleteRequested by rememberUpdatedState(onDeleteRequested)
+    val onClampDetailsClick: (ScheduleId) -> Unit = remember(clampDetailsGate) {
+        { id ->
+            if (clampDetailsGate.tryPass(id)) {
+                currentOnOpenDetailRequested(OpenDetail(id = id, from = OpenDetailFrom.Clamp))
+            }
+        }
+    }
 
     val dragController = remember(listState, coroutineScope) {
         ScheduleListDragController(
             listState = listState,
             scope = coroutineScope,
             onShow = { previous, newDisplay ->
+                // Written with the display, so new rows and their texts are shown in the same frame (#964).
+                detailTexts = builtDetailTexts.value
+                val previousShown = previous as? ScheduleListDisplay.Shown
+                // A changed schedule drops its clamp at once, as the View replaces its ViewHolder (#960). Checked only
+                // while a clamp or a pressed delete is there, with the keys each list already brings.
+                if (swipeController.hasClampOrDeleting) {
+                    val newShown = newDisplay as? ScheduleListDisplay.Shown
+                    scheduleListSwipeKeysToReset(
+                        candidates = swipeController.clampedOrDeletingKeys,
+                        swipingKey = swipeController.swipingKey,
+                        previousItems = previousShown?.items.orEmpty(),
+                        previousKeys = previousShown?.keys.orEmpty(),
+                        newItems = newShown?.items.orEmpty(),
+                        newKeys = newShown?.keys.orEmpty()
+                    ).forEach(swipeController::reset)
+                }
                 // The same display collected again (after returning from the background) needs no restore. A new
                 // replay usually brings the same items instance, so the stamp tells the two apart.
-                val previousShown = previous as? ScheduleListDisplay.Shown
                 val isSameDisplay = newDisplay is ScheduleListDisplay.Shown &&
                     previousShown != null &&
                     previousShown.items === newDisplay.items &&
                     previousShown.replayStamp == newDisplay.replayStamp
-                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
-                    currentTimingFormatter.releaseCache()
-                }
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
@@ -223,6 +282,7 @@ internal fun ScheduleListLazyContent(
     DisposableEffect(dragController) {
         onDispose { dragController.dispose() }
     }
+    SideEffect { swipeController.isShown = { key -> key in dragController.reorder.shownKeys } }
     // Read by drag-to-select when it applies a step, so a step after selection mode ended writes nothing (#959).
     val currentSelectionModeEnabled by rememberUpdatedState(multiSelectionEnabled)
     val dragSelectController = remember(listState, coroutineScope, userInteractionSync) {
@@ -255,14 +315,34 @@ internal fun ScheduleListLazyContent(
     SideEffect { dragSelectController.minHotspotHeight = minDragSelectHotspot }
 
     LaunchedEffect(dragController, lifecycle) {
+        // Owned by this pipeline, which builds one text at a time on the background dispatcher.
+        val detailTextFactory = ScheduleListDetailTextFactory()
+        var lastOffered: ScheduleListDisplay? = null
         snapshotFlow { currentAdaptation }
             .toScheduleListDisplays(isShown = { dragController.reorder.display is ScheduleListDisplay.Shown })
-            // The duplicate check compares every row, so it runs off the main thread, as in the View list.
+            .withScheduleListDetailTexts(
+                environments = snapshotFlow { currentDetailEnvironment },
+                build = detailTextFactory::build,
+                // A collection starts again after the background, and then builds only what changed since.
+                initialDetailTexts = { builtDetailTexts.value }
+            )
+            // The duplicate check compares every row and the texts are formatted, so both run off the main thread.
             .flowOn(Dispatchers.Default)
             .flowWithLifecycle(lifecycle)
             // During a drag a new list ends the drag and waits for the drop (the View list's stopDragging); of the
-            // lists that arrive meanwhile only the latest is shown.
-            .collect(dragController::offer)
+            // lists that arrive meanwhile only the latest is shown, with the texts built last.
+            .collect { (newDisplay, newDetailTexts) ->
+                builtDetailTexts.value = newDetailTexts
+                if (newDisplay === lastOffered) {
+                    // The same list again with texts for a new environment (#964): not a new list, so it neither
+                    // ends a drag nor undoes the order of a drop that waits for its saved list. While a drag holds
+                    // an older list back, its rows whose timing or tags differ build their text on the main thread.
+                    detailTexts = newDetailTexts
+                } else {
+                    lastOffered = newDisplay
+                    dragController.offer(newDisplay)
+                }
+            }
     }
 
     // One effect for the sync and both forwarders: they share the same keys and start once. The callbacks come
@@ -363,6 +443,8 @@ internal fun ScheduleListLazyContent(
     val currentDisplay = dragController.reorder.display
     if (currentDisplay is ScheduleListDisplay.Shown) {
         val items = currentDisplay.items
+        // Read here, so that each row gets only its own text and rows whose text did not change are skipped.
+        val currentDetailTexts = detailTexts
         val keys = currentDisplay.keys
         val scrollbarAlpha = rememberScrollbarAlpha(listState)
         val scrollbarColor = PlaneatTheme.colors.bgLine1
@@ -370,8 +452,11 @@ internal fun ScheduleListLazyContent(
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
+        // The clamp is two buttons wide, from the same rounded pixels as the clamp layout (#960).
+        val clampWidth = with(LocalDensity.current) { ScheduleListSwipeButtonWidth.roundToPx() * 2f }
+        val currentClampWidth by rememberUpdatedState(clampWidth)
+        val currentLayoutDirection by rememberUpdatedState(LocalLayoutDirection.current)
         // The gesture is not restarted on recomposition, so it reads these through State.
-        val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
         val currentItems by rememberUpdatedState(items)
         val currentKeys by rememberUpdatedState(keys)
         // The rows drag-to-select reads, in the shown order (#959); set before the layout that follows them.
@@ -400,6 +485,33 @@ internal fun ScheduleListLazyContent(
                 val onSelectionPress: (PointerId) -> Unit = remember(key, dragSelectController) {
                     { pointerId -> dragSelectController.reportSelectionPress(key, pointerId) }
                 }
+                // The row's clamp (#960), only for a schedule row; a key keeps its kind of item, so the branch never
+                // changes for a key. The mirror shows a closed row, as a drag start closes every clamp.
+                val swipeOffset: () -> Float
+                val swiping: Boolean
+                val onClampDeleteClick: (ScheduleId) -> Unit
+                if (item is ScheduleListItem.Content && isMirror.not()) {
+                    swipeOffset = remember(key, swipeController) { { swipeController.offsetOf(key) } }
+                    swiping = remember(swipeOffset) { derivedStateOf { swipeOffset() != 0f } }.value
+                    onClampDeleteClick = remember(key, swipeController, clampDeleteGate) {
+                        { id ->
+                            if (clampDeleteGate.tryPass(id)) {
+                                swipeController.markDeleting(key)
+                                currentOnDeleteRequested(Delete(id))
+                            }
+                        }
+                    }
+                    // A row that leaves the composition (scrolled away, faded out, the list hidden) drops its clamp,
+                    // as the View resets it on attach and detach. Not for the mirror, whose disposal at the drop
+                    // must not reset the real row.
+                    DisposableEffect(key, swipeController) {
+                        onDispose { swipeController.reset(key) }
+                    }
+                } else {
+                    swipeOffset = NoSwipeOffset
+                    swiping = false
+                    onClampDeleteClick = NoClampClick
+                }
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -410,14 +522,22 @@ internal fun ScheduleListLazyContent(
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = onSelectionClick,
                     onHandlePress = onHandlePress,
-                    timingTextOf = timingTextOf,
+                    detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
+                        currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
+                    },
+                    buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     isMirror = isMirror,
+                    onCompletionToggle = onCompletionToggle,
                     contentRowResources = contentRowResources,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = itemModifier
+                    modifier = itemModifier,
+                    swipeOffset = swipeOffset,
+                    swiping = swiping,
+                    onClampDetailsClick = onClampDetailsClick,
+                    onClampDeleteClick = onClampDeleteClick
                 )
             }
 
@@ -462,8 +582,11 @@ internal fun ScheduleListLazyContent(
                             dragSelectController.ownsGesture.not() && scheduleListCanStartLongPressDrag(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
-                                // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
-                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                                // TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(
+                                    selectionMode = currentMultiSelectionEnabled,
+                                    listSwiping = swipeController.ownsGesture
+                                )
                             )
                         },
                         canStartFromHandle = { key, scrollInProgress ->
@@ -471,16 +594,56 @@ internal fun ScheduleListLazyContent(
                                 item = currentItems.getOrNull(currentKeys.indexOf(key)),
                                 reorderIdle = dragController.reorder.isIdle,
                                 scrollInProgress = scrollInProgress,
-                                // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
-                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                                // TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(
+                                    selectionMode = currentMultiSelectionEnabled,
+                                    listSwiping = swipeController.ownsGesture
+                                )
                             )
                         },
                         scaleNeeded = { key ->
                             val item = currentItems.getOrNull(currentKeys.indexOf(key))
                             item is ScheduleListItem.Content && scheduleListDragScaleNeeded(item)
                         },
-                        // The View's long press and its handle start both give the LONG_PRESS haptic.
-                        onStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                        // The View's long press and its handle start both give the LONG_PRESS haptic. A drag start
+                        // closes every clamp, as the View's getDragDirs (#960).
+                        onStarted = {
+                            swipeController.closeAll()
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                    )
+                    // After drag-to-select and the drag, so their consumption is seen first (#959 order).
+                    .scheduleListSwipe(
+                        controller = { swipeController },
+                        keyAt = { y -> listState.layoutInfo.scheduleListItemKeyAt(y) },
+                        rowWidth = { listState.layoutInfo.viewportSize.width },
+                        clampWidth = { currentClampWidth },
+                        isRtl = { currentLayoutDirection == LayoutDirection.Rtl },
+                        isListScrolling = { listState.isScrollInProgress },
+                        canStart = { key, scrollingAtDown ->
+                            val item = currentItems.getOrNull(currentKeys.indexOf(key))
+                            val content = item as? ScheduleListItem.Content
+                            scheduleListCanStartSwipe(
+                                item = item,
+                                reorderIdle = dragController.reorder.isIdle,
+                                dragSelectOwnsGesture = dragSelectController.ownsGesture,
+                                scrollingAtDown = scrollingAtDown,
+                                // TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(
+                                    selectionMode = currentMultiSelectionEnabled,
+                                    // Read here, when a swipe would start, so a save does not recompose the row.
+                                    completionPending = content != null && scheduleListContentCompletionPending(
+                                        completionChecked = isCompletionChecked(content),
+                                        savedComplete = content.resource.schedule.isComplete
+                                    ),
+                                    deleteAnimating = scheduleListSwipeDeleteRunning(
+                                        key = key,
+                                        deletingKeys = swipeController.deletingKeys,
+                                        shownKeys = currentKeys
+                                    )
+                                )
+                            )
+                        }
                     )
                     .drawVerticalScrollbar(
                         state = listState,
@@ -562,4 +725,16 @@ private val ScrollGuardMargin = 24.dp
 /** The smallest drag-to-select hotspot, as the View's `ScheduleListSelectionHelper` (#959). */
 private val DragSelectMinHotspot = 120.dp
 
+/** The offset of an item that has no clamp (#960): not a schedule row, or the dragged row's mirror. */
+private val NoSwipeOffset: () -> Float = { 0f }
+
+/** The clamp button callback of an item that has no clamp (#960). */
+private val NoClampClick: (ScheduleId) -> Unit = {}
+
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
+
+/** The detail texts last built by the list pipeline; read when its list is shown. */
+private class ScheduleListBuiltDetailTexts {
+    @Volatile
+    var value: ScheduleListDetailTexts = ScheduleListDetailTexts.Empty
+}

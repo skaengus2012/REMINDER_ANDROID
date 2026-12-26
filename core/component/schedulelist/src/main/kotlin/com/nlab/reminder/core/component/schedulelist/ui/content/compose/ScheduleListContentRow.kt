@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,9 +63,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -111,12 +112,14 @@ import kotlin.math.roundToInt
  * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
  * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
- * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959),
- * swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card (#966).
+ * Not here yet: the selection transition (#957), editing and focus (#961, #962) and the link card (#966). The swipe
+ * clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
  *
- * @param detailText the detail line as plain text; empty while [detailVisible] is false.
+ * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
+ * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
+ * throttles it.
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
  * @param isMirror this is the drag mirror (#956); its fields never take input and its selection button takes no
@@ -129,6 +132,8 @@ import kotlin.math.roundToInt
  * from it (#959).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
+ * @param swiping the row's clamp is not closed (#960); its fields are disabled. The clamp and the row's offset are
+ * drawn around the row by the caller.
  *
  * @author Thalys
  */
@@ -136,13 +141,14 @@ import kotlin.math.roundToInt
 internal fun ScheduleListContentRow(
     title: String,
     note: String?,
-    detailText: String,
+    detailText: AnnotatedString,
     detailVisible: Boolean,
     isLineVisible: Boolean,
     completionChecked: Boolean,
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
+    onCompletionToggle: (Boolean) -> Unit,
     resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
     rowDragging: Boolean = false,
@@ -153,17 +159,19 @@ internal fun ScheduleListContentRow(
     onSelectionPress: (PointerId) -> Unit = {},
     onSelectionClick: () -> Unit = {},
     onHandlePress: (PointerId) -> Unit = {},
+    swiping: Boolean = false,
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
     val editingAvailable = false
 
-    val interaction = remember(selectionMode, rowDragging, listDragging) {
+    val interaction = remember(selectionMode, rowDragging, listDragging, swiping) {
         scheduleListContentInteractionOf(
             ScheduleListContentConditions(
                 selectionMode = selectionMode,
                 rowDragging = rowDragging,
-                listDragging = listDragging || rowDragging
+                listDragging = listDragging || rowDragging,
+                rowSwiping = swiping
             )
         )
     }
@@ -220,6 +228,7 @@ internal fun ScheduleListContentRow(
                     checked = completionChecked,
                     enabled = interaction.completeButtonEnabled && isMirror.not(),
                     theme = theme,
+                    onToggle = onCompletionToggle,
                     label = resources.completeToggleLabel,
                     resources = resources,
                     modifier = Modifier
@@ -376,13 +385,16 @@ internal fun ScheduleListContentRow(
  * Unchecked, a `schedule_check_external_dither` `content_3` ring; checked, a ring and a dot (4.5 dp inset) in the
  * theme point colour. No ripple (D24).
  *
- * TODO #965: the click, with its throttle and the local completion update.
+ * A tap, or a TalkBack activation, calls [onToggle] with the opposite of [checked] (#965). `toggleable` also gives the
+ * checkbox role, the toggle state and the disabled state; the drawing does not read [enabled], so a disabled button
+ * looks the same, as in the View.
  */
 @Composable
 private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
+    onToggle: (Boolean) -> Unit,
     label: String,
     resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
@@ -392,12 +404,15 @@ private fun CompleteButton(
         modifier = modifier
             .size(resources.buttonSize)
             .testTag("button_complete")
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                interactionSource = null,
+                indication = null,
+                onValueChange = onToggle
+            )
+            .semantics { contentDescription = label }
             .drawWithCache {
                 // Built when the size or the read values change, not on every draw.
                 val strokeWidth = resources.checkStrokeWidth.toPx()
@@ -573,24 +588,28 @@ private fun InfoIcon(
 
 /**
  * The detail (timing and tags) field. Kept apart from the title and note so that #962 can replace the editing field
- * (#949 may keep it a View) and #964 its text, without changing the row layout.
+ * (#949 may keep it a View) without changing the row layout.
+ *
+ * Its value carries the span styles of [text] (#964), which a `TextFieldValue` draws over [color]. Edits would drop
+ * them, so #962 may move the styles to a `visualTransformation`.
  */
 @Composable
 private fun ScheduleDetailField(
-    text: String,
+    text: AnnotatedString,
     color: Color,
     enabled: Boolean,
     canFocus: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    ContentTextField(
-        text = text,
-        style = PlaneatTheme.typography.bodySmall,
-        color = color,
+    val value = remember(text) { TextFieldValue(text) }
+    BasicTextField(
+        value = value,
+        onValueChange = {},
+        modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = true,
         enabled = enabled,
-        canFocus = canFocus,
-        modifier = modifier
+        // The direction comes from the text, as in the other fields and the View's EditText.
+        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color, textDirection = TextDirection.Content),
     )
 }
 
@@ -727,43 +746,46 @@ private fun ScheduleListContentRowPreview() {
             ScheduleListContentRow(
                 title = "Title",
                 note = null,
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "A title long enough to wrap onto a second line in the preview",
                 note = "Note",
-                detailText = "12/24 #tag ",
+                detailText = AnnotatedString("12/24 #tag "),
                 detailVisible = true,
                 isLineVisible = false,
                 completionChecked = true,
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "Selection mode, not selected",
                 note = "Note",
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = false,
                 selectionMode = true,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
                 title = "Selection mode, selected",
                 note = null,
-                detailText = "",
+                detailText = AnnotatedString(""),
                 detailVisible = false,
                 isLineVisible = true,
                 completionChecked = true,
@@ -771,6 +793,7 @@ private fun ScheduleListContentRowPreview() {
                 selected = true,
                 theme = ScheduleListTheme.Point3,
                 titleFirstLineHeight = 49,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
         }

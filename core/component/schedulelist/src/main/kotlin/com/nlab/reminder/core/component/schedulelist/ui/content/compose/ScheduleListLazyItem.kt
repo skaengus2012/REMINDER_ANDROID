@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,19 +28,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
-import com.nlab.reminder.core.component.displayformat.ui.tagDisplayText
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailText
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
+import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
@@ -51,6 +57,9 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
+ * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
+ * when there is none.
+ * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
  * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a DOWN on a Content row's selection button, with its pointer (#959).
@@ -61,8 +70,12 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
  * a row must keep what it shows in its parameters, not in state only the list's copy has. Side effects that belong
  * to the list's copy (focus, scrolling into view) are skipped for the mirror.
- * @param timingTextOf the timing text of a schedule, by completion. Built once for the list, so rows read no
- * composition locals.
+ * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
+ * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
+ * @param swipeOffset the swipe offset of a Content row (#960), read only in drawing and placement.
+ * @param swiping the row's clamp is not closed; the clamp is composed behind the row only then.
+ * @param onClampDetailsClick a tap on the clamp's details button, with the row's schedule.
+ * @param onClampDeleteClick a tap on the clamp's delete button, with the row's schedule.
  *
  * @author Thalys
  */
@@ -77,14 +90,20 @@ internal fun ScheduleListLazyItem(
     onSelectionPress: (PointerId) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
     onHandlePress: (PointerId) -> Unit,
-    timingTextOf: (ScheduleTiming?, Boolean) -> String,
+    detailText: ScheduleListDetailText?,
+    buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
     listDragging: Boolean,
     isMirror: Boolean,
+    onCompletionToggle: (ScheduleId, Boolean) -> Unit,
     contentRowResources: ScheduleListContentRowResources,
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
+    swipeOffset: () -> Float = { 0f },
+    swiping: Boolean = false,
+    onClampDetailsClick: (ScheduleId) -> Unit = {},
+    onClampDeleteClick: (ScheduleId) -> Unit = {},
 ) {
     when (item) {
         is ScheduleListItem.Headline -> Headline(
@@ -112,36 +131,63 @@ internal fun ScheduleListLazyItem(
             val selected = remember(item, isSelected) { derivedStateOf { isSelected(item) } }.value
             val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
+            val onRowCompletionToggle: (Boolean) -> Unit = remember(schedule.id, onCompletionToggle) {
+                { targetCompleted -> onCompletionToggle(schedule.id, targetCompleted) }
+            }
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
-            ScheduleListContentRow(
-                title = schedule.title.value,
-                note = schedule.note?.value,
-                detailText = if (detailVisible) {
-                    rememberDetailText(
-                        schedule = schedule,
-                        completionChecked = completionChecked,
-                        timingTextOf = timingTextOf
+            // The clamp sits behind the row, which moves over it (#960); the mirror never shows it. Both are cut at
+            // the item's bounds, as the View's item and list clip their children, so neither shows in a side margin
+            // (a landscape display cutout) next to the list.
+            Box(modifier = modifier.clipToBounds()) {
+                if (swiping && isMirror.not()) {
+                    val onDetailsClick: () -> Unit = remember(schedule.id, onClampDetailsClick) {
+                        { onClampDetailsClick(schedule.id) }
+                    }
+                    val onDeleteClick: () -> Unit = remember(schedule.id, onClampDeleteClick) {
+                        { onClampDeleteClick(schedule.id) }
+                    }
+                    ScheduleListSwipeClamp(
+                        offset = swipeOffset,
+                        onDetailsClick = onDetailsClick,
+                        onDeleteClick = onDeleteClick,
+                        modifier = Modifier.matchParentSize()
                     )
-                } else "",
-                detailVisible = detailVisible,
-                isLineVisible = item.isLineVisible,
-                completionChecked = completionChecked,
-                selectionMode = selectionMode,
-                selected = selected,
-                onSelectionPress = onSelectionPress,
-                onSelectionClick = { currentOnSelectionClick(item) },
-                onHandlePress = onHandlePress,
-                rowDragging = rowDragging,
-                listDragging = listDragging,
-                isMirror = isMirror,
-                theme = theme,
-                titleFirstLineHeight = titleFirstLineHeight,
-                resources = contentRowResources,
-                modifier = modifier
-            )
+                }
+                ScheduleListContentRow(
+                    title = schedule.title.value,
+                    note = schedule.note?.value,
+                    detailText = if (detailVisible) {
+                        rememberDetailText(
+                            schedule = schedule,
+                            completionChecked = completionChecked,
+                            detailText = detailText,
+                            buildDetailTextNow = buildDetailTextNow
+                        )
+                    } else EmptyDetailText,
+                    detailVisible = detailVisible,
+                    isLineVisible = item.isLineVisible,
+                    completionChecked = completionChecked,
+                    selectionMode = selectionMode,
+                    selected = selected,
+                    onSelectionPress = onSelectionPress,
+                    onSelectionClick = { currentOnSelectionClick(item) },
+                    onHandlePress = onHandlePress,
+                    rowDragging = rowDragging,
+                    listDragging = listDragging,
+                    isMirror = isMirror,
+                    theme = theme,
+                    titleFirstLineHeight = titleFirstLineHeight,
+                    resources = contentRowResources,
+                    onCompletionToggle = onRowCompletionToggle,
+                    swiping = swiping,
+                    // Moved in drawing only, so a swipe neither recomposes nor measures the row. Always on, so the
+                    // first moved frame already moves and an open or a close adds or drops no layer.
+                    modifier = if (isMirror) Modifier else Modifier.graphicsLayer { translationX = swipeOffset() }
+                )
+            }
         }
         is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
             title = item.title,
@@ -193,17 +239,30 @@ private fun TemporaryTitleRow(
 }
 
 /**
- * The detail line as plain text, as the View writes it (D3 of #954). The completion state is the synced one, as the
- * View's `bindCompleted`. #964 replaces this with precomputed, styled text.
+ * The detail line of [schedule] (#964): the text built off the main thread, with its colours added here, so a row
+ * that scrolls back in only adds colours. The completion state is the synced one, as the View's `bindCompleted`.
  */
 @Composable
 private fun rememberDetailText(
     schedule: ScheduleListResource,
     completionChecked: Boolean,
-    timingTextOf: (ScheduleTiming?, Boolean) -> String,
-): String = remember(schedule.timing, schedule.tags, completionChecked, timingTextOf) {
-    scheduleListContentDetailText(
-        timingText = timingTextOf(schedule.timing, completionChecked),
-        tagTexts = schedule.tags.map(::tagDisplayText)
-    )
+    detailText: ScheduleListDetailText?,
+    buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
+): AnnotatedString {
+    val detail = detailText ?: remember(schedule.timing, schedule.tags) {
+        // A miss would mean the texts and the items were not published together; building here keeps the row right.
+        buildDetailTextNow(schedule.timing, schedule.tags)
+    }
+    val overdueColor = PlaneatTheme.colors.red1
+    val tagColor = PlaneatTheme.colors.point1Sub
+    return remember(detail, completionChecked, overdueColor, tagColor) {
+        scheduleListDetailStyledText(
+            detail = detail,
+            completed = completionChecked,
+            overdueColor = overdueColor,
+            tagColor = tagColor
+        )
+    }
 }
+
+private val EmptyDetailText = AnnotatedString("")

@@ -47,21 +47,6 @@ class ScheduleListContentRulesTest {
     }
 
     @Test
-    fun `Given timing text and tags, When detail text built, Then each tag follows the timing with a trailing space`() {
-        assertThat(
-            scheduleListContentDetailText(timingText = "12/24 ", tagTexts = listOf("#a", "#b")),
-            equalTo("12/24 #a #b ")
-        )
-    }
-
-    @Test
-    fun `Given only timing or only tags, When detail text built, Then only that part is written`() {
-        assertThat(scheduleListContentDetailText(timingText = "12/24 ", tagTexts = emptyList()), equalTo("12/24 "))
-        assertThat(scheduleListContentDetailText(timingText = "", tagTexts = listOf("#a")), equalTo("#a "))
-        assertThat(scheduleListContentDetailText(timingText = "", tagTexts = emptyList()), equalTo(""))
-    }
-
-    @Test
     fun `Given not completed, When tones read, Then title is content 1 and note and detail are content 2`() {
         assertThat(
             scheduleListContentTonesOf(completionChecked = false),
