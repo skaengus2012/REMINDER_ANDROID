@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -46,10 +47,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -78,9 +82,9 @@ import com.nlab.reminder.core.designsystem.theme.DimenIds
 import com.nlab.reminder.core.designsystem.theme.DrawableIds
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import com.nlab.reminder.core.translation.StringIds
-import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * The footer add form ([footer] true, `layout_schedule_adapter_item_footer_form.xml`) or the inline form
@@ -144,6 +148,7 @@ internal fun ScheduleListFormRow(
             form.bottomSpaceVisible = rowFocused
         }
     }
+    val titleFocusRequester = remember { FocusRequester() }
     val noteFocusRequester = remember { FocusRequester() }
     val currentNoteShown by rememberUpdatedState(noteShown)
     // Next moves only to a composed note; the note composes in the frame the form takes focus.
@@ -164,6 +169,8 @@ internal fun ScheduleListFormRow(
     }
     val titleKeyboardActions = remember(moveToNote) { KeyboardActions(onNext = { moveToNote() }) }
     val canFocus: () -> Boolean = remember(form) { form::canFocus }
+    val shouldGuardPress: () -> Boolean = remember(form) { form::shouldGuardPress }
+    val setPressGuarded: (Boolean) -> Unit = remember(form) { { guarded -> form.pressGuarded = guarded } }
     val colors = PlaneatTheme.colors
     val lineColor = colors.bgLine1
     val textEndPadding = if (rowFocused) resources.touchableSize else resources.horizontalPaddingMedium
@@ -187,6 +194,10 @@ internal fun ScheduleListFormRow(
                     color = colors.content1,
                     readOnly = fieldsReadOnly,
                     canFocus = canFocus,
+                    focusRequester = titleFocusRequester,
+                    shouldGuardPress = shouldGuardPress,
+                    setPressGuarded = setPressGuarded,
+                    muteHaptics = rowFocused.not(),
                     // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
                     keyboardOptions = TitleKeyboardOptions,
                     keyboardActions = titleKeyboardActions,
@@ -203,6 +214,10 @@ internal fun ScheduleListFormRow(
                         color = colors.content2,
                         readOnly = fieldsReadOnly,
                         canFocus = canFocus,
+                        focusRequester = noteFocusRequester,
+                        shouldGuardPress = shouldGuardPress,
+                        setPressGuarded = setPressGuarded,
+                        muteHaptics = rowFocused.not(),
                         // The View's note: multi-line, so Enter inserts a line break.
                         keyboardOptions = KeyboardOptions.Default,
                         keyboardActions = KeyboardActions.Default,
@@ -211,7 +226,6 @@ internal fun ScheduleListFormRow(
                         modifier = Modifier
                             .layoutId(FormSlot.Note)
                             .testTag("edittext_note")
-                            .focusRequester(noteFocusRequester)
                     )
                 }
                 if (rowFocused) {
@@ -298,12 +312,7 @@ internal fun ScheduleListFormRow(
             .onSizeChanged { size -> form.height = size.height }
     }
     val focusGroupModifier = remember(form) {
-        Modifier
-            .scheduleListFormPressGuard(
-                shouldGuard = form::shouldGuardPress,
-                setGuarded = { guarded -> form.pressGuarded = guarded }
-            )
-            .scheduleListEditFocusGroup(onFocusChanged = form::onRowFocusChanged)
+        Modifier.scheduleListEditFocusGroup(onFocusChanged = form::onRowFocusChanged)
     }
     if (footer) {
         // The whole footer is brought into view, so its space shows above the keyboard too.
@@ -386,6 +395,8 @@ private fun FormInfoIcon(
  *
  * @param canFocus read when the field asks for focus, so a press guard set since the last composition already refuses
  * it ([scheduleListFormPressGuard]).
+ * @param focusRequester the field's requester; the press guard focuses the field with it when a long press lifts.
+ * @param muteHaptics no haptic for the field's own long press: the form is not focused, and the View's form gives none.
  */
 @Composable
 private fun FormTextField(
@@ -396,6 +407,10 @@ private fun FormTextField(
     color: Color,
     readOnly: Boolean,
     canFocus: () -> Boolean,
+    focusRequester: FocusRequester,
+    shouldGuardPress: () -> Boolean,
+    setPressGuarded: (Boolean) -> Unit,
+    muteHaptics: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
@@ -404,30 +419,40 @@ private fun FormTextField(
 ) {
     val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
     val currentCanFocus by rememberUpdatedState(canFocus)
+    val onLongPressRelease: () -> Unit = remember(focusRequester) { { focusRequester.requestFocus() } }
     val currentValue = value()
     // Paragraph direction from the text, as the View EditText (FIRST_STRONG) and the Content row's fields: Latin or
     // Hangul text stays left-aligned under an RTL layout.
     val textStyle = remember(style, color) { style.copy(color = color, textDirection = TextDirection.Content) }
-    PlaneatTextField(
-        value = currentValue,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .focusProperties { this.canFocus = currentCanFocus() }
-            .onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
-        readOnly = readOnly,
-        textStyle = textStyle,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        // One call site for the inner field, so the first typed character does not rebuild its layout and cursor.
-        decorationBox = { innerTextField ->
-            Box {
-                if (hint != null && currentValue.text.isEmpty()) {
-                    Text(text = hint, style = textStyle, color = hintColor)
+    val haptics = if (muteHaptics) NoHapticFeedback else LocalHapticFeedback.current
+    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+        PlaneatTextField(
+            value = currentValue,
+            onValueChange = onValueChange,
+            modifier = modifier
+                .focusRequester(focusRequester)
+                .scheduleListFormPressGuard(
+                    shouldGuard = shouldGuardPress,
+                    setGuarded = setPressGuarded,
+                    onLongPressRelease = onLongPressRelease
+                )
+                .focusProperties { this.canFocus = currentCanFocus() }
+                .onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
+            readOnly = readOnly,
+            textStyle = textStyle,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            // One call site for the inner field, so the first typed character does not rebuild its layout and cursor.
+            decorationBox = { innerTextField ->
+                Box {
+                    if (hint != null && currentValue.text.isEmpty()) {
+                        Text(text = hint, style = textStyle, color = hintColor)
+                    }
+                    innerTextField()
                 }
-                innerTextField()
             }
-        }
-    )
+        )
+    }
 }
 
 /**
@@ -497,3 +522,8 @@ private val LineThickness = 0.5.dp
 private val DashWidth = 2.dp
 private val DashGap = 1.dp
 private val FooterBottomSpace = 50.dp
+
+/** A haptic feedback that does nothing, for a form field's long press while the form is not focused. */
+private object NoHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}

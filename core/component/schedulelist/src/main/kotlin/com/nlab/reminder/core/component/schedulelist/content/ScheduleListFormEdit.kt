@@ -94,7 +94,8 @@ internal class ScheduleListFormEdit(
 
     /**
      * Whether a press at this moment should guard the fields: the form is not focused. A tap still focuses them; a
-     * long press does not, as the View's form, which does not react to it (#963 device check, item 18).
+     * long press neither selects nor focuses while it is held, and its lift focuses the field, as the View's form
+     * (#963 device checks, item 18).
      */
     fun shouldGuardPress(): Boolean = rowFocused.not()
 

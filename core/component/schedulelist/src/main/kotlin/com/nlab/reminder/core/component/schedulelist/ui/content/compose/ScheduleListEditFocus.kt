@@ -64,36 +64,42 @@ internal fun Modifier.scheduleListEditPressGuard(
 }
 
 /**
- * Keeps a form's fields from reacting to a long press while the form is not focused, as the View's form (#963 device
- * check, item 18): neither the field's own long press nor the lift after it focuses them. A tap still does.
+ * A form field's press while the form is not focused, as the View's form (#963 device checks, item 18): a tap focuses
+ * the field as before; a long press neither selects text nor focuses the field while it is held, and the lift after it
+ * focuses the field ([onLongPressRelease]), as the View's `EditText` takes focus on the lift.
  *
  * On the DOWN, when [shouldGuard] says so, [setGuarded] turns on, so the fields' `focusProperties` refuse the focus the
- * field's long press asks for. A lift within the long-press timeout is a tap: the guard clears in the Initial pass,
- * before the field handles the lift. A lift after it is consumed in the Initial pass, so the field takes it for no
- * tap, and the guard clears only after the Final pass. A press that something else took (the list scrolled, which
- * already cancels the field's tap) keeps its lift, so the scroll still flings. Only the timeout's delay is waited; no
- * clock is read. Keep [shouldGuard] and [setGuarded] the same instances, or the gesture restarts. Consumes nothing
- * else.
+ * field's own long press asks for. A lift within the long-press timeout is a tap: the guard clears in the Initial pass,
+ * before the field handles the lift. After the timeout, the field's long press has run without focus (its selection
+ * change is dropped by the form's accepted values; its haptic is muted by the row while the form is not focused) and
+ * it consumes the lift, so the field takes no tap: the guard clears in the lift's Initial pass and [onLongPressRelease]
+ * runs after its Final pass. A press that something else took (the list scrolled) does nothing more, so the scroll
+ * still flings. Only the timeout's delay is waited; no clock is read. Consumes nothing. Keep the lambdas the same
+ * instances, or the gesture restarts.
  */
 internal fun Modifier.scheduleListFormPressGuard(
     shouldGuard: () -> Boolean,
     setGuarded: (Boolean) -> Unit,
-): Modifier = pointerInput(shouldGuard, setGuarded) {
+    onLongPressRelease: () -> Unit,
+): Modifier = pointerInput(shouldGuard, setGuarded, onLongPressRelease) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         if (shouldGuard().not()) return@awaitEachGesture
         setGuarded(true)
+        var guarded = true
         try {
             var taken = false
             val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 awaitAllUp(onTaken = { taken = true })
             }
             if (tapped != null) return@awaitEachGesture
-            val up = awaitAllUp(onTaken = { taken = true })
-            if (taken.not()) up.changes.forEach { change -> change.consume() }
-            awaitPointerEvent(PointerEventPass.Final)
-        } finally {
+            awaitAllUp(onTaken = { taken = true })
             setGuarded(false)
+            guarded = false
+            awaitPointerEvent(PointerEventPass.Final)
+            if (taken.not()) onLongPressRelease()
+        } finally {
+            if (guarded) setGuarded(false)
         }
     }
 }
