@@ -450,9 +450,10 @@ class HomeReduceKtTest {
      * The thrown user message is verified by `delete failed, When confirm delete, Then throw user err`.
      */
     @Test
-    fun `Given delete, delete failed, When confirm delete, Then reset tag edit state`() = runTest {
+    fun `Given delete, delete failed, When confirm delete, Then restore delete with next revision`() = runTest {
         val current = genTagEditStateTypeOf<TagEditState.Delete>() as TagEditState.Delete
         val processing = TagEditState.Processing(current)
+        val restored = current.copy(revision = current.revision + 1)
         val traces = genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = TagEditStateMachine(
@@ -482,7 +483,7 @@ class HomeReduceKtTest {
             equalTo(
                 listOf(
                     HomeAction.CompareAndSetTagEditState(current, processing) to current,
-                    HomeAction.CompareAndSetTagEditState(processing, TagEditState.None) to processing,
+                    HomeAction.CompareAndSetTagEditState(processing, restored) to processing,
                 )
             )
         )

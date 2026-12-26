@@ -21,15 +21,13 @@ import kotlin.reflect.KClass
 import kotlin.reflect.safeCast
 
 /**
- * @property rollback The state to move to when [processAndGet] fails.
  * @author Doohyun
  */
 @ExcludeFromGeneratedTestReport
 class TagEditTask(
     val current: TagEditState,
     val next: TagEditState,
-    val processAndGet: suspend () -> Result<TagEditState>,
-    val rollback: TagEditState = current
+    val processAndGet: suspend () -> Result<TagEditState>
 )
 
 @ExcludeFromGeneratedTestReport
@@ -55,19 +53,16 @@ internal fun TagEditTask(current: TagEditState, next: TagEditState): TagEditTask
 
 internal inline fun <reified T> TagEditTask(
     current: TagEditState,
-    rollback: TagEditState = current,
     noinline processAndGet: suspend (T) -> Result<TagEditState>
 ): TagEditTask where T : TagEditState, T : Processable = TagEditTask(
     targetClazz = T::class,
     current = current,
-    rollback = rollback,
     processAndGet = processAndGet
 )
 
 private fun <T> TagEditTask(
     targetClazz: KClass<T>,
     current: TagEditState,
-    rollback: TagEditState,
     processAndGet: suspend (T) -> Result<TagEditState>
 ): TagEditTask where T : TagEditState, T : Processable {
     val currentAsTarget = targetClazz.safeCast(current)
@@ -75,8 +70,7 @@ private fun <T> TagEditTask(
         TagEditTask(
             current = current,
             next = TagEditState.Processing(currentAsTarget),
-            processAndGet = { processAndGet(currentAsTarget) },
-            rollback = rollback
+            processAndGet = { processAndGet(currentAsTarget) }
         )
     }
 }

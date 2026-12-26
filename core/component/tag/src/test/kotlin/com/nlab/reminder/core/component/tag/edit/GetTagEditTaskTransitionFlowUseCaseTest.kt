@@ -136,21 +136,21 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     }
 
     @Test
-    fun `Given task with rollback, When failed, Then emit rollback target before failure`() = runTest {
+    fun `Given delete task, When failed, Then emit delete with next revision before failure`() = runTest {
         // given
-        val current = genAwaitTaskSelectionState()
+        val current = genDeleteState()
         val next = TagEditState.Processing(current)
-        val rollback = TagEditState.None
         val throwable = RuntimeException()
         val task = TagEditTask(
             current = current,
             next = next,
-            processAndGet = { Result.failure(throwable) },
-            rollback = rollback
+            processAndGet = { Result.failure(throwable) }
         )
         val expectedTransitions = listOf(
             Result.success(TagEditStateTransition(previous = current, updated = next)),
-            Result.success(TagEditStateTransition(previous = next, updated = rollback)),
+            Result.success(
+                TagEditStateTransition(previous = next, updated = current.copy(revision = current.revision + 1))
+            ),
             Result.failure(throwable)
         )
 

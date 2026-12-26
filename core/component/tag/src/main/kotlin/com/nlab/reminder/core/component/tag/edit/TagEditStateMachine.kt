@@ -122,8 +122,6 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
 
     fun delete(current: TagEditState): TagEditTask = TagEditTask<TagEditState.Delete>(
         current,
-        // The sheet is already closed, so a failed delete does not go back to it.
-        rollback = TagEditState.None,
         processAndGet = { delete ->
             tagRepository.delete(delete.tag.id).map { TagEditState.None }
         }

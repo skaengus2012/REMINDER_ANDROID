@@ -17,6 +17,7 @@
 package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
 import com.nlab.reminder.core.component.tag.edit.TagEditState
@@ -74,12 +75,15 @@ fun TagEditStateHandler(
         }
 
         is TagEditState.Delete -> {
-            TagDeleteBottomSheet(
-                tags = remember(state.tag) { listOf(state.tag) },
-                usageCount = state.usageCount,
-                onCancel = onCompleted,
-                onConfirm = onDeleteConfirmClicked
-            )
+            // A failed delete comes back with a new revision, which needs a new sheet because the old one is hidden.
+            key(state.revision) {
+                TagDeleteBottomSheet(
+                    tags = remember(state.tag) { listOf(state.tag) },
+                    usageCount = state.usageCount,
+                    onCancel = onCompleted,
+                    onConfirm = onDeleteConfirmClicked
+                )
+            }
         }
 
         is TagEditState.Processing -> {
