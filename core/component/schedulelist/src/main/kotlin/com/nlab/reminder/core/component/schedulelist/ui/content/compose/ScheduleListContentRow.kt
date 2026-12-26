@@ -51,12 +51,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-<<<<<<< HEAD
 import androidx.compose.ui.text.input.TextFieldValue
-||||||| ed902cb84
-=======
 import androidx.compose.ui.text.style.TextDirection
->>>>>>> origin/feature/issue954
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -329,7 +325,8 @@ private fun ScheduleDetailField(
         modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = true,
         enabled = enabled,
-        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color),
+        // The direction comes from the text, as in the other fields and the View's EditText.
+        textStyle = PlaneatTheme.typography.bodySmall.copy(color = color, textDirection = TextDirection.Content),
     )
 }
 
