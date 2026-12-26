@@ -25,12 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
-import androidx.compose.ui.text.AnnotatedString
-||||||| 721490717
-=======
 import androidx.compose.ui.platform.testTag
->>>>>>> origin/feature/issue954
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults

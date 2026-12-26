@@ -34,13 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
-||||||| 721490717
-import androidx.compose.ui.platform.LocalContext
-=======
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
->>>>>>> origin/feature/issue954
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
