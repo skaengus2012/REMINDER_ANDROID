@@ -446,7 +446,15 @@ private fun FormTextField(
             decorationBox = { innerTextField ->
                 Box {
                     if (hint != null && currentValue.text.isEmpty()) {
-                        Text(text = hint, style = textStyle, color = hintColor)
+                        // As wide as the field, so the text's own direction places it: a Box alone puts it at the
+                        // layout's start, the right edge under an RTL layout, where the View keeps Latin and Hangul
+                        // hints left (#961 abe074d7).
+                        Text(
+                            text = hint,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = textStyle,
+                            color = hintColor
+                        )
                     }
                     innerTextField()
                 }
