@@ -36,6 +36,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -314,44 +315,49 @@ internal fun ScheduleListContentRow(
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
                 )
             }
-            ContentTextField(
-                edit = edit,
-                field = ScheduleListEditField.Title,
-                onValueChange = { value -> if (isMirror.not() && edit.onTitleValueChange(value)) moveToNote() },
-                onFocusChanged = onTitleFocusChanged,
-                style = PlaneatTheme.typography.bodyLarge,
-                color = tones.title.color(),
-                readOnly = fieldsReadOnly,
-                enabled = fieldsEnabled,
-                canFocus = { fieldsEnabled && rowCanFocus() },
-                // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
-                keyboardOptions = TitleKeyboardOptions,
-                keyboardActions = remember(moveToNote) { KeyboardActions(onNext = { moveToNote() }) },
-                modifier = Modifier
-                    .layoutId(ContentRowSlot.Title)
-                    .testTag("edittext_title")
-            )
-            if (noteVisible) {
+            // New fields when the row's drag starts and ends (#961 J2): a long press on the text starts the drag and
+            // the field's own long press at once, and the old field would show its text menu after the drop. Leaving
+            // the composition dismisses the menu and the gesture; the values live in [edit].
+            key(rowDragging) {
                 ContentTextField(
                     edit = edit,
-                    field = ScheduleListEditField.Note,
-                    onValueChange = { value -> if (isMirror.not()) edit.onNoteValueChange(value) },
-                    onFocusChanged = onNoteFocusChanged,
-                    style = PlaneatTheme.typography.bodyMedium,
-                    color = tones.note.color(),
+                    field = ScheduleListEditField.Title,
+                    onValueChange = { value -> if (isMirror.not() && edit.onTitleValueChange(value)) moveToNote() },
+                    onFocusChanged = onTitleFocusChanged,
+                    style = PlaneatTheme.typography.bodyLarge,
+                    color = tones.title.color(),
                     readOnly = fieldsReadOnly,
                     enabled = fieldsEnabled,
                     canFocus = { fieldsEnabled && rowCanFocus() },
-                    // The View's note: multi-line, so Enter inserts a line break (#932 spec corrections).
-                    keyboardOptions = KeyboardOptions.Default,
-                    keyboardActions = KeyboardActions.Default,
-                    hint = resources.addNoteHint,
-                    hintColor = tones.noteHint.color(),
+                    // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
+                    keyboardOptions = TitleKeyboardOptions,
+                    keyboardActions = remember(moveToNote) { KeyboardActions(onNext = { moveToNote() }) },
                     modifier = Modifier
-                        .layoutId(ContentRowSlot.Note)
-                        .testTag("edittext_note")
-                        .focusRequester(noteFocusRequester)
+                        .layoutId(ContentRowSlot.Title)
+                        .testTag("edittext_title")
                 )
+                if (noteVisible) {
+                    ContentTextField(
+                        edit = edit,
+                        field = ScheduleListEditField.Note,
+                        onValueChange = { value -> if (isMirror.not()) edit.onNoteValueChange(value) },
+                        onFocusChanged = onNoteFocusChanged,
+                        style = PlaneatTheme.typography.bodyMedium,
+                        color = tones.note.color(),
+                        readOnly = fieldsReadOnly,
+                        enabled = fieldsEnabled,
+                        canFocus = { fieldsEnabled && rowCanFocus() },
+                        // The View's note: multi-line, so Enter inserts a line break (#932 spec corrections).
+                        keyboardOptions = KeyboardOptions.Default,
+                        keyboardActions = KeyboardActions.Default,
+                        hint = resources.addNoteHint,
+                        hintColor = tones.noteHint.color(),
+                        modifier = Modifier
+                            .layoutId(ContentRowSlot.Note)
+                            .testTag("edittext_note")
+                            .focusRequester(noteFocusRequester)
+                    )
+                }
             }
             // Kept while the detail is focused or typed in, even when the list no longer has a detail line (#962).
             // The mirror keeps it for typed text, as the dragged row (a focused detail cannot be dragged).
