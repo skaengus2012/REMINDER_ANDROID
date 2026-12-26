@@ -34,6 +34,7 @@ dependencies {
     implementation(libs.androidx.constaintlayout)
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.fragment.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.transition.ktx)
     implementation(libs.google.material)

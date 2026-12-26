@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,9 +43,12 @@ import androidx.fragment.compose.AndroidFragment
 import com.nlab.reminder.core.ui.LocalTimeZone
 import com.nlab.reminder.core.component.schedulelist.ui.toolbar.ScheduleListToolbarState
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
+import com.nlab.reminder.core.component.schedulelist.ui.content.compose.ScheduleListLazyContent
 import kotlin.time.Instant
 
 /**
+ * The schedule list. Shows the View list or the Compose list, as [LocalScheduleListImplementation] provides.
+ *
  * @author Doohyun
  */
 @Composable
@@ -74,12 +78,10 @@ fun ScheduleListContent(
         return
     }
 
+    // Insets and paddings are applied once here, outside the implementation branch, so both lists get the same space.
     val layoutDirection = LocalLayoutDirection.current
     val displayCutoutPaddings = WindowInsets.displayCutout.asPaddingValues()
-
-    // Save fragment references in Compose state
-    var fragmentRef by remember { mutableStateOf<ScheduleListFragment?>(null) }
-    AndroidFragment<ScheduleListFragment>(
+    Box(
         modifier = run {
             var ret = modifier
                 .fillMaxSize()
@@ -93,7 +95,73 @@ fun ScheduleListContent(
             }
             ret
         }
-    ) { fragment -> fragmentRef = fragment }
+    ) {
+        // key() keeps the two implementations apart: switching never keeps any state of the other one.
+        val implementation = LocalScheduleListImplementation.current
+        key(implementation) {
+            when (implementation) {
+                ScheduleListImplementation.View -> ScheduleListFragmentContent(
+                    scheduleListItemsAdaptation = scheduleListItemsAdaptation,
+                    entryAt = entryAt,
+                    multiSelectionEnabled = multiSelectionEnabled,
+                    triggerAtFormatPatterns = triggerAtFormatPatterns,
+                    theme = theme,
+                    onSelectionUpdated = onSelectionUpdated,
+                    onCompletionUpdated = onCompletionUpdated,
+                    onDeleteRequested = onDeleteRequested,
+                    onItemPositionUpdated = onItemPositionUpdated,
+                    onOpenDetailRequested = onOpenDetailRequested,
+                    onSimpleAdd = onSimpleAdd,
+                    onSimpleEdit = onSimpleEdit,
+                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                    listBottomScrollPadding = listBottomScrollPadding,
+                    toolbarState = toolbarState,
+                    bottomAppbarState = bottomAppbarState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                ScheduleListImplementation.Compose -> ScheduleListLazyContent(
+                    scheduleListItemsAdaptation = scheduleListItemsAdaptation,
+                    entryAt = entryAt,
+                    multiSelectionEnabled = multiSelectionEnabled,
+                    triggerAtFormatPatterns = triggerAtFormatPatterns,
+                    theme = theme,
+                    onSelectionUpdated = onSelectionUpdated,
+                    onCompletionUpdated = onCompletionUpdated,
+                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                    listBottomScrollPadding = listBottomScrollPadding,
+                    toolbarState = toolbarState,
+                    bottomAppbarState = bottomAppbarState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleListFragmentContent(
+    scheduleListItemsAdaptation: ScheduleListItemsAdaptation,
+    entryAt: Instant,
+    multiSelectionEnabled: Boolean,
+    triggerAtFormatPatterns: TriggerAtFormatPatterns,
+    theme: ScheduleListTheme,
+    onSelectionUpdated: (SelectionUpdate) -> Unit,
+    onCompletionUpdated: (CompletionUpdate) -> Unit,
+    onDeleteRequested: (Delete) -> Unit,
+    onItemPositionUpdated: (ItemPositionUpdate) -> Unit,
+    onOpenDetailRequested: (OpenDetail) -> Unit,
+    onSimpleAdd: (SimpleAdd) -> Unit,
+    onSimpleEdit: (SimpleEdit) -> Unit,
+    onCompletedSchedulesCleanupRequested: () -> Unit,
+    listBottomScrollPadding: Dp,
+    toolbarState: ScheduleListToolbarState?,
+    bottomAppbarState: ScheduleListBottomAppbarState?,
+    modifier: Modifier = Modifier,
+) {
+    // Save fragment references in Compose state
+    var fragmentRef by remember { mutableStateOf<ScheduleListFragment?>(null) }
+    AndroidFragment<ScheduleListFragment>(modifier = modifier) { fragment -> fragmentRef = fragment }
 
     fragmentRef?.let { fragment ->
         val timeZone = LocalTimeZone.current
