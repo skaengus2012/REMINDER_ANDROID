@@ -92,11 +92,14 @@ internal fun ScheduleListLinkCard(
     // Once per density, not on every measure: the card measures every frame while its width animates (#957).
     val density = LocalDensity.current
     val metrics = remember(density) { density.linkCardMetrics() }
+    // Whole pixels, as the View's strokeWidth (getDimensionPixelSize): 0.5 dp is 1 px on a 420 dpi screen, where a
+    // 1.3 px stroke would be drawn over two pixels and look darker.
+    val strokeWidth = remember(density) { with(density) { pixelSize(CardStrokeWidth).toDp() } }
     Layout(
         modifier = modifier
             .clip(CardShape)
             .background(PlaneatTheme.colors.bg2Card)
-            .border(width = CardStrokeWidth, color = PlaneatTheme.colors.bgLine1, shape = CardShape)
+            .border(width = strokeWidth, color = PlaneatTheme.colors.bgLine1, shape = CardShape)
             .clearAndSetSemantics {
                 testTag = "card_link"
                 contentDescription = label
