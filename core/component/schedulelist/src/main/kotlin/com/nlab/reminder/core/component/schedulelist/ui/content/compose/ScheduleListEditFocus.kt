@@ -21,6 +21,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 
@@ -59,4 +61,44 @@ internal fun Modifier.scheduleListEditPressGuard(
             setGuarded(false)
         }
     }
+}
+
+/**
+ * Keeps a form's fields from reacting to a long press while the form is not focused, as the View's form (#963 device
+ * check, item 18): neither the field's own long press nor the lift after it focuses them. A tap still does.
+ *
+ * On the DOWN, when [shouldGuard] says so, [setGuarded] turns on, so the fields' `focusProperties` refuse the focus the
+ * field's long press asks for. A lift within the long-press timeout is a tap: the guard clears in the Initial pass,
+ * before the field handles the lift. A lift after it is consumed in the Initial pass, so the field takes it for no
+ * tap, and the guard clears only after the Final pass. Only the timeout's delay is waited; no clock is read. Keep
+ * [shouldGuard] and [setGuarded] the same instances, or the gesture restarts. Consumes nothing else, so the list still
+ * scrolls.
+ */
+internal fun Modifier.scheduleListFormPressGuard(
+    shouldGuard: () -> Boolean,
+    setGuarded: (Boolean) -> Unit,
+): Modifier = pointerInput(shouldGuard, setGuarded) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (shouldGuard().not()) return@awaitEachGesture
+        setGuarded(true)
+        try {
+            val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                awaitAllUp(PointerEventPass.Initial)
+            }
+            if (tapped != null) return@awaitEachGesture
+            awaitAllUp(PointerEventPass.Initial).changes.forEach { change -> change.consume() }
+            awaitPointerEvent(PointerEventPass.Final)
+        } finally {
+            setGuarded(false)
+        }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.awaitAllUp(pass: PointerEventPass): PointerEvent {
+    var event: PointerEvent
+    do {
+        event = awaitPointerEvent(pass)
+    } while (event.changes.any { it.pressed })
+    return event
 }

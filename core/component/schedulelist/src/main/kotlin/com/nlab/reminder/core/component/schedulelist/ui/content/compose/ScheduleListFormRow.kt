@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -162,6 +163,7 @@ internal fun ScheduleListFormRow(
         { focused -> form.onFieldFocusChanged(ScheduleListEditField.Note, focused) }
     }
     val titleKeyboardActions = remember(moveToNote) { KeyboardActions(onNext = { moveToNote() }) }
+    val canFocus: () -> Boolean = remember(form) { form::canFocus }
     val colors = PlaneatTheme.colors
     val lineColor = colors.bgLine1
     val textEndPadding = if (rowFocused) resources.touchableSize else resources.horizontalPaddingMedium
@@ -184,6 +186,7 @@ internal fun ScheduleListFormRow(
                     style = PlaneatTheme.typography.bodyLarge,
                     color = colors.content1,
                     readOnly = fieldsReadOnly,
+                    canFocus = canFocus,
                     // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
                     keyboardOptions = TitleKeyboardOptions,
                     keyboardActions = titleKeyboardActions,
@@ -199,6 +202,7 @@ internal fun ScheduleListFormRow(
                         style = PlaneatTheme.typography.bodyMedium,
                         color = colors.content2,
                         readOnly = fieldsReadOnly,
+                        canFocus = canFocus,
                         // The View's note: multi-line, so Enter inserts a line break.
                         keyboardOptions = KeyboardOptions.Default,
                         keyboardActions = KeyboardActions.Default,
@@ -294,7 +298,12 @@ internal fun ScheduleListFormRow(
             .onSizeChanged { size -> form.height = size.height }
     }
     val focusGroupModifier = remember(form) {
-        Modifier.scheduleListEditFocusGroup(onFocusChanged = form::onRowFocusChanged)
+        Modifier
+            .scheduleListFormPressGuard(
+                shouldGuard = form::shouldGuardPress,
+                setGuarded = { guarded -> form.pressGuarded = guarded }
+            )
+            .scheduleListEditFocusGroup(onFocusChanged = form::onRowFocusChanged)
     }
     if (footer) {
         // The whole footer is brought into view, so its space shows above the keyboard too.
@@ -371,8 +380,12 @@ private fun FormInfoIcon(
 }
 
 /**
- * A form text field, as the Content row's: a `BasicTextField` read-only while the form is not focused, with the
- * cursor colour of the design system. The value is read here through [value], so typing recomposes this field only.
+ * A form text field, as the Content row's: a `BasicTextField` read-only while nothing in the list is focused, with
+ * the cursor colour of the design system. The value is read here through [value], so typing recomposes this field
+ * only.
+ *
+ * @param canFocus read when the field asks for focus, so a press guard set since the last composition already refuses
+ * it ([scheduleListFormPressGuard]).
  */
 @Composable
 private fun FormTextField(
@@ -382,6 +395,7 @@ private fun FormTextField(
     style: TextStyle,
     color: Color,
     readOnly: Boolean,
+    canFocus: () -> Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
@@ -389,6 +403,7 @@ private fun FormTextField(
     hintColor: Color = Color.Unspecified,
 ) {
     val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
+    val currentCanFocus by rememberUpdatedState(canFocus)
     val currentValue = value()
     // Paragraph direction from the text, as the View EditText (FIRST_STRONG) and the Content row's fields: Latin or
     // Hangul text stays left-aligned under an RTL layout.
@@ -396,7 +411,9 @@ private fun FormTextField(
     PlaneatTextField(
         value = currentValue,
         onValueChange = onValueChange,
-        modifier = modifier.onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
+        modifier = modifier
+            .focusProperties { this.canFocus = currentCanFocus() }
+            .onFocusChanged { state -> currentOnFocusChanged(state.isFocused) },
         readOnly = readOnly,
         textStyle = textStyle,
         keyboardOptions = keyboardOptions,

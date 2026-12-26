@@ -137,6 +137,7 @@ internal class ScheduleListEditController(
         form.detached = true
         saveJobs.remove(form)?.cancel()
         form.savePending = false
+        form.pressGuarded = false
         form.rowFocused = false
         form.focusedField = null
         if (wasFocused && focusedKey == form.key) {

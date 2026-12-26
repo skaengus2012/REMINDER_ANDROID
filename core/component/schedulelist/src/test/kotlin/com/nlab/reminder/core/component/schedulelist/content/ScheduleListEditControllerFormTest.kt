@@ -432,6 +432,37 @@ class ScheduleListEditControllerFormTest {
         assertThat(form.rowFocused, equalTo(true))
     }
 
+    @Test
+    fun `Given an unfocused form, When a press asks, Then it is guarded and the fields refuse focus while guarded`() =
+        runTest {
+            val form = controller().form()
+
+            assertThat(form.shouldGuardPress(), equalTo(true))
+            form.pressGuarded = true
+            assertThat(form.canFocus(), equalTo(false))
+            form.pressGuarded = false
+            assertThat(form.canFocus(), equalTo(true))
+        }
+
+    @Test
+    fun `Given a focused form, When a press asks, Then it is not guarded`() = runTest {
+        val form = controller().form()
+        form.focus()
+
+        assertThat(form.shouldGuardPress(), equalTo(false))
+    }
+
+    @Test
+    fun `Given a guarded press, When the form leaves the composition, Then the guard clears`() = runTest {
+        val controller = controller()
+        val form = controller.form()
+        form.pressGuarded = true
+
+        controller.detachForm(form)
+
+        assertThat(form.pressGuarded, equalTo(false))
+    }
+
     private companion object {
         const val KEY = "FooterForm"
         const val ROW_KEY = 1L

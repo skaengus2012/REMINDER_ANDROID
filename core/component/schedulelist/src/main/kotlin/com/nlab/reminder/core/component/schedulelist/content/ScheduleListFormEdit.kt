@@ -80,11 +80,23 @@ internal class ScheduleListFormEdit(
 
     override val bringIntoViewRequester: BringIntoViewRequester = BringIntoViewRequester()
 
+    /** A press on the form that is not focused holds its fields' focus back ([shouldGuardPress]); the row sets it. */
+    var pressGuarded: Boolean = false
+
     internal var savePending: Boolean = false
     internal var detached: Boolean = false
 
     /** Focused, or the add of a lost focus still waits. */
     val editing: Boolean get() = rowFocused || savePending
+
+    /** Whether a field may take focus now; read when it asks, so a guard set since the last composition counts. */
+    fun canFocus(): Boolean = pressGuarded.not()
+
+    /**
+     * Whether a press at this moment should guard the fields: the form is not focused. A tap still focuses them; a
+     * long press does not, as the View's form, which does not react to it (#963 device check, item 18).
+     */
+    fun shouldGuardPress(): Boolean = rowFocused.not()
 
     /**
      * Takes the form's item from the list. A changed item clears the fields, as the View's `bind`, unless the form is
