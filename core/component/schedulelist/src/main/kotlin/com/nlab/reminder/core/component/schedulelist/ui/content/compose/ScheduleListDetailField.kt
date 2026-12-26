@@ -37,7 +37,6 @@ import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailSync
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailFocusLostWhileHidden
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailFocusable
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailSyncOf
 import com.nlab.reminder.core.component.schedulelist.ui.content.RepeatSymbolBaselineShiftSpan
@@ -62,8 +61,9 @@ import com.nlab.reminder.core.data.model.Tag
  *   when the field loses focus or gets a new prefix under typed text.
  * - The View sits in a [ScheduleListDetailFieldLayout], which takes the touches the field turns down (the timing
  *   prefix), so they never reach the row's other fields.
- * - A View that loses focus because it is hidden (a focused row scrolled far away, which Compose keeps composed) ends
- *   the row's editing: the focus is cleared, which saves, and the keyboard hides, as the View list's recycled row.
+ * - The View gives [edit] a way to end the row's editing ([ScheduleListRowEdit.leaveDetail]), which the list uses when
+ *   the focused row is scrolled away (Compose keeps it composed and focused): the focus is cleared, which saves, and
+ *   the keyboard hides, as the View list's recycled row.
  * - The View is reused when the list reuses the row; it then forgets the previous row's edit.
  *
  * @param tags the schedule's tags, as the list has them now.
@@ -98,23 +98,14 @@ internal fun ScheduleListDetailField(
                 // The mirror's copy, taken once when typing ends here: a focused detail cannot be dragged.
                 if (hasFocus.not()) currentEdit.onDetailTextCopy(view.textCopy())
                 currentEdit.onDetailViewFocusChanged(hasFocus)
-                if (scheduleListDetailFocusLostWhileHidden(focused = hasFocus, shown = view.isShown)) {
-                    // The row's focus group still has the hidden View's focus; clearing it ends editing, which saves.
-                    // A View that lost focus leaves the keyboard up, so it is hidden here too. Posted, because the
-                    // focus may be lost inside Compose's own placement or teardown, and checked again then: a View
-                    // that left its row (reused or released) or a screen that left does nothing. The focus manager
-                    // and the host are the list's own, the same for every row this View is reused in.
-                    view.post {
-                        val stillHidden = scheduleListDetailFocusLostWhileHidden(
-                            focused = view.hasFocus(),
-                            shown = view.isShown
-                        )
-                        if (holder.edit === currentEdit && stillHidden && hostView.isAttachedToWindow) {
-                            focusManager.clearFocus(force = true)
-                            hostView.hideSoftInputFromWindow()
-                        }
-                    }
-                }
+            }
+            // Made once: the focus manager and the host are the list's own, the same for every row this View is
+            // reused in. The View lets go of the focus, then the row's focus group, which saves; a View that lost
+            // focus leaves the keyboard up, so it is hidden too.
+            holder.leave = {
+                if (view.hasFocus()) view.clearFocus()
+                focusManager.clearFocus(force = true)
+                hostView.hideSoftInputFromWindow()
             }
             // Registered after the field's own watcher, so its fix-ups (a tag restored, a space confirmed) are done.
             // The text is read again: a nested setText leaves later watchers with the replaced Editable.
@@ -131,6 +122,7 @@ internal fun ScheduleListDetailField(
             val view = frame.field
             val holder = view.tag as DetailFieldHolder
             holder.edit = if (isMirror) null else edit
+            if (isMirror.not()) edit.leaveDetail = holder.leave
             if (view.currentTextColor != textColor) view.setTextColor(textColor)
             if (holder.tagColor != text.tagColor) {
                 holder.tagColor = text.tagColor
@@ -205,6 +197,7 @@ internal fun ScheduleListDetailField(
 /** What the field remembers between updates; kept on the View, which moves between rows when the list reuses it. */
 private class DetailFieldHolder {
     var edit: ScheduleListRowEdit? = null
+    var leave: () -> Unit = {}
     var enabled: Boolean = false
     var bound: ScheduleListDetailViewText? = null
     var boundResetCount: Int = 0
@@ -216,6 +209,7 @@ private class DetailFieldHolder {
 /** The View leaves its row (reused for another, or released): nothing of the old row stays wired to it. */
 private fun ScheduleDetailsEditText.forgetRow() {
     val holder = tag as DetailFieldHolder
+    holder.edit?.let { edit -> if (edit.leaveDetail === holder.leave) edit.leaveDetail = null }
     holder.edit = null
     holder.enabled = false
     holder.bound = null

@@ -137,13 +137,13 @@ internal fun scheduleListDetailFocusable(
 ): Boolean = isMirror.not() && enabled && (hasTags || detailFocused)
 
 /**
- * Whether the detail field's View lost its focus because it is no longer shown (#962 device check 20-2): a focused row
- * scrolled far away stays composed (Compose keeps a focused item), but its hidden View lets go of the focus while the
- * row's focus group keeps it. The row then leaves editing, which saves and hides the keyboard, as the View list's
- * recycled row does. A View that loses focus while shown moved it to another field, which the row handles itself.
+ * Whether the focused row's detail was scrolled out of the list (#962 device check 20-2): Compose keeps a focused row
+ * composed and its View keeps the focus, so the row would stay in editing. The View list's RecyclerView recycles the
+ * row, which drops the focus, saves and hides the keyboard; the Compose list ends the row's editing the same way. Only
+ * a scroll counts, so a row that the keyboard covers for a moment before it is brought into view stays in editing.
  */
-internal fun scheduleListDetailFocusLostWhileHidden(focused: Boolean, shown: Boolean): Boolean =
-    focused.not() && shown.not()
+internal fun scheduleListDetailScrolledAway(detailFocused: Boolean, rowVisible: Boolean, scrolling: Boolean): Boolean =
+    detailFocused && rowVisible.not() && scrolling
 
 /**
  * One step of the keyboard hide after the detail field (#962): a View that loses focus leaves the keyboard up, so as
