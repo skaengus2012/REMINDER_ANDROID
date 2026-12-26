@@ -66,7 +66,7 @@ Notes:
 ## Launch arguments
 | Argument | Values | Default | Read by |
 |----------|--------|---------|---------|
-| `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953. Until then the app ignores it and always shows the View list. |
+| `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953 (`ScheduleListImplementationSetting` in `app/src/debug`). The debug app saves the value and keeps it until another value or a data clear; a release build ignores it and always shows the View list. |
 
 `flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value
 (`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given.
