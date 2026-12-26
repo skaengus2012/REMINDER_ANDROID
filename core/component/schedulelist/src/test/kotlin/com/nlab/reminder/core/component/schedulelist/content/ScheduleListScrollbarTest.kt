@@ -232,6 +232,45 @@ class ScheduleListScrollbarTest {
         assertThat(visibilities, equalTo(listOf(true, false)))
     }
 
+    @Test
+    fun `Given an initial delay, When visibility collected, Then scrollbar shows at once and hides after that delay`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
+        val visibilities = mutableListOf<Boolean>()
+        backgroundScope.launch {
+            positions.toScrollbarVisibility(hideDelay = HIDE_DELAY, initialHideDelay = INITIAL_HIDE_DELAY)
+                .collect(visibilities::add)
+        }
+        runCurrent()
+        assertThat(visibilities, equalTo(listOf(true)))
+
+        advanceTimeBy(INITIAL_HIDE_DELAY - 1.milliseconds)
+        runCurrent()
+        assertThat(visibilities, equalTo(listOf(true)))
+
+        advanceTimeBy(1.milliseconds)
+        runCurrent()
+        assertThat(visibilities, equalTo(listOf(true, false)))
+    }
+
+    @Test
+    fun `Given an initial delay and a scroll in that time, When visibility collected, Then scrollbar hides after the usual delay`() = runTest {
+        val positions = MutableStateFlow(SCROLLBAR_NOT_SCROLLING)
+        val visibilities = mutableListOf<Boolean>()
+        backgroundScope.launch {
+            positions.toScrollbarVisibility(hideDelay = HIDE_DELAY, initialHideDelay = INITIAL_HIDE_DELAY)
+                .collect(visibilities::add)
+        }
+        runCurrent()
+
+        positions.value = scrollbarScrollPosition(index = 0, offset = 10)
+        runCurrent()
+        positions.value = SCROLLBAR_NOT_SCROLLING
+        advanceTimeBy(HIDE_DELAY)
+        runCurrent()
+
+        assertThat(visibilities, equalTo(listOf(true, false)))
+    }
+
     private fun rows(firstIndex: Int, count: Int, size: Int, firstOffset: Int = 0): List<ScrollbarItem> =
         List(count) { i -> ScrollbarItem(index = firstIndex + i, offset = firstOffset + i * size, size = size) }
 
@@ -253,6 +292,7 @@ class ScheduleListScrollbarTest {
 
     companion object {
         private val HIDE_DELAY = 300.milliseconds
+        private val INITIAL_HIDE_DELAY = 1200.milliseconds
     }
 }
 
