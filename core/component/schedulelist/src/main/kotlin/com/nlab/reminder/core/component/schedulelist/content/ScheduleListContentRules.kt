@@ -112,13 +112,23 @@ internal fun scheduleListContentTitleBox(
     }
 
 /**
- * The space after the title, note and detail: the info button while it shows, else the View's `goneMarginEnd`.
+ * The space after the title, note and detail: the info button while it shows; else, in selection mode, the selection
+ * width (the View sets `goneEndMargin` to it); else the View's XML `goneMarginEnd`. The View sets 0 after leaving
+ * selection mode, a latent bug (#932 intended differences); here the XML value comes back.
+ *
+ * It follows [selectionMode] itself, not the transition, because the title width changes at once (#932).
  */
 internal fun scheduleListContentTitleEndPadding(
     infoVisible: Boolean,
+    selectionMode: Boolean,
     infoButtonSize: Float,
+    selectionEndPadding: Float,
     goneMargin: Float,
-): Float = if (infoVisible) infoButtonSize else goneMargin
+): Float = when {
+    infoVisible -> infoButtonSize
+    selectionMode -> selectionEndPadding
+    else -> goneMargin
+}
 
 /**
  * The top of the bottom line: [margin] below the last shown text, and never above [minTop] (the View's selection

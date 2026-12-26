@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -48,6 +50,10 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
+ * @param isSelected the synced selection of a Content row (the item's own value until the first selection sync),
+ * read through `derivedStateOf` like [isCompletionChecked].
+ * @param onSelectionPress a touch press on a Content row's selection button.
+ * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
@@ -65,6 +71,9 @@ internal fun ScheduleListLazyItem(
     horizontalPadding: Dp,
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
+    isSelected: (ScheduleListItem.Content) -> Boolean,
+    onSelectionPress: (ScheduleListItem.Content) -> Unit,
+    onSelectionClick: (ScheduleListItem.Content) -> Unit,
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
@@ -97,6 +106,9 @@ internal fun ScheduleListLazyItem(
             val completionChecked = remember(item, isCompletionChecked) {
                 derivedStateOf { isCompletionChecked(item) }
             }.value
+            val selected = remember(item, isSelected) { derivedStateOf { isSelected(item) } }.value
+            val currentOnSelectionPress by rememberUpdatedState(onSelectionPress)
+            val currentOnSelectionClick by rememberUpdatedState(onSelectionClick)
             val schedule = item.resource.schedule
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
@@ -116,6 +128,9 @@ internal fun ScheduleListLazyItem(
                 isLineVisible = item.isLineVisible,
                 completionChecked = completionChecked,
                 selectionMode = selectionMode,
+                selected = selected,
+                onSelectionPress = { currentOnSelectionPress(item) },
+                onSelectionClick = { currentOnSelectionClick(item) },
                 rowDragging = rowDragging,
                 listDragging = listDragging,
                 isMirror = isMirror,

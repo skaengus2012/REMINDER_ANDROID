@@ -55,6 +55,7 @@ internal data class ScheduleListContentConditions(
  * @property canStartHandleDrag a touch on this row's drag handle may start a drag.
  * @property fieldsEnabled the title, note and detail fields of this row take input.
  * @property completeButtonEnabled the complete button takes clicks. Its look does not change, as in the View list.
+ * @property selectionButtonEnabled the selection button takes presses (#955).
  * @property clampAllowed the clamp may stay open; an open clamp closes when this turns false.
  *
  * @author Thalys
@@ -65,6 +66,7 @@ internal data class ScheduleListContentInteraction(
     val canStartHandleDrag: Boolean,
     val fieldsEnabled: Boolean,
     val completeButtonEnabled: Boolean,
+    val selectionButtonEnabled: Boolean,
     val clampAllowed: Boolean,
 )
 
@@ -79,6 +81,8 @@ internal data class ScheduleListContentInteraction(
  * | Selection mode | Swipe and long-press drag off, handle drag on, open clamp closes, complete button disabled |
  * | Swipe and drag | Mutually exclusive |
  * | Completion toggle waiting to apply, delete animation running (#822) | Swipe cannot start |
+ *
+ * The selection button takes presses only in selection mode (#955), as the View enables it.
  */
 internal fun scheduleListContentInteractionOf(
     conditions: ScheduleListContentConditions
@@ -95,6 +99,7 @@ internal fun scheduleListContentInteractionOf(
         canStartHandleDrag = dragStartable && selectionMode,
         fieldsEnabled = selectionMode.not() && rowDragging.not() && rowSwiping.not(),
         completeButtonEnabled = selectionMode.not(),
+        selectionButtonEnabled = selectionMode,
         clampAllowed = selectionMode.not(),
     )
 }
