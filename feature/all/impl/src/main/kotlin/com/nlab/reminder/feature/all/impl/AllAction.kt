@@ -48,13 +48,6 @@ internal sealed interface AllAction {
 
     data class ScheduleDeletionClicked(val scheduleId: ScheduleId) : AllAction
 
-    data class ScheduleEditSubmitted(
-        val id: ScheduleId,
-        val title: NonBlankString,
-        val note: NonBlankString?,
-        val tagNames: Set<NonBlankString>
-    ) : AllAction
-
     data class ScheduleRestoreRequested(
         val prevScheduleResources: List<UserScheduleListResource>,
         val prevReplayStamp: Long,
