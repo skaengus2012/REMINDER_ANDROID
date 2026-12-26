@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,7 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a touch press on a Content row's selection button.
  * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
+ * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param isMirror this is the drag mirror, drawn in the overlay (#956): the same composable with the same values, so
@@ -74,6 +76,7 @@ internal fun ScheduleListLazyItem(
     isSelected: (ScheduleListItem.Content) -> Boolean,
     onSelectionPress: (ScheduleListItem.Content) -> Unit,
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
+    onHandlePress: (PointerId) -> Unit,
     timingTextOf: (ScheduleTiming?, Boolean) -> String,
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
@@ -131,6 +134,7 @@ internal fun ScheduleListLazyItem(
                 selected = selected,
                 onSelectionPress = { currentOnSelectionPress(item) },
                 onSelectionClick = { currentOnSelectionClick(item) },
+                onHandlePress = onHandlePress,
                 rowDragging = rowDragging,
                 listDragging = listDragging,
                 isMirror = isMirror,

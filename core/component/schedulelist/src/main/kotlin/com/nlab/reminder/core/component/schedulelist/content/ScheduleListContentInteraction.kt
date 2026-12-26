@@ -118,3 +118,29 @@ internal fun scheduleListCanStartLongPressDrag(
 ): Boolean = item is ScheduleListItem.Content
     && reorderIdle
     && scheduleListContentInteractionOf(conditions.copy(listDragging = false)).canStartLongPressDrag
+
+/**
+ * Whether pressing [item]'s drag handle starts a drag (#958): only a schedule row, only while no drag runs or settles,
+ * not when the press stops a scroll (the View's RecyclerView takes such a DOWN, so it never reaches the handle), and
+ * only when the contract allows it ([ScheduleListContentInteraction.canStartHandleDrag]: selection mode, no swipe,
+ * no range selection, the detail not focused).
+ *
+ * @param scrollInProgress the list was scrolling when the press arrived.
+ * @param conditions the row's conditions; [ScheduleListContentConditions.listDragging] is taken from [reorderIdle].
+ */
+internal fun scheduleListCanStartHandleDrag(
+    item: ScheduleListItem?,
+    reorderIdle: Boolean,
+    scrollInProgress: Boolean,
+    conditions: ScheduleListContentConditions,
+): Boolean = item is ScheduleListItem.Content
+    && reorderIdle
+    && scrollInProgress.not()
+    && scheduleListContentInteractionOf(conditions.copy(listDragging = false)).canStartHandleDrag
+
+/**
+ * Whether a dragged row scales down (#958): the View scales a row whose link thumbnail is shown, and shows the
+ * thumbnail whenever the link metadata has an image URL (`ContentViewHolder.isScaleOnDraggingNeeded`).
+ */
+internal fun scheduleListDragScaleNeeded(item: ScheduleListItem.Content): Boolean =
+    item.resource.schedule.linkMetadata?.imageUrl != null

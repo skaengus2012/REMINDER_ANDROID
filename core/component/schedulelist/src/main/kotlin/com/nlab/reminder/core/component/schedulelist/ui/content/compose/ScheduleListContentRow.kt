@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -110,9 +111,8 @@ import kotlin.math.roundToInt
  * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
  * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
- * Not here yet: the click of the complete button (#965), the selection transition (#957), the handle drag (#958),
- * drag-to-select (#959), swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card
- * (#966).
+ * Not here yet: the click of the complete button (#965), the selection transition (#957), drag-to-select (#959),
+ * swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card (#966).
  *
  * @param detailText the detail line as plain text; empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
@@ -127,6 +127,7 @@ import kotlin.math.roundToInt
  * [scheduleListContentSelectionFraction] of [selectionMode].
  * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
+ * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
  *
  * @author Thalys
  */
@@ -150,6 +151,7 @@ internal fun ScheduleListContentRow(
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: () -> Unit = {},
     onSelectionClick: () -> Unit = {},
+    onHandlePress: (PointerId) -> Unit = {},
 ) {
     // TODO #961: focus of the row's fields. Until then the row is never focused and nothing can be edited.
     val rowFocused = false
@@ -239,10 +241,11 @@ internal fun ScheduleListContentRow(
             }
             if (selectionShown) {
                 DragHandle(
-                    // The View enables the handle only in selection mode; #958 starts the drag from it.
+                    // The View enables the handle only in selection mode.
                     enabled = selectionMode && isMirror.not(),
                     label = resources.dragLabel,
                     size = resources.buttonSize,
+                    onPress = onHandlePress,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -488,17 +491,19 @@ private fun SelectionButton(
 
 /**
  * The View's `button_dragHandle` (#955): `ic_drag_handle` in a `schedule_checkbox_touchable_size` target (52 dp in
- * the app) with 13 dp padding, tinted `content_3`,
- * labelled for TalkBack (D26). No action yet: #958 starts the drag on its press, which TalkBack's double tap and hold
- * passes through.
+ * the app) with 13 dp padding, tinted `content_3`, labelled for TalkBack (D26). A DOWN reports [onPress] (#958) and
+ * consumes nothing; the list's drag gesture takes it in the same event and starts the drag, which TalkBack's double
+ * tap and hold passes through. No accessibility action: one would take that DOWN.
  */
 @Composable
 private fun DragHandle(
     enabled: Boolean,
     label: String,
     size: Dp,
+    onPress: (PointerId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val currentOnPress by rememberUpdatedState(onPress)
     Image(
         painter = painterResource(DrawableIds.ic_drag_handle),
         contentDescription = null,
@@ -512,6 +517,19 @@ private fun DragHandle(
                 role = Role.Button
                 if (enabled.not()) disabled()
             }
+            .then(
+                if (enabled) {
+                    Modifier.pointerInput(Unit) {
+                        awaitEachGesture {
+                            // Also a DOWN another modifier consumed: whether a drag starts is the list's decision.
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            currentOnPress(down.id)
+                        }
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .padding(HandlePadding)
     )
 }
