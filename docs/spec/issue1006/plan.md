@@ -57,27 +57,29 @@ testStrategy: unit+ui
 - 회귀 확인: Task 1의 production 수정을 되돌리면 Task 1, 2의 롤백 테스트가 실패해야 한다.
 - UI QA(Maestro): debug build(`com.nlab.reminder.debug`). Home에 태그가 1개 이상 있어야 한다.
 
-### UI QA (2026-12-26, 에뮬레이터 `Lite_API_35`, 통과)
-QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag` table의 DB trigger로 만들었다. 삭제, 이름 변경, loading은 아래 2026-12-27 QA에서 다시 확인했고, 다음 두 항목은 해당 코드(`TagDeleteBottomSheet`, `key(state.revision)`)가 바뀌지 않아 이 결과를 유지한다.
-1. 취소 버튼, 뒤로 가기: 삭제 시트가 닫힌다.
-2. 한 프레임 안의 삭제 실패: `delete`가 바로 실패를 돌려주는 임시 빌드로 확인했다. `key(state.revision)`이 없으면 시트가 숨겨진 채로 남고, 있으면 다시 나온다.
-
 ### UI QA (2026-12-27, 에뮬레이터 `Pixel_10_Pro_Fold`, 통과)
-입력 차단을 제거한 최종 코드를 QA 전용 applicationId의 빌드로 확인했다.
+`1caaadf9`의 코드를 QA 전용 applicationId의 빌드로 확인했다. 앞선 QA 기록은 이 결과로 대체한다.
 
-임시 변경 없는 빌드:
+임시 변경 없는 빌드(실패는 `tag` table의 DB trigger):
 1. 삭제, 이름 변경, 병합 성공: 결과가 태그 목록에 반영된다.
 2. 삭제, 이름 변경, 병합 실패: toast가 뜨고 삭제 시트, 입력한 텍스트가 남은 이름 변경 다이얼로그, 병합 다이얼로그가 각각 다시 나온다.
+3. 삭제 실패 후 다시 삭제를 눌러 실패해도 시트가 다시 나온다.
+4. 취소 버튼, 뒤로 가기: 삭제 시트가 닫힌다.
+
+실패를 바로 돌려주는 임시 빌드:
+
+5. `getUsageCount` 실패(이름 변경, 삭제 다이얼로그 열기): toast가 뜨고 작업 선택 다이얼로그가 다시 나온다.
+6. 한 프레임 안의 삭제 실패: 삭제 시트가 다시 나온다.
 
 `save`, `delete`에 8초 지연을 넣은 임시 빌드(loading 지연은 500ms 그대로):
 
-3. 삭제, 이름 변경, 병합 처리 중 약 1초에 loading이 보인다.
-4. 처리 중 태그 long press는 무시되고, 작업은 끝까지 실행된다.
-5. 삭제 중 "전체" 화면으로 이동한 사이에 실패하면, Home으로 돌아왔을 때 삭제 시트가 다시 나온다.
+7. 삭제, 이름 변경, 병합 처리 중 약 1초에 loading이 보이고, 끝나면 사라진다.
+8. 처리 중 태그 long press는 무시되고, 작업은 끝까지 실행된다.
+9. 삭제 중 "전체" 화면으로 이동한 사이에 실패하면, Home으로 돌아왔을 때 삭제 시트가 다시 나온다.
 
 `startDelete` 3초, `delete` 8초, loading 지연 5초의 임시 빌드:
 
-6. loading이 보일 때 다른 화면에 다녀온 뒤 다음 태그를 삭제하면, loading은 지연 없이 보이지 않는다.
+10. loading이 보일 때 다른 화면에 다녀온 뒤 다음 태그를 삭제하면, loading은 지연 없이 보이지 않는다.
 
 ## Change History
 | Date | Change | Source |
@@ -101,3 +103,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-27 | Extracted the rollback target into the `Rollbackable` interface | PR #1012 review |
 | 2026-12-27 | Replaced the consecutive success and failure results with the sealed `TagEditTaskResult` | PR #1012 review |
 | 2026-12-27 | Replaced `Rollbackable` with the exhaustive `TagEditState.rollback` extension | PR #1012 review |
+| 2026-12-27 | Rechecked every UI QA item on the latest code and replaced the earlier records | PR #1012 review |
