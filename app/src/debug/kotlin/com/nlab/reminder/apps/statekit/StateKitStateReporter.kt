@@ -29,15 +29,20 @@ internal class StateKitStateReporter(
 ) : GlobalStateObserver {
     private val lock = Any()
     private val currentStates = linkedMapOf<String, String>()
+    private val stateVersions = mutableMapOf<String, Long>()
 
     override fun onStoreCreated(initState: Any) = synchronized(lock) {
         updateDashboard(store = stateDisplayName(initState), state = formatState(initState))
     }
 
-    override fun onActionProcessed(action: Any, before: Any, after: Any) = synchronized(lock) {
+    override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) = synchronized(lock) {
         val store = stateDisplayName(after)
         val afterText = formatState(after)
-        updateDashboard(store, afterText)
+        // Calls can arrive out of order, so an older state must not replace a newer one.
+        if (store !in currentStates || stateVersion > (stateVersions[store] ?: 0)) {
+            stateVersions[store] = stateVersion
+            updateDashboard(store, afterText)
+        }
         addHistory(store, formatState(action), formatState(before), afterText)
     }
 

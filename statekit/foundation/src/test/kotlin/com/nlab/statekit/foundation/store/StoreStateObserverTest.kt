@@ -24,8 +24,12 @@ import com.nlab.statekit.foundation.plugins.StoreConfiguration
 import com.nlab.statekit.reduce.Effect
 import com.nlab.statekit.reduce.Reduce
 import com.nlab.statekit.reduce.Transition
+import com.nlab.statekit.store.Store
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -151,6 +155,49 @@ class StoreStateObserverTest {
         assertThat(second.events, equalTo(expected))
     }
 
+    @Test
+    fun `Given transition retried by contention, When dispatch, Then committed values are observed`() = runBlocking {
+        val observer = RecordingObserver()
+        lateinit var store: Store<Int, Int>
+        var isContended = false
+        store = StoreMaterialScope(
+            baseCoroutineScope = CoroutineScope(Dispatchers.Default),
+            configuration = StoreConfiguration(defaultStateObservers = listOf(observer))
+        ).createStore(
+            initState = 0,
+            reduce = Reduce(
+                transition = Transition.Node<Int, Int> { action, current ->
+                    if (action == 1 && isContended.not()) {
+                        isContended = true
+                        runBlocking { store.dispatch(10).join() }
+                    }
+                    current + action
+                }
+            )
+        )
+
+        store.dispatch(1).join()
+
+        assertThat(observer.events, equalTo(listOf("created:0", "10:0->10", "1:10->11")))
+        val (first, second) = observer.stateVersions
+        assertThat(second > first, equalTo(true))
+    }
+
+    @Test
+    fun `When dispatch, Then state version increases only for changed state`() = runTest {
+        val observer = RecordingObserver()
+        val store = scopeOf(observer).createStore(initState = 0, reduce = sumReduce())
+
+        store.dispatch(1).join()
+        store.dispatch(0).join()
+        store.dispatch(2).join()
+
+        val (first, unchanged, second) = observer.stateVersions
+        assertThat(unchanged, equalTo(0L))
+        assertThat(first > 0, equalTo(true))
+        assertThat(second > first, equalTo(true))
+    }
+
     private fun TestScope.scopeOf(vararg observers: GlobalStateObserver) = StoreMaterialScope(
         baseCoroutineScope = this,
         configuration = StoreConfiguration(defaultStateObservers = observers.toList())
@@ -163,12 +210,14 @@ private fun sumReduce() = Reduce<Int, Int>(transition = sumTransition())
 
 private class RecordingObserver : GlobalStateObserver {
     val events = mutableListOf<String>()
+    val stateVersions = mutableListOf<Long>()
 
     override fun onStoreCreated(initState: Any) {
         events += "created:$initState"
     }
 
-    override fun onActionProcessed(action: Any, before: Any, after: Any) {
+    override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) {
+        stateVersions += stateVersion
         events += "$action:$before->$after"
     }
 }

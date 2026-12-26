@@ -31,7 +31,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.plus
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import com.nlab.statekit.store.createStore as createStoreOrigin
 
 /**
@@ -126,35 +126,42 @@ private fun <A : Any, S : Any> createStoreMaterialReduce(
     )
 }
 
+// Shared by every store, so that stores created later report greater versions.
+private val stateVersionSequence = AtomicLong()
+
+private class StateChange<S : Any>(val next: S, val version: Long)
+
 private fun <A : Any, S : Any> Reduce<A, S>.observedBy(observers: Collection<GlobalStateObserver>): Reduce<A, S> {
     if (observers.isEmpty()) return this
 
-    // Holds the next state of each dispatch until its effect is launched.
-    val nextStates = ConcurrentHashMap<DispatchKey, S>()
+    // The head effect runs on the thread of the transition without suspension, so it receives the change of its dispatch.
+    val pendingChange = ThreadLocal<StateChange<S>>()
     val observedTransition = transition?.let { originTransition ->
         Transition.LifecycleNode<A, S> { action, current, context ->
+            // Drawn after current was read, so that a later change of the state has a greater version.
+            val version = stateVersionSequence.incrementAndGet()
             val next = originTransition.transitionTo(action, current, context)
-            val key = DispatchKey(action, current)
             // A transition can run again on contention, so the last result must win.
-            if (next != current) nextStates[key] = next
-            else nextStates.remove(key)
+            if (next != current) pendingChange.set(StateChange(next, version))
+            else pendingChange.remove()
             next
         }
     }
     // The transition may be retried, so observers are notified from the effect which runs once per dispatch.
     val observingEffect = Effect.Node<A, S> { action, current ->
-        val next = nextStates.remove(DispatchKey(action, current)) ?: current
-        observers.forEach { it.onActionProcessed(action, before = current, after = next) }
+        val change = pendingChange.get()
+        pendingChange.remove()
+        observers.forEach { observer ->
+            observer.onActionProcessed(
+                action,
+                before = current,
+                after = change?.next ?: current,
+                stateVersion = change?.version ?: 0
+            )
+        }
     }
     return Reduce(
         transition = observedTransition,
         effect = Effect.Composite(head = observingEffect, tails = listOfNotNull(effect))
     )
-}
-
-private class DispatchKey(private val action: Any, private val current: Any) {
-    override fun equals(other: Any?): Boolean =
-        other is DispatchKey && action === other.action && current === other.current
-
-    override fun hashCode(): Int = 31 * System.identityHashCode(action) + System.identityHashCode(current)
 }
