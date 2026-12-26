@@ -1,22 +1,44 @@
 # H3 assert: with the cursor at the end of H-TAG's details field (gesture.sh),
-# backspace never leaves part of a tag: a backspace into a tag first selects the
-# whole tag (the text stays the same), and the next one deletes it.
-# The field text is "#alpha #beta ", so the first backspace may remove only the
-# space after `#beta`. Each loop presses one backspace at a time, at most 4 times,
-# and checks after every press that no partial tag (`#b`, `#be`, `#bet`) is left.
-# Only the text is checked. That the whole tag is selected after the first
-# backspace into it is checked by hand on the recording (method M + H).
-# The View sometimes misses the second backspace (#1020, 2 of 9 runs in #949);
-# the extra presses here let that pass, and the recording shows it.
+# backspace never deletes a tag at once and never leaves part of one. The field reads
+# "#alpha #beta " (every tag is followed by a space). For each tag, from the end:
+# the first backspace removes the space after the tag, the second leaves the text as it
+# is (it selects the whole tag), and the next one deletes the tag.
+# The text is checked after every press. That the second backspace selects the tag is
+# seen on the recording (method M + H). The details field stays the View field in the
+# Compose list (#949), so the same steps apply there.
+# The View sometimes misses the deleting backspace (#1020, 2 of 9 runs in #949); one
+# extra press is allowed for that, and the recording shows it.
 # Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
 ---
+# `#beta`: the first backspace removes the space after it, the second selects the whole
+# tag (the text does not change), and the next one deletes it.
+- pressKey: Backspace
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: "#alpha #beta"
+    focused: true
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+- pressKey: Backspace
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: "#alpha #beta"
+    focused: true
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# #1020: the View sometimes misses this backspace, so allow one more press; no press may
+# leave part of the tag.
 - repeat:
-    times: 4
+    times: 2
     while:
       visible:
         id: "(.*:id/)?edittext_detail"
-        text: ".*#beta\\s*"
+        text: "#alpha #beta\\s*"
         childOf:
           id: "(.*:id/)?layout_content"
           containsDescendants:
@@ -33,14 +55,34 @@ appId: com.nlab.reminder.debug
 - assertVisible:
     id: "(.*:id/)?edittext_detail"
     text: "#alpha\\s*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# `#alpha`: the first backspace removes the space after it, the second selects the whole
+# tag (the text does not change), and the next one deletes it.
+- pressKey: Backspace
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: "#alpha"
     focused: true
     childOf:
       id: "(.*:id/)?layout_content"
       containsDescendants:
         - text: "H-TAG"
-# The same for the first tag, which the field then has alone.
+- pressKey: Backspace
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: "#alpha"
+    focused: true
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
+# #1020: the View sometimes misses this backspace, so allow one more press; no press may
+# leave part of the tag.
 - repeat:
-    times: 4
+    times: 2
     while:
       visible:
         id: "(.*:id/)?edittext_detail"
@@ -53,7 +95,7 @@ appId: com.nlab.reminder.debug
       - pressKey: Backspace
       - assertNotVisible:
           id: "(.*:id/)?edittext_detail"
-          text: "#(a|al|alp|alph)"
+          text: ".*#(a|al|alp|alph)"
           childOf:
             id: "(.*:id/)?layout_content"
             containsDescendants:
@@ -65,10 +107,13 @@ appId: com.nlab.reminder.debug
       id: "(.*:id/)?layout_content"
       containsDescendants:
         - text: "H-TAG"
-# Leaving the field saves the plan without tags.
+# Leaving the field saves the plan without tags; the plan itself is still there.
 - tapOn:
     id: "scheduleList:toolbarEditComplete"
 - waitForAnimationToEnd
+- assertVisible:
+    id: "(.*:id/)?edittext_title"
+    text: "H-TAG"
 - assertNotVisible:
     id: "(.*:id/)?edittext_detail"
     text: ".*#(alpha|beta).*"
