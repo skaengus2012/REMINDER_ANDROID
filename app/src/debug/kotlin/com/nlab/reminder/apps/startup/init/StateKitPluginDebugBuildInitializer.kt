@@ -18,8 +18,16 @@ package com.nlab.reminder.apps.startup.init
 
 import android.content.Context
 import androidx.startup.Initializer
+import com.nlab.reminder.apps.statekit.StateKitStateReporter
 import com.nlab.statekit.foundation.plugins.GlobalEffect
 import com.nlab.statekit.foundation.plugins.StateKitPlugin
+import io.github.openflocon.flocon.Flocon
+import io.github.openflocon.flocon.plugins.dashboard.dashboardPlugin
+import io.github.openflocon.flocon.plugins.dashboard.dsl.plainText
+import io.github.openflocon.flocon.plugins.dashboard.dsl.registerDashboard
+import io.github.openflocon.flocon.plugins.dashboard.dsl.section
+import io.github.openflocon.flocon.tables.dsl.table
+import io.github.openflocon.flocon.tables.tablePlugin
 import timber.log.Timber
 
 /**
@@ -33,7 +41,10 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
                     message = "action: ${action::class.qualifiedName}, current: ${current::class.qualifiedName}"
                 )
             }
-            currentConfiguration.copy(defaultEffects = defaultEffects)
+            currentConfiguration.copy(
+                defaultEffects = defaultEffects,
+                defaultStateObservers = currentConfiguration.defaultStateObservers + createFloconStateReporter()
+            )
         }
     }
 
@@ -41,3 +52,23 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
         StateKitPluginInitializer::class.java
     )
 }
+
+private const val FLOCON_STATE_KEY = "StateKit"
+
+private fun createFloconStateReporter() = StateKitStateReporter(
+    showDashboard = { sections ->
+        Flocon.dashboardPlugin.registerDashboard(id = FLOCON_STATE_KEY) {
+            sections.forEach { (store, state) ->
+                section(name = store) { plainText(label = "state", value = state) }
+            }
+        }
+    },
+    addHistory = { store, action, before, after ->
+        Flocon.tablePlugin.table(tableName = FLOCON_STATE_KEY) {
+            column(name = "store", value = store)
+            column(name = "action", value = action)
+            column(name = "before", value = before)
+            column(name = "after", value = after)
+        }
+    }
+)
