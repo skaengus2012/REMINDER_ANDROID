@@ -4,7 +4,7 @@
 - Parent issue: None
 - Labels: bug
 - Created: 2026-12-17
-- Last Updated: 2026-12-21
+- Last Updated: 2026-12-26
 - Analysis Baseline: 2026-12-17T02:34:44Z
 
 ## Background and Problem
@@ -27,15 +27,15 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 실패하는 이름 변경의 알려진 트리거 하나는 #1003에 기술되어 있다.
 
 ## Goals
-태그 작업이 실패해도 시작 시점의 상태로 복원되어 태그 편집을 다시 사용할 수 있게 하고, 실패는 계속 사용자에게 알린다.
+태그 작업이 실패해도 시작 시점의 상태(삭제는 `None`)로 되돌아가 태그 편집을 다시 사용할 수 있게 하고, 실패는 계속 사용자에게 알린다.
 
 ## Scope
 ### In Scope
 - 실패한 태그 작업(`save`, `getUsageCount`, `delete`)의 상태 복원
 - 복원 전이와 실패 `Result`의 emit 순서
 - 롤백 테스트 추가
-- 삭제 실패 후 삭제 바텀시트가 숨겨진 채 남지 않게 하는 것
-- 삭제 성공 시 삭제 바텀시트가 애니메이션과 함께 닫히게 하는 것
+- 삭제 바텀시트를 애니메이션과 함께 닫은 뒤 삭제를 실행하는 것
+- `Processing` 동안 지연 표시되는 loading
 
 ### Out of Scope
 - #1002 (#1004에서 처리), #1003 (이슈에서 별개로 명시된 관련 이슈), #901의 다른 finding
@@ -43,12 +43,13 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 ## Functional Requirements
 | ID | Requirement | Source |
 |----|-------------|--------|
-| FR-1 | 태그 작업이 실패하면 작업을 시작했던 상태로 `tagEditState`를 복원하여 태그 편집을 다시 사용할 수 있어야 한다. | Body (Needs) |
+| FR-1 | 태그 작업이 실패하면 작업을 시작했던 상태로 `tagEditState`를 복원하여(삭제는 FR-5) 태그 편집을 다시 사용할 수 있어야 한다. | Body (Needs) |
 | FR-2 | 실패는 복원 후에도 사용자에게 계속 보고되어야 한다. | Body (Needs) |
-| FR-3 | 롤백 전이(`next` -> `current`)는 실패한 `Result`보다 먼저 emit되어야 한다. `HomeReduce`가 실패 `Result`에서 throw하므로 그 뒤에 emit된 것은 적용되지 않는다. | Body (Needs) |
+| FR-3 | 롤백 전이(`next` -> 롤백 대상)는 실패한 `Result`보다 먼저 emit되어야 한다. `HomeReduce`가 실패 `Result`에서 throw하므로 그 뒤에 emit된 것은 적용되지 않는다. | Body (Needs) |
 | FR-4 | 위 복원은 `TagRepository.save`(이름 변경, 병합), `TagRepository.getUsageCount`(이름 변경/삭제 다이얼로그 열기), `TagRepository.delete`(삭제) 실패 모두에 적용되어야 한다. | Body (Affected operations) |
-| FR-5 | 삭제가 실패해 `Delete` 상태로 복원되면 삭제 바텀시트가 보이고 조작할 수 있어야 한다. | User |
-| FR-6 | 삭제가 성공하면 삭제 바텀시트는 애니메이션과 함께 닫혀야 한다. | User |
+| FR-5 | 삭제가 실패하면 `tagEditState`를 `None`으로 되돌리고 실패를 보고해야 한다. | User |
+| FR-6 | 삭제 바텀시트는 애니메이션과 함께 닫힌 뒤 삭제를 실행해야 한다. | User |
+| FR-7 | `Processing` 상태가 길어지면 loading을 보여야 한다. 짧게 끝나는 작업에는 보이지 않아야 한다(`DelayedContent`). | User |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
@@ -56,9 +57,9 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | NFR-1 | 롤백을 검증하는 테스트가 있어야 한다. 기존 `HomeReduceKtTest`의 실패 테스트는 `UserMessageException` trace만 검증한다. | Body (Needs) |
 
 ## Acceptance Criteria
-- [ ] `save`/`getUsageCount`/`delete` 각각이 실패한 뒤 `tagEditState`가 작업 시작 시점의 상태로 돌아오고 `startEditing`이 다시 가능하다.
-- [ ] 삭제 실패 후 삭제 바텀시트가 숨겨진 채 남지 않는다.
-- [ ] 삭제 성공 후 삭제 바텀시트가 애니메이션과 함께 닫힌다.
+- [ ] `save`/`getUsageCount`/`delete` 각각이 실패한 뒤 `tagEditState`가 작업 시작 시점의 상태(삭제는 `None`)로 돌아오고 `startEditing`이 다시 가능하다.
+- [ ] 삭제를 확정하면 바텀시트가 닫힌 뒤 삭제가 실행된다.
+- [ ] 처리가 지연될 때만 loading이 보인다.
 - [ ] 각 실패에서 사용자에게 실패가 여전히 보고된다.
 - [ ] 롤백 전이가 실패 `Result`보다 먼저 emit됨이 테스트로 검증된다.
 - [ ] 롤백 상태를 단언하는 테스트가 추가되어 회귀 시 실패한다.
@@ -77,7 +78,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 
 - 수정 위치: 롤백 전이는 `GetTagEditTaskTransitionFlowUseCase`에서 emit한다.
 - 실패 보고: 현행 `UserMessageException` 경로를 유지하며 문구는 바꾸지 않는다.
-- 복원 대상: 모든 작업에서 작업의 `current` 상태로 복원한다.
+- 복원 대상: 작업의 `current` 상태로 복원한다. 삭제만 `None`으로 되돌린다(2026-12-26 변경).
 - 코루틴 취소(`CancellationException`) 처리는 이번 범위에서 제외한다.
 - 기기 검증은 인수 조건에 포함하지 않는다.
 - #1003은 이번 범위에서 제외한다.
@@ -94,3 +95,4 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | 2026-12-18 | Resolved Open Questions | User (Gate 1) |
 | 2026-12-18 | Added FR-5 (delete bottom sheet after failed delete) to scope | User |
 | 2026-12-21 | Added FR-6 (animate the delete sheet out on success) | PR #1012 review |
+| 2026-12-26 | Delete closes the sheet first and resets to None on failure (replaces FR-5, FR-6); added FR-7 (delayed loading) | User |
