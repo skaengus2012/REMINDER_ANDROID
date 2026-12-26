@@ -16,7 +16,7 @@
 plugins {
     alias(libs.plugins.nlab.android.application)
     alias(libs.plugins.nlab.android.application.compose)
-    // alias(libs.plugins.nlab.android.application.jacoco) // Plugin not used as there are currently no tests
+    alias(libs.plugins.nlab.android.application.jacoco)
     alias(libs.plugins.nlab.android.hilt)
     alias(libs.plugins.ksp)
     id("kotlin-parcelize")
