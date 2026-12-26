@@ -37,3 +37,12 @@ appId: com.nlab.reminder.debug
       id: "(.*:id/)?layout_content"
       containsDescendants:
         - text: "H-TAG"
+# The other tag is still saved: a negative check alone also passes when the whole
+# details line is gone.
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: ".*#beta(\\s.*)?"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TAG"
