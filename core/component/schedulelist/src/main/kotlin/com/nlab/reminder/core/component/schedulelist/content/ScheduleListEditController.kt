@@ -116,6 +116,14 @@ internal class ScheduleListEditController(
     /** Whether [key]'s title or note is focused with a selected range. */
     fun hasRangeSelection(key: Any): Boolean = titleHasRangeSelection(key) || noteHasRangeSelection(key)
 
+    /**
+     * The row of [key] started to be dragged: a range its field's own long press selected under the finger is dropped,
+     * so it is not left selected, with its menu, after the drop (#961 J2). Its fields are disabled by the drag.
+     */
+    fun onDragStarted(key: Any) {
+        rows[key]?.collapseSelections()
+    }
+
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
         saveJobs.values.forEach { it.cancel() }
@@ -296,6 +304,11 @@ internal class ScheduleListRowEdit(
     fun onRowFocusChanged(focused: Boolean) {
         if (owner != null) owner.onRowFocusChanged(this, focused)
         else rowFocused = focused
+    }
+
+    internal fun collapseSelections() {
+        if (title.selection.collapsed.not()) title = title.copy(selection = TextRange(title.selection.max))
+        if (note.selection.collapsed.not()) note = note.copy(selection = TextRange(note.selection.max))
     }
 
     internal fun restoreTitle() {

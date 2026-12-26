@@ -724,6 +724,7 @@ internal fun ScheduleListLazyContent(
                         // closes every clamp, as the View's getDragDirs (#960).
                         onStarted = {
                             swipeController.closeAll()
+                            dragController.reorder.draggedKey?.let(editController::onDragStarted)
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
                     )
