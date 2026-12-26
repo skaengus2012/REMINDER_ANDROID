@@ -57,14 +57,15 @@ testStrategy: unit+ui
 - UI QA(Maestro): debug build(`com.nlab.reminder.debug`). Home에 태그가 1개 이상 있어야 한다.
 
 ### UI QA (2026-12-26, 에뮬레이터 `Lite_API_35`, 통과)
-`revision` 적용 전 빌드의 결과다. 2번은 그 뒤 동작이 바뀌어(시트가 다시 나온다) 다시 확인해야 한다.
-
 QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag` table의 DB trigger로, 지연은 다른 `sqlite3` 프로세스의 `BEGIN IMMEDIATE`로 만들었다.
 1. 삭제 성공: 시트가 닫히고 태그가 사라진다.
-2. 삭제 실패: 시트가 닫히고 toast가 뜨며 태그가 남는다. 다시 편집할 수 있다.
+2. 삭제 실패: 시트가 닫혔다가 다시 나오고 toast가 뜨며 태그가 남는다. 다시 삭제를 눌러 실패해도 같다.
 3. 취소 버튼, 뒤로 가기: 시트가 닫힌다.
 4. 삭제 지연: 0.2초에는 loading이 없고 약 1초에 보이며, 끝나면 사라진다.
 5. 이름 변경 실패: 입력한 텍스트를 유지한 채 다이얼로그가 복원된다.
+6. 한 프레임 안의 삭제 실패: `delete`가 바로 실패를 돌려주는 임시 빌드로 확인했다. `key(state.revision)`이 없으면 시트가 숨겨진 채로 남고, 있으면 다시 나온다.
+
+4번은 `revision` 적용 전 빌드에서 확인했고, loading 코드는 그 뒤 바뀌지 않았다.
 
 ## Change History
 | Date | Change | Source |
