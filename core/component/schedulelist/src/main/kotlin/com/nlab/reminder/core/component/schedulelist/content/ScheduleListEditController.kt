@@ -178,6 +178,13 @@ internal class ScheduleListEditController(
     /** Whether [key]'s detail field has focus (the contract: swipe and drag cannot start, #962). */
     fun detailFocused(key: Any): Boolean = rows[key]?.focusedField == ScheduleListEditField.Detail
 
+    /**
+     * Whether the state at a press's DOWN keeps a long press on [key]'s row from starting a drag: a range selection
+     * (#961) or a focused detail (#962). Read before the row's fields see the press, because a field's own long press
+     * can move the focus away before the long press is checked (#962 device check 15).
+     */
+    fun longPressBlockedAtDown(key: Any): Boolean = hasRangeSelection(key) || detailFocused(key)
+
     /** Stops the waiting jobs; the list left. */
     fun dispose() {
         saveJobs.values.forEach { it.cancel() }

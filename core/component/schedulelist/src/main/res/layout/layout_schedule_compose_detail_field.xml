@@ -15,15 +15,21 @@
   -->
 
 <!-- The detail field of the Compose list (#962): the View list's edittext_detail with the same attributes, except no
-     font padding (D23) and no saved state (its spans are not parcelable; the row edit keeps what matters). -->
-<com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleDetailsEditText xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/edittext_detail"
-    style="@style/PlaneatTheme.Style.Typography.BodySmall"
+     font padding (D23) and no saved state (its spans are not parcelable; the row edit keeps what matters), in a frame
+     that takes the touches the field turns down (the timing prefix). -->
+<com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListDetailFieldLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@null"
-    android:imeOptions="actionDone"
-    android:importantForAutofill="no"
-    android:includeFontPadding="false"
-    android:inputType="textMultiLine"
-    android:saveEnabled="false" />
+    android:layout_height="wrap_content">
+
+    <com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleDetailsEditText
+        android:id="@+id/edittext_detail"
+        style="@style/PlaneatTheme.Style.Typography.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:imeOptions="actionDone"
+        android:importantForAutofill="no"
+        android:includeFontPadding="false"
+        android:inputType="textMultiLine"
+        android:saveEnabled="false" />
+</com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListDetailFieldLayout>
