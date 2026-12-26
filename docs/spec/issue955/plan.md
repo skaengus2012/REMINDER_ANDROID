@@ -51,6 +51,9 @@ show the final layout at once (FR-9).
 - The row clips its content (`clipToBounds`, as the View's ConstraintLayout clips its children), so slots placed
   outside the row during #957 are not drawn outside it, also in the drag mirror.
 
+Sizes in this plan say 50 dp, the library's `schedule_checkbox_touchable_size`; the app overrides it to 52 dp (22 dp
+mark), and the row reads the resource, so every 50 dp below is that size.
+
 ### D3. Title end (FR-4)
 `scheduleListContentTitleEndPadding(infoVisible, selectionMode, …)`: the info button while it shows (50 dp), else
 50 dp in selection mode (the View sets `goneEndMargin` to the selection width), else the XML `goneMarginEnd` 20 dp
@@ -142,3 +145,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Code review round 1 (opus, not ready): `selected` is reported as checked, so I2 reads `checked` on Compose through a shared flow step (D7); positions in pixels from the rounded sizes (D2); handle disabled outside selection mode and in the mirror (D8); KDoc and test fixes | Code review |
 | 2026-12-22 | Code review round 2 (opus, ready): D7 wording, Maestro version note, comment on the press and the action | Code review |
 | 2026-12-22 | PR reviews (code, performance): first sync in the snapshot, accessibility click outside the fling rule (D7); slots from the target mode and the fraction, scalar alphas (D2); cached ring stroke and mark filter | PR review |
+| 2026-12-26 | Device check: the app overrides `schedule_checkbox_touchable_size` to 52 dp, so the selection button (22 dp mark), handle, selection mode text end and geometry read the row resources from #954 instead of 50 dp; Compose Maestro I1/I2 need the footer form of #963 | Device check |
