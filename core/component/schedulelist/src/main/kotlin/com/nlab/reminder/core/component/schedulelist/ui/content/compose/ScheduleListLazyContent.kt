@@ -34,6 +34,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
+||||||| 721490717
+import androidx.compose.ui.platform.LocalContext
+=======
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+>>>>>>> origin/feature/issue954
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -278,12 +285,14 @@ internal fun ScheduleListLazyContent(
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
         LazyColumn(
-            modifier = modifier.drawVerticalScrollbar(
-                state = listState,
-                alpha = scrollbarAlpha,
-                color = scrollbarColor,
-                bottomContentPadding = listBottomScrollPadding
-            ),
+            modifier = modifier
+                .testTag("recyclerview_schedule")
+                .drawVerticalScrollbar(
+                    state = listState,
+                    alpha = scrollbarAlpha,
+                    color = scrollbarColor,
+                    bottomContentPadding = listBottomScrollPadding
+                ),
             state = listState,
             contentPadding = PaddingValues(bottom = listBottomScrollPadding),
         ) {
