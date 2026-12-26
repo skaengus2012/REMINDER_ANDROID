@@ -1,9 +1,28 @@
 # Turns on "show completed" from the All menu. After launch.yaml (clearState)
 # completed plans are hidden, so one tap shows them.
+# The menu is tapped again when its item has not appeared: in one run-baseline.sh run
+# (#1049, H6 setup) the item was not found, while the same flow passed on its own.
 appId: com.nlab.reminder.debug
 ---
+- extendedWaitUntil:
+    visible:
+      id: "scheduleList:toolbarMenu"
+    timeout: 5000
+- waitForAnimationToEnd
 - tapOn:
     id: "scheduleList:toolbarMenu"
+- runFlow:
+    when:
+      notVisible:
+        id: "all:menuCompletedVisibility"
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          id: "scheduleList:toolbarMenu"
+- extendedWaitUntil:
+    visible:
+      id: "all:menuCompletedVisibility"
+    timeout: 5000
 - tapOn:
     id: "all:menuCompletedVisibility"
 - waitForAnimationToEnd
