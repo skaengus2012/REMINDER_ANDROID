@@ -181,20 +181,6 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
             )
         }
 
-        suspendEffect<ScheduleEditSubmitted> {
-            val curSchedule = current.scheduleResources
-                .find { it.schedule.id == action.id }
-                ?.schedule
-                ?: return@suspendEffect
-            environment.editScheduleListResource(
-                originResource = curSchedule,
-                title = action.title,
-                note = action.note,
-                tagNames = action.tagNames
-            )
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
-        }
-
         transition<SelectedSchedulesDeletionClicked> {
             val selectedIds = current.scheduleResources.mapToScheduleIds { it.selected }
             current.copy(
