@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -344,11 +345,13 @@ private fun ContentTextField(
         modifier = modifier.focusProperties { this.canFocus = canFocus },
         readOnly = readOnly,
         enabled = enabled,
-        textStyle = style.copy(color = color),
+        // Paragraph direction from the text, as the View EditText (FIRST_STRONG): Latin or Hangul text stays
+        // left-aligned under an RTL layout, and "#home #work " keeps its order.
+        textStyle = style.copy(color = color, textDirection = TextDirection.Content),
         decorationBox = { innerTextField ->
             if (hint != null && text.isEmpty()) {
                 Box {
-                    Text(text = hint, style = style, color = hintColor)
+                    Text(text = hint, style = style.copy(textDirection = TextDirection.Content), color = hintColor)
                     innerTextField()
                 }
             } else {
