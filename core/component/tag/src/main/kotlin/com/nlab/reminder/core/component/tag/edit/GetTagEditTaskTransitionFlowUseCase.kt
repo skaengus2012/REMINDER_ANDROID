@@ -22,15 +22,16 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 /**
- * Converts a [TagEditTask] into a flow of [TagEditTaskResult].
+ * Converts a [TagEditTask] into a flow of [TagEditTaskEvent].
  *
- * The returned flow emits results as they occur:
- * - If the current and next states differ, emits [TagEditTaskResult.Changed] from `current` to `next`.
+ * The returned flow emits events as they occur:
+ * - If the current and next states differ, emits [TagEditTaskEvent.ApplyTransition] from `current` to `next`.
  * - Then performs the processing via [TagEditTask.processAndGet], and:
- *    - If the resulting state is different from `next`, emits another [TagEditTaskResult.Changed].
- *    - If an error occurs during processing, emits [TagEditTaskResult.Changed] containing the rollback transition
- *      from `next` back to `current` (only if they differ), and then [TagEditTaskResult.Failed] containing the
- *      exception. The state to go back to is decided by [rollback] of `current`.
+ *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting state is different from
+ *      `next`, and then [TagEditTaskEvent.Finished.Success].
+ *    - If it fails, emits [TagEditTaskEvent.ApplyTransition] containing the rollback transition from `next` back to
+ *      `current` (only if they differ), and then [TagEditTaskEvent.Finished.Failure] containing the exception.
+ *      The state to go back to is decided by [rollback] of `current`.
  *      The rollback comes first so that collectors which stop on failure still restore the state.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
@@ -40,25 +41,27 @@ import javax.inject.Inject
 @Reusable
 class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
     /**
-     * @return A cold flow that emits up to three [TagEditTaskResult] depending on the state transitions and any errors.
+     * @return A cold flow that emits up to two [TagEditTaskEvent.ApplyTransition] and
+     * ends with one [TagEditTaskEvent.Finished].
      */
-    operator fun invoke(task: TagEditTask): Flow<TagEditTaskResult> = flow {
+    operator fun invoke(task: TagEditTask): Flow<TagEditTaskEvent> = flow {
         val current = task.current
         val next = task.next
         if (current != next) {
-            emit(TagEditTaskResult.Changed(TagEditStateTransition(current, next)))
+            emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(current, next)))
         }
         task.processAndGet()
             .onSuccess { updated ->
                 if (updated != next) {
-                    emit(TagEditTaskResult.Changed(TagEditStateTransition(next, updated)))
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, updated)))
                 }
+                emit(TagEditTaskEvent.Finished.Success)
             }
             .onFailure { t ->
                 if (current != next) {
-                    emit(TagEditTaskResult.Changed(TagEditStateTransition(next, current.rollback())))
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, current.rollback())))
                 }
-                emit(TagEditTaskResult.Failed(t))
+                emit(TagEditTaskEvent.Finished.Failure(t))
             }
     }
 }

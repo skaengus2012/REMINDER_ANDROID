@@ -36,12 +36,26 @@ data class TagEditStateTransition(
     val updated: TagEditState
 )
 
-sealed interface TagEditTaskResult {
+/**
+ * What a collector has to handle while a [TagEditTask] is processed.
+ */
+sealed interface TagEditTaskEvent {
+    /**
+     * A command to apply [transition] to the state.
+     */
     @ExcludeFromGeneratedTestReport
-    data class Changed(val transition: TagEditStateTransition) : TagEditTaskResult
+    data class ApplyTransition(val transition: TagEditStateTransition) : TagEditTaskEvent
 
-    @ExcludeFromGeneratedTestReport
-    data class Failed(val cause: Throwable) : TagEditTaskResult
+    /**
+     * The task is over. It is always the last event, and every transition has been requested before it.
+     */
+    sealed interface Finished : TagEditTaskEvent {
+        @ExcludeFromGeneratedTestReport
+        data object Success : Finished
+
+        @ExcludeFromGeneratedTestReport
+        data class Failure(val cause: Throwable) : Finished
+    }
 }
 
 internal fun TagEditTask(current: TagEditState): TagEditTask = TagEditTask(current = current, next = current)
