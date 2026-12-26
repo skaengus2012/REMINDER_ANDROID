@@ -39,6 +39,10 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 |-----|---------|------------|
 | `container_stickyHeader` | The sticky header (same name as the View container, which holds the View sticky header) | `core/component/schedulelist/.../ui/content/compose/ScheduleListStickyHeaderOverlay.kt` |
 
+Group and sub group header texts carry the View ids `textview_title` and `textview_title_sub`
+(`.../ui/content/compose/ScheduleListGroupHeaders.kt`). The sticky header draws the same rows, so a flow tells a
+pinned header from a list row by `childOf: container_stickyHeader`.
+
 ## View ids in the schedule list
 From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
 

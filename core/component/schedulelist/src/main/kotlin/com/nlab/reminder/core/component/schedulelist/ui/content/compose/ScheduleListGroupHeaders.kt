@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -32,7 +33,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 
 /**
  * A group header row, as `layout_schedule_adapter_list_group_header_default` in the View list. The list rows and
- * the sticky header both draw it; [horizontalPadding] is read once by the list.
+ * the sticky header both draw it; [horizontalPadding] is read once by the list. The texts carry the View ids as test
+ * tags (`textview_title`, `textview_title_sub`), as the Maestro id contract asks.
  *
  * @author Thalys
  */
@@ -52,7 +54,8 @@ internal fun GroupHeaderRow(
         Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 2.dp),
+                .padding(bottom = 2.dp)
+                .testTag("textview_title"),
             text = title,
             color = PlaneatTheme.colors.content1,
             style = PlaneatTheme.typography.titleLarge
@@ -61,7 +64,9 @@ internal fun GroupHeaderRow(
             text = subTitle,
             color = PlaneatTheme.colors.content2,
             style = PlaneatTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("textview_title_sub")
         )
     }
 }
@@ -82,10 +87,12 @@ internal fun SubGroupHeaderRow(
         text = title,
         color = PlaneatTheme.colors.content2,
         style = PlaneatTheme.typography.bodyLarge,
-        modifier = modifier.groupHeaderContainer(
-            background = PlaneatTheme.colors.bg2,
-            horizontalPadding = horizontalPadding
-        )
+        modifier = modifier
+            .groupHeaderContainer(
+                background = PlaneatTheme.colors.bg2,
+                horizontalPadding = horizontalPadding
+            )
+            .testTag("textview_title")
     )
 }
 
