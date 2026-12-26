@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,11 +45,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
@@ -82,12 +79,15 @@ import kotlin.math.roundToInt
  * attributes as listed in `docs/spec/issue954/plan.md` (D12): `bg_2` → `bg2`, `bg_line_1` → `bgLine1`, `content_1/2/3`
  * → `content1/2/3`, `content_2_hint` → `content2Hint`, `point_1/2/3` → `point1/2/3`.
  *
- * Not here yet: the click of the complete button (#965), selection mode (#955), drag (#956), swipe (#960), editing and
- * focus (#961, #962) and the link card (#966).
+ * Not here yet: selection mode (#955), drag (#956), swipe (#960), editing and focus (#961, #962) and the link card
+ * (#966).
  *
  * @param detailText the styled detail line (#964); empty while [detailVisible] is false.
  * @param titleFirstLineHeight the height in pixels of one line of title text, to centre the first line on the
  * complete button.
+ * @param completionPending the shown completion is not saved yet (#965); swipe cannot start meanwhile (#822).
+ * @param onCompletionToggle called with the new completion when the complete button is tapped (#965); the caller
+ * throttles it.
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
  *
  * @author Thalys
@@ -103,6 +103,8 @@ internal fun ScheduleListContentRow(
     selectionMode: Boolean,
     theme: ScheduleListTheme,
     titleFirstLineHeight: Int,
+    completionPending: Boolean,
+    onCompletionToggle: (Boolean) -> Unit,
     resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
 ) {
@@ -110,8 +112,10 @@ internal fun ScheduleListContentRow(
     val rowFocused = false
     val editingAvailable = false
 
-    val interaction = remember(selectionMode) {
-        scheduleListContentInteractionOf(ScheduleListContentConditions(selectionMode = selectionMode))
+    val interaction = remember(selectionMode, completionPending) {
+        scheduleListContentInteractionOf(
+            ScheduleListContentConditions(selectionMode = selectionMode, completionPending = completionPending)
+        )
     }
     val tones = scheduleListContentTonesOf(completionChecked)
     val noteVisible = scheduleListContentNoteVisible(note = note, rowFocused = rowFocused)
@@ -134,6 +138,7 @@ internal fun ScheduleListContentRow(
                 checked = completionChecked,
                 enabled = interaction.completeButtonEnabled,
                 theme = theme,
+                onToggle = onCompletionToggle,
                 label = resources.completeToggleLabel,
                 resources = resources,
                 modifier = Modifier.layoutId(ContentRowSlot.Complete)
@@ -243,13 +248,16 @@ internal fun ScheduleListContentRow(
  * Unchecked, a `schedule_check_external_dither` `content_3` ring; checked, a ring and a dot (4.5 dp inset) in the
  * theme point colour. No ripple (D24).
  *
- * TODO #965: the click, with its throttle and the local completion update.
+ * A tap, or a TalkBack activation, calls [onToggle] with the opposite of [checked] (#965). `toggleable` also gives the
+ * checkbox role, the toggle state and the disabled state; the drawing does not read [enabled], so a disabled button
+ * looks the same, as in the View.
  */
 @Composable
 private fun CompleteButton(
     checked: Boolean,
     enabled: Boolean,
     theme: ScheduleListTheme,
+    onToggle: (Boolean) -> Unit,
     label: String,
     resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
@@ -259,12 +267,15 @@ private fun CompleteButton(
         modifier = modifier
             .size(resources.buttonSize)
             .testTag("button_complete")
-            .semantics {
-                contentDescription = label
-                role = Role.Checkbox
-                toggleableState = ToggleableState(checked)
-                if (enabled.not()) disabled()
-            }
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                interactionSource = null,
+                indication = null,
+                onValueChange = onToggle
+            )
+            .semantics { contentDescription = label }
             .drawWithCache {
                 // Built when the size or the read values change, not on every draw.
                 val strokeWidth = resources.checkStrokeWidth.toPx()
@@ -460,6 +471,8 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point1,
                 titleFirstLineHeight = 49,
+                completionPending = false,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
             ScheduleListContentRow(
@@ -472,6 +485,8 @@ private fun ScheduleListContentRowPreview() {
                 selectionMode = false,
                 theme = ScheduleListTheme.Point2,
                 titleFirstLineHeight = 49,
+                completionPending = false,
+                onCompletionToggle = {},
                 resources = rememberScheduleListContentRowResources()
             )
         }

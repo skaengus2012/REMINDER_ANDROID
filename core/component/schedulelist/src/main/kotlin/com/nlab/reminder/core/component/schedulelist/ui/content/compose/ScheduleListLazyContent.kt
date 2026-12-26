@@ -45,6 +45,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListThrottleGate
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
@@ -54,6 +55,7 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbar
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListToolbarTitleVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListUserInteractionOf
 import com.nlab.reminder.core.component.schedulelist.content.toScheduleListDisplays
+import com.nlab.reminder.core.component.schedulelist.content.toggleScheduleListCompletion
 import com.nlab.reminder.core.component.schedulelist.content.withScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.ui.bottomappbar.ScheduleListBottomAppbarState
 import com.nlab.reminder.core.component.schedulelist.ui.content.CompletionUpdate
@@ -141,6 +143,20 @@ internal fun ScheduleListLazyContent(
     val currentAdaptation by rememberUpdatedState(scheduleListItemsAdaptation)
     val currentOnSelectionUpdated by rememberUpdatedState(onSelectionUpdated)
     val currentOnCompletionUpdated by rememberUpdatedState(onCompletionUpdated)
+    val currentMultiSelectionEnabled by rememberUpdatedState(multiSelectionEnabled)
+    // One gate for the list, keyed by schedule, so each row keeps the View's 500 ms throttle (#965).
+    val completionToggleGate = remember(coroutineScope) { ScheduleListThrottleGate<ScheduleId>(scope = coroutineScope) }
+    val onCompletionToggle: (ScheduleId, Boolean) -> Unit = remember(userInteractionSync, completionToggleGate) {
+        { id, targetCompleted ->
+            toggleScheduleListCompletion(
+                update = CompletionUpdate(id = id, targetCompleted = targetCompleted),
+                // Checked here too, apart from the row's enabled state, so the tested policy does not rely on the row.
+                selectionMode = currentMultiSelectionEnabled,
+                gate = completionToggleGate,
+                updateCompletion = userInteractionSync::updateCompletion
+            )
+        }
+    }
 
     LaunchedEffect(listState, lifecycle) {
         // Owned by this pipeline, which builds one text at a time on the background dispatcher.
@@ -307,6 +323,7 @@ internal fun ScheduleListLazyContent(
                     },
                     buildDetailTextNow = buildDetailTextNow,
                     titleFirstLineHeight = titleFirstLineHeight,
+                    onCompletionToggle = onCompletionToggle,
                     contentRowResources = contentRowResources,
                     onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
                     modifier = Modifier.animateItem()

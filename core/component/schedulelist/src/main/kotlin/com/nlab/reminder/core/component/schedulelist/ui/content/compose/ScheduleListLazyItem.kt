@@ -32,11 +32,13 @@ import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompletionPending
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailStyledText
 import com.nlab.reminder.core.component.schedulelist.ui.content.ClearableCompletedScheduleItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListItem
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListTheme
+import com.nlab.reminder.core.data.model.ScheduleId
 import com.nlab.reminder.core.data.model.ScheduleTiming
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
@@ -53,6 +55,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * @param detailText the detail text of a Content row, built off the main thread with the shown items (#964); null
  * when there is none.
  * @param buildDetailTextNow builds a detail text on the main thread when a row that shows a detail has no [detailText].
+ * @param onCompletionToggle called with a Content row's schedule and its new completion on a tap of its complete
+ * button (#965). Keep it the same instance, so rows are not recomposed for a new lambda.
  *
  * @author Thalys
  */
@@ -66,6 +70,7 @@ internal fun ScheduleListLazyItem(
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
     titleFirstLineHeight: Int,
+    onCompletionToggle: (ScheduleId, Boolean) -> Unit,
     contentRowResources: ScheduleListContentRowResources,
     onCompletedSchedulesCleanupRequested: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,6 +99,9 @@ internal fun ScheduleListLazyItem(
                 derivedStateOf { isCompletionChecked(item) }
             }.value
             val schedule = item.resource.schedule
+            val onRowCompletionToggle: (Boolean) -> Unit = remember(schedule.id, onCompletionToggle) {
+                { targetCompleted -> onCompletionToggle(schedule.id, targetCompleted) }
+            }
             val detailVisible = scheduleListContentDetailVisible(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
@@ -115,6 +123,11 @@ internal fun ScheduleListLazyItem(
                 selectionMode = selectionMode,
                 theme = theme,
                 titleFirstLineHeight = titleFirstLineHeight,
+                completionPending = scheduleListContentCompletionPending(
+                    completionChecked = completionChecked,
+                    savedComplete = schedule.isComplete
+                ),
+                onCompletionToggle = onRowCompletionToggle,
                 resources = contentRowResources,
                 modifier = modifier
             )
