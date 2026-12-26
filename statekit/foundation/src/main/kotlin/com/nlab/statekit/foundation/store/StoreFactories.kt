@@ -19,15 +19,19 @@ package com.nlab.statekit.foundation.store
 import com.nlab.statekit.bootstrap.Bootstrap
 import com.nlab.statekit.bootstrap.EmptyBootstrap
 import com.nlab.statekit.foundation.plugins.GlobalEffect
+import com.nlab.statekit.foundation.plugins.GlobalStateObserver
 import com.nlab.statekit.foundation.plugins.GlobalSuspendEffect
 import com.nlab.statekit.reduce.Effect
 import com.nlab.statekit.reduce.EmptyReduce
 import com.nlab.statekit.reduce.Reduce
+import com.nlab.statekit.reduce.Transition
+import com.nlab.statekit.reduce.transitionTo
 import com.nlab.statekit.store.Store
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.plus
+import java.util.concurrent.ConcurrentHashMap
 import com.nlab.statekit.store.createStore as createStoreOrigin
 
 /**
@@ -37,20 +41,24 @@ fun <A : Any, S : Any> StoreMaterialScope.createStore(
     initState: S,
     reduce: Reduce<A, S> = EmptyReduce(),
     bootstrap: Bootstrap<A> = EmptyBootstrap()
-): Store<A, S> = createStoreOrigin(
-    coroutineScope = createStoreMaterialCoroutineScope(
-        coroutineScope = baseCoroutineScope,
-        preferredCoroutineDispatcher = configuration.preferredCoroutineDispatcher,
-        defaultCoroutineExceptionHandler = configuration.defaultCoroutineExceptionHandler
-    ),
-    initState = initState,
-    reduce = createStoreMaterialReduce(
-        reduce = reduce,
-        defaultEffects = configuration.defaultEffects,
-        defaultSuspendEffects = configuration.defaultSuspendEffects
-    ),
-    bootstrap = bootstrap
-)
+): Store<A, S> {
+    // Notify before creating the store, so that actions of an eager bootstrap are observed after the initial state.
+    configuration.defaultStateObservers.forEach { it.onStoreCreated(initState) }
+    return createStoreOrigin(
+        coroutineScope = createStoreMaterialCoroutineScope(
+            coroutineScope = baseCoroutineScope,
+            preferredCoroutineDispatcher = configuration.preferredCoroutineDispatcher,
+            defaultCoroutineExceptionHandler = configuration.defaultCoroutineExceptionHandler
+        ),
+        initState = initState,
+        reduce = createStoreMaterialReduce(
+            reduce = reduce,
+            defaultEffects = configuration.defaultEffects,
+            defaultSuspendEffects = configuration.defaultSuspendEffects
+        ).observedBy(configuration.defaultStateObservers),
+        bootstrap = bootstrap
+    )
+}
 
 private fun createStoreMaterialCoroutineScope(
     coroutineScope: CoroutineScope,
@@ -116,4 +124,37 @@ private fun <A : Any, S : Any> createStoreMaterialReduce(
         transition = reduce.transition,
         effect = newEffect
     )
+}
+
+private fun <A : Any, S : Any> Reduce<A, S>.observedBy(observers: Collection<GlobalStateObserver>): Reduce<A, S> {
+    if (observers.isEmpty()) return this
+
+    // Holds the next state of each dispatch until its effect is launched.
+    val nextStates = ConcurrentHashMap<DispatchKey, S>()
+    val observedTransition = transition?.let { originTransition ->
+        Transition.LifecycleNode<A, S> { action, current, context ->
+            val next = originTransition.transitionTo(action, current, context)
+            val key = DispatchKey(action, current)
+            // A transition can run again on contention, so the last result must win.
+            if (next != current) nextStates[key] = next
+            else nextStates.remove(key)
+            next
+        }
+    }
+    // The transition may be retried, so observers are notified from the effect which runs once per dispatch.
+    val observingEffect = Effect.Node<A, S> { action, current ->
+        val next = nextStates.remove(DispatchKey(action, current)) ?: current
+        observers.forEach { it.onActionProcessed(action, before = current, after = next) }
+    }
+    return Reduce(
+        transition = observedTransition,
+        effect = Effect.Composite(head = observingEffect, tails = listOfNotNull(effect))
+    )
+}
+
+private class DispatchKey(private val action: Any, private val current: Any) {
+    override fun equals(other: Any?): Boolean =
+        other is DispatchKey && action === other.action && current === other.current
+
+    override fun hashCode(): Int = 31 * System.identityHashCode(action) + System.identityHashCode(current)
 }
