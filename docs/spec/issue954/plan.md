@@ -98,11 +98,12 @@ an open clamp at rest counts as swiping, so no drag starts anywhere while a clam
 to confirm in #960).
 
 ### D8. Complete button
-`Canvas` (resource shapes with theme attributes cannot be painted in Compose). View geometry: 50 dp `ImageButton`,
-15 dp padding, `fitXY` → 20 dp bounds; `GradientDrawable` keeps the 1.5 dp stroke inside the bounds (radius
-10 − 0.75 dp); the dot layer is inset 4.5 dp → 11 dp. Unchecked ring `content_3`; checked ring and dot in the theme
-point colour. Placed at start 7 dp (its end at `schedule_data_start` 57 dp), top 0, with start/end so RTL mirrors as
-the View guideline does. No indication.
+`Canvas` (resource shapes with theme attributes cannot be painted in Compose). View geometry: an `ImageButton` of
+`schedule_checkbox_touchable_size`, 15 dp padding, `fitXY`; `GradientDrawable` keeps the 1.5 dp stroke inside the
+bounds; the dot layer is inset 4.5 dp. The app module overrides the button to 52 dp (22 dp circle, 13 dp dot; the
+library says 50 dp), so the sizes are read as dimension resources, not constants (found by the device check on
+2026-12-26). Unchecked ring `content_3`; checked ring and dot in the theme point colour. Placed so its end is at
+`schedule_data_start` (57 dp), top 0, with start/end so RTL mirrors as the View guideline does. No indication.
 
 ### D9. Info button and title end
 The title end is `End_toStartOf=button_info` with `goneMarginEnd = 20 dp`; the info button is GONE unless the row is
@@ -117,8 +118,8 @@ Tags are the View ids: `layout_content`, `button_complete`, `edittext_title`, `e
 `layout_content`. The device prompt checks with `maestro hierarchy` that `layout_content` and `view_line` exist.
 
 ### D11. Divider and row height
-`button_selection` (50 dp) is always laid out and chained from the top to `view_line`, so the line's top is
-`max(50 dp, lastTextBottom + 15 dp)` and the row is that plus 0.5 dp (minimum 50.5 dp). A GONE note or detail counts
+`button_selection` (one button size, 52 dp in the app) is always laid out and chained from the top to `view_line`,
+so the line's top is `max(button size, lastTextBottom + 15 dp)` and the row is that plus 0.5 dp (minimum 52.5 dp). A GONE note or detail counts
 as a point with no margin, so the line is 15 dp below the last shown text. The line starts at 57 dp and runs to the
 row's end edge. With `isLineVisible = false` it is not drawn but keeps its space. Pure `scheduleListContentLineTop`.
 
@@ -159,6 +160,11 @@ benchmark module and no device here, so the device check compares scroll frame t
 (`dumpsys gfxinfo`, reference only, D25). If Compose is clearly worse, the cheapest change is a plain `BasicText` for
 the detail until #962 decides its editing field.
 
+### D18. Text direction
+The View `EditText`s keep the default text direction (FIRST_STRONG): under an RTL layout, Latin and Hangul text stays
+left-aligned. The fields and the hint use `TextDirection.Content`, so the paragraph direction comes from the first
+strong character instead of the layout (found by the device check on 2026-12-26).
+
 ### D16. Verification
 Pure tests in a local JVM harness (no Android SDK here) and on CI. Device (laptop prompt): `maestro/scripts/bounds.sh`
 on both lists for title only, title + note, title + detail, all three, completed, `isLineVisible = false`; Point1 to
@@ -195,3 +201,4 @@ testStrategy: unit+ui
 | 2026-12-22 | Review round 1: fields disabled until #961 (no text selection on a static row), first line capped by the title height, D5 and D7 wording | Code review |
 | 2026-12-22 | Review round 2: the title box caps the probe height in the tested rule; D5 note | Code review |
 | 2026-12-22 | PR review: D5 direction and size of the multi-line offset; D3 timing text function; D6 completion fallback until the synced value shows; D17 field cost and frame-time check | PR #1027 reviews |
+| 2026-12-26 | D8 and D11: sizes from the app's dimension overrides; D18 text direction | Device check on PR #1027 |
