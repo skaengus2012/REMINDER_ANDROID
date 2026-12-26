@@ -73,8 +73,8 @@ internal fun Modifier.scheduleListEditPressGuard(
  * before the field handles the lift. After the timeout, the field's long press has run without focus (its selection
  * change is dropped by the form's accepted values; its haptic is muted by the row while the form is not focused) and
  * it consumes the lift, so the field takes no tap: the guard clears in the lift's Initial pass and [onLongPressRelease]
- * runs after its Final pass. A press that something else took (the list scrolled) does nothing more, so the scroll
- * still flings. Only the timeout's delay is waited; no clock is read. Consumes nothing. Keep the lambdas the same
+ * runs after its Final pass. A press that something else took before the timeout (the list scrolled) or a cancelled
+ * one does nothing more, so the scroll still flings. Only the timeout's delay is waited; no clock is read. Consumes nothing. Keep the lambdas the same
  * instances, or the gesture restarts.
  */
 internal fun Modifier.scheduleListFormPressGuard(
@@ -93,11 +93,14 @@ internal fun Modifier.scheduleListFormPressGuard(
                 awaitAllUp(onTaken = { taken = true })
             }
             if (tapped != null) return@awaitEachGesture
-            awaitAllUp(onTaken = { taken = true })
+            // After the timeout the field's own long press consumes every move, so only a press taken before it (a
+            // scroll) counts. A lift that is already consumed is a cancelled gesture.
+            val up = awaitAllUp(onTaken = {})
+            val cancelled = up.changes.any { it.isConsumed }
             setGuarded(false)
             guarded = false
             awaitPointerEvent(PointerEventPass.Final)
-            if (taken.not()) onLongPressRelease()
+            if (taken.not() && cancelled.not()) onLongPressRelease()
         } finally {
             if (guarded) setGuarded(false)
         }
