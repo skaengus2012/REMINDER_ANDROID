@@ -499,6 +499,37 @@ class ScheduleListEditControllerTest {
         assertThat(edit.detailTypedText, nullValue())
     }
 
+    @Test
+    fun `Given the detail typed in, When typed in again, Then the latest tag names are kept`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        val latest = setOf("b".toNonBlankString())
+        edit.onDetailViewFocusChanged(focused = true)
+        edit.onDetailUserEdit(tagNames = setOf("a".toNonBlankString()))
+
+        edit.onDetailUserEdit(tagNames = latest)
+
+        assertThat(edit.detailUserEdited, equalTo(true))
+        assertThat(edit.detailTagNames, equalTo(latest))
+    }
+
+    @Test
+    fun `Given a detached row with typed detail, When a text copy arrives, Then the mirror gets none`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.onDetailUserEdit(tagNames = emptySet())
+        controller.detach(edit)
+
+        edit.onDetailTextCopy("#a ")
+
+        assertThat(edit.detailTypedText, nullValue())
+    }
+
+    @Test
+    fun `Given a key with no row, When the detail focus is read, Then it is not focused`() = runTest {
+        assertThat(controller().detailFocused(KEY), equalTo(false))
+    }
+
     private companion object {
         const val KEY = 1L
     }

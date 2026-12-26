@@ -166,6 +166,15 @@ class ScheduleListDetailEditTest {
                 equalTo(ScheduleListDetailSync.PrefixStyles)
             )
         }
+        assertThat(
+            scheduleListDetailSyncOf(
+                bound = bound,
+                next = bound.copy(repeatSymbolRange = TextRange(1, 2)),
+                userEdited = true,
+                reset = false
+            ),
+            equalTo(ScheduleListDetailSync.PrefixStyles)
+        )
     }
 
     @Test
