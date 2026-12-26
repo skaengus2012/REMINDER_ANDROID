@@ -54,7 +54,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalLayoutDirection
+=======
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+>>>>>>> origin/feature/issue959
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -560,6 +565,7 @@ internal fun ScheduleListLazyContent(
         ) {
             LazyColumn(
                 modifier = modifier
+                    .testTag("recyclerview_schedule")
                     .onPlaced { dragController.listCoordinates = it }
                     // Before the drag, so the drag's long-press wait sees what drag-to-select consumes (#959).
                     .scheduleListDragSelect(
