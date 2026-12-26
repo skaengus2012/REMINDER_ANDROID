@@ -168,11 +168,6 @@ internal fun AllReduce(environment: AllEnvironment): AllReduce = DslReduce {
             )
         }
 
-        suspendEffect<ScheduleAdditionSubmitted> {
-            environment.addScheduleListResource(title = action.title, note = action.note)
-            // TODO Handle failure cases from save(), e.g. network/DB I/O errors, validation failures (invalid/empty title or note), and repository constraint violations, and surface them appropriately in the UI/logs.
-        }
-
         transition<ScheduleDeletionClicked> {
             current.copy(
                 schedulesDeletionConfirmation = ScheduleDeletionConfirmation.Present(

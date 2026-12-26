@@ -75,6 +75,7 @@ import com.nlab.reminder.feature.all.impl.AllEnvironment
 import com.nlab.reminder.feature.all.impl.AllReduce
 import com.nlab.reminder.feature.all.impl.AllUiState
 import com.nlab.reminder.feature.all.impl.AllUiStateSyncedFlow
+import com.nlab.reminder.feature.all.impl.launchScheduleAdd
 import com.nlab.reminder.feature.all.impl.launchScheduleEdit
 import com.nlab.statekit.androidx.lifecycle.store.compose.retained
 import com.nlab.statekit.bootstrap.DeliveryStarted
@@ -158,12 +159,8 @@ internal fun AllScreen(
             showAppToast("TODO implements $openDetail")
         },
         onSimpleAdd = { simpleAdd ->
-            store.dispatch(
-                AllAction.ScheduleAdditionSubmitted(
-                    title = simpleAdd.title,
-                    note = simpleAdd.note
-                )
-            )
+            // Not through the store, so a plan added as the screen closes is not lost (#963, launchScheduleAdd).
+            editScope.launchScheduleAdd(add = simpleAdd, addScheduleListResource = environment.addScheduleListResource)
         },
         onSimpleEdit = { simpleEdit ->
             // Not through the store, so an edit saved as the screen closes is not lost (#961, launchScheduleEdit).
