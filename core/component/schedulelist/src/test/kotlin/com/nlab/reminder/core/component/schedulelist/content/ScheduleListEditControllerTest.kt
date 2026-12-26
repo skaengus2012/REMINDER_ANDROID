@@ -554,6 +554,121 @@ class ScheduleListEditControllerTest {
         assertThat(controller.longPressBlockedAtDown(KEY), equalTo(true))
     }
 
+    @Test
+    fun `Given a preview row without a list, When it is focused, Then it keeps its focus to itself and takes input`() = runTest {
+        val edit = ScheduleListRowEdit(owner = null, key = KEY, id = id, title = "title", note = "", tags = emptyList())
+
+        edit.focus()
+        edit.type("titles")
+
+        assertThat(edit.rowFocused, equalTo(true))
+        assertThat(edit.canFocus(), equalTo(true))
+        assertThat(edit.shouldGuardPress(), equalTo(false))
+        assertThat(edit.title.text, equalTo("titles"))
+    }
+
+    @Test
+    fun `Given a pending save, When the list is disposed, Then nothing is saved`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.focus()
+        edit.blur()
+
+        controller.dispose()
+        waitConfirm()
+
+        assertThat(saved.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given a detached row, When its fields report focus, Then the list does not take it`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        controller.detach(edit)
+
+        edit.focus()
+        controller.detach(edit)
+
+        assertThat(controller.focusedKey, nullValue())
+        assertThat(edit.focusedField, nullValue())
+        assertThat(saved.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given the list brings a new id and tags, When the edit is saved, Then it goes with them`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        val newId = genScheduleId()
+        val tag = genTag()
+
+        edit.syncExternal(id = newId, title = "title", note = "", tags = listOf(tag))
+        edit.focus()
+        edit.blur()
+        waitConfirm()
+
+        assertThat(saved.single().id, equalTo(newId))
+        assertThat(saved.single().tagNames, equalTo(setOf(tag.name)))
+    }
+
+    @Test
+    fun `Given the list brings the same values, When synced, Then the fields keep their selection`() = runTest {
+        val controller = controller()
+        val edit = controller.row(title = "title", note = "note")
+        edit.focus()
+        edit.onTitleValueChange(TextFieldValue("title", selection = TextRange(1)))
+
+        edit.syncExternal(id = id, title = "title", note = "note", tags = emptyList())
+
+        assertThat(edit.title.selection, equalTo(TextRange(1)))
+        assertThat(edit.note.selection, equalTo(TextRange(4)))
+    }
+
+    @Test
+    fun `Given the title is focused, When the note reports a lost focus, Then the title stays the focused field`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.focus()
+
+        edit.onFieldFocusChanged(ScheduleListEditField.Note, focused = false)
+
+        assertThat(edit.focusedField, equalTo(ScheduleListEditField.Title))
+    }
+
+    @Test
+    fun `Given fields without focus, When they change text, Then the changes are not taken`() = runTest {
+        val controller = controller()
+        val edit = controller.row(title = "title", note = "note")
+
+        val moveToNote = edit.onTitleValueChange(TextFieldValue("title\n", selection = TextRange(6)))
+        edit.onNoteValueChange(TextFieldValue("notes", selection = TextRange(5)))
+
+        assertThat(moveToNote, equalTo(false))
+        assertThat(edit.title.text, equalTo("title"))
+        assertThat(edit.note.text, equalTo("note"))
+    }
+
+    @Test
+    fun `Given a focused row, When it reports focus again, Then nothing changes`() = runTest {
+        val controller = controller()
+        val edit = controller.row()
+        edit.focus()
+
+        edit.onRowFocusChanged(focused = true)
+        waitConfirm()
+
+        assertThat(controller.focusedKey, equalTo(KEY))
+        assertThat(controller.editCompleteVisible, equalTo(true))
+        assertThat(saved.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given a dragged row, Then its fields cannot take focus`() = runTest {
+        val controller = controller()
+        controller.isDragged = { true }
+
+        assertThat(controller.row().canFocus(), equalTo(false))
+    }
+
     private companion object {
         const val KEY = 1L
     }

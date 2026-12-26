@@ -146,6 +146,24 @@ internal fun scheduleListDetailScrolledAway(detailFocused: Boolean, rowVisible: 
     detailFocused && rowVisible.not() && scrolling
 
 /**
+ * The contract's conditions for a long press on a row (#956, #961, #962), with [blockedAtDown] read at the press's
+ * DOWN ([ScheduleListEditController.longPressBlockedAtDown]: a range selection or a focused detail) and [detailFocused]
+ * read when the long press fires. A field's own long press can move the focus or change the selection between the two,
+ * so either blocks the drag; both go in as the range, which the contract blocks alike.
+ */
+internal fun scheduleListLongPressConditionsOf(
+    selectionMode: Boolean,
+    listSwiping: Boolean,
+    blockedAtDown: Boolean,
+    detailFocused: Boolean,
+): ScheduleListContentConditions = ScheduleListContentConditions(
+    selectionMode = selectionMode,
+    listSwiping = listSwiping,
+    titleHasRangeSelection = blockedAtDown,
+    detailFocused = detailFocused
+)
+
+/**
  * One step of the keyboard hide after the detail field (#962): a View that loses focus leaves the keyboard up, so as
  * `ScheduleListFragment` the keyboard hides once no row has been focused for 100 ms, but only when the detail had focus
  * last (the Compose fields hide it themselves).
