@@ -35,7 +35,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 - 복원 전이와 실패 `Result`의 emit 순서
 - 롤백 테스트 추가
 - 삭제 바텀시트를 애니메이션과 함께 닫은 뒤 삭제를 실행하는 것
-- `Processing` 동안 지연 표시되는 loading
+- `Processing` 동안 지연 표시되는 loading과 입력 차단
 
 ### Out of Scope
 - #1002 (#1004에서 처리), #1003 (이슈에서 별개로 명시된 관련 이슈), #901의 다른 finding
@@ -50,6 +50,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | FR-5 | 삭제가 실패하면 삭제 바텀시트가 다시 나와야 하고 실패를 보고해야 한다. 아주 빨리 실패해도 시트가 숨겨진 채로 남지 않아야 한다. | User |
 | FR-6 | 삭제 바텀시트는 애니메이션과 함께 닫힌 뒤 삭제를 실행해야 한다. | User |
 | FR-7 | `Processing` 상태가 길어지면 loading을 보여야 한다. 짧게 끝나는 작업에는 보이지 않아야 한다(`DelayedContent`). | User |
+| FR-8 | `Processing` 동안에는 터치와 뒤로 가기를 차단해야 한다. loading이 보이기 전에도 적용한다. | PR #1012 review |
 
 ## Non-Functional Requirements
 | ID | Requirement | Source |
@@ -61,6 +62,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 - [ ] 삭제가 실패하면 삭제 바텀시트가 다시 나온다.
 - [ ] 삭제를 확정하면 바텀시트가 닫힌 뒤 삭제가 실행된다.
 - [ ] 처리가 지연될 때만 loading이 보인다.
+- [ ] 처리 중에는 아래 화면을 조작할 수 없다.
 - [ ] 각 실패에서 사용자에게 실패가 여전히 보고된다.
 - [ ] 롤백 전이가 실패 `Result`보다 먼저 emit됨이 테스트로 검증된다.
 - [ ] 롤백 상태를 단언하는 테스트가 추가되어 회귀 시 실패한다.
@@ -98,3 +100,4 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | 2026-12-21 | Added FR-6 (animate the delete sheet out on success) | PR #1012 review |
 | 2026-12-26 | Delete closes the sheet first and resets to None on failure (replaces FR-5, FR-6); added FR-7 (delayed loading) | User |
 | 2026-12-26 | A failed delete shows the sheet again instead of resetting to None (FR-1, FR-3, FR-5) | PR #1012 review |
+| 2026-12-27 | Added FR-8 (block input during Processing) | PR #1012 review |

@@ -16,6 +16,7 @@
 - FR-5: 삭제가 실패하면 삭제 바텀시트가 다시 나오고 실패를 보고한다.
 - FR-6: 삭제 바텀시트는 애니메이션과 함께 닫힌 뒤 삭제를 실행한다.
 - FR-7: `Processing`이 길어지면 loading을 보인다.
+- FR-8: `Processing` 동안 터치와 뒤로 가기를 차단한다.
 - NFR-1: 롤백을 검증하는 테스트를 둔다.
 
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
@@ -26,10 +27,10 @@
 - `onFailure`에서 `current != next`이면 롤백 전이를 먼저 emit하고, 이어서 `Result.failure`를 emit한다.
 - `HomeReduce`는 바꾸지 않는다. effect 안의 `dispatch`는 상태를 바로 갱신하므로, 롤백 `CompareAndSetTagEditState`가 적용된 뒤에 실패 `Result`에서 throw한다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
-- `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다.
+- `TagEditStateHandler`는 `Processing`에 `TagProcessingDialog`를 보인다. `FLAG_DIM_BEHIND`를 제거한 `Dialog`가 바로 입력을 차단하고, `DelayedContent(500ms)`로 감싼 `PlaneatLoading`만 늦게 보인다.
 
 ### 알려진 사항
-- loading은 터치를 막지 않는다. 편집은 `None`에서만 시작하므로 처리 중에 다른 편집이 겹치지 않는다.
+- 작업이 끝나지 않으면 입력 차단도 풀리지 않는다. 지금의 작업은 모두 로컬 DB 호출이라 시간 제한을 두지 않는다.
 - 처리 중에는 다이얼로그와 시트가 보이지 않는다. 실패하면 닫혔다가 다시 나온다.
 - 이름 변경: 복원된 다이얼로그는 `current`의 `shouldUserInputReady`를 그대로 쓰므로, 키보드가 자동으로 다시 올라오지 않는다.
 
@@ -78,3 +79,4 @@ QA 전용 applicationId의 빌드에 테스트 태그를 넣고, 실패는 `tag`
 | 2026-12-21 | Synced plan with the new design: FR-6, three production files, cancel-during-processing risk, outdated QA notes | PR #1012 re-review |
 | 2026-12-26 | Close the sheet before deleting, reset to None on delete failure, show a delayed loading during Processing | User |
 | 2026-12-26 | Restore a failed delete with a new `revision` and remove `TagEditTask.rollback` | PR #1012 review |
+| 2026-12-27 | Block input during Processing with a dialog (FR-8) | PR #1012 review |
