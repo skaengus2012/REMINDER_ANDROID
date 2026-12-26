@@ -539,6 +539,8 @@ internal fun ScheduleListLazyContent(
         SideEffect { dragSelectController.rows = dragSelectRows }
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
+        // Derived, so only the start and the end of editing recompose the rows, not a move between rows.
+        val listEditing by remember(editController) { derivedStateOf { editController.focusedKey != null } }
         // Whether a long press on a row starts a drag now: the drag's check, and the rows' press guard (#961, #950 C4).
         val canStartLongPress: (Any) -> Boolean = remember(
             dragController,
@@ -651,7 +653,8 @@ internal fun ScheduleListLazyContent(
                     swiping = swiping,
                     onClampDetailsClick = onClampDetailsClick,
                     onClampDeleteClick = onClampDeleteClick,
-                    rowEdit = rowEdit
+                    rowEdit = rowEdit,
+                    listEditing = listEditing
                 )
             }
 

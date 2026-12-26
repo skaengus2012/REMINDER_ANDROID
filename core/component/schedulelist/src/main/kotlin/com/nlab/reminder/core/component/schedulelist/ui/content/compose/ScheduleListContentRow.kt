@@ -127,10 +127,10 @@ import kotlin.math.roundToInt
  * recomposing the row. A slot is composed while it is visible or the mode is moving towards it (composition reads only
  * that, from [selectionMode] and the fraction); input and semantics follow [selectionMode].
  *
- * Editing (#961): title and note are always text fields (#950), read-only while the row is not focused, and take
- * their values from [edit], which the list keeps, so the drag mirror shows the typed text. The fields form one focus
- * group; the info button and the note hint show while it has focus. The detail field joins the group but takes no
- * focus until #962. A press that could become a long-press drag keeps the fields from taking focus (#950 C4).
+ * Editing (#961): title and note are always text fields (#950), read-only while no row of the list is focused (see
+ * [listEditing]), and take their values from [edit], which the list keeps, so the drag mirror shows the typed text.
+ * The fields form one focus group; the info button and the note hint show while it has focus. The detail field joins
+ * the group but takes no focus until #962. A press that could become a long-press drag keeps the fields from taking focus (#950 C4).
  *
  * Not here yet: the link card (#966). The swipe clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
  *
@@ -142,6 +142,10 @@ import kotlin.math.roundToInt
  * throttles it.
  * @param rowDragging this row is dragged; its fields are disabled and cannot take focus (#950 C4 rule).
  * @param listDragging a row of the list is dragged.
+ * @param listEditing a row of the list is focused. The fields of every row are then writable, so a field that takes
+ * focus from another row's starts its input at once and the keyboard stays up (FR-9): a read-only field would start
+ * it only in the next frame, after the keyboard went down. Typing still reaches only the focused field
+ * ([com.nlab.reminder.core.component.schedulelist.content.scheduleListAcceptedFieldValue]).
  * @param isMirror this is the drag mirror (#956); its fields never take input or focus, its selection button takes no
  * press or accessibility action, and it writes nothing into [edit].
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
@@ -172,6 +176,7 @@ internal fun ScheduleListContentRow(
     modifier: Modifier = Modifier,
     rowDragging: Boolean = false,
     listDragging: Boolean = false,
+    listEditing: Boolean = false,
     isMirror: Boolean = false,
     selected: Boolean = false,
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
@@ -181,6 +186,7 @@ internal fun ScheduleListContentRow(
     swiping: Boolean = false,
 ) {
     val rowFocused = isMirror.not() && edit.rowFocused
+    val fieldsReadOnly = rowFocused.not() && listEditing.not()
     val interaction = remember(selectionMode, rowDragging, listDragging, swiping) {
         scheduleListContentInteractionOf(
             ScheduleListContentConditions(
@@ -314,7 +320,7 @@ internal fun ScheduleListContentRow(
                 onFocusChanged = onTitleFocusChanged,
                 style = PlaneatTheme.typography.bodyLarge,
                 color = tones.title.color(),
-                readOnly = rowFocused.not(),
+                readOnly = fieldsReadOnly,
                 enabled = fieldsEnabled,
                 canFocus = { fieldsEnabled && rowCanFocus() },
                 // The View's title: Enter is the Next action (raw input type without multi-line), the text wraps.
@@ -332,7 +338,7 @@ internal fun ScheduleListContentRow(
                     onFocusChanged = onNoteFocusChanged,
                     style = PlaneatTheme.typography.bodyMedium,
                     color = tones.note.color(),
-                    readOnly = rowFocused.not(),
+                    readOnly = fieldsReadOnly,
                     enabled = fieldsEnabled,
                     canFocus = { fieldsEnabled && rowCanFocus() },
                     // The View's note: multi-line, so Enter inserts a line break (#932 spec corrections).
