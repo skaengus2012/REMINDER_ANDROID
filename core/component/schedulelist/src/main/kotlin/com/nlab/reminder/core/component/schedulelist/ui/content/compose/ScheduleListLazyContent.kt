@@ -305,7 +305,6 @@ internal fun ScheduleListLazyContent(
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-<<<<<<< HEAD
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The gesture is not restarted on recomposition, so it reads these through State.
@@ -316,25 +315,6 @@ internal fun ScheduleListLazyContent(
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
         val itemContent: @Composable (item: ScheduleListItem, rowDragging: Boolean, isMirror: Boolean, Modifier) -> Unit =
             { item, rowDragging, isMirror, itemModifier ->
-=======
-        LazyColumn(
-            modifier = modifier
-                .testTag("recyclerview_schedule")
-                .drawVerticalScrollbar(
-                    state = listState,
-                    alpha = scrollbarAlpha,
-                    color = scrollbarColor,
-                    bottomContentPadding = listBottomScrollPadding
-                ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
->>>>>>> origin/feature/issue954
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -372,6 +352,7 @@ internal fun ScheduleListLazyContent(
         ) {
             LazyColumn(
                 modifier = modifier
+                    .testTag("recyclerview_schedule")
                     .onPlaced { dragController.listCoordinates = it }
                     .scheduleListLongPressDrag(
                         controller = { dragController },
