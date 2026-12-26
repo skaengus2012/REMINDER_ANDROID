@@ -24,6 +24,12 @@ import com.nlab.reminder.core.kotlin.NonNegativeInt
  * @author Doohyun
  */
 sealed class TagEditState private constructor() {
+    /**
+     * The state to go back to when a task which started from this state fails.
+     * Override it when restoring the same value is not enough.
+     */
+    internal open fun rollback(): TagEditState = this
+
     @ExcludeFromGeneratedTestReport
     data object None : TagEditState()
 
@@ -55,7 +61,7 @@ sealed class TagEditState private constructor() {
         val usageCount: NonNegativeInt,
         val revision: Int = 0,
     ) : TagEditState(), Processable {
-        internal fun rollback(): Delete = copy(revision = revision + 1)
+        override fun rollback(): Delete = copy(revision = revision + 1)
     }
 
     @ExcludeFromGeneratedTestReport
