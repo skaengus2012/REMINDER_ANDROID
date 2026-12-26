@@ -172,33 +172,26 @@ internal fun ScheduleListContentRow(
     val goneMargin = resources.horizontalPaddingMedium
     val textEndPadding = scheduleListContentTitleEndPadding(
         infoVisible = rowFocused,
-<<<<<<< HEAD
         selectionMode = selectionMode,
-        infoButtonSize = ButtonSize.value,
-        selectionEndPadding = ButtonSize.value,
-        goneMargin = goneMargin.value
-||||||| 5b45a188
-        infoButtonSize = ButtonSize.value,
-        goneMargin = resources.horizontalPaddingMedium.value
-=======
         infoButtonSize = resources.buttonSize.value,
-        goneMargin = resources.horizontalPaddingMedium.value
->>>>>>> origin/feature/issue956
+        // The View's selected goneEndMargin is the touchable size, 52 dp in the app.
+        selectionEndPadding = resources.buttonSize.value,
+        goneMargin = goneMargin.value
     ).dp
     val lineColor = PlaneatTheme.colors.bgLine1
     val currentSelectionFraction by rememberUpdatedState(selectionFraction)
     // Read only in placement, so a moving fraction (#957) places again without measuring or composing again.
     // Positions are in pixels from the rounded sizes the row already uses, so fraction 0 and 1 land on the same pixels
     // as the button and text starts; alphas do not depend on the unit.
-    val geometry: Density.() -> ScheduleListContentSelectionGeometry = remember(goneMargin) {
+    val geometry: Density.() -> ScheduleListContentSelectionGeometry = remember(resources) {
         {
             scheduleListContentSelectionGeometryOf(
                 fraction = currentSelectionFraction(),
-                buttonSize = ButtonSize.roundToPx().toFloat(),
+                buttonSize = resources.buttonSize.roundToPx().toFloat(),
                 dataStart = DataStart.roundToPx().toFloat(),
                 completeShift = CompleteShift.toPx(),
                 linkCardEndPadding = goneMargin.toPx(),
-                selectionLinkCardEndPadding = ButtonSize.roundToPx().toFloat()
+                selectionLinkCardEndPadding = resources.buttonSize.roundToPx().toFloat()
             )
         }
     }
@@ -219,13 +212,13 @@ internal fun ScheduleListContentRow(
             .clipToBounds()
             .background(PlaneatTheme.colors.bg2),
         content = {
-<<<<<<< HEAD
             if (completeShown) {
                 CompleteButton(
                     checked = completionChecked,
                     enabled = interaction.completeButtonEnabled && isMirror.not(),
                     theme = theme,
                     label = resources.completeToggleLabel,
+                    resources = resources,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Complete)
                         .graphicsLayer { alpha = scheduleListContentCompleteAlphaOf(currentSelectionFraction()) }
@@ -238,6 +231,7 @@ internal fun ScheduleListContentRow(
                     onPress = onSelectionPress,
                     onClick = onSelectionClick,
                     label = resources.selectLabel,
+                    resources = resources,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Selection)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
@@ -248,29 +242,12 @@ internal fun ScheduleListContentRow(
                     // The View enables the handle only in selection mode; #958 starts the drag from it.
                     enabled = selectionMode && isMirror.not(),
                     label = resources.dragLabel,
+                    size = resources.buttonSize,
                     modifier = Modifier
                         .layoutId(ContentRowSlot.Handle)
                         .graphicsLayer { alpha = scheduleListContentSelectionAlphaOf(currentSelectionFraction()) }
                 )
             }
-||||||| 5b45a188
-            CompleteButton(
-                checked = completionChecked,
-                enabled = interaction.completeButtonEnabled && isMirror.not(),
-                theme = theme,
-                label = resources.completeToggleLabel,
-                modifier = Modifier.layoutId(ContentRowSlot.Complete)
-            )
-=======
-            CompleteButton(
-                checked = completionChecked,
-                enabled = interaction.completeButtonEnabled && isMirror.not(),
-                theme = theme,
-                label = resources.completeToggleLabel,
-                resources = resources,
-                modifier = Modifier.layoutId(ContentRowSlot.Complete)
-            )
->>>>>>> origin/feature/issue956
             ContentTextField(
                 text = title,
                 style = PlaneatTheme.typography.bodyLarge,
@@ -433,8 +410,10 @@ private fun CompleteButton(
 }
 
 /**
- * The View's `button_selection` (#955): a 50 dp target drawing a 20 dp mark, the `content_3` ring when not selected
- * and `ic_schedule_select_on` tinted `point_1` (every theme, as the drawable) when selected. No ripple (D24).
+ * The View's `button_selection` (#955): a `schedule_checkbox_touchable_size` target drawing a mark inside its
+ * `schedule_checkbox_padding` (52 dp and 22 dp in the app, which overrides the library's 50 dp): the `content_3` ring
+ * when not selected and `ic_schedule_select_on` tinted `point_1` (every theme, as the drawable) when selected. No
+ * ripple (D24).
  *
  * A press flips the selection on the down, as the View's `ACTION_DOWN` does. Only unconsumed downs count, so #959 can
  * take the gesture from the list; nothing is consumed, so a drag from the button still scrolls the list until then.
@@ -449,6 +428,7 @@ private fun SelectionButton(
     onPress: () -> Unit,
     onClick: () -> Unit,
     label: String,
+    resources: ScheduleListContentRowResources,
     modifier: Modifier = Modifier,
 ) {
     val currentOnPress by rememberUpdatedState(onPress)
@@ -458,7 +438,7 @@ private fun SelectionButton(
     val selectedMark = painterResource(R.drawable.ic_schedule_select_on)
     Box(
         modifier = modifier
-            .size(ButtonSize)
+            .size(resources.buttonSize)
             .testTag("button_selection")
             .semantics {
                 contentDescription = label
@@ -490,15 +470,16 @@ private fun SelectionButton(
             .drawWithCache {
                 // Made once per size and colour, not on every draw.
                 val markFilter = ColorFilter.tint(markColor)
-                val ringStroke = Stroke(width = CheckStrokeWidth.toPx())
+                val ringStroke = Stroke(width = resources.checkStrokeWidth.toPx())
+                // The View's fitXY mark fills the touchable size inside its padding: 22 dp in the app.
+                val markSize = resources.buttonSize.toPx() - resources.checkPadding.toPx() * 2
                 onDrawBehind {
                     if (selected) {
-                        val markSize = CheckSize.toPx()
                         translate(left = (size.width - markSize) / 2, top = (size.height - markSize) / 2) {
                             with(selectedMark) { draw(size = Size(markSize, markSize), colorFilter = markFilter) }
                         }
                     } else {
-                        drawCheckRing(ringColor, ringStroke)
+                        drawCheckRing(ringColor, ringStroke, markSize)
                     }
                 }
             }
@@ -506,7 +487,8 @@ private fun SelectionButton(
 }
 
 /**
- * The View's `button_dragHandle` (#955): `ic_drag_handle` in a 50 dp target with 13 dp padding, tinted `content_3`,
+ * The View's `button_dragHandle` (#955): `ic_drag_handle` in a `schedule_checkbox_touchable_size` target (52 dp in
+ * the app) with 13 dp padding, tinted `content_3`,
  * labelled for TalkBack (D26). No action yet: #958 starts the drag on its press, which TalkBack's double tap and hold
  * passes through.
  */
@@ -514,6 +496,7 @@ private fun SelectionButton(
 private fun DragHandle(
     enabled: Boolean,
     label: String,
+    size: Dp,
     modifier: Modifier = Modifier,
 ) {
     Image(
@@ -522,7 +505,7 @@ private fun DragHandle(
         colorFilter = ColorFilter.tint(PlaneatTheme.colors.content3),
         contentScale = ContentScale.FillBounds,
         modifier = modifier
-            .size(ButtonSize)
+            .size(size)
             .testTag("button_dragHandle")
             .semantics {
                 contentDescription = label
@@ -534,12 +517,12 @@ private fun DragHandle(
 }
 
 /**
- * The ring of the complete button and of the unselected selection button: a 20 dp ring of [stroke] (1.5 dp), centred.
+ * The ring of the unselected selection button: a [checkSize] ring of [stroke] (`schedule_check_external_dither`), centred.
  */
-private fun DrawScope.drawCheckRing(color: Color, stroke: Stroke) {
+private fun DrawScope.drawCheckRing(color: Color, stroke: Stroke, checkSize: Float) {
     drawCircle(
         color = color,
-        radius = CheckSize.toPx() / 2 - stroke.width / 2,
+        radius = checkSize / 2 - stroke.width / 2,
         center = center,
         style = stroke
     )
@@ -675,13 +658,8 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
     val addNoteHint = stringResource(StringIds.add_note)
     val completeToggleLabel = stringResource(StringIds.content_description_complete_toggle)
     val infoLabel = stringResource(StringIds.content_description_info)
-<<<<<<< HEAD
     val selectLabel = stringResource(StringIds.content_description_select)
     val dragLabel = stringResource(StringIds.content_description_drag)
-    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel, selectLabel, dragLabel) {
-||||||| 5b45a188
-    return remember(horizontalPaddingMedium, addNoteHint, completeToggleLabel, infoLabel) {
-=======
     return remember(
         horizontalPaddingMedium,
         buttonSize,
@@ -690,9 +668,10 @@ internal fun rememberScheduleListContentRowResources(): ScheduleListContentRowRe
         titleMinHeight,
         addNoteHint,
         completeToggleLabel,
-        infoLabel
+        infoLabel,
+        selectLabel,
+        dragLabel
     ) {
->>>>>>> origin/feature/issue956
         ScheduleListContentRowResources(
             horizontalPaddingMedium = horizontalPaddingMedium,
             buttonSize = buttonSize,
@@ -712,16 +691,8 @@ private enum class ContentRowSlot { Complete, Selection, Handle, Title, Note, De
 
 // From the View layout. Sizes the app overrides are read as resources in rememberScheduleListContentRowResources.
 private val DataStart = 57.dp // schedule_data_start
-<<<<<<< HEAD
 private val CompleteShift = 39.dp // schedule_data_start_complete_selection (96 dp) − schedule_data_start
 private val HandlePadding = 13.dp
-private val CheckSize = 20.dp // 50 dp - 2 × schedule_checkbox_padding (15 dp)
-private val CheckStrokeWidth = 1.5.dp // schedule_check_external_dither
-||||||| 5b45a188
-private val CheckSize = 20.dp // 50 dp - 2 × schedule_checkbox_padding (15 dp)
-private val CheckStrokeWidth = 1.5.dp // schedule_check_external_dither
-=======
->>>>>>> origin/feature/issue956
 private val CheckDotInset = 4.5.dp
 private val InfoPadding = 11.5.dp
 private val TextGap = 2.dp
