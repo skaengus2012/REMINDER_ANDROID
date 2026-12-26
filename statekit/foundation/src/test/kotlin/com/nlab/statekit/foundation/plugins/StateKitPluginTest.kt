@@ -42,7 +42,8 @@ class StateKitPluginTest {
             preferredCoroutineDispatcher = mockk(),
             defaultCoroutineExceptionHandler = mockk(),
             defaultEffects = mockk(),
-            defaultSuspendEffects = mockk()
+            defaultSuspendEffects = mockk(),
+            defaultStateObservers = mockk()
         )
         StateKitPlugin.configGlobalStore { configuration }
 
