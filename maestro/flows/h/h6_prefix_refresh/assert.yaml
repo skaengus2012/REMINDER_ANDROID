@@ -2,13 +2,14 @@
 # time zone change kept it, completing the plan (its complete button) refreshes
 # the prefix (it is no longer red, checked by hand) and still keeps the text.
 # Intended difference: Compose keeps `memo` as plain text, while the View turns it
-# into the tag `#memo` (#949 C13), so the pattern accepts both.
+# into the tag `#memo` (#949 C13), so the pattern accepts both. The pattern starts with
+# the prefix's time, so a details line that lost its prefix fails.
 # Run through scripts/run-scenario.sh, not on its own, so it has no tags.
 appId: com.nlab.reminder.debug
 ---
 - assertVisible:
     id: "(.*:id/)?edittext_detail"
-    text: ".*#gamma #?memo\\s*"
+    text: "[^#]*[0-9]{1,2}:[0-9]{2}[^#]*#gamma #?memo\\s*"
     childOf:
       id: "(.*:id/)?layout_content"
       containsDescendants:
@@ -29,7 +30,7 @@ appId: com.nlab.reminder.debug
     timeout: 5000
 - assertVisible:
     id: "(.*:id/)?edittext_detail"
-    text: ".*#gamma #?memo\\s*"
+    text: "[^#]*[0-9]{1,2}:[0-9]{2}[^#]*#gamma #?memo\\s*"
     childOf:
       id: "(.*:id/)?layout_content"
       containsDescendants:

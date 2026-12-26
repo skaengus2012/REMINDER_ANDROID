@@ -42,6 +42,10 @@ case "$(trim "$before")" in
   *) echo "H6: after typing, the text is '$before', expected it to end with '#gamma memo'" >&2; exit 2 ;;
 esac
 prefix_before="$(trim "${before%%#gamma*}")"
+# The prefix shows a time (9:00); an empty or broken prefix must not count as "changed".
+TIME_PATTERN='[0-9]{1,2}:[0-9]{2}'
+[[ "$prefix_before" =~ $TIME_PATTERN ]] \
+  || { echo "H6: H-TIME's prefix '$prefix_before' has no time before the change" >&2; exit 2; }
 
 original_zone="$(adb_value getprop persist.sys.timezone)" || { echo "H6: could not read the time zone" >&2; exit 3; }
 original_auto="$(adb_value settings get global auto_time_zone)" || { echo "H6: could not read auto time zone" >&2; exit 3; }
@@ -77,6 +81,10 @@ case "$(trim "$after")" in
   *"#gamma memo") ;;
   *) echo "H6: after the time zone change the text is '$after', expected it to end with '#gamma memo'" >&2; exit 2 ;;
 esac
+if [[ ! "$prefix_after" =~ $TIME_PATTERN ]]; then
+  echo "H6: after the time zone change the prefix '$prefix_after' has no time" >&2
+  exit 2
+fi
 if [[ "$prefix_after" == "$prefix_before" ]]; then
   echo "H6: the prefix stayed '$prefix_before' after switching from $original_zone to $other_zone" >&2
   exit 2
