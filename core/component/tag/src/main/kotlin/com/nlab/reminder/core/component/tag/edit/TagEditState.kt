@@ -16,6 +16,8 @@
 
 package com.nlab.reminder.core.component.tag.edit
 
+import com.nlab.reminder.core.annotation.ExcludeFromGeneratedTestReport
+
 /**
  * The current [step] of tag editing, with a [revision] which advances whenever the step changes.
  *
@@ -24,14 +26,16 @@ package com.nlab.reminder.core.component.tag.edit
  *
  * @author Doohyun
  */
-data class TagEditState private constructor(
+data class TagEditState @PublishedApi internal constructor(
     val revision: Revision,
     val step: TagEditStep
 ) {
     /**
      * @return The state with the step from [block], or this state as it is when the step does not change.
      */
-    fun transition(block: (TagEditStep) -> TagEditStep): TagEditState {
+    // Jacoco does not count the calls of an inline function. TagEditStateTest verifies it.
+    @ExcludeFromGeneratedTestReport
+    inline fun transition(block: (TagEditStep) -> TagEditStep): TagEditState {
         val nextStep = block(step)
         return if (nextStep == step) this else TagEditState(revision.next(), nextStep)
     }
