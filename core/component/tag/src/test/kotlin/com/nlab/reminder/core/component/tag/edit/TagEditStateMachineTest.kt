@@ -28,7 +28,7 @@ class TagEditStateMachineTest {
         val tag = genTag()
         val tagEditStateMachine = genTagEditStateMachine()
         val actualState = tagEditStateMachine.startEditing(current, tag)
-        assertThat(actualState, equalTo(TagEditState.AwaitTaskSelection(tag)))
+        assertThat(actualState, equalTo(TagEditState.AwaitTaskSelection(tag, revision = current.revision.next())))
     }
 
     @Test
@@ -245,7 +245,8 @@ class TagEditStateMachineTest {
             tag = current.from,
             usageCount = current.fromUsageCount,
             renameText = current.to.name.value,
-            shouldUserInputReady = true
+            shouldUserInputReady = true,
+            revision = current.revision.next()
         )
         val actualState = genTagEditStateMachine().cancelMerge(current)
         assertThat(actualState, equalTo(expectedState))

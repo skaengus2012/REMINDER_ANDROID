@@ -31,7 +31,7 @@ import javax.inject.Inject
 class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepository) {
     fun startEditing(current: TagEditState, tag: Tag): TagEditState = transformIfTypeOf<TagEditState.None>(
         current,
-        transform = { TagEditState.AwaitTaskSelection(tag) }
+        transform = { it.transitionTo(TagEditState.AwaitTaskSelection(tag)) }
     )
 
     fun startRename(current: TagEditState): TagEditTask = TagEditTask<TagEditState.AwaitTaskSelection>(
@@ -99,11 +99,13 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
     fun cancelMerge(current: TagEditState): TagEditState = transformIfTypeOf<TagEditState.Merge>(
         current,
         transform = { merge ->
-            TagEditState.Rename(
-                tag = merge.from,
-                usageCount = merge.fromUsageCount,
-                renameText = merge.to.name.value,
-                shouldUserInputReady = true
+            merge.transitionTo(
+                TagEditState.Rename(
+                    tag = merge.from,
+                    usageCount = merge.fromUsageCount,
+                    renameText = merge.to.name.value,
+                    shouldUserInputReady = true
+                )
             )
         }
     )

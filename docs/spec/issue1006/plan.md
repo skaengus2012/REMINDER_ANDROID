@@ -22,7 +22,8 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- 복원할 상태는 `GetTagEditTaskTransitionFlowUseCase.kt`의 private 함수 `TagEditState.rollback()`이 정한다. `Delete`는 `revision`을 `Revision.next()`로 올리고 다른 상태는 그대로 돌려준다. `else` 없는 `when`이라 타입이 추가되면 컴파일되지 않는다.
+- `revision`은 `TagEditState`의 공통 필드다. 단계가 바뀌는 전환(작업의 전이와 롤백, `startEditing`, `cancelMerge`)은 모두 `TagEditState.transitionTo()`를 거치고, 이때 `Revision.next()`로 올라간다. 같은 단계 안의 입력 갱신은 `revision`을 유지한다. `None`은 편집 중이 아닌 상태라 항상 초기값이다.
+- 롤백은 `next.transitionTo(current)`다. 상태 타입을 구분하지 않으며, 복원된 상태는 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
 - UseCase는 `TagEditTaskEvent`(sealed)를 내보낸다. `ApplyTransition`은 상태 전이 명령, `Finished`는 작업 종료(`result: Result<Unit>`)이며 항상 마지막에 한 번 나온다. 실패하면 `current != next`일 때 롤백 `ApplyTransition`을 먼저, 이어서 실패한 `Finished`를 emit한다.
 - `HomeReduce`는 `ApplyTransition`을 `CompareAndSetTagEditState`로 바꾸고, `Finished`의 `result`가 성공이면 무시하고, 실패면 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
@@ -43,7 +44,7 @@
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
    - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
    - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
-   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, Delete(revision.next()))` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지도 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
+   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지, 전이마다 `revision`이 올라가는지도 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
    - 기존 실패 테스트는 그대로 둔다.
    - **Verify**: `./gradlew :feature:home:impl:test`
 3. 삭제의 롤백에 `revision`을 적용하고 `Processing`에 loading을 추가한다.
@@ -109,3 +110,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Wrapped `revision` in the `Revision` value class (`Long`, starts from the minimum) | PR #1012 review |
 | 2026-12-27 | Replaced `TagEditTaskResult` with `TagEditTaskEvent`, which separates the transition command from the finish | PR #1012 review |
 | 2026-12-27 | Flattened `Finished` into a data class with a `Result` | PR #1012 review |
+| 2026-12-27 | Moved `revision` to `TagEditState` and advance it on every transition, which replaces `rollback()` | PR #1012 review |

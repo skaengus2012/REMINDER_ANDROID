@@ -81,7 +81,7 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 
 - 수정 위치: 롤백 전이는 `GetTagEditTaskTransitionFlowUseCase`에서 emit한다.
 - 실패 보고: 현행 `UserMessageException` 경로를 유지하며 문구는 바꾸지 않는다.
-- 복원 대상: 작업의 `current` 상태로 복원한다. 삭제는 `revision`을 올린 `Delete`로 복원한다(2026-12-26 변경).
+- 복원 대상: 작업의 `current` 상태로 복원한다. 복원된 상태는 `revision`만 다르다(2026-12-27 변경).
 - 코루틴 취소(`CancellationException`) 처리는 이번 범위에서 제외한다.
 - 기기 검증은 인수 조건에 포함하지 않는다.
 - #1003은 이번 범위에서 제외한다.
@@ -104,3 +104,4 @@ Home 화면에서 태그 작업이 실패하면 `tagEditState`가 `Processing`�
 | 2026-12-27 | Dropped FR-8 (input blocking during Processing) | PR #1012 review |
 | 2026-12-27 | Deliver the rollback and the failure as one result (FR-3) | PR #1012 review |
 | 2026-12-27 | Emit the rollback as a state change before the failure again (FR-3) | PR #1012 review |
+| 2026-12-27 | Every restored state has a new `revision`, not only the delete | PR #1012 review |

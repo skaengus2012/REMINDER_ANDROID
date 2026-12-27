@@ -24,11 +24,39 @@ import com.nlab.reminder.core.kotlin.NonNegativeInt
  * @author Doohyun
  */
 sealed class TagEditState private constructor() {
+    /**
+     * Moves to the next one on every [transitionTo], so a state which comes back after a failure differs from the one
+     * before it. The UI relies on this to show a new delete sheet, even if it never observed [Processing] in between.
+     *
+     * Updates within the same step, such as typing a name, keep it.
+     */
+    abstract val revision: Revision
+
+    protected abstract fun withRevision(revision: Revision): TagEditState
+
+    /**
+     * Returns [next] with the revision following this state, or this state if [next] is equal to it.
+     */
+    internal fun transitionTo(next: TagEditState): TagEditState =
+        if (this == next) this
+        else next.withRevision(revision.next())
+
+    /**
+     * No editing is in progress. The revision starts over from here.
+     */
     @ExcludeFromGeneratedTestReport
-    data object None : TagEditState()
+    data object None : TagEditState() {
+        override val revision: Revision = Revision()
+        override fun withRevision(revision: Revision): TagEditState = this
+    }
 
     @ExcludeFromGeneratedTestReport
-    data class AwaitTaskSelection(val tag: Tag) : TagEditState(), Processable
+    data class AwaitTaskSelection(
+        val tag: Tag,
+        override val revision: Revision = Revision(),
+    ) : TagEditState(), Processable {
+        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
+    }
 
     @ExcludeFromGeneratedTestReport
     data class Rename(
@@ -36,49 +64,59 @@ sealed class TagEditState private constructor() {
         val usageCount: NonNegativeInt,
         val renameText: String,
         val shouldUserInputReady: Boolean,
-    ) : TagEditState(), Processable
+        override val revision: Revision = Revision(),
+    ) : TagEditState(), Processable {
+        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
+    }
 
     @ExcludeFromGeneratedTestReport
     data class Merge(
         val from: Tag,
         val fromUsageCount: NonNegativeInt,
         val to: Tag,
-    ) : TagEditState(), Processable
+        override val revision: Revision = Revision(),
+    ) : TagEditState(), Processable {
+        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
+    }
 
-    /**
-     * @property revision Moves to the next one on every rollback. The delete sheet is hidden before the task starts, so
-     * the UI needs a different value to show a new sheet, even if it never observed [Processing] in between.
-     */
     @ExcludeFromGeneratedTestReport
     data class Delete(
         val tag: Tag,
         val usageCount: NonNegativeInt,
-        val revision: Revision = Revision(),
-    ) : TagEditState(), Processable
+        override val revision: Revision = Revision(),
+    ) : TagEditState(), Processable {
+        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
+    }
 
     @ExcludeFromGeneratedTestReport
-    class Processing private constructor(val state: TagEditState) : TagEditState() {
+    class Processing private constructor(
+        val state: TagEditState,
+        override val revision: Revision,
+    ) : TagEditState() {
+        override fun withRevision(revision: Revision): TagEditState = Processing(state, revision)
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (javaClass != other?.javaClass) return false
 
             other as Processing
 
-            return state == other.state
+            return state == other.state && revision == other.revision
         }
 
         override fun hashCode(): Int {
-            return state.hashCode()
+            return 31 * state.hashCode() + revision.hashCode()
         }
 
         override fun toString(): String {
-            return "Processing(state=$state)"
+            return "Processing(state=$state, revision=$revision)"
         }
 
         companion object {
             operator fun <T> invoke(
-                state: T
-            ): Processing where T : TagEditState, T : Processable = Processing(state)
+                state: T,
+                revision: Revision = Revision(),
+            ): Processing where T : TagEditState, T : Processable = Processing(state, revision)
         }
     }
 }

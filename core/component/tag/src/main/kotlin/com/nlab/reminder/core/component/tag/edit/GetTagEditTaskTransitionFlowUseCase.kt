@@ -30,9 +30,12 @@ import javax.inject.Inject
  *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting state is different from
  *      `next`.
  *    - If it fails, emits [TagEditTaskEvent.ApplyTransition] containing the rollback transition from `next` back to
- *      `current` (only if they differ). The state to go back to is decided by [rollback] of `current`.
+ *      `current` (only if they differ).
  * - Finally emits [TagEditTaskEvent.Finished] containing the success or the exception. It comes after the rollback so
  *   that collectors which stop on failure still restore the state.
+ *
+ * Every transition goes through [TagEditState.transitionTo], so its revision moves to the next one. This includes the
+ * rollback, which restores `current` with a new revision.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
  *
@@ -46,36 +49,21 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
      */
     operator fun invoke(task: TagEditTask): Flow<TagEditTaskEvent> = flow {
         val current = task.current
-        val next = task.next
+        val next = current.transitionTo(task.next)
         if (current != next) {
             emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(current, next)))
         }
         val result = task.processAndGet()
             .onSuccess { updated ->
-                if (updated != next) {
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, updated)))
+                if (updated != task.next) {
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, next.transitionTo(updated))))
                 }
             }
             .onFailure {
                 if (current != next) {
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, current.rollback())))
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, next.transitionTo(current))))
                 }
             }
         emit(TagEditTaskEvent.Finished(result.map { }))
     }
-}
-
-/**
- * The state to restore when a task which started from this state fails.
- *
- * [TagEditState.Delete] needs a different value to be restored. Other states are restored as they are.
- * Every type is listed without `else`, so that a new type does not compile until its rollback is decided.
- */
-private fun TagEditState.rollback(): TagEditState = when (this) {
-    is TagEditState.Delete -> copy(revision = revision.next())
-    is TagEditState.None,
-    is TagEditState.AwaitTaskSelection,
-    is TagEditState.Rename,
-    is TagEditState.Merge,
-    is TagEditState.Processing -> this
 }

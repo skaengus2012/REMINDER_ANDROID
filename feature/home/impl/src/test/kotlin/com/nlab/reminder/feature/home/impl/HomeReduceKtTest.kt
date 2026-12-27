@@ -453,8 +453,8 @@ class HomeReduceKtTest {
     @Test
     fun `Given delete, delete failed, When confirm delete, Then restore delete with next revision`() = runTest {
         val current = genTagEditStateTypeOf<TagEditState.Delete>() as TagEditState.Delete
-        val processing = TagEditState.Processing(current)
-        val restored = current.copy(revision = current.revision.next())
+        val processing = TagEditState.Processing(current, revision = current.revision.next())
+        val restored = current.copy(revision = processing.revision.next())
         val traces = genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = TagEditStateMachine(
