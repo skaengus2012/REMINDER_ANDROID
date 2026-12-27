@@ -65,7 +65,7 @@ interface GlobalStateObserver {
 | 위에서 한쪽 값이라도 여러 줄 | `name: <before>` 다음 줄에 `→ <after>`. 값은 위의 들여쓰기 규칙을 따른다 |
 | 클래스가 다름 (`Loading` → `Success` 등) | `class: <before qualifiedName> → <after qualifiedName>` 한 줄. 이름이 같은 필드가 있어도 비교하지 않는다 |
 | 바뀐 것이 없음 (같은 `data object` 포함) | `(no change)`. param은 항상 넣는다 |
-| `Name(...)` 형태가 아니거나 괄호 짝이 맞지 않고 문자열이 다름 | 값 전체를 `<before> → <after>` |
+| `Name(...)` 형태가 아니거나(`=`가 없는 필드 포함) 괄호 짝이 맞지 않고 문자열이 다름 | 값 전체를 `<before> → <after>`. 괄호 짝이 맞으면 들여쓰기 규칙을 적용하고, 한쪽이라도 여러 줄이면 `→ <after>`를 다음 줄에 쓴다 |
 | 필드가 한쪽에만 있음 | 없는 쪽을 `(absent)`로 쓴다 |
 
 - `StateDisplayName.kt` (변경 없음): sealed state를 상위 타입 이름으로 묶는다. Dashboard가 없어도 `store` 값과 생성 이벤트의 value에 필요하다.
@@ -182,3 +182,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-28 | 화면을 Flocon Timeline으로 전환. Dashboard, Tables, `flocon-tables`, `stateVersion` 제거. 이벤트 형식 반영, 작업 1~7 종료 처리 후 작업 8~13 추가 | requirements.md (결정 12~18), Flocon `2.0.0` sources jar |
 | 2026-12-28 | 필드당 200자 제한을 state당 100,000자 상한으로 변경, 중첩 들여쓰기와 `changed` 추가, 작업 14·15 추가, 16 MiB 위험을 미결 사항으로 기록 | 사용자 결정, requirements.md (FR-5, FR-14, 결정 19, 20) |
 | 2026-12-28 | 연결 전 보관을 100건에서 10건으로 줄이고 나눠 보내기 추가(작업 16), 성능 측정과 확인 항목 추가(작업 17), 미결 사항 삭제 | 사용자 결정, requirements.md (NFR-6, 결정 21) |
+| 2026-12-28 | 작업 8~11, 14~17과 작업 12의 릴리스 빌드 확인을 구현. `changed`의 값 전체 표시 방식을 구체화. 작업 12의 수동 확인과 작업 13은 미실행 | 구현 |
