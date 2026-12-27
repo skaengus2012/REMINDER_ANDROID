@@ -19,6 +19,9 @@ package com.nlab.reminder.apps.statekit
 private const val TEXT_MAX_LENGTH = 100_000
 private const val INDENT = "  "
 
+private const val NO_CHANGE = "(no change)"
+private const val ABSENT = "(absent)"
+
 /**
  * Formats state so that the runtime class name and each top level field are on their own lines.
  * Elements of nested objects and collections are indented, one per line.
@@ -27,23 +30,72 @@ private const val INDENT = "  "
  *
  * @author Doohyun
  */
-internal fun formatState(state: Any): String {
-    val kClass = state::class
-    val className = kClass.qualifiedName ?: state.javaClass.name
-    val text = state.toString()
-    val simpleName = kClass.simpleName
-    val lines = when {
-        text == simpleName -> emptyList()
-        !text.hasBalancedBrackets() -> listOf(text)
-        text.isSingleGroupOf("$simpleName(") -> {
-            splitTopLevelFields(text.substring(startIndex = text.indexOf('(') + 1, endIndex = text.lastIndex))
-                .map { it.indented() }
-        }
+internal fun formatState(state: Any): String = StateText(state).text
 
-        else -> listOf(text.indented())
+/**
+ * Describes only the top level fields which differ between [before] and [after].
+ * Elements of a collection are not compared one by one.
+ *
+ * @author Doohyun
+ */
+internal fun formatChanged(before: StateText, after: StateText): String = when {
+    before.state.javaClass != after.state.javaClass -> "class: ${before.className} → ${after.className}"
+    before.raw == after.raw -> NO_CHANGE
+    else -> {
+        val beforeFields = before.namedFields
+        val afterFields = after.namedFields
+        if (beforeFields == null || afterFields == null) {
+            arrow(before.raw.indentedIfBalanced(), after.raw.indentedIfBalanced())
+        } else {
+            (beforeFields.keys + afterFields.keys)
+                .filter { name -> beforeFields[name] != afterFields[name] }
+                .joinToString(separator = "\n") { name ->
+                    val change = arrow(
+                        beforeFields[name]?.indentedIfBalanced() ?: ABSENT,
+                        afterFields[name]?.indentedIfBalanced() ?: ABSENT
+                    )
+                    "$name: $change"
+                }
+        }
     }
-    return (listOf(className) + lines).joinToString(separator = "\n").truncated()
+}.truncated()
+
+private fun arrow(before: String, after: String): String =
+    if ('\n' in before || '\n' in after) "$before\n→ $after"
+    else "$before → $after"
+
+/**
+ * Text of a state. Each form is made once when first read, so it can be shared while the state is the same.
+ * It is not thread safe.
+ */
+internal class StateText(val state: Any) {
+    val className: String = state::class.qualifiedName ?: state.javaClass.name
+    val raw: String by lazy(LazyThreadSafetyMode.NONE) { state.toString() }
+
+    // Top level fields of the data class form, or null when the text does not have that form.
+    private val fields: List<String>? by lazy(LazyThreadSafetyMode.NONE) {
+        val simpleName = state::class.simpleName
+        when {
+            raw == simpleName -> emptyList()
+            !raw.hasBalancedBrackets() || !raw.isSingleGroupOf("$simpleName(") -> null
+            else -> splitTopLevelFields(raw.substring(startIndex = raw.indexOf('(') + 1, endIndex = raw.lastIndex))
+        }
+    }
+
+    // Values of the fields by their names, or null when any field has no name.
+    val namedFields: Map<String, String>? by lazy(LazyThreadSafetyMode.NONE) {
+        fields
+            ?.takeIf { values -> values.all { '=' in it } }
+            ?.associate { it.substringBefore('=') to it.substringAfter('=') }
+    }
+
+    val text: String by lazy(LazyThreadSafetyMode.NONE) {
+        val lines = fields?.map { it.indented() } ?: listOf(raw.indentedIfBalanced())
+        (listOf(className) + lines).joinToString(separator = "\n").truncated()
+    }
 }
+
+private fun String.indentedIfBalanced(): String = if (hasBalancedBrackets()) indented() else this
 
 private fun String.isOpenBracketAt(index: Int): Boolean = this[index].let { it == '(' || it == '[' || it == '{' }
 

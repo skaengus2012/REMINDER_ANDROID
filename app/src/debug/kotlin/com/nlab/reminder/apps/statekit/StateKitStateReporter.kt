@@ -101,10 +101,6 @@ internal class StateKitStateReporter(
         }
     }
 
-    private class StateText(val state: Any) {
-        val text: String by lazy(LazyThreadSafetyMode.NONE) { formatState(state) }
-    }
-
     private class PendingHistory(
         val store: String,
         val action: Any,
