@@ -4,7 +4,7 @@
 - 상위 이슈: 없음
 - 라벨: bug, Compose
 - 생성일: 2026-12-26
-- 최종 수정일: 2026-12-26
+- 최종 수정일: 2026-12-27
 - 분석 기준 시점: 2026-12-26T14:01:22Z
 
 ## 배경 및 문제
@@ -36,8 +36,7 @@ Planeat bottom sheet가 열려 있는 동안 status bar와 navigation bar가 현
 - 근본 원인 수정: `PlaneatTheme`이 Planeat 색을 Material `colorScheme`에 연결하고, 루트의 기본 content color를 `content1`로 지정
 
 ### 제외
-- UI 자동화 테스트 추가 (색 매핑 unit test는 포함)
-- 이번 작업 중의 기기 / 에뮬레이터 검증 (`adb`, 에뮬레이터, Maestro 사용 안 함). 작업 완료 후 사용자가 따로 요청할 때 수행한다.
+- 새 자동화 테스트 추가
 
 ## 기능 요구사항
 
@@ -53,20 +52,26 @@ Planeat bottom sheet가 열려 있는 동안 status bar와 navigation bar가 현
 
 | ID | 요구사항 | 출처 |
 |----|----------|------|
-| NFR-1 | 회귀 확인은 Maestro와 스크린샷을 사용한 수동 / UI QA로 하며, 사용자가 따로 요청할 때 수행한다. 새 UI 자동화 테스트는 요구하지 않는다. | 사용자 결정 (2026-12-26) |
+| NFR-1 | 회귀 확인은 스크린샷을 사용한 수동 / UI QA로 하며, 사용자가 요청할 때 수행한다. 새 자동화 테스트는 요구하지 않는다. | 사용자 결정 (2026-12-26, 2026-12-27) |
 
 ## 인수 조건
 
-화면에서 확인하는 항목은 사용자가 QA를 요청할 때 검증한다 (NFR-1).
+화면에서 확인하는 항목은 2026-12-27에 API 35 에뮬레이터에서 확인했다.
 
-- [ ] 다크 모드에서 태그 삭제 bottom sheet를 열어도 status bar의 아이콘과 시계가 밝은 색으로 유지되어 보인다.
-- [ ] 다크 모드에서 태그 삭제 bottom sheet를 열어도 navigation bar가 밝게 바뀌지 않는다.
-- [ ] 라이트 모드에서 태그 삭제 bottom sheet를 열었을 때 status bar와 navigation bar가 라이트 테마의 모양을 유지한다.
-- [ ] `PlaneatDialog`, `PlaneatDropdownMenu`, 태그 편집 dialog의 확인 결과가 기록되어 있고, 같은 문제가 발견된 곳은 이번 PR에서 수정되어 있다.
+- [x] 다크 모드에서 태그 삭제 bottom sheet를 열어도 status bar의 아이콘과 시계가 밝은 색으로 유지되어 보인다.
+- [x] 다크 모드에서 태그 삭제 bottom sheet를 열어도 navigation bar가 밝게 바뀌지 않는다.
+- [x] 라이트 모드에서 태그 삭제 bottom sheet를 열었을 때 status bar와 navigation bar가 라이트 테마의 모양을 유지한다.
+- [x] `PlaneatDialog`, `PlaneatDropdownMenu`, 태그 편집 dialog의 확인 결과가 기록되어 있고, 같은 문제가 발견된 곳은 이번 PR에서 수정되어 있다.
+- [x] 색 인자를 지정하지 않은 bottom sheet가 light / dark 모드에서 Planeat 배경색을 사용하고, system bar가 테마에 맞는다.
 
 ## 영향 범위
 
-코드에서 확인한 내용:
+현재 코드:
+
+- `PlaneatTheme`(`theme/Theme.kt`)의 변경은 앱 전체에 적용된다. 기본색을 쓰는 Material 컴포넌트 중 매핑한 role은 Planeat 색을, 나머지는 테마에 맞는 Material 기본색을 쓴다.
+- `BasePlaneatBottomSheet`는 `containerColor`와 `contentColor`를 지정하지 않고 테마의 기본값을 사용한다.
+
+수정 전 코드에서 확인한 내용:
 
 - `core/designsystem/src/main/kotlin/com/nlab/reminder/core/designsystem/component/BasePlaneatBottomSheet.kt`: `ModalBottomSheet`에 `containerColor`와 `scrimColor`만 전달하며, `contentColor`와 `properties`는 전달하지 않는다.
 - `core/designsystem/src/main/kotlin/com/nlab/reminder/core/designsystem/component/PlaneatBottomSheet.kt`: `BasePlaneatBottomSheet`를 사용한다. 제목, 본문, 버튼의 글자색은 명시적으로 지정되어 있다.
@@ -102,5 +107,6 @@ Planeat bottom sheet가 열려 있는 동안 status bar와 navigation bar가 현
 | 날짜 | 변경 내용 | 출처 |
 |------|-----------|------|
 | 2026-12-26 | 최초 작성 | 본문 |
-| 2026-12-27 | 근본 원인 수정(FR-5)을 범위에 추가, 색 매핑 unit test 포함 | 사용자 결정 |
 | 2026-12-26 | content color 변경 허용, FR-4와 NFR-1 추가, 기기 검증 보류와 자동화 테스트 제외 반영, overlay 소스 분석 결과 추가, 미해결 질문 4건 해소 | 사용자 결정 |
+| 2026-12-27 | 근본 원인 수정(FR-5)을 범위에 추가, 색 매핑 unit test 포함 | 사용자 결정 |
+| 2026-12-27 | 색 매핑 unit test를 제외, 에뮬레이터 확인 결과 반영 | PR #1056 리뷰, 사용자 결정 |
