@@ -20,9 +20,7 @@ import android.content.Context
 import androidx.startup.Initializer
 import com.nlab.reminder.apps.startup.EmptyDependencies
 import io.github.openflocon.flocon.network.core.FloconNetwork
-import io.github.openflocon.flocon.plugins.dashboard.FloconDashboard
 import io.github.openflocon.flocon.startFlocon
-import io.github.openflocon.flocon.tables.FloconTable
 import io.github.openflocon.flocon.timeline.FloconTimeline
 
 /**
@@ -32,8 +30,6 @@ class FloconInitializer : Initializer<Unit> {
     override fun create(context: Context) {
         startFlocon(context) {
             install(FloconNetwork)
-            install(FloconDashboard)
-            install(FloconTable)
             install(FloconTimeline)
         }
     }
