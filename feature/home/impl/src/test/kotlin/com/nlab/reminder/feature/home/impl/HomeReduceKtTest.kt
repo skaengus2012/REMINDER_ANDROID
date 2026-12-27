@@ -60,7 +60,7 @@ class HomeReduceKtTest {
                     timetableScheduleCount = action.timetableSchedulesCount,
                     allScheduleCount = action.allSchedulesCount,
                     tags = action.sortedTags,
-                    tagEditState = TagEditState.initial()
+                    tagEditState = TagEditState.initial(step = TagEditStep.None)
                 )
             }
     }

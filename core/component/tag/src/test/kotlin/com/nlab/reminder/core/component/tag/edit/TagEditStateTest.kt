@@ -27,15 +27,16 @@ import org.junit.Test
  */
 class TagEditStateTest {
     @Test
-    fun `When created initially, Then none with initial revision`() {
-        val state = TagEditState.initial()
-        assertThat(state.step, equalTo(TagEditStep.None))
+    fun `Given step, When created initially, Then given step with initial revision`() {
+        val step = genTagEditStep()
+        val state = TagEditState.initial(step)
+        assertThat(state.step, equalTo(step))
         assertThat(state.revision, equalTo(Long.MIN_VALUE))
     }
 
     @Test
     fun `Given state, When transition to another step, Then change step and advance revision`() {
-        val state = TagEditState.initial()
+        val state = TagEditState.initial(TagEditStep.None)
         val step = genDeleteStep()
         val actualState = state.transition { step }
         assertThat(actualState.step, equalTo(step))
@@ -44,7 +45,7 @@ class TagEditStateTest {
 
     @Test
     fun `Given state, When transition to equal step, Then return same state`() {
-        val state = TagEditState.initial().transition { genRenameStep() }
+        val state = TagEditState.initial(genRenameStep())
         val actualState = state.transition { (it as TagEditStep.Rename).copy() }
         assertThat(actualState, sameInstance(state))
     }
@@ -52,7 +53,7 @@ class TagEditStateTest {
     @Test
     fun `Given delete, When step comes back after processing, Then differs from the state before it`() {
         val step = genDeleteStep()
-        val state = TagEditState.initial().transition { step }
+        val state = TagEditState.initial(step)
         val restored = state
             .transition { TagEditStep.Processing(step) }
             .transition { step }

@@ -41,7 +41,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
                 timetableScheduleCount = action.timetableSchedulesCount,
                 allScheduleCount = action.allSchedulesCount,
                 tags = action.sortedTags,
-                tagEditState = TagEditState.initial()
+                tagEditState = TagEditState.initial(step = TagEditStep.None)
             )
         }
         transition<Success> {

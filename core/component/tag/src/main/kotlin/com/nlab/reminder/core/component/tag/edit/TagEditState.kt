@@ -41,6 +41,6 @@ data class TagEditState @PublishedApi internal constructor(
     }
 
     companion object {
-        fun initial(): TagEditState = TagEditState(revision = Long.MIN_VALUE, step = TagEditStep.None)
+        fun initial(step: TagEditStep): TagEditState = TagEditState(revision = Long.MIN_VALUE, step = step)
     }
 }
