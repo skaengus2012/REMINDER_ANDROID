@@ -55,11 +55,11 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
     }
     stateScope<Success> {
         transition<CompareAndSetTagEditStep> {
-            current.copy(
-                tagEditState = current.tagEditState.transition { step ->
-                    if (step == action.expectedStep) action.newStep else step
-                }
-            )
+            if (current.tagEditState.step == action.expectedStep) {
+                current.copy(tagEditState = current.tagEditState.transition { action.newStep })
+            } else {
+                current
+            }
         }
         transition<TagLongClicked> {
             current.copy(
