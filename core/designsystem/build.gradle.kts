@@ -12,6 +12,4 @@ dependencies {
 
     implementation(libs.google.material)
     implementation(libs.androidx.compose.material3)
-
-    testImplementation(projects.testkit)
 }

@@ -49,8 +49,6 @@ inline fun BasePlaneatBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = PlaneatTheme.colors.bgDialogSurface,
-        contentColor = PlaneatTheme.colors.content1,
         scrimColor = scrimColor,
         content = {
             content()

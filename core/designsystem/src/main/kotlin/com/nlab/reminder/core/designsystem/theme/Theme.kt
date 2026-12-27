@@ -27,6 +27,7 @@ import androidx.compose.material3.RippleDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 
 /**
  * Extended Theme for Reminder.
@@ -57,8 +58,11 @@ fun PlaneatTheme(
     val planeatColorScheme =
         if (isDarkTheme) DarkPlaneatColorScheme
         else LightPlaneatColorScheme
+    val materialColorScheme = remember(isDarkTheme) {
+        planeatColorScheme.toMaterialColorScheme(isDarkTheme)
+    }
     CompositionLocalProvider(LocalPlaneatColorScheme provides planeatColorScheme) {
-        MaterialTheme(colorScheme = planeatColorScheme.toMaterialColorScheme(isDarkTheme)) {
+        MaterialTheme(colorScheme = materialColorScheme) {
             val customTextSelectionColors = TextSelectionColors(
                 handleColor = PlaneatTheme.colors.contentTextSelection,
                 backgroundColor = PlaneatTheme.colors.bgTextSelection
