@@ -32,32 +32,90 @@ class StateTextFormatterTest {
     }
 
     @Test
-    fun `Given nested brackets, When format, Then split only top level fields`() {
+    fun `Given nested list, map and pair, When format, Then each element is indented on its own line`() {
         val actual = formatState(Holder(list = listOf("a", "b"), map = mapOf(1 to 2, 3 to 4), pair = 1 to 2))
 
         assertThat(
             actual,
-            equalTo("${Holder::class.qualifiedName}\nlist=[a, b]\nmap={1=2, 3=4}\npair=(1, 2)")
+            equalTo(
+                lines(
+                    Holder::class.qualifiedName,
+                    "list=[",
+                    "  a",
+                    "  b",
+                    "]",
+                    "map={",
+                    "  1=2",
+                    "  3=4",
+                    "}",
+                    "pair=(",
+                    "  1",
+                    "  2",
+                    ")"
+                )
+            )
         )
     }
 
     @Test
-    fun `Given field value of max length, When format, Then value is not truncated`() {
-        val value = "a".repeat(200)
-
-        val actual = formatState(Screen.Success(title = value, count = 1))
-
-        assertThat(actual, equalTo("${Screen.Success::class.qualifiedName}\ntitle=$value\ncount=1"))
-    }
-
-    @Test
-    fun `Given field value over max length, When format, Then value is truncated`() {
-        val actual = formatState(Screen.Success(title = "a".repeat(201), count = 1))
+    fun `Given nested objects, When format, Then indentation follows depth`() {
+        val actual = formatState(Wrapper(items = listOf(PlainState(1), PlainState(2))))
 
         assertThat(
             actual,
-            equalTo("${Screen.Success::class.qualifiedName}\ntitle=${"a".repeat(200)}…\ncount=1")
+            equalTo(
+                lines(
+                    Wrapper::class.qualifiedName,
+                    "items=[",
+                    "  PlainState(",
+                    "    value=1",
+                    "  )",
+                    "  PlainState(",
+                    "    value=2",
+                    "  )",
+                    "]"
+                )
+            )
         )
+    }
+
+    @Test
+    fun `Given empty brackets, When format, Then they stay on one line`() {
+        val actual = formatState(Holder(list = emptyList(), map = emptyMap(), pair = 1 to 2))
+
+        assertThat(
+            actual,
+            equalTo(lines(Holder::class.qualifiedName, "list=[]", "map={}", "pair=(", "  1", "  2", ")"))
+        )
+    }
+
+    @Test
+    fun `Given value over 200 chars, When format, Then value is kept`() {
+        val value = "a".repeat(201)
+
+        val actual = formatState(Screen.Success(title = value, count = 1))
+
+        assertThat(actual, equalTo(lines(Screen.Success::class.qualifiedName, "title=$value", "count=1")))
+    }
+
+    @Test
+    fun `Given result of max length, When format, Then it is not truncated`() {
+        val header = "${Custom::class.qualifiedName}\n"
+        val value = "a".repeat(100_000 - header.length)
+
+        val actual = formatState(Custom(value))
+
+        assertThat(actual, equalTo(header + value))
+    }
+
+    @Test
+    fun `Given result over max length, When format, Then omitted count is shown`() {
+        val header = "${Custom::class.qualifiedName}\n"
+        val value = "a".repeat(100_001 - header.length)
+
+        val actual = formatState(Custom(value))
+
+        assertThat(actual, equalTo((header + value).take(100_000) + "\n… (1 chars omitted)"))
     }
 
     @Test
@@ -66,21 +124,37 @@ class StateTextFormatterTest {
     }
 
     @Test
-    fun `Given custom toString, When format, Then it follows class name with truncation`() {
-        val actual = formatState(Custom("a".repeat(201)))
+    fun `Given custom toString, When format, Then it follows class name`() {
+        val actual = formatState(Custom("a, b [c, d]"))
 
-        assertThat(actual, equalTo("${Custom::class.qualifiedName}\n${"a".repeat(200)}…"))
+        assertThat(actual, equalTo(lines(Custom::class.qualifiedName, "a, b [", "  c", "  d", "]")))
     }
 
     @Test
-    fun `Given unbalanced brackets in value, When format, Then return string`() {
-        val actual = formatState(Screen.Success(title = "), [", count = 1))
+    fun `Given text like data class having several groups, When format, Then it is not split into fields`() {
+        val actual = formatState(Custom("Custom(a) (b)"))
 
-        assertThat(actual.startsWith("${Screen.Success::class.qualifiedName}\n"), equalTo(true))
+        assertThat(
+            actual,
+            equalTo(lines(Custom::class.qualifiedName, "Custom(", "  a", ") (", "  b", ")"))
+        )
     }
+
+    @Test
+    fun `Given unbalanced brackets in value, When format, Then original text follows class name`() {
+        val state = Screen.Success(title = "), [", count = 1)
+
+        val actual = formatState(state)
+
+        assertThat(actual, equalTo(lines(Screen.Success::class.qualifiedName, state.toString())))
+    }
+
+    private fun lines(vararg lines: String?): String = lines.joinToString(separator = "\n")
 }
 
 private data class Holder(val list: List<String>, val map: Map<Int, Int>, val pair: Pair<Int, Int>)
+
+private data class Wrapper(val items: List<PlainState>)
 
 private class Custom(private val text: String) {
     override fun toString(): String = text
