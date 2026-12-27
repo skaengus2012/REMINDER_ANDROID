@@ -66,7 +66,7 @@ internal class StateKitStateReporter(
         }
     }
 
-    override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) {
+    override fun onActionProcessed(action: Any, before: Any, after: Any) {
         val occurredAt = currentTimeMillis()
         executor.execute {
             report(PendingEvent.ActionProcessed(action, stateTextOf(before), stateTextOf(after), occurredAt))

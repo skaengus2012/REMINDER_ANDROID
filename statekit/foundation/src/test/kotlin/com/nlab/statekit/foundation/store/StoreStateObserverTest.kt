@@ -179,23 +179,6 @@ class StoreStateObserverTest {
         store.dispatch(1).join()
 
         assertThat(observer.events, equalTo(listOf("created:0", "10:0->10", "1:10->11")))
-        val (first, second) = observer.stateVersions
-        assertThat(second > first, equalTo(true))
-    }
-
-    @Test
-    fun `When dispatch, Then state version increases only for changed state`() = runTest {
-        val observer = RecordingObserver()
-        val store = scopeOf(observer).createStore(initState = 0, reduce = sumReduce())
-
-        store.dispatch(1).join()
-        store.dispatch(0).join()
-        store.dispatch(2).join()
-
-        val (first, unchanged, second) = observer.stateVersions
-        assertThat(unchanged, equalTo(0L))
-        assertThat(first > 0, equalTo(true))
-        assertThat(second > first, equalTo(true))
     }
 
     private fun TestScope.scopeOf(vararg observers: GlobalStateObserver) = StoreMaterialScope(
@@ -210,14 +193,12 @@ private fun sumReduce() = Reduce<Int, Int>(transition = sumTransition())
 
 private class RecordingObserver : GlobalStateObserver {
     val events = mutableListOf<String>()
-    val stateVersions = mutableListOf<Long>()
 
     override fun onStoreCreated(initState: Any) {
         events += "created:$initState"
     }
 
-    override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) {
-        stateVersions += stateVersion
+    override fun onActionProcessed(action: Any, before: Any, after: Any) {
         events += "$action:$before->$after"
     }
 }

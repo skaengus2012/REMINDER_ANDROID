@@ -56,7 +56,7 @@ class StateKitStateReporterTest {
         val before = PlainState(1)
         val after = PlainState(2)
 
-        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before, after)
 
         val params = listOf(
             "store" to "PlainState",
@@ -73,7 +73,7 @@ class StateKitStateReporterTest {
 
     @Test
     fun `Given state not changed, When action processed, Then event is sent`() {
-        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(1), stateVersion = 0)
+        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(1))
 
         assertThat(events.single().params["changed"], equalTo("(no change)"))
     }
@@ -83,7 +83,7 @@ class StateKitStateReporterTest {
         val before = Screen.Loading
         val after = Screen.Success(title = "title", count = 1)
 
-        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before, after)
 
         val event = events.single()
         assertThat(event.value.endsWith("current: ${Screen.Loading::class.qualifiedName}"), equalTo(true))
@@ -100,7 +100,7 @@ class StateKitStateReporterTest {
         val after = CountingState()
 
         reporter.onStoreCreated(before)
-        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before, after)
 
         assertThat(before.formatCount + after.formatCount, equalTo(0))
         assertThat(events.size, equalTo(0))
@@ -117,7 +117,7 @@ class StateKitStateReporterTest {
         now = 1
         reporter.onStoreCreated(PlainState(1))
         now = 2
-        reporter.onActionProcessed(Mode.On, PlainState(1), PlainState(2), stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, PlainState(1), PlainState(2))
         now = 100
         tasks.forEach { it.run() }
 
@@ -130,8 +130,8 @@ class StateKitStateReporterTest {
         val second = CountingState()
 
         reporter.onStoreCreated(first)
-        reporter.onActionProcessed(Mode.On, before = first, after = second, stateVersion = 1)
-        reporter.onActionProcessed(Mode.On, before = second, after = second, stateVersion = 0)
+        reporter.onActionProcessed(Mode.On, before = first, after = second)
+        reporter.onActionProcessed(Mode.On, before = second, after = second)
 
         assertThat(first.formatCount, equalTo(1))
         assertThat(second.formatCount, equalTo(1))
@@ -144,7 +144,7 @@ class StateKitStateReporterTest {
         val reporter = createReporter(executor)
         val threads = List(8) {
             Thread {
-                repeat(100) { reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1), it + 1L) }
+                repeat(100) { reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1)) }
             }
         }
         threads.forEach { it.start() }
@@ -162,7 +162,7 @@ class StateKitStateReporterTest {
         val after = CountingState()
 
         reporter.onStoreCreated(before)
-        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before, after)
 
         assertThat(before.formatCount + after.formatCount, equalTo(0))
         assertThat(events.size, equalTo(0))
@@ -173,7 +173,7 @@ class StateKitStateReporterTest {
         val reporter = createReporter(connected = false)
         reporter.onStoreCreated(PlainState(1))
         now = 10
-        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2))
 
         now = 100
         reporter.onConnectionChanged(true)
@@ -194,7 +194,7 @@ class StateKitStateReporterTest {
         val reporter = createReporter(connected = false)
         reporter.onStoreCreated(PlainState(0))
         repeat(10) {
-            reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1), stateVersion = it + 1L)
+            reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1))
         }
 
         reporter.onConnectionChanged(true)
@@ -206,7 +206,7 @@ class StateKitStateReporterTest {
     @Test
     fun `Given connection lost, When reported, Then it is sent after reconnected`() {
         reporter.onConnectionChanged(false)
-        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2))
         assertThat(events.size, equalTo(0))
 
         reporter.onConnectionChanged(true)
@@ -297,7 +297,7 @@ class StateKitStateReporterTest {
     }
 
     private fun StateKitStateReporter.report(value: Int) {
-        onActionProcessed(Mode.On, PlainState(value), PlainState(value), stateVersion = 0)
+        onActionProcessed(Mode.On, PlainState(value), PlainState(value))
     }
 
     private fun sentValues(): List<Int> = events.map {

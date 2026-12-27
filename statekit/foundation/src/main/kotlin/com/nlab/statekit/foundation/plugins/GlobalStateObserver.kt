@@ -26,7 +26,6 @@ interface GlobalStateObserver {
 
     /**
      * Calls can arrive in a different order than the state changed.
-     * [stateVersion] increases in the order of the changes, and is 0 when the action did not change the state.
      */
-    fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long)
+    fun onActionProcessed(action: Any, before: Any, after: Any)
 }

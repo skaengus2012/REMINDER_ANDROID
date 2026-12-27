@@ -31,7 +31,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.plus
-import java.util.concurrent.atomic.AtomicLong
 import com.nlab.statekit.store.createStore as createStoreOrigin
 
 /**
@@ -126,38 +125,26 @@ private fun <A : Any, S : Any> createStoreMaterialReduce(
     )
 }
 
-// Shared by every store, so that stores created later report greater versions.
-private val stateVersionSequence = AtomicLong()
-
-private class StateChange<S : Any>(val next: S, val version: Long)
-
 private fun <A : Any, S : Any> Reduce<A, S>.observedBy(observers: Collection<GlobalStateObserver>): Reduce<A, S> {
     if (observers.isEmpty()) return this
 
-    // The head effect runs on the thread of the transition without suspension, so it receives the change of its dispatch.
-    val pendingChange = ThreadLocal<StateChange<S>>()
+    // The head effect runs on the thread of the transition without suspension, so it receives the state of its dispatch.
+    val pendingState = ThreadLocal<S>()
     val observedTransition = transition?.let { originTransition ->
         Transition.LifecycleNode<A, S> { action, current, context ->
-            // Drawn after current was read, so that a later change of the state has a greater version.
-            val version = stateVersionSequence.incrementAndGet()
             val next = originTransition.transitionTo(action, current, context)
             // A transition can run again on contention, so the last result must win.
-            if (next != current) pendingChange.set(StateChange(next, version))
-            else pendingChange.remove()
+            if (next != current) pendingState.set(next)
+            else pendingState.remove()
             next
         }
     }
     // The transition may be retried, so observers are notified from the effect which runs once per dispatch.
     val observingEffect = Effect.Node<A, S> { action, current ->
-        val change = pendingChange.get()
-        pendingChange.remove()
+        val next = pendingState.get()
+        pendingState.remove()
         observers.forEach { observer ->
-            observer.onActionProcessed(
-                action,
-                before = current,
-                after = change?.next ?: current,
-                stateVersion = change?.version ?: 0
-            )
+            observer.onActionProcessed(action, before = current, after = next ?: current)
         }
     }
     return Reduce(
