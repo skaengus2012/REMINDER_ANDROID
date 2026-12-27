@@ -14,7 +14,7 @@ requirements.md의 FR-1 ~ FR-5, NFR-1 ~ NFR-2를 따른다.
 범위 외: 다른 곳에서 이름이 바뀐 태그의 `Tag` 객체 갱신, 내부/UI action 타입 분리.
 
 ## 설계
-1. **`TagEditStateMachine.reconcile`** (FR-1, FR-2): `fun reconcile(current: TagEditState, tags: Collection<Tag>): TagEditState`를 추가한다.
+1. **`TagEditStateMachine.reconcile`** (FR-1, FR-2): `fun reconcile(current: TagEditStep, tags: Collection<Tag>): TagEditStep`를 추가한다. (#1006이 상태를 `TagEditState(revision, step)`로 감싼 뒤로는 step 단위로 판단하고, `HomeReduce`는 `tagEditState.transition { reconcile(it, tags) }`로 적용한다.)
    - 상태가 참조하는 태그 id를 모은다. `None` → 없음, `AwaitTaskSelection` → `tag`, `Rename` → `tag`, `Merge` → `from`, `to`, `Delete` → `tag`, `Processing` → 내부 상태의 id(재귀).
    - 그 id가 모두 `tags`의 id 집합에 있으면 `current`를 그대로, 하나라도 없으면 `None`을 돌려준다.
    - id만 비교한다. 이름이 바뀐 태그의 갱신은 범위 밖이다.
@@ -22,7 +22,7 @@ requirements.md의 FR-1 ~ FR-5, NFR-1 ~ NFR-2를 따른다.
 2. **`HomeReduce`** (FR-1 ~ FR-3): `StateSynced`의 `transition<Success>`에서 `tagEditState = environment.tagEditStateMachine.reconcile(current.tagEditState, action.sortedTags)`. `transition<Loading>`은 그대로 `None`.
    - #1006과의 관계(NFR-2): `Processing` 중에 `None`이 되면, 뒤에 오는 CAS(`Processing` → 결과 또는 rollback)는 기대값이 맞지 않아 무시된다. 실패 `Result`는 CAS 뒤에 `getOrThrowMessage`로 던져지므로 실패 메시지는 그대로 보인다. 삭제나 병합이 성공한 경우에는 동기화가 CAS보다 먼저 와도 최종 상태가 `None`으로 같다.
 3. **dead action 삭제** (FR-4): `HomeAction`에서 세 object를 지우고, `HomeScreen`에서 dispatch를 감싸던 lambda를 navigation callback 직접 전달로 바꾼다.
-4. **KDoc** (FR-5): `StateSynced`, `CompareAndSetTagEditState`에 bootstrap(`StateSyncFlow`) 또는 reducer만 dispatch하고 UI 코드는 dispatch하지 않는다고 적는다.
+4. **KDoc** (FR-5): `StateSynced`, `CompareAndSetTagEditStep`에 bootstrap(`StateSyncFlow`) 또는 reducer만 dispatch하고 UI 코드는 dispatch하지 않는다고 적는다.
 
 ## Tasks
 실행 순서는 나열 순서다. 테스트를 먼저 쓰고 고친다.
@@ -59,3 +59,4 @@ testStrategy: unit
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | 최초 작성 | requirements.md / 시니어 리뷰 결정(자율 모드) |
+| 2026-12-27 | #1006의 revision 모델(`TagEditState(revision, step)`, `CompareAndSetTagEditStep`)을 병합하고 `reconcile`을 `TagEditStep` 기준으로 바꿨다 | feature/issue1006 동기화 |

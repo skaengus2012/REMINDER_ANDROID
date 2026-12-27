@@ -16,7 +16,7 @@
 2. **쓰이지 않는 action (A5)**
    - `HomeAction.TodayCategoryClicked`, `TimetableCategoryClicked`, `AllCategoryClicked`를 처리하는 reducer가 없다. `HomeScreen`은 이 action들을 dispatch한 뒤 navigation callback을 직접 호출한다.
 3. **내부 action이 UI action처럼 보인다 (A6, Home)**
-   - `StateSynced`와 `CompareAndSetTagEditState`는 UI action과 같은 sealed type에 있고, 내부용이라는 표시가 없다.
+   - `StateSynced`와 `CompareAndSetTagEditStep`는 UI action과 같은 sealed type에 있고, 내부용이라는 표시가 없다.
 
 ## 목표
 동기화된 태그 목록에 없는 태그를 참조하는 태그 편집 상태를 `None`으로 되돌리고, 쓰이지 않는 action을 지우고, 내부 action을 KDoc으로 구분한다.
@@ -25,7 +25,7 @@
 ### 포함
 - `tagEditState`가 참조하는 태그가 동기화된 목록에 없으면 `None`으로 재설정
 - 세 개의 category action과 그 dispatch 호출 삭제(navigation은 유지)
-- `StateSynced`, `CompareAndSetTagEditState`의 KDoc
+- `StateSynced`, `CompareAndSetTagEditStep`의 KDoc
 - `TagEditStateMachineTest`, `HomeReduceKtTest`의 테스트를 먼저 작성
 
 ### 제외
@@ -39,7 +39,7 @@
 | FR-2 | 참조하는 태그가 모두 목록에 있으면 `tagEditState`를 바꾸지 않는다. 비교는 태그 id로 한다. | Body (Needs, Out of scope) |
 | FR-3 | `Loading`에서 `StateSynced`를 받으면 지금처럼 `tagEditState = None`인 `Success`가 된다. | 기존 동작 |
 | FR-4 | `HomeAction.TodayCategoryClicked`, `TimetableCategoryClicked`, `AllCategoryClicked`와 `HomeScreen`의 dispatch 호출을 지운다. 각 category 클릭은 지금처럼 navigation callback만 호출한다. | Body (Needs) |
-| FR-5 | `StateSynced`와 `CompareAndSetTagEditState`의 KDoc에 bootstrap이나 reducer만 dispatch하고 UI 코드는 dispatch하지 않는다고 적는다. 타입 구조는 바꾸지 않는다. | Body (Needs) |
+| FR-5 | `StateSynced`와 `CompareAndSetTagEditStep`의 KDoc에 bootstrap이나 reducer만 dispatch하고 UI 코드는 dispatch하지 않는다고 적는다. 타입 구조는 바꾸지 않는다. | Body (Needs) |
 
 ## 비기능 요구사항
 | ID | 요구사항 | 출처 |
@@ -81,3 +81,4 @@
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-22 | 초안 작성 | Body |
+| 2026-12-27 | #1006에서 이름이 바뀐 `CompareAndSetTagEditStep`으로 표기를 맞췄다 | feature/issue1006 동기화 |
