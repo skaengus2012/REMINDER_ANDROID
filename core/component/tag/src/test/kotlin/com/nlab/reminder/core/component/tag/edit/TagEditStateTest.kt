@@ -11,8 +11,8 @@ import org.junit.Test
 class TagEditStateTest {
     @Test
     fun `Given different states, When transition, Then return target with next revision of the source`() {
-        val current = genRenameState().copy(revision = Revision(value = 10))
-        val expectedRevision = Revision(value = 11)
+        val current = genRenameState().copy(revision = Revision.initial().next())
+        val expectedRevision = current.revision.next()
         val selection = genAwaitTaskSelectionState()
         val rename = genRenameState()
         val merge = genMergeState()
@@ -31,9 +31,9 @@ class TagEditStateTest {
 
     @Test
     fun `Given any state, When transition to none, Then return none with the initial revision`() {
-        val actual = genDeleteState().copy(revision = Revision(value = 10)).transitionTo(TagEditState.None)
+        val actual = genDeleteState().copy(revision = Revision.initial().next()).transitionTo(TagEditState.None)
         assertThat(actual, equalTo(TagEditState.None))
-        assertThat(actual.revision, equalTo(Revision()))
+        assertThat(actual.revision, equalTo(Revision.initial()))
     }
 
     @Test

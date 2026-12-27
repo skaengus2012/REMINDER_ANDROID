@@ -111,3 +111,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Replaced `TagEditTaskResult` with `TagEditTaskEvent`, which separates the transition command from the finish | PR #1012 review |
 | 2026-12-27 | Flattened `Finished` into a data class with a `Result` | PR #1012 review |
 | 2026-12-27 | Moved `revision` to `TagEditState` and advance it on every transition, which replaces `rollback()` | PR #1012 review |
+| 2026-12-27 | Made the `Revision` constructor private and added the `Revision.initial()` factory | PR #1012 review |

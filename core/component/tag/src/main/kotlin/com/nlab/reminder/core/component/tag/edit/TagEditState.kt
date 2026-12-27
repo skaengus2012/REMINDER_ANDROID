@@ -46,14 +46,14 @@ sealed class TagEditState private constructor() {
      */
     @ExcludeFromGeneratedTestReport
     data object None : TagEditState() {
-        override val revision: Revision = Revision()
+        override val revision: Revision = Revision.initial()
         override fun withRevision(revision: Revision): TagEditState = this
     }
 
     @ExcludeFromGeneratedTestReport
     data class AwaitTaskSelection(
         val tag: Tag,
-        override val revision: Revision = Revision(),
+        override val revision: Revision = Revision.initial(),
     ) : TagEditState(), Processable {
         override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
     }
@@ -64,7 +64,7 @@ sealed class TagEditState private constructor() {
         val usageCount: NonNegativeInt,
         val renameText: String,
         val shouldUserInputReady: Boolean,
-        override val revision: Revision = Revision(),
+        override val revision: Revision = Revision.initial(),
     ) : TagEditState(), Processable {
         override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
     }
@@ -74,7 +74,7 @@ sealed class TagEditState private constructor() {
         val from: Tag,
         val fromUsageCount: NonNegativeInt,
         val to: Tag,
-        override val revision: Revision = Revision(),
+        override val revision: Revision = Revision.initial(),
     ) : TagEditState(), Processable {
         override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
     }
@@ -83,7 +83,7 @@ sealed class TagEditState private constructor() {
     data class Delete(
         val tag: Tag,
         val usageCount: NonNegativeInt,
-        override val revision: Revision = Revision(),
+        override val revision: Revision = Revision.initial(),
     ) : TagEditState(), Processable {
         override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
     }
@@ -115,7 +115,7 @@ sealed class TagEditState private constructor() {
         companion object {
             operator fun <T> invoke(
                 state: T,
-                revision: Revision = Revision(),
+                revision: Revision = Revision.initial(),
             ): Processing where T : TagEditState, T : Processable = Processing(state, revision)
         }
     }

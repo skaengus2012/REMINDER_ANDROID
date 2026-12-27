@@ -17,11 +17,15 @@
 package com.nlab.reminder.core.component.tag.edit
 
 /**
- * Distinguishes states which are otherwise equal. Use [next] to get a different one.
+ * Distinguishes states which are otherwise equal. Starts from [initial], and [next] is the only way to get another one.
  *
  * @author Doohyun
  */
 @JvmInline
-value class Revision(private val value: Long = Long.MIN_VALUE) {
+value class Revision private constructor(private val value: Long) {
     fun next(): Revision = Revision(value + 1)
+
+    companion object {
+        fun initial(): Revision = Revision(Long.MIN_VALUE)
+    }
 }
