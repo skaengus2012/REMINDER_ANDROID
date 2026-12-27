@@ -23,6 +23,7 @@ import io.github.openflocon.flocon.network.core.FloconNetwork
 import io.github.openflocon.flocon.plugins.dashboard.FloconDashboard
 import io.github.openflocon.flocon.startFlocon
 import io.github.openflocon.flocon.tables.FloconTable
+import io.github.openflocon.flocon.timeline.FloconTimeline
 
 /**
  * @author Doohyun
@@ -33,6 +34,7 @@ class FloconInitializer : Initializer<Unit> {
             install(FloconNetwork)
             install(FloconDashboard)
             install(FloconTable)
+            install(FloconTimeline)
         }
     }
 
