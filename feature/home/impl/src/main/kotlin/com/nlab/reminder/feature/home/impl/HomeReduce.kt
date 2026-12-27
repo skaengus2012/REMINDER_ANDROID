@@ -27,6 +27,7 @@ import com.nlab.statekit.reduce.Reduce
 import com.nlab.reminder.feature.home.impl.HomeAction.*
 import com.nlab.reminder.feature.home.impl.HomeUiState.*
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
 
 internal typealias HomeReduce = Reduce<HomeAction, HomeUiState>
 
@@ -132,18 +133,19 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
 
 private fun Flow<TagEditTaskEvent>.mapOrThrowCompareAndSetTagEditStep(
     userMessageFactory: UserMessageFactory
-): Flow<CompareAndSetTagEditStep> = mapNotNull { event ->
-    when (event) {
-        is TagEditTaskEvent.ApplyTransition -> {
+): Flow<CompareAndSetTagEditStep> = this
+    .onEach { event ->
+        if (event is TagEditTaskEvent.Finished) {
+            event.result.getOrThrowMessage { userMessageFactory.createExceptionSource() }
+        }
+    }
+    .mapNotNull { event ->
+        if (event is TagEditTaskEvent.ApplyTransition) {
             CompareAndSetTagEditStep(
                 expectedStep = event.transition.previous,
                 newStep = event.transition.updated
             )
-        }
-
-        is TagEditTaskEvent.Finished -> {
-            event.result.getOrThrowMessage { userMessageFactory.createExceptionSource() }
+        } else {
             null
         }
     }
-}
