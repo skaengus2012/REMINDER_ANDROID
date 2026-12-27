@@ -22,7 +22,7 @@ class TagEditTaskKtTest {
     @Test
     fun `Given await task selection, When create task with rename, Then return not changed task`() = runTest {
         val expectedState = genAwaitTaskSelectionState()
-        val actualTask = TagEditTask<TagEditState.Rename>(expectedState) { error("That should not be called") }
+        val actualTask = TagEditTask<TagEditState.Rename>(expectedState) { _, _ -> error("That should not be called") }
 
         assertThat(actualTask.current, sameInstance(expectedState))
         assertThat(actualTask.next, equalTo(expectedState))
@@ -32,11 +32,12 @@ class TagEditTaskKtTest {
     @Test
     fun `Given rename task selection, When create task with rename, Then return matching state`() = runTest {
         val inputState = genRenameState()
-        val expectedAfterProcessState = TagEditState.None
-        val actualTask = TagEditTask<TagEditState.Rename>(inputState) {
-            Result.success(expectedAfterProcessState)
+        val expectedProcessing = TagEditState.Processing(inputState, revision = inputState.revision.next())
+        val expectedAfterProcessState = inputState.copy(revision = expectedProcessing.revision.next())
+        val actualTask = TagEditTask<TagEditState.Rename>(inputState) { state, revision ->
+            Result.success(state.copy(revision = revision))
         }
-        assertThat(actualTask.next, equalTo(TagEditState.Processing(inputState)))
+        assertThat(actualTask.next, equalTo(expectedProcessing))
         assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedAfterProcessState)))
     }
 }

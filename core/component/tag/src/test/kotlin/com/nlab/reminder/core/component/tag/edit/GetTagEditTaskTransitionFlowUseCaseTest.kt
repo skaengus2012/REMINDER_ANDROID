@@ -35,19 +35,14 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     fun `Given task with next, When invoke, Then emit next and success`() = runTest {
         // given
         val current = genAwaitTaskSelectionState()
-        val next = TagEditState.Processing(current)
+        val next = TagEditState.Processing(current, revision = current.revision.next())
         val task = TagEditTask(
             current = current,
             next = next,
             processAndGet = { Result.success(next) }
         )
         val expectedEvents = listOf(
-            TagEditTaskEvent.ApplyTransition(
-                TagEditStateTransition(
-                    previous = current,
-                    updated = TagEditState.Processing(current, revision = current.revision.next())
-                )
-            ),
+            TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
             TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
@@ -65,26 +60,16 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     fun `Given task with next and updated, When invoke, Then emit next, updated and success`() = runTest {
         // given
         val current = genAwaitTaskSelectionState()
+        val next = TagEditState.Processing(current, revision = current.revision.next())
         val updated = genDeleteState()
         val task = TagEditTask(
             current = current,
-            next = TagEditState.Processing(current),
+            next = next,
             processAndGet = { Result.success(updated) }
         )
-        val expectedNext = TagEditState.Processing(current, revision = current.revision.next())
         val expectedEvents = listOf(
-            TagEditTaskEvent.ApplyTransition(
-                TagEditStateTransition(
-                    previous = current,
-                    updated = expectedNext
-                )
-            ),
-            TagEditTaskEvent.ApplyTransition(
-                TagEditStateTransition(
-                    previous = expectedNext,
-                    updated = updated.copy(revision = expectedNext.revision.next())
-                )
-            ),
+            TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
+            TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = next, updated = updated)),
             TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
@@ -98,20 +83,43 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         assertThat(actualEvents, equalTo(expectedEvents))
     }
 
-    /**
-     * Changed: emits next, the rollback to current with a new revision, then the failure.
-     * Not changed: emits the failure only.
-     */
     @Test
-    fun `Given task with failure, When invoke, Then emit rollback before failure only if changed`() = runTest {
-        val current = genDeleteState()
-        fun verify(next: TagEditState, expectedEvents: (cause: Throwable) -> List<TagEditTaskEvent>) {
+    fun `Given not changed task with failure, When invoke, Then emit failure only`() = runTest {
+        // given
+        val state = genTagEditState()
+        val throwable = RuntimeException()
+        val task = TagEditTask(
+            current = state,
+            next = state,
+            processAndGet = { Result.failure(throwable) }
+        )
+
+        // when
+        val actualEvents = mutableListOf<TagEditTaskEvent>()
+        backgroundScope.launch(unconfinedTestDispatcher()) {
+            getTagEditTaskTransitionFlow(task).toList(actualEvents)
+        }
+
+        // then
+        assertThat(actualEvents, equalTo(listOf(TagEditTaskEvent.Finished(Result.failure(throwable)))))
+    }
+
+    @Test
+    fun `Given changed task with failure, When invoke, Then emit rollback with next revision before failure`() = runTest {
+        fun <T : TagEditState> verify(current: T, copyWith: T.(Revision) -> TagEditState) {
             // given
             val throwable = RuntimeException()
+            val next = TagEditState.Processing(genRenameState(), revision = current.revision.next())
             val task = TagEditTask(
                 current = current,
                 next = next,
                 processAndGet = { Result.failure(throwable) }
+            )
+            val expectedRestored = current.copyWith(next.revision.next())
+            val expectedEvents = listOf(
+                TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
+                TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = next, updated = expectedRestored)),
+                TagEditTaskEvent.Finished(Result.failure(throwable))
             )
 
             // when
@@ -121,24 +129,16 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
             }
 
             // then
-            assertThat(actualEvents, equalTo(expectedEvents(throwable)))
+            assertThat(actualEvents, equalTo(expectedEvents))
         }
 
-        val expectedNext = TagEditState.Processing(current, revision = current.revision.next())
-        val expectedRestored = current.copy(revision = expectedNext.revision.next())
-        verify(
-            next = TagEditState.Processing(current),
-            expectedEvents = { cause ->
-                listOf(
-                    TagEditTaskEvent.ApplyTransition(TagEditStateTransition(current, expectedNext)),
-                    TagEditTaskEvent.ApplyTransition(TagEditStateTransition(expectedNext, expectedRestored)),
-                    TagEditTaskEvent.Finished(Result.failure(cause))
-                )
-            }
-        )
-        verify(
-            next = current,
-            expectedEvents = { cause -> listOf(TagEditTaskEvent.Finished(Result.failure(cause))) }
-        )
+        verify(TagEditState.None) { this }
+        verify(genAwaitTaskSelectionState()) { copy(revision = it) }
+        verify(genRenameState()) { copy(revision = it) }
+        verify(genMergeState()) { copy(revision = it) }
+        verify(genDeleteState()) { copy(revision = it) }
+        genMergeState().let { merge ->
+            verify(TagEditState.Processing(merge)) { TagEditState.Processing(merge, revision = it) }
+        }
     }
 }

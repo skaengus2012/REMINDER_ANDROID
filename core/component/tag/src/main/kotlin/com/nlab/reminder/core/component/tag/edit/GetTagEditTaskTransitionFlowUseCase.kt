@@ -34,8 +34,7 @@ import javax.inject.Inject
  * - Finally emits [TagEditTaskEvent.Finished] containing the success or the exception. It comes after the rollback so
  *   that collectors which stop on failure still restore the state.
  *
- * Every transition goes through [TagEditState.transitionTo], so its revision moves to the next one. This includes the
- * rollback, which restores `current` with a new revision.
+ * The rollback restores `current` with the revision following `next`. See [TagEditState.revision].
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
  *
@@ -49,21 +48,31 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
      */
     operator fun invoke(task: TagEditTask): Flow<TagEditTaskEvent> = flow {
         val current = task.current
-        val next = current.transitionTo(task.next)
+        val next = task.next
         if (current != next) {
             emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(current, next)))
         }
         val result = task.processAndGet()
             .onSuccess { updated ->
-                if (updated != task.next) {
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, next.transitionTo(updated))))
+                if (updated != next) {
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, updated)))
                 }
             }
             .onFailure {
                 if (current != next) {
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, next.transitionTo(current))))
+                    val restored = current.withRevision(next.revision.next())
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, restored)))
                 }
             }
         emit(TagEditTaskEvent.Finished(result.map { }))
     }
+}
+
+private fun TagEditState.withRevision(revision: Revision): TagEditState = when (this) {
+    is TagEditState.None -> this
+    is TagEditState.AwaitTaskSelection -> copy(revision = revision)
+    is TagEditState.Rename -> copy(revision = revision)
+    is TagEditState.Merge -> copy(revision = revision)
+    is TagEditState.Delete -> copy(revision = revision)
+    is TagEditState.Processing -> copy(revision = revision)
 }

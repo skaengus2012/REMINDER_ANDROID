@@ -52,7 +52,7 @@ class TagEditStateMachineTest {
                     coEvery { getUsageCount(current.tag.id) } returns usageCountResult
                 }
             ).startRename(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
                 assertThat(
                     processAndGet(),
                     equalTo(
@@ -61,7 +61,8 @@ class TagEditStateMachineTest {
                                 tag = current.tag,
                                 usageCount = it,
                                 renameText = current.tag.name.value,
-                                shouldUserInputReady = true
+                                shouldUserInputReady = true,
+                                revision = next.revision.next()
                             )
                         }
                     )
@@ -152,7 +153,8 @@ class TagEditStateMachineTest {
         val expectedState = TagEditState.Merge(
             from = targetTag,
             fromUsageCount = current.usageCount,
-            to = duplicateTag
+            to = duplicateTag,
+            revision = current.revision.next()
         )
 
         val tagEditStateMachine = genTagEditStateMachine()
@@ -183,7 +185,8 @@ class TagEditStateMachineTest {
             next = TagEditState.Merge(
                 from = targetTag,
                 fromUsageCount = current.usageCount,
-                to = duplicateTag
+                to = duplicateTag,
+                revision = current.revision.next()
             )
         )
     }
@@ -204,7 +207,7 @@ class TagEditStateMachineTest {
             genTagEditStateMachine(
                 tagRepository = mockk { coEvery { save(query) } returns saveResult }
             ).tryUpdateName(current, compareTags = emptySet()).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
                 assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None }))
             }
         }
@@ -229,7 +232,7 @@ class TagEditStateMachineTest {
             genTagEditStateMachine(
                 tagRepository = mockk { coEvery { save(query) } returns saveResult }
             ).merge(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
                 assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None }))
             }
         }
@@ -272,12 +275,16 @@ class TagEditStateMachineTest {
                     coEvery { getUsageCount(current.tag.id) } returns usageCountResult
                 }
             ).startDelete(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
                 assertThat(
                     processAndGet(),
                     equalTo(
                         usageCountResult.map {
-                            TagEditState.Delete(tag = current.tag, usageCount = it)
+                            TagEditState.Delete(
+                                tag = current.tag,
+                                usageCount = it,
+                                revision = next.revision.next()
+                            )
                         }
                     )
                 )
@@ -299,7 +306,7 @@ class TagEditStateMachineTest {
             genTagEditStateMachine(
                 tagRepository = mockk { coEvery { delete(current.tag.id) } returns deleteResult }
             ).delete(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
                 assertThat(processAndGet(), equalTo(deleteResult.map { TagEditState.None }))
             }
         }

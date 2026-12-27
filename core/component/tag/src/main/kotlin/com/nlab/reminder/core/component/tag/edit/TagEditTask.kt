@@ -68,9 +68,12 @@ internal fun TagEditTask(current: TagEditState, next: TagEditState): TagEditTask
     )
 }
 
+/**
+ * @param processAndGet receives the current state and the revision for the state it returns.
+ */
 internal inline fun <reified T> TagEditTask(
     current: TagEditState,
-    noinline processAndGet: suspend (T) -> Result<TagEditState>
+    noinline processAndGet: suspend (state: T, revision: Revision) -> Result<TagEditState>
 ): TagEditTask where T : TagEditState, T : Processable = TagEditTask(
     targetClazz = T::class,
     current = current,
@@ -80,14 +83,15 @@ internal inline fun <reified T> TagEditTask(
 private fun <T> TagEditTask(
     targetClazz: KClass<T>,
     current: TagEditState,
-    processAndGet: suspend (T) -> Result<TagEditState>
+    processAndGet: suspend (state: T, revision: Revision) -> Result<TagEditState>
 ): TagEditTask where T : TagEditState, T : Processable {
     val currentAsTarget = targetClazz.safeCast(current)
     return if (currentAsTarget == null) TagEditTask(current) else {
+        val processing = TagEditState.Processing(currentAsTarget, revision = current.revision.next())
         TagEditTask(
             current = current,
-            next = TagEditState.Processing(currentAsTarget),
-            processAndGet = { processAndGet(currentAsTarget) }
+            next = processing,
+            processAndGet = { processAndGet(currentAsTarget, processing.revision.next()) }
         )
     }
 }

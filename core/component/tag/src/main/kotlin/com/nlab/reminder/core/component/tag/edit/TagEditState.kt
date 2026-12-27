@@ -25,21 +25,13 @@ import com.nlab.reminder.core.kotlin.NonNegativeInt
  */
 sealed class TagEditState private constructor() {
     /**
-     * Moves to the next one on every [transitionTo], so a state which comes back after a failure differs from the one
-     * before it. The UI relies on this to show a new delete sheet, even if it never observed [Processing] in between.
+     * Whoever makes a transition gives the next one of the previous state, so a state which comes back after a failure
+     * differs from the one before it. The UI relies on this to show a new delete sheet, even if it never observed
+     * [Processing] in between.
      *
      * Updates within the same step, such as typing a name, keep it.
      */
     abstract val revision: Revision
-
-    protected abstract fun withRevision(revision: Revision): TagEditState
-
-    /**
-     * Returns [next] with the revision following this state, or this state if [next] is equal to it.
-     */
-    internal fun transitionTo(next: TagEditState): TagEditState =
-        if (this == next) this
-        else next.withRevision(revision.next())
 
     /**
      * No editing is in progress. The revision starts over from here.
@@ -47,16 +39,13 @@ sealed class TagEditState private constructor() {
     @ExcludeFromGeneratedTestReport
     data object None : TagEditState() {
         override val revision: Revision = Revision.initial()
-        override fun withRevision(revision: Revision): TagEditState = this
     }
 
     @ExcludeFromGeneratedTestReport
     data class AwaitTaskSelection(
         val tag: Tag,
         override val revision: Revision = Revision.initial(),
-    ) : TagEditState(), Processable {
-        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
-    }
+    ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
     data class Rename(
@@ -65,9 +54,7 @@ sealed class TagEditState private constructor() {
         val renameText: String,
         val shouldUserInputReady: Boolean,
         override val revision: Revision = Revision.initial(),
-    ) : TagEditState(), Processable {
-        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
-    }
+    ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
     data class Merge(
@@ -75,25 +62,21 @@ sealed class TagEditState private constructor() {
         val fromUsageCount: NonNegativeInt,
         val to: Tag,
         override val revision: Revision = Revision.initial(),
-    ) : TagEditState(), Processable {
-        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
-    }
+    ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
     data class Delete(
         val tag: Tag,
         val usageCount: NonNegativeInt,
         override val revision: Revision = Revision.initial(),
-    ) : TagEditState(), Processable {
-        override fun withRevision(revision: Revision): TagEditState = copy(revision = revision)
-    }
+    ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
     class Processing private constructor(
         val state: TagEditState,
         override val revision: Revision,
     ) : TagEditState() {
-        override fun withRevision(revision: Revision): TagEditState = Processing(state, revision)
+        internal fun copy(revision: Revision): Processing = Processing(state, revision)
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true

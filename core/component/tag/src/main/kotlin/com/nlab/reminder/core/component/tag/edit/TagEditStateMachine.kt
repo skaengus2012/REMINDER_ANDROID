@@ -31,18 +31,19 @@ import javax.inject.Inject
 class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepository) {
     fun startEditing(current: TagEditState, tag: Tag): TagEditState = transformIfTypeOf<TagEditState.None>(
         current,
-        transform = { it.transitionTo(TagEditState.AwaitTaskSelection(tag)) }
+        transform = { none -> TagEditState.AwaitTaskSelection(tag, revision = none.revision.next()) }
     )
 
     fun startRename(current: TagEditState): TagEditTask = TagEditTask<TagEditState.AwaitTaskSelection>(
         current,
-        processAndGet = { awaitTaskSelection ->
+        processAndGet = { awaitTaskSelection, revision ->
             tagRepository.getUsageCount(tagId = awaitTaskSelection.tag.id).map { usageCount ->
                 TagEditState.Rename(
                     tag = awaitTaskSelection.tag,
                     usageCount = usageCount,
                     renameText = awaitTaskSelection.tag.name.value,
-                    shouldUserInputReady = true
+                    shouldUserInputReady = true,
+                    revision = revision
                 )
             }
         }
@@ -63,6 +64,7 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
 
         val newName = current.renameText.tryToNonBlankStringOrNull()?.trim()
             ?: return TagEditTask(current = current, next = TagEditState.None)
+        val nextRevision = current.revision.next()
         val sameNameTags = compareTags.filter { it.name == newName }
         if (sameNameTags.isNotEmpty()) {
             return TagEditTask(
@@ -71,14 +73,15 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
                 else TagEditState.Merge(
                     from = current.tag,
                     fromUsageCount = current.usageCount,
-                    to = sameNameTags.first()
+                    to = sameNameTags.first(),
+                    revision = nextRevision
                 )
             )
         }
 
         return TagEditTask(
             current = current,
-            next = TagEditState.Processing(current),
+            next = TagEditState.Processing(current, revision = nextRevision),
             processAndGet = {
                 tagRepository
                     .save(SaveTagQuery.Modify(id = current.tag.id, name = newName, shouldMergeIfExists = false))
@@ -89,7 +92,7 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
 
     fun merge(current: TagEditState): TagEditTask = TagEditTask<TagEditState.Merge>(
         current,
-        processAndGet = { merge ->
+        processAndGet = { merge, _ ->
             tagRepository
                 .save(SaveTagQuery.Modify(id = merge.from.id, name = merge.to.name, shouldMergeIfExists = true))
                 .map { TagEditState.None }
@@ -99,24 +102,24 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
     fun cancelMerge(current: TagEditState): TagEditState = transformIfTypeOf<TagEditState.Merge>(
         current,
         transform = { merge ->
-            merge.transitionTo(
-                TagEditState.Rename(
-                    tag = merge.from,
-                    usageCount = merge.fromUsageCount,
-                    renameText = merge.to.name.value,
-                    shouldUserInputReady = true
-                )
+            TagEditState.Rename(
+                tag = merge.from,
+                usageCount = merge.fromUsageCount,
+                renameText = merge.to.name.value,
+                shouldUserInputReady = true,
+                revision = merge.revision.next()
             )
         }
     )
 
     fun startDelete(current: TagEditState): TagEditTask = TagEditTask<TagEditState.AwaitTaskSelection>(
         current,
-        processAndGet = { awaitTaskSelection ->
+        processAndGet = { awaitTaskSelection, revision ->
             tagRepository.getUsageCount(tagId = awaitTaskSelection.tag.id).map { usageCount ->
                 TagEditState.Delete(
                     tag = awaitTaskSelection.tag,
-                    usageCount = usageCount
+                    usageCount = usageCount,
+                    revision = revision
                 )
             }
         }
@@ -124,7 +127,7 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
 
     fun delete(current: TagEditState): TagEditTask = TagEditTask<TagEditState.Delete>(
         current,
-        processAndGet = { delete ->
+        processAndGet = { delete, _ ->
             tagRepository.delete(delete.tag.id).map { TagEditState.None }
         }
     )
