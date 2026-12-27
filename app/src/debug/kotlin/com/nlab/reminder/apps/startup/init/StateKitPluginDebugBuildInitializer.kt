@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * @author Doohyun
@@ -58,10 +59,11 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
 }
 
 private const val FLOCON_TIMELINE_TAG = "StateKit"
+private const val SEND_INTERVAL_MILLIS = 100L
 
 private fun createFloconStateReporter(): StateKitStateReporter {
     // A single thread keeps the order of the reports.
-    val executor = Executors.newSingleThreadExecutor { task ->
+    val executor = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "StateKitStateReporter").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY
@@ -69,6 +71,7 @@ private fun createFloconStateReporter(): StateKitStateReporter {
     }
     val reporter = StateKitStateReporter(
         executor = executor,
+        delayedExecutor = { task -> executor.schedule(task, SEND_INTERVAL_MILLIS, TimeUnit.MILLISECONDS) },
         log = { value, params ->
             Flocon.timelinePlugin.log(
                 tag = FLOCON_TIMELINE_TAG,

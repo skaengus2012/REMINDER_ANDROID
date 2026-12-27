@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit
  */
 class StateKitStateReporterTest {
     private val events = mutableListOf<Event>()
+    private val delayedTasks = ArrayDeque<Runnable>()
     private var now = 0L
     private val reporter = createReporter()
 
@@ -176,6 +177,7 @@ class StateKitStateReporterTest {
 
         now = 100
         reporter.onConnectionChanged(true)
+        runDelayedTasks()
 
         assertThat(
             events.map { it.value.substringBefore(':') to it.params["occurredAt"] },
@@ -196,6 +198,7 @@ class StateKitStateReporterTest {
         }
 
         reporter.onConnectionChanged(true)
+        runDelayedTasks()
 
         assertThat(events.map { it.params["after"] }, equalTo((1..10).map { formatState(PlainState(it)) }))
     }
@@ -210,11 +213,111 @@ class StateKitStateReporterTest {
         assertThat(events.size, equalTo(1))
     }
 
+    @Test
+    fun `Given pending events, When connected, Then one event is sent per step`() {
+        val reporter = createReporterWithPendingEvents(count = 3)
+
+        reporter.onConnectionChanged(true)
+        assertThat(sentValues(), equalTo(listOf(1)))
+
+        runDelayedTask()
+        assertThat(sentValues(), equalTo(listOf(1, 2)))
+
+        runDelayedTask()
+        assertThat(sentValues(), equalTo(listOf(1, 2, 3)))
+        assertThat(delayedTasks.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given flushing, When reported, Then it is sent after pending events`() {
+        val reporter = createReporterWithPendingEvents(count = 2)
+        reporter.onConnectionChanged(true)
+
+        reporter.report(3)
+        assertThat(sentValues(), equalTo(listOf(1)))
+
+        runDelayedTasks()
+        assertThat(sentValues(), equalTo(listOf(1, 2, 3)))
+    }
+
+    @Test
+    fun `Given flushing, When reported over 10 events, Then nothing is dropped`() {
+        val reporter = createReporterWithPendingEvents(count = 10)
+        reporter.onConnectionChanged(true)
+
+        (11..25).forEach { reporter.report(it) }
+        runDelayedTasks()
+
+        assertThat(sentValues(), equalTo((1..25).toList()))
+    }
+
+    @Test
+    fun `Given flushing, When connection lost, Then sending stops and the last 10 events are kept`() {
+        val reporter = createReporterWithPendingEvents(count = 10)
+        reporter.onConnectionChanged(true)
+        (11..15).forEach { reporter.report(it) }
+
+        reporter.onConnectionChanged(false)
+        runDelayedTasks()
+        assertThat(sentValues(), equalTo(listOf(1)))
+
+        reporter.onConnectionChanged(true)
+        runDelayedTasks()
+        assertThat(sentValues(), equalTo(listOf(1) + (6..15)))
+    }
+
+    @Test
+    fun `Given scheduled step, When reconnected, Then only one flow sends`() {
+        val reporter = createReporterWithPendingEvents(count = 3)
+        reporter.onConnectionChanged(true)
+
+        reporter.onConnectionChanged(false)
+        reporter.onConnectionChanged(true)
+
+        assertThat(sentValues(), equalTo(listOf(1)))
+        assertThat(delayedTasks.size, equalTo(1))
+        runDelayedTasks()
+        assertThat(sentValues(), equalTo(listOf(1, 2, 3)))
+    }
+
+    @Test
+    fun `Given flushed all, When reported, Then it is sent immediately`() {
+        val reporter = createReporterWithPendingEvents(count = 2)
+        reporter.onConnectionChanged(true)
+        runDelayedTasks()
+
+        reporter.report(3)
+
+        assertThat(sentValues(), equalTo(listOf(1, 2, 3)))
+        assertThat(delayedTasks.size, equalTo(0))
+    }
+
+    private fun createReporterWithPendingEvents(count: Int) = createReporter(connected = false).apply {
+        (1..count).forEach { report(it) }
+    }
+
+    private fun StateKitStateReporter.report(value: Int) {
+        onActionProcessed(Mode.On, PlainState(value), PlainState(value), stateVersion = 0)
+    }
+
+    private fun sentValues(): List<Int> = events.map {
+        it.params.getValue("after").substringAfter("value=").toInt()
+    }
+
+    private fun runDelayedTask() {
+        delayedTasks.removeFirst().run()
+    }
+
+    private fun runDelayedTasks() {
+        while (delayedTasks.isNotEmpty()) runDelayedTask()
+    }
+
     private fun createReporter(
         executor: Executor = Executor { it.run() },
         connected: Boolean = true
     ) = StateKitStateReporter(
         executor = executor,
+        delayedExecutor = { delayedTasks += it },
         log = { value, params -> events += Event(value, params) },
         zoneId = ZoneOffset.UTC,
         currentTimeMillis = { now }

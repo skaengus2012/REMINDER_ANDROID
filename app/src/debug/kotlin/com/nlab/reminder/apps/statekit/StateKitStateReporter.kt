@@ -29,9 +29,10 @@ private const val PENDING_EVENT_MAX_COUNT = 10
  * Reports the creation of stores and the processed actions as events.
  *
  * Formatting a state costs as much as its size, so it runs on [executor] instead of the thread of the caller,
- * and only while connected. Until then only references are kept: the last [PENDING_EVENT_MAX_COUNT] events,
- * which are sent in order once connected.
- * [executor] must run tasks one at a time in the order they were submitted.
+ * and only while connected. While disconnected only references are kept: the last [PENDING_EVENT_MAX_COUNT] events.
+ * Once connected they are sent in order, one per step, so that they do not fill up the send queue at once.
+ * [executor] must run tasks one at a time in the order they were submitted, and [delayedExecutor] must run
+ * a task after a short delay on the same thread as [executor].
  *
  * States and actions are formatted later, so they must be immutable.
  *
@@ -39,6 +40,7 @@ private const val PENDING_EVENT_MAX_COUNT = 10
  */
 internal class StateKitStateReporter(
     private val executor: Executor,
+    private val delayedExecutor: Executor,
     private val log: (value: String, params: Map<String, String>) -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis
@@ -48,9 +50,13 @@ internal class StateKitStateReporter(
     private var lastStateText: StateText? = null
     private var isConnected = false
 
+    // Whether the next step of sending is scheduled.
+    private var isFlushing = false
+
     fun onConnectionChanged(connected: Boolean) = executor.execute {
         isConnected = connected
-        if (connected) sendPendingEvents()
+        if (!connected) dropOldEvents()
+        else if (!isFlushing) sendNextEvent()
     }
 
     override fun onStoreCreated(initState: Any) {
@@ -73,13 +79,22 @@ internal class StateKitStateReporter(
 
     private fun report(event: PendingEvent) {
         pendingEvents += event
-        if (isConnected) sendPendingEvents()
-        else if (pendingEvents.size > PENDING_EVENT_MAX_COUNT) pendingEvents.removeFirst()
+        if (!isConnected) dropOldEvents()
+        else if (!isFlushing) sendNextEvent()
     }
 
-    private fun sendPendingEvents() {
-        while (pendingEvents.isNotEmpty()) {
-            send(pendingEvents.removeFirst())
+    private fun dropOldEvents() {
+        while (pendingEvents.size > PENDING_EVENT_MAX_COUNT) pendingEvents.removeFirst()
+    }
+
+    private fun sendNextEvent() {
+        isFlushing = false
+        if (!isConnected) return
+
+        pendingEvents.removeFirstOrNull()?.let { send(it) }
+        if (pendingEvents.isNotEmpty()) {
+            isFlushing = true
+            delayedExecutor.execute { sendNextEvent() }
         }
     }
 
