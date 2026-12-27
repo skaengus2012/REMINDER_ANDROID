@@ -18,27 +18,20 @@ package com.nlab.reminder.apps.startup.init
 
 import android.content.Context
 import androidx.startup.Initializer
-import com.nlab.reminder.apps.statekit.StateHistory
 import com.nlab.reminder.apps.statekit.StateKitStateReporter
 import com.nlab.statekit.foundation.plugins.GlobalEffect
 import com.nlab.statekit.foundation.plugins.StateKitPlugin
 import io.github.openflocon.flocon.Flocon
 import io.github.openflocon.flocon.FloconConnectionState
 import io.github.openflocon.flocon.connectionState
-import io.github.openflocon.flocon.plugins.dashboard.dashboardPlugin
-import io.github.openflocon.flocon.plugins.dashboard.dsl.plainText
-import io.github.openflocon.flocon.plugins.dashboard.dsl.registerDashboard
-import io.github.openflocon.flocon.plugins.dashboard.dsl.section
-import io.github.openflocon.flocon.tables.model.TableColumnConfig
-import io.github.openflocon.flocon.tables.model.TableItem
-import io.github.openflocon.flocon.tables.tablePlugin
+import io.github.openflocon.flocon.timeline.model.FloconTimelineLevel
+import io.github.openflocon.flocon.timeline.timelinePlugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
@@ -64,7 +57,7 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
     )
 }
 
-private const val FLOCON_STATE_KEY = "StateKit"
+private const val FLOCON_TIMELINE_TAG = "StateKit"
 
 private fun createFloconStateReporter(): StateKitStateReporter {
     // A single thread keeps the order of the reports.
@@ -76,14 +69,14 @@ private fun createFloconStateReporter(): StateKitStateReporter {
     }
     val reporter = StateKitStateReporter(
         executor = executor,
-        showDashboard = { sections ->
-            Flocon.dashboardPlugin.registerDashboard(id = FLOCON_STATE_KEY) {
-                sections.forEach { (store, state) ->
-                    section(name = store) { plainText(label = "state", value = state) }
-                }
-            }
-        },
-        addHistory = { history -> Flocon.tablePlugin.registerItems(listOf(history.toTableItem())) }
+        log = { value, params ->
+            Flocon.timelinePlugin.log(
+                tag = FLOCON_TIMELINE_TAG,
+                value = value,
+                params = params,
+                level = FloconTimelineLevel.Debug
+            )
+        }
     )
     CoroutineScope(executor.asCoroutineDispatcher()).launch {
         Flocon.connectionState
@@ -93,16 +86,3 @@ private fun createFloconStateReporter(): StateKitStateReporter {
     }
     return reporter
 }
-
-// The table DSL uses the time of sending, but a history can be sent long after it occurred.
-private fun StateHistory.toTableItem() = TableItem(
-    id = UUID.randomUUID().toString(),
-    name = FLOCON_STATE_KEY,
-    createdAt = occurredAt,
-    columns = listOf(
-        TableColumnConfig(columnName = "store", value = store),
-        TableColumnConfig(columnName = "action", value = action),
-        TableColumnConfig(columnName = "before", value = before),
-        TableColumnConfig(columnName = "after", value = after)
-    )
-)

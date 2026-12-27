@@ -17,59 +17,53 @@
 package com.nlab.reminder.apps.statekit
 
 import com.nlab.statekit.foundation.plugins.GlobalStateObserver
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.Executor
 
-private const val PENDING_HISTORY_MAX_COUNT = 100
+private const val PENDING_EVENT_MAX_COUNT = 10
 
 /**
- * Keeps the latest state of each store, and reports the current states and the history of actions.
+ * Reports the creation of stores and the processed actions as events.
  *
  * Formatting a state costs as much as its size, so it runs on [executor] instead of the thread of the caller,
- * and only while connected. Until then only references are kept: the latest states and the last
- * [PENDING_HISTORY_MAX_COUNT] histories, which are reported once connected.
+ * and only while connected. Until then only references are kept: the last [PENDING_EVENT_MAX_COUNT] events,
+ * which are sent in order once connected.
  * [executor] must run tasks one at a time in the order they were submitted.
+ *
+ * States and actions are formatted later, so they must be immutable.
  *
  * @author Doohyun
  */
 internal class StateKitStateReporter(
     private val executor: Executor,
-    private val showDashboard: (sections: Map<String, String>) -> Unit,
-    private val addHistory: (StateHistory) -> Unit,
+    private val log: (value: String, params: Map<String, String>) -> Unit,
+    zoneId: ZoneId = ZoneId.systemDefault(),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis
 ) : GlobalStateObserver {
-    private val currentStates = linkedMapOf<String, StateText>()
-    private val stateVersions = mutableMapOf<String, Long>()
-    private val pendingHistories = ArrayDeque<PendingHistory>()
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS", Locale.ROOT).withZone(zoneId)
+    private val pendingEvents = ArrayDeque<PendingEvent>()
     private var lastStateText: StateText? = null
     private var isConnected = false
 
     fun onConnectionChanged(connected: Boolean) = executor.execute {
         isConnected = connected
-        if (connected) {
-            if (currentStates.isNotEmpty()) sendDashboard()
-            sendPendingHistories()
-        }
+        if (connected) sendPendingEvents()
     }
 
-    override fun onStoreCreated(initState: Any) = executor.execute {
-        updateCurrentState(store = stateDisplayName(initState), state = stateTextOf(initState))
+    override fun onStoreCreated(initState: Any) {
+        val occurredAt = currentTimeMillis()
+        executor.execute {
+            report(PendingEvent.StoreCreated(stateTextOf(initState), occurredAt))
+        }
     }
 
     override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) {
         val occurredAt = currentTimeMillis()
         executor.execute {
-            val store = stateDisplayName(after)
-            val beforeText = stateTextOf(before)
-            val afterText = stateTextOf(after)
-            // Calls can arrive out of order, so an older state must not replace a newer one.
-            if (store !in currentStates || stateVersion > (stateVersions[store] ?: 0)) {
-                stateVersions[store] = stateVersion
-                updateCurrentState(store, afterText)
-            }
-
-            pendingHistories += PendingHistory(store, action, beforeText, afterText, occurredAt)
-            if (isConnected) sendPendingHistories()
-            else if (pendingHistories.size > PENDING_HISTORY_MAX_COUNT) pendingHistories.removeFirst()
+            report(PendingEvent.ActionProcessed(action, stateTextOf(before), stateTextOf(after), occurredAt))
         }
     }
 
@@ -77,46 +71,58 @@ internal class StateKitStateReporter(
     private fun stateTextOf(state: Any): StateText =
         lastStateText?.takeIf { it.state === state } ?: StateText(state).also { lastStateText = it }
 
-    private fun updateCurrentState(store: String, state: StateText) {
-        currentStates[store] = state
-        if (isConnected) sendDashboard()
+    private fun report(event: PendingEvent) {
+        pendingEvents += event
+        if (isConnected) sendPendingEvents()
+        else if (pendingEvents.size > PENDING_EVENT_MAX_COUNT) pendingEvents.removeFirst()
     }
 
-    private fun sendDashboard() {
-        showDashboard(currentStates.mapValues { (_, state) -> state.text })
+    private fun sendPendingEvents() {
+        while (pendingEvents.isNotEmpty()) {
+            send(pendingEvents.removeFirst())
+        }
     }
 
-    private fun sendPendingHistories() {
-        while (pendingHistories.isNotEmpty()) {
-            val history = pendingHistories.removeFirst()
-            addHistory(
-                StateHistory(
-                    store = history.store,
-                    action = formatState(history.action),
-                    before = history.before.text,
-                    after = history.after.text,
-                    occurredAt = history.occurredAt
+    private fun send(event: PendingEvent) = when (event) {
+        is PendingEvent.StoreCreated -> {
+            val store = stateDisplayName(event.state.state)
+            log(
+                "created: $store, current: ${event.state.state::class.qualifiedName}",
+                mapOf(
+                    "store" to store,
+                    "state" to event.state.text,
+                    "occurredAt" to event.occurredAt.asTime()
+                )
+            )
+        }
+
+        is PendingEvent.ActionProcessed -> {
+            val actionName = event.action::class.qualifiedName
+            val currentName = event.before.state::class.qualifiedName
+            log(
+                "action: $actionName, current: $currentName",
+                mapOf(
+                    "store" to stateDisplayName(event.after.state),
+                    "action" to formatState(event.action),
+                    "changed" to formatChanged(event.before, event.after),
+                    "before" to event.before.text,
+                    "after" to event.after.text,
+                    "occurredAt" to event.occurredAt.asTime()
                 )
             )
         }
     }
 
-    private class PendingHistory(
-        val store: String,
-        val action: Any,
-        val before: StateText,
-        val after: StateText,
-        val occurredAt: Long
-    )
-}
+    private fun Long.asTime(): String = timeFormatter.format(Instant.ofEpochMilli(this))
 
-/**
- * @param occurredAt Epoch milliseconds when the action was processed, not when the history is sent.
- */
-internal data class StateHistory(
-    val store: String,
-    val action: String,
-    val before: String,
-    val after: String,
-    val occurredAt: Long
-)
+    private sealed interface PendingEvent {
+        class StoreCreated(val state: StateText, val occurredAt: Long) : PendingEvent
+
+        class ActionProcessed(
+            val action: Any,
+            val before: StateText,
+            val after: StateText,
+            val occurredAt: Long
+        ) : PendingEvent
+    }
+}

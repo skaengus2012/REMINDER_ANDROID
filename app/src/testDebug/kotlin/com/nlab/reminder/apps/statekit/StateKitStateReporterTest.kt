@@ -19,6 +19,7 @@ package com.nlab.reminder.apps.statekit
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
+import java.time.ZoneOffset
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -27,78 +28,67 @@ import java.util.concurrent.TimeUnit
  * @author Doohyun
  */
 class StateKitStateReporterTest {
-    private val dashboards = mutableListOf<Map<String, String>>()
-    private val histories = mutableListOf<StateHistory>()
+    private val events = mutableListOf<Event>()
     private var now = 0L
     private val reporter = createReporter()
 
     @Test
-    fun `When store created, Then dashboard shows initial state without history`() {
+    fun `When store created, Then created event has initial state`() {
+        now = 3_723_004
+
         reporter.onStoreCreated(Screen.Loading)
 
-        assertThat(dashboards, equalTo(listOf(mapOf("Screen" to formatState(Screen.Loading)))))
-        assertThat(histories, equalTo(emptyList()))
+        val params = listOf(
+            "store" to "Screen",
+            "state" to formatState(Screen.Loading),
+            "occurredAt" to "01:02:03.004"
+        )
+        assertThat(
+            events,
+            equalTo(listOf(Event("created: Screen, current: ${Screen.Loading::class.qualifiedName}", params.toMap())))
+        )
+        assertThat(events.single().params.toList(), equalTo(params))
     }
 
     @Test
-    fun `Given sealed state changed, When action processed, Then same section shows new class`() {
+    fun `When action processed, Then action event has states and changed fields`() {
+        val before = PlainState(1)
+        val after = PlainState(2)
+
+        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+
+        val params = listOf(
+            "store" to "PlainState",
+            "action" to formatState(Mode.On),
+            "changed" to "value: 1 → 2",
+            "before" to formatState(before),
+            "after" to formatState(after),
+            "occurredAt" to "00:00:00.000"
+        )
+        val value = "action: ${Mode::class.qualifiedName}, current: ${PlainState::class.qualifiedName}"
+        assertThat(events, equalTo(listOf(Event(value, params.toMap()))))
+        assertThat(events.single().params.toList(), equalTo(params))
+    }
+
+    @Test
+    fun `Given state not changed, When action processed, Then event is sent`() {
+        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(1), stateVersion = 0)
+
+        assertThat(events.single().params["changed"], equalTo("(no change)"))
+    }
+
+    @Test
+    fun `Given sealed state changed, When action processed, Then store is root type and classes are shown`() {
         val before = Screen.Loading
         val after = Screen.Success(title = "title", count = 1)
 
-        reporter.onStoreCreated(before)
-        reporter.onActionProcessed(action = Mode.On, before = before, after = after, stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
 
-        assertThat(dashboards.last(), equalTo(mapOf("Screen" to formatState(after))))
-        assertThat(
-            histories,
-            equalTo(
-                listOf(
-                    StateHistory(
-                        store = "Screen",
-                        action = formatState(Mode.On),
-                        before = formatState(before),
-                        after = formatState(after),
-                        occurredAt = 0
-                    )
-                )
-            )
-        )
-    }
-
-    @Test
-    fun `Given multiple stores, When reported, Then dashboard contains every store`() {
-        reporter.onStoreCreated(Screen.Loading)
-        reporter.onStoreCreated(PlainState(1))
-        reporter.onActionProcessed(action = Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
-
-        assertThat(
-            dashboards.last(),
-            equalTo(mapOf("Screen" to formatState(Screen.Loading), "PlainState" to formatState(PlainState(2))))
-        )
-    }
-
-    @Test
-    fun `Given state not changed, When action processed, Then history is added`() {
-        reporter.onActionProcessed(action = Mode.On, before = PlainState(1), after = PlainState(1), stateVersion = 0)
-
-        assertThat(histories.size, equalTo(1))
-    }
-
-    @Test
-    fun `Given older change reported later, When action processed, Then dashboard keeps newer state`() {
-        reporter.onActionProcessed(Mode.On, before = PlainState(2), after = PlainState(3), stateVersion = 2)
-        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
-
-        assertThat(dashboards.last(), equalTo(mapOf("PlainState" to formatState(PlainState(3)))))
-        assertThat(histories.size, equalTo(2))
-    }
-
-    @Test
-    fun `Given unchanged action reported later, When action processed, Then dashboard keeps newer state`() {
-        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
-        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(1), stateVersion = 0)
-
-        assertThat(dashboards.last(), equalTo(mapOf("PlainState" to formatState(PlainState(2)))))
+        val event = events.single()
+        assertThat(event.value.endsWith("current: ${Screen.Loading::class.qualifiedName}"), equalTo(true))
+        assertThat(event.params["store"], equalTo("Screen"))
+        assertThat(event.params["before"], equalTo(formatState(before)))
+        assertThat(event.params["after"], equalTo(formatState(after)))
     }
 
     @Test
@@ -112,11 +102,25 @@ class StateKitStateReporterTest {
         reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
 
         assertThat(before.formatCount + after.formatCount, equalTo(0))
-        assertThat(dashboards.size + histories.size, equalTo(0))
+        assertThat(events.size, equalTo(0))
 
         tasks.forEach { it.run() }
-        assertThat(dashboards.size, equalTo(2))
-        assertThat(histories.size, equalTo(1))
+        assertThat(events.size, equalTo(2))
+    }
+
+    @Test
+    fun `Given executed later, When reported, Then occurred time is the time of the call`() {
+        val tasks = mutableListOf<Runnable>()
+        val reporter = createReporter(executor = { tasks += it })
+
+        now = 1
+        reporter.onStoreCreated(PlainState(1))
+        now = 2
+        reporter.onActionProcessed(Mode.On, PlainState(1), PlainState(2), stateVersion = 1)
+        now = 100
+        tasks.forEach { it.run() }
+
+        assertThat(events.map { it.params["occurredAt"] }, equalTo(listOf("00:00:00.001", "00:00:00.002")))
     }
 
     @Test
@@ -130,11 +134,11 @@ class StateKitStateReporterTest {
 
         assertThat(first.formatCount, equalTo(1))
         assertThat(second.formatCount, equalTo(1))
-        assertThat(histories.size, equalTo(2))
+        assertThat(events.size, equalTo(3))
     }
 
     @Test
-    fun `When reported concurrently, Then every history is added`() {
+    fun `When reported concurrently, Then every event is sent`() {
         val executor = Executors.newSingleThreadExecutor()
         val reporter = createReporter(executor)
         val threads = List(8) {
@@ -147,7 +151,7 @@ class StateKitStateReporterTest {
         executor.shutdown()
 
         assertThat(executor.awaitTermination(10, TimeUnit.SECONDS), equalTo(true))
-        assertThat(histories.size, equalTo(800))
+        assertThat(events.size, equalTo(800))
     }
 
     @Test
@@ -160,64 +164,50 @@ class StateKitStateReporterTest {
         reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
 
         assertThat(before.formatCount + after.formatCount, equalTo(0))
-        assertThat(dashboards.size + histories.size, equalTo(0))
+        assertThat(events.size, equalTo(0))
     }
 
     @Test
-    fun `Given reported while disconnected, When connected, Then latest states and histories are sent once`() {
+    fun `Given reported while disconnected, When connected, Then events are sent once in order`() {
         val reporter = createReporter(connected = false)
-        reporter.onStoreCreated(Screen.Loading)
         reporter.onStoreCreated(PlainState(1))
         now = 10
         reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
-        now = 20
-        reporter.onActionProcessed(Mode.On, before = PlainState(2), after = PlainState(3), stateVersion = 2)
 
         now = 100
         reporter.onConnectionChanged(true)
 
         assertThat(
-            dashboards,
-            equalTo(
-                listOf(mapOf("Screen" to formatState(Screen.Loading), "PlainState" to formatState(PlainState(3))))
-            )
+            events.map { it.value.substringBefore(':') to it.params["occurredAt"] },
+            equalTo(listOf("created" to "00:00:00.000", "action" to "00:00:00.010"))
         )
-        assertThat(histories.map { it.after }, equalTo(listOf(2, 3).map { formatState(PlainState(it)) }))
-        assertThat(histories.map { it.occurredAt }, equalTo(listOf(10L, 20L)))
 
         reporter.onConnectionChanged(false)
         reporter.onConnectionChanged(true)
-        assertThat(histories.size, equalTo(2))
+        assertThat(events.size, equalTo(2))
     }
 
     @Test
-    fun `Given over 100 actions while disconnected, When connected, Then only the last 100 histories are sent`() {
+    fun `Given 11 events while disconnected, When connected, Then the oldest is dropped`() {
         val reporter = createReporter(connected = false)
-        repeat(101) {
+        reporter.onStoreCreated(PlainState(0))
+        repeat(10) {
             reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1), stateVersion = it + 1L)
         }
 
         reporter.onConnectionChanged(true)
 
-        assertThat(histories.map { it.after }, equalTo((2..101).map { formatState(PlainState(it)) }))
+        assertThat(events.map { it.params["after"] }, equalTo((1..10).map { formatState(PlainState(it)) }))
     }
 
     @Test
     fun `Given connection lost, When reported, Then it is sent after reconnected`() {
         reporter.onConnectionChanged(false)
         reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
-        assertThat(dashboards.size + histories.size, equalTo(0))
+        assertThat(events.size, equalTo(0))
 
         reporter.onConnectionChanged(true)
-        assertThat(dashboards, equalTo(listOf(mapOf("PlainState" to formatState(PlainState(2))))))
-        assertThat(histories.size, equalTo(1))
-    }
-
-    @Test
-    fun `Given no store, When connected, Then dashboard is not shown`() {
-        createReporter(connected = false).onConnectionChanged(true)
-
-        assertThat(dashboards.size, equalTo(0))
+        assertThat(events.size, equalTo(1))
     }
 
     private fun createReporter(
@@ -225,11 +215,13 @@ class StateKitStateReporterTest {
         connected: Boolean = true
     ) = StateKitStateReporter(
         executor = executor,
-        showDashboard = { sections -> dashboards += sections },
-        addHistory = { history -> histories += history },
+        log = { value, params -> events += Event(value, params) },
+        zoneId = ZoneOffset.UTC,
         currentTimeMillis = { now }
     ).apply { onConnectionChanged(connected) }
 }
+
+private data class Event(val value: String, val params: Map<String, String>)
 
 private class CountingState {
     var formatCount = 0
