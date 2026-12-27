@@ -30,7 +30,7 @@ class TagEditStateTest {
     fun `When created initially, Then none with initial revision`() {
         val state = TagEditState.initial()
         assertThat(state.step, equalTo(TagEditStep.None))
-        assertThat(state.revision, equalTo(Revision.initial()))
+        assertThat(state.revision, equalTo(Long.MIN_VALUE))
     }
 
     @Test
@@ -39,7 +39,7 @@ class TagEditStateTest {
         val step = genDeleteStep()
         val actualState = state.transition { step }
         assertThat(actualState.step, equalTo(step))
-        assertThat(actualState.revision, equalTo(state.revision.next()))
+        assertThat(actualState.revision, equalTo(state.revision + 1))
     }
 
     @Test

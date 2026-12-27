@@ -27,7 +27,7 @@ import com.nlab.reminder.core.annotation.ExcludeFromGeneratedTestReport
  * @author Doohyun
  */
 data class TagEditState @PublishedApi internal constructor(
-    val revision: Revision,
+    val revision: Long,
     val step: TagEditStep
 ) {
     /**
@@ -37,10 +37,10 @@ data class TagEditState @PublishedApi internal constructor(
     @ExcludeFromGeneratedTestReport
     inline fun transition(block: (TagEditStep) -> TagEditStep): TagEditState {
         val nextStep = block(step)
-        return if (nextStep == step) this else TagEditState(revision.next(), nextStep)
+        return if (nextStep == step) this else TagEditState(revision + 1, nextStep)
     }
 
     companion object {
-        fun initial(): TagEditState = TagEditState(Revision.initial(), TagEditStep.None)
+        fun initial(): TagEditState = TagEditState(revision = Long.MIN_VALUE, step = TagEditStep.None)
     }
 }

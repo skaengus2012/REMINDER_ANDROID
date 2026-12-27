@@ -22,7 +22,7 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`을 함께 감싼다. `TagEditState.transition`은 단계가 실제로 바뀔 때만 `revision`을 올린다. 바뀌지 않으면 같은 상태를 돌려주므로, 처리 중의 long press처럼 무시되는 입력은 상태를 바꾸지 않는다.
+- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`(`Long`, 최솟값에서 시작)을 함께 감싼다. `TagEditState.transition`은 단계가 실제로 바뀔 때만 `revision`을 올린다. 바뀌지 않으면 같은 상태를 돌려주므로, 처리 중의 long press처럼 무시되는 입력은 상태를 바꾸지 않는다.
 - `TagEditStateMachine`, `TagEditTask`, UseCase는 `TagEditStep`만 다루고 `revision`을 모른다. `HomeReduce`가 `transition`으로 결과를 적용한다.
 - 롤백은 `next`에서 `current` 단계로 돌아가는 전이다. 적용되면 `revision`이 올라가므로 복원된 상태는 작업 전과 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
@@ -116,3 +116,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Moved the transition logic out of `TagEditState` | PR #1012 review |
 | 2026-12-27 | Removed the default `revision` and made `None` a data class | PR #1012 review |
 | 2026-12-27 | Split the steps into `TagEditStep` and wrapped them with `revision` in `TagEditState` | PR #1012 review |
+| 2026-12-27 | Replaced the `Revision` value class with `Long` because only `TagEditState` advances it | PR #1012 review |
