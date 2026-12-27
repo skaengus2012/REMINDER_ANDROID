@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/1054
 - Requirements: docs/spec/issue1054/requirements.md
 - Created: 2026-12-26
-- Last Updated: 2026-12-26
+- Last Updated: 2026-12-27
 
 ## 배경 및 목표
 StateKit state는 지금 `reduce.trace` 로그(클래스 이름만 출력)로만 확인할 수 있다. 디버그 빌드에서 Flocon 데스크톱 앱으로 store별 현재 state와 변화 이력을 볼 수 있게 한다.
