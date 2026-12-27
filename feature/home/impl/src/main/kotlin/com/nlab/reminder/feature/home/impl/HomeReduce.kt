@@ -18,8 +18,9 @@ package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStep
-import com.nlab.reminder.core.component.tag.edit.TagEditStepTransition
+import com.nlab.reminder.core.component.tag.edit.TagEditTask
 import com.nlab.statekit.dsl.reduce.DslReduce
+import com.nlab.statekit.dsl.reduce.DslSuspendEffectScope
 import com.nlab.statekit.reduce.Reduce
 import com.nlab.reminder.feature.home.impl.HomeAction.*
 import com.nlab.reminder.feature.home.impl.HomeUiState.*
@@ -65,9 +66,9 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagRenameRequestClicked> {
-            environment.processTagEditTask(
-                task = environment.tagEditStateMachine.startRename(current.tagEditState.step),
-                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            processTagEditTask(
+                environment = environment,
+                task = environment.tagEditStateMachine.startRename(current.tagEditState.step)
             )
         }
         transition<TagRenameInputReady> {
@@ -85,18 +86,18 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagRenameConfirmClicked> {
-            environment.processTagEditTask(
+            processTagEditTask(
+                environment = environment,
                 task = environment.tagEditStateMachine.tryUpdateName(
                     current = current.tagEditState.step,
                     compareTags = current.tags
-                ),
-                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+                )
             )
         }
         suspendEffect<TagReplaceConfirmClicked> {
-            environment.processTagEditTask(
-                task = environment.tagEditStateMachine.merge(current = current.tagEditState.step),
-                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            processTagEditTask(
+                environment = environment,
+                task = environment.tagEditStateMachine.merge(current = current.tagEditState.step)
             )
         }
         transition<TagReplaceCancelClicked> {
@@ -107,15 +108,15 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagDeleteRequestClicked> {
-            environment.processTagEditTask(
-                task = environment.tagEditStateMachine.startDelete(current = current.tagEditState.step),
-                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            processTagEditTask(
+                environment = environment,
+                task = environment.tagEditStateMachine.startDelete(current = current.tagEditState.step)
             )
         }
         suspendEffect<TagDeleteConfirmClicked> {
-            environment.processTagEditTask(
-                task = environment.tagEditStateMachine.delete(current = current.tagEditState.step),
-                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            processTagEditTask(
+                environment = environment,
+                task = environment.tagEditStateMachine.delete(current = current.tagEditState.step)
             )
         }
         transition<TagEditCancelClicked> {
@@ -124,7 +125,16 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
     }
 }
 
-private fun CompareAndSetTagEditStep(transition: TagEditStepTransition) = CompareAndSetTagEditStep(
-    expectedStep = transition.previous,
-    newStep = transition.updated
-)
+private suspend fun DslSuspendEffectScope<HomeAction, *, *>.processTagEditTask(
+    environment: HomeEnvironment,
+    task: TagEditTask
+) {
+    environment.processTagEditTask(task) { transition ->
+        dispatch(
+            CompareAndSetTagEditStep(
+                expectedStep = transition.previous,
+                newStep = transition.updated
+            )
+        )
+    }
+}
