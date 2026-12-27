@@ -112,6 +112,23 @@ class UserMessageResultExtensionsKtTest {
     }
 
     @Test
+    fun `Given success result, When throwMessageIfFailure, Then exception source is not created`() {
+        Result.success(Any()).throwMessageIfFailure { throw AssertionError() }
+    }
+
+    @Test
+    fun `Given failure result, When throwMessageIfFailure, Then throw userMessageException`() {
+        val originThrowable = Throwable()
+        val source = genUserMessageExceptionSource()
+        val expectedUserMessage = UserMessageException(source, originThrowable).userMessage
+        val actual = runAndGetUserMessageException {
+            Result.failure<Any>(originThrowable).throwMessageIfFailure { source }
+        }
+        assertThat(actual.userMessage, equalTo(expectedUserMessage))
+        assertThat(actual.origin, sameInstance(originThrowable))
+    }
+
+    @Test
     fun `Given source, When call errorMessage, Then throw exception that has userMessage and illegalStateException`() {
         val source = genUserMessageExceptionSource()
         val expectedUserMessage = UserMessageException(source, Throwable()).userMessage
