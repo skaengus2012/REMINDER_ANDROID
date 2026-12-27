@@ -18,16 +18,11 @@ package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStep
-import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
-import com.nlab.reminder.core.component.usermessage.UserMessageFactory
-import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
-import com.nlab.reminder.core.kotlinx.coroutines.flow.mapNotNull
+import com.nlab.reminder.core.component.tag.edit.TagEditStepTransition
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
 import com.nlab.reminder.feature.home.impl.HomeAction.*
 import com.nlab.reminder.feature.home.impl.HomeUiState.*
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.onEach
 
 internal typealias HomeReduce = Reduce<HomeAction, HomeUiState>
 
@@ -70,11 +65,10 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagRenameRequestClicked> {
-            environment.tagEditStateMachine
-                .startRename(current.tagEditState.step)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditStep(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.processTagEditTask(
+                task = environment.tagEditStateMachine.startRename(current.tagEditState.step),
+                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            )
         }
         transition<TagRenameInputReady> {
             current.copy(
@@ -91,18 +85,19 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagRenameConfirmClicked> {
-            environment.tagEditStateMachine
-                .tryUpdateName(current = current.tagEditState.step, compareTags = current.tags)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditStep(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.processTagEditTask(
+                task = environment.tagEditStateMachine.tryUpdateName(
+                    current = current.tagEditState.step,
+                    compareTags = current.tags
+                ),
+                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            )
         }
         suspendEffect<TagReplaceConfirmClicked> {
-            environment.tagEditStateMachine
-                .merge(current = current.tagEditState.step)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditStep(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.processTagEditTask(
+                task = environment.tagEditStateMachine.merge(current = current.tagEditState.step),
+                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            )
         }
         transition<TagReplaceCancelClicked> {
             current.copy(
@@ -112,18 +107,16 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagDeleteRequestClicked> {
-            environment.tagEditStateMachine
-                .startDelete(current = current.tagEditState.step)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditStep(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.processTagEditTask(
+                task = environment.tagEditStateMachine.startDelete(current = current.tagEditState.step),
+                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            )
         }
         suspendEffect<TagDeleteConfirmClicked> {
-            environment.tagEditStateMachine
-                .delete(current = current.tagEditState.step)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditStep(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.processTagEditTask(
+                task = environment.tagEditStateMachine.delete(current = current.tagEditState.step),
+                applyTransition = { dispatch(CompareAndSetTagEditStep(it)) }
+            )
         }
         transition<TagEditCancelClicked> {
             current.copy(tagEditState = current.tagEditState.transition { TagEditStep.None })
@@ -131,21 +124,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
     }
 }
 
-private fun Flow<TagEditTaskEvent>.mapOrThrowCompareAndSetTagEditStep(
-    userMessageFactory: UserMessageFactory
-): Flow<CompareAndSetTagEditStep> = this
-    .onEach { event ->
-        if (event is TagEditTaskEvent.Finished) {
-            event.result.getOrThrowMessage { userMessageFactory.createExceptionSource() }
-        }
-    }
-    .mapNotNull { event ->
-        if (event is TagEditTaskEvent.ApplyTransition) {
-            CompareAndSetTagEditStep(
-                expectedStep = event.transition.previous,
-                newStep = event.transition.updated
-            )
-        } else {
-            null
-        }
-    }
+private fun CompareAndSetTagEditStep(transition: TagEditStepTransition) = CompareAndSetTagEditStep(
+    expectedStep = transition.previous,
+    newStep = transition.updated
+)

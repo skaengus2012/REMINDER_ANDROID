@@ -17,6 +17,7 @@
 package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.GetTagEditTaskTransitionFlowUseCase
+import com.nlab.reminder.core.component.tag.edit.ProcessTagEditTaskUseCase
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
 import com.nlab.reminder.core.component.tag.edit.TagEditStep
@@ -27,6 +28,7 @@ import com.nlab.reminder.core.component.tag.edit.genTagEditState
 import com.nlab.reminder.core.component.tag.edit.genTagEditStepExcludeTypeOf
 import com.nlab.reminder.core.component.tag.edit.genTagEditStepTypeOf
 import com.nlab.reminder.core.component.usermessage.UserMessageException
+import com.nlab.reminder.core.component.usermessage.UserMessageExceptionSource
 import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
 import com.nlab.reminder.core.data.model.genTag
 import com.nlab.reminder.core.data.model.genTags
@@ -137,7 +139,7 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { startRename(currentTagEditStep) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
                     previous = currentTagEditStep,
                     updated = nextTagEditStep
@@ -163,13 +165,11 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { startRename(any()) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    throwable = expectedUserMessageException
-                ),
-                userMessageFactory = mockk {
-                    every { createExceptionSource() } returns userMessageExceptionSource
-                }
+                    throwable = expectedUserMessageException,
+                    exceptionSource = userMessageExceptionSource
+                )
             ))
             .test()
             .givenCurrent(genHomeUiStateSuccess())
@@ -228,7 +228,7 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { tryUpdateName(currentTagEditStep, compareTags) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
                     previous = currentTagEditStep,
                     updated = nextTagEditStep
@@ -254,13 +254,11 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { tryUpdateName(any(), any()) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    throwable = expectedUserMessageException
-                ),
-                userMessageFactory = mockk {
-                    every { createExceptionSource() } returns userMessageExceptionSource
-                }
+                    throwable = expectedUserMessageException,
+                    exceptionSource = userMessageExceptionSource
+                )
             ))
             .test()
             .givenCurrent(genHomeUiStateSuccess())
@@ -282,7 +280,7 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { merge(currentTagEditStep) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
                     previous = currentTagEditStep,
                     updated = nextTagEditStep
@@ -308,13 +306,11 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { merge(any()) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    throwable = expectedUserMessageException
-                ),
-                userMessageFactory = mockk {
-                    every { createExceptionSource() } returns userMessageExceptionSource
-                }
+                    throwable = expectedUserMessageException,
+                    exceptionSource = userMessageExceptionSource
+                )
             ))
             .test()
             .givenCurrent(genHomeUiStateSuccess())
@@ -349,7 +345,7 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { startDelete(currentTagEditStep) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
                     previous = currentTagEditStep,
                     updated = nextTagEditStep
@@ -375,13 +371,11 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { startDelete(any()) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    throwable = expectedUserMessageException
-                ),
-                userMessageFactory = mockk {
-                    every { createExceptionSource() } returns userMessageExceptionSource
-                }
+                    throwable = expectedUserMessageException,
+                    exceptionSource = userMessageExceptionSource
+                )
             ))
             .test()
             .givenCurrent(genHomeUiStateSuccess())
@@ -403,7 +397,7 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { delete(currentTagEditStep) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
                     previous = currentTagEditStep,
                     updated = nextTagEditStep
@@ -429,13 +423,11 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { delete(any()) } returns task
                 },
-                getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
+                processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    throwable = expectedUserMessageException
-                ),
-                userMessageFactory = mockk {
-                    every { createExceptionSource() } returns userMessageExceptionSource
-                }
+                    throwable = expectedUserMessageException,
+                    exceptionSource = userMessageExceptionSource
+                )
             ))
             .test()
             .givenCurrent(genHomeUiStateSuccess())
@@ -463,10 +455,12 @@ class HomeReduceKtTest {
                 tagEditStateMachine = TagEditStateMachine(
                     tagRepository = mockk { coEvery { delete(any()) } returns Result.failure(Throwable()) }
                 ),
-                getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
-                userMessageFactory = mockk {
-                    every { createExceptionSource() } returns genUserMessageExceptionSource()
-                }
+                processTagEditTask = ProcessTagEditTaskUseCase(
+                    getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
+                    userMessageFactory = mockk {
+                        every { createExceptionSource() } returns genUserMessageExceptionSource()
+                    }
+                )
             )
         )
             .test()
@@ -515,25 +509,34 @@ private fun genCurrentAndNextTagEditStep(): Pair<TagEditStep, TagEditStep> {
     return currentTagEditStep to nextTagEditStep
 }
 
-private fun genGetTagEditTaskTransitionFlowUseCase(
+private fun genProcessTagEditTaskUseCase(
     task: TagEditTask,
     previous: TagEditStep,
     updated: TagEditStep
-): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(
-        TagEditTaskEvent.ApplyTransition(
-            TagEditStepTransition(previous, updated)
-        ),
-        TagEditTaskEvent.Finished(Result.success(Unit))
-    )
-}
+): ProcessTagEditTaskUseCase = ProcessTagEditTaskUseCase(
+    getTagEditTaskTransitionFlow = mockk {
+        every { this@mockk(task) } returns flowOf(
+            TagEditTaskEvent.ApplyTransition(
+                TagEditStepTransition(previous, updated)
+            ),
+            TagEditTaskEvent.Finished(Result.success(Unit))
+        )
+    },
+    userMessageFactory = mockk()
+)
 
-private fun genGetTagEditTaskTransitionFlowUseCase(
+private fun genProcessTagEditTaskUseCase(
     task: TagEditTask,
-    throwable: Throwable
-): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
-}
+    throwable: Throwable,
+    exceptionSource: UserMessageExceptionSource
+): ProcessTagEditTaskUseCase = ProcessTagEditTaskUseCase(
+    getTagEditTaskTransitionFlow = mockk {
+        every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
+    },
+    userMessageFactory = mockk {
+        every { createExceptionSource() } returns exceptionSource
+    }
+)
 
 private fun assertUserMessageException(
     actualTraces: List<LaunchedTrace<*, *, *, *>>,

@@ -27,7 +27,8 @@
 - 롤백은 `next`에서 `current` 단계로 돌아가는 전이다. 적용되면 `revision`이 올라가므로 복원된 상태는 작업 전과 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
 - UseCase는 `TagEditTaskEvent`(sealed)를 내보낸다. `ApplyTransition`은 상태 전이 명령, `Finished`는 작업 종료(`result: Result<Unit>`)이며 항상 마지막에 한 번 나온다. 실패하면 `current != next`일 때 롤백 `ApplyTransition`을 먼저, 이어서 실패한 `Finished`를 emit한다.
-- `HomeReduce`는 `ApplyTransition`을 `CompareAndSetTagEditStep`으로 바꾸고, `Finished`의 `result`가 성공이면 무시하고, 실패면 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
+- `ProcessTagEditTaskUseCase`는 이 이벤트를 처리하는 기본 구현이다. `ApplyTransition`은 `applyTransition` 람다로 넘기고, 실패한 `Finished`는 `UserMessageException`으로 throw한다. 다르게 처리하려면 `GetTagEditTaskTransitionFlowUseCase`의 Flow를 직접 쓴다.
+- `HomeReduce`는 `applyTransition`에서 `CompareAndSetTagEditStep`을 dispatch한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
 - `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다. 표시 상태는 저장하지 않아(`rememberDelayedContentState`의 `saveable` 기본값 `false`), 화면이 다시 만들어지면 지연을 처음부터 센다. 기존의 `HomeScreen`, `AllScreen` 호출부는 `saveable = true`로 이전 동작을 유지한다.
 
@@ -119,3 +120,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Replaced the `Revision` value class with `Long` because only `TagEditState` advances it | PR #1012 review |
 | 2026-12-27 | Let the caller give the first step to `TagEditState.initial` | PR #1012 review |
 | 2026-12-27 | Advance `revision` on every `transition`, and skip `transition` when the compare-and-set does not match | PR #1012 review |
+| 2026-12-27 | Added `ProcessTagEditTaskUseCase` as the default handling of the task events | PR #1012 review |
