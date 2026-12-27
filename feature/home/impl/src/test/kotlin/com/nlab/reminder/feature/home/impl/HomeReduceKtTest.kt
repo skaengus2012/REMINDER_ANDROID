@@ -19,10 +19,13 @@ package com.nlab.reminder.feature.home.impl
 import com.nlab.reminder.core.component.tag.edit.GetTagEditTaskTransitionFlowUseCase
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
-import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
+import com.nlab.reminder.core.component.tag.edit.TagEditStep
+import com.nlab.reminder.core.component.tag.edit.TagEditStepTransition
 import com.nlab.reminder.core.component.tag.edit.TagEditTask
-import com.nlab.reminder.core.component.tag.edit.genTagEditStateExcludeTypeOf
-import com.nlab.reminder.core.component.tag.edit.genTagEditStateTypeOf
+import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
+import com.nlab.reminder.core.component.tag.edit.genTagEditState
+import com.nlab.reminder.core.component.tag.edit.genTagEditStepExcludeTypeOf
+import com.nlab.reminder.core.component.tag.edit.genTagEditStepTypeOf
 import com.nlab.reminder.core.component.usermessage.UserMessageException
 import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
 import com.nlab.reminder.core.data.model.genTag
@@ -59,7 +62,7 @@ class HomeReduceKtTest {
                     timetableScheduleCount = action.timetableSchedulesCount,
                     allScheduleCount = action.allSchedulesCount,
                     tags = action.sortedTags,
-                    tagEditState = TagEditState.None
+                    tagEditState = TagEditState.initial()
                 )
             }
         verify(exactly = 0) { tagEditStateMachine.reconcile(any(), any()) }
@@ -89,30 +92,30 @@ class HomeReduceKtTest {
     }
 
     @Test
-    fun `Given success, tagEditState matches expected, When CAS invoked, Then update state`() = runTest {
-        val currentTagEditState = genTagEditStateTypeOf<TagEditState.None>()
-        val nextTagEditState = genTagEditStateExcludeTypeOf<TagEditState.AwaitTaskSelection>()
+    fun `Given success, step matches expected, When CAS invoked, Then update state`() = runTest {
+        val currentTagEditStep = genTagEditStepTypeOf<TagEditStep.None>()
+        val nextTagEditStep = genTagEditStepExcludeTypeOf<TagEditStep.AwaitTaskSelection>()
         genHomeReduce().test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(
-                HomeAction.CompareAndSetTagEditState(
-                    expectedState = currentTagEditState,
-                    newState = nextTagEditState
+                HomeAction.CompareAndSetTagEditStep(
+                    expectedStep = currentTagEditStep,
+                    newStep = nextTagEditStep
                 )
             )
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
-    fun `Given success, tagEditState does not match expected, When CAS invoked, Then don't update state`() = runTest {
-        val currentTagEditState = genTagEditStateTypeOf<TagEditState.Rename>()
+    fun `Given success, step does not match expected, When CAS invoked, Then don't update state`() = runTest {
+        val currentTagEditStep = genTagEditStepTypeOf<TagEditStep.Rename>()
         genHomeReduce().test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(
-                HomeAction.CompareAndSetTagEditState(
-                    expectedState = TagEditState.None,
-                    newState = TagEditState.None
+                HomeAction.CompareAndSetTagEditStep(
+                    expectedStep = TagEditStep.None,
+                    newStep = genTagEditStepTypeOf<TagEditStep.Delete>()
                 )
             )
             .transitionScenario()
@@ -121,39 +124,39 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, When tag long clicked, Then update by stateMachine result`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val tag = genTag()
         genHomeReduce(
             environment = genHomeEnvironment(tagEditStateMachine = mockk {
-                every { startEditing(currentTagEditState, tag) } returns nextTagEditState
+                every { startEditing(currentTagEditStep, tag) } returns nextTagEditStep
             })
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditStateTypeOf<TagEditState.None>()))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagLongClicked(tag))
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
     fun `Given success, rename starting success, When start rename, Then update state`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val task = mockk<TagEditTask>()
         genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = mockk {
-                    every { startRename(currentTagEditState) } returns task
+                    every { startRename(currentTagEditStep) } returns task
                 },
                 getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
                     task = task,
-                    previous = currentTagEditState,
-                    updated = nextTagEditState
+                    previous = currentTagEditStep,
+                    updated = nextTagEditStep
                 )
             )
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagRenameRequestClicked)
             .transitionScenario(dispatchWithEffect = true)
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
@@ -198,53 +201,53 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, When rename input ready, Then update by stateMachine result`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         genHomeReduce(
             environment = genHomeEnvironment(tagEditStateMachine = mockk {
-                every { readyRenameInput(currentTagEditState) } returns nextTagEditState
+                every { readyRenameInput(currentTagEditStep) } returns nextTagEditStep
             })
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagRenameInputReady)
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
     fun `Given success, When rename inputted, Then update by stateMachine result`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val input = genBothify()
         val tagEditStateMachine: TagEditStateMachine = mockk {
-            every { changeRenameText(currentTagEditState, input) } returns nextTagEditState
+            every { changeRenameText(currentTagEditStep, input) } returns nextTagEditStep
         }
         genHomeReduce(environment = genHomeEnvironment(tagEditStateMachine = tagEditStateMachine)).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagRenameInputted(input))
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
     fun `Given success, update name success, When confirm rename, Then update state`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val compareTags = genTags().toList()
         val task = mockk<TagEditTask>()
         genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = mockk {
-                    every { tryUpdateName(currentTagEditState, compareTags) } returns task
+                    every { tryUpdateName(currentTagEditStep, compareTags) } returns task
                 },
                 getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
                     task = task,
-                    previous = currentTagEditState,
-                    updated = nextTagEditState
+                    previous = currentTagEditStep,
+                    updated = nextTagEditStep
                 )
             )
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tags = compareTags, tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tags = compareTags, tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagRenameConfirmClicked)
             .transitionScenario(dispatchWithEffect = true)
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
@@ -281,24 +284,24 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, merge success, When replace confirmed, Then update state`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val task = mockk<TagEditTask>()
         genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = mockk {
-                    every { merge(currentTagEditState) } returns task
+                    every { merge(currentTagEditStep) } returns task
                 },
                 getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
                     task = task,
-                    previous = currentTagEditState,
-                    updated = nextTagEditState
+                    previous = currentTagEditStep,
+                    updated = nextTagEditStep
                 )
             )
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagReplaceConfirmClicked)
             .transitionScenario(dispatchWithEffect = true)
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
@@ -335,37 +338,37 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, When replace canceled, Then update by stateMachine result`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val tagEditStateMachine: TagEditStateMachine = mockk {
-            every { cancelMerge(currentTagEditState) } returns nextTagEditState
+            every { cancelMerge(currentTagEditStep) } returns nextTagEditStep
         }
         genHomeReduce(environment = genHomeEnvironment(tagEditStateMachine = tagEditStateMachine)).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagReplaceCancelClicked)
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
     fun `Given success, start delete success, When start delete, Then update state`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val task = mockk<TagEditTask>()
         genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = mockk {
-                    every { startDelete(currentTagEditState) } returns task
+                    every { startDelete(currentTagEditStep) } returns task
                 },
                 getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
                     task = task,
-                    previous = currentTagEditState,
-                    updated = nextTagEditState
+                    previous = currentTagEditStep,
+                    updated = nextTagEditStep
                 )
             )
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagDeleteRequestClicked)
             .transitionScenario(dispatchWithEffect = true)
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
@@ -402,24 +405,24 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, delete success, When confirm delete, Then update state`() = runTest {
-        val (currentTagEditState, nextTagEditState) = genCurrentAndNextTagEditState()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val task = mockk<TagEditTask>()
         genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = mockk {
-                    every { delete(currentTagEditState) } returns task
+                    every { delete(currentTagEditStep) } returns task
                 },
                 getTagEditTaskTransitionFlow = genGetTagEditTaskTransitionFlowUseCase(
                     task = task,
-                    previous = currentTagEditState,
-                    updated = nextTagEditState
+                    previous = currentTagEditStep,
+                    updated = nextTagEditStep
                 )
             )
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(HomeAction.TagDeleteConfirmClicked)
             .transitionScenario(dispatchWithEffect = true)
-            .expectedNextState { current.copy(tagEditState = nextTagEditState) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
     }
 
     @Test
@@ -459,9 +462,11 @@ class HomeReduceKtTest {
      * The thrown user message is verified by `delete failed, When confirm delete, Then throw user err`.
      */
     @Test
-    fun `Given delete, delete failed, When confirm delete, Then roll back tag edit state`() = runTest {
-        val current = genTagEditStateTypeOf<TagEditState.Delete>() as TagEditState.Delete
-        val processing = TagEditState.Processing(current)
+    fun `Given delete, delete failed, When confirm delete, Then restore delete`() = runTest {
+        val delete = genTagEditStepTypeOf<TagEditStep.Delete>() as TagEditStep.Delete
+        val processing = TagEditStep.Processing(delete)
+        val deleteState = genTagEditState(delete)
+        val processingState = deleteState.transition { processing }
         val traces = genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = TagEditStateMachine(
@@ -474,7 +479,7 @@ class HomeReduceKtTest {
             )
         )
             .test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = current))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = deleteState))
             .actionToDispatch(HomeAction.TagDeleteConfirmClicked)
             .effectScenario(dispatchWithTransition = true)
             .launchAndGetTrace()
@@ -482,7 +487,7 @@ class HomeReduceKtTest {
         val actualCasWithState = traces
             .filterIsInstance<LaunchedTrace.ActionDispatched<*, *, *, *>>()
             .mapNotNull { trace ->
-                (trace.action as? HomeAction.CompareAndSetTagEditState)?.let { casAction ->
+                (trace.action as? HomeAction.CompareAndSetTagEditStep)?.let { casAction ->
                     casAction to (trace.current as HomeUiState.Success).tagEditState
                 }
             }
@@ -490,8 +495,8 @@ class HomeReduceKtTest {
             actualCasWithState,
             equalTo(
                 listOf(
-                    HomeAction.CompareAndSetTagEditState(current, processing) to current,
-                    HomeAction.CompareAndSetTagEditState(processing, current) to processing,
+                    HomeAction.CompareAndSetTagEditStep(delete, processing) to deleteState,
+                    HomeAction.CompareAndSetTagEditStep(processing, delete) to processingState,
                 )
             )
         )
@@ -502,32 +507,33 @@ class HomeReduceKtTest {
         genHomeReduce().test()
             .givenCurrent(
                 genHomeUiStateSuccess(
-                    tagEditState = genTagEditStateExcludeTypeOf<TagEditState.None>()
+                    tagEditState = genTagEditState(genTagEditStepExcludeTypeOf<TagEditStep.None>())
                 )
             )
             .actionToDispatch(HomeAction.TagEditCancelClicked)
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = TagEditState.None) }
+            .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { TagEditStep.None }) }
     }
 }
 
 private fun genHomeReduce(environment: HomeEnvironment = genHomeEnvironment()): HomeReduce = HomeReduce(environment)
 
-private fun genCurrentAndNextTagEditState(): Pair<TagEditState, TagEditState> {
-    val currentTagEditState = genTagEditStateTypeOf<TagEditState.None>()
-    val nextTagEditState = genTagEditStateExcludeTypeOf(currentTagEditState::class)
-    return currentTagEditState to nextTagEditState
+private fun genCurrentAndNextTagEditStep(): Pair<TagEditStep, TagEditStep> {
+    val currentTagEditStep = genTagEditStepTypeOf<TagEditStep.None>()
+    val nextTagEditStep = genTagEditStepExcludeTypeOf(currentTagEditStep::class)
+    return currentTagEditStep to nextTagEditStep
 }
 
 private fun genGetTagEditTaskTransitionFlowUseCase(
     task: TagEditTask,
-    previous: TagEditState,
-    updated: TagEditState
+    previous: TagEditStep,
+    updated: TagEditStep
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
     every { this@mockk(task) } returns flowOf(
-        Result.success(
-            TagEditStateTransition(previous, updated)
-        )
+        TagEditTaskEvent.ApplyTransition(
+            TagEditStepTransition(previous, updated)
+        ),
+        TagEditTaskEvent.Finished(Result.success(Unit))
     )
 }
 
@@ -535,7 +541,7 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     task: TagEditTask,
     throwable: Throwable
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(Result.failure(throwable))
+    every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
 }
 
 private fun assertUserMessageException(

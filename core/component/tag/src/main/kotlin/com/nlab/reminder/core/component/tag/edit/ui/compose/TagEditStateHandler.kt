@@ -17,9 +17,11 @@
 package com.nlab.reminder.core.component.tag.edit.ui.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import com.nlab.reminder.core.androidx.compose.ui.DismissibleContent
+import androidx.compose.runtime.key
+import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
 import com.nlab.reminder.core.component.tag.edit.TagEditState
+import com.nlab.reminder.core.component.tag.edit.TagEditStep
+import com.nlab.reminder.core.designsystem.component.PlaneatLoadingContent
 
 /**
  * @author Doohyun
@@ -37,24 +39,24 @@ fun TagEditStateHandler(
     onMergeConfirmClicked: () -> Unit,
     onDeleteConfirmClicked: () -> Unit,
 ) {
-    when (state) {
-        is TagEditState.None -> Unit
+    when (val step = state.step) {
+        is TagEditStep.None -> Unit
 
-        is TagEditState.AwaitTaskSelection -> {
+        is TagEditStep.AwaitTaskSelection -> {
             TagEditTaskSelectionDialog(
-                tag = state.tag,
+                tag = step.tag,
                 onDismissRequest = onCompleted,
                 onRenameRequestClicked = onRenameRequestClicked,
                 onDeleteRequestClicked = onDeleteRequestClicked
             )
         }
 
-        is TagEditState.Rename -> {
+        is TagEditStep.Rename -> {
             TagRenameDialog(
-                tag = state.tag,
-                renameText = state.renameText,
-                usageCount = state.usageCount,
-                shouldKeyboardShown = state.shouldUserInputReady,
+                tag = step.tag,
+                renameText = step.renameText,
+                usageCount = step.usageCount,
+                shouldKeyboardShown = step.shouldUserInputReady,
                 onTextChanged = onRenameInputted,
                 onCancel = onCompleted,
                 onConfirm = onRenameConfirmClicked,
@@ -62,41 +64,33 @@ fun TagEditStateHandler(
             )
         }
 
-        is TagEditState.Merge -> {
+        is TagEditStep.Merge -> {
             TagMergeDialog(
-                fromTag = state.from,
-                toTag = state.to,
+                fromTag = step.from,
+                toTag = step.to,
                 onDismissRequested = onCompleted,
                 onCancel = onMergeCancelClicked,
                 onConfirm = onMergeConfirmClicked
             )
         }
 
-        // The delete sheet is composed outside this when. See below.
-        is TagEditState.Delete -> Unit
+        is TagEditStep.Delete -> {
+            // A failed delete comes back with a new revision, which needs a new sheet because the old one is hidden.
+            key(state.revision) {
+                TagDeleteBottomSheet(
+                    tags = listOf(step.tag),
+                    usageCount = step.usageCount,
+                    onCancel = onCompleted,
+                    onConfirm = onDeleteConfirmClicked
+                )
+            }
+        }
 
-        is TagEditState.Processing -> {
-            // TODO If necessary, let's work on it.
+        is TagEditStep.Processing -> {
+            // Most tasks finish quickly, so the loading is delayed to avoid flickering.
+            DelayedContent {
+                PlaneatLoadingContent()
+            }
         }
     }
-
-    // Unlike the dialogs, the delete sheet cannot be a branch of the when above:
-    // - It must stay the same sheet through `Processing`, so that it is still visible if the delete fails.
-    // - It must stay composed after the state has moved on, so that it can animate out.
-    DismissibleContent(value = state.deleteSheetTargetOrNull()) { target, isDismissing, onDismissed ->
-        TagDeleteBottomSheet(
-            tags = remember(target.tag) { listOf(target.tag) },
-            usageCount = target.usageCount,
-            isDismissing = isDismissing,
-            onDismissed = onDismissed,
-            onCancel = onCompleted,
-            onConfirm = onDeleteConfirmClicked
-        )
-    }
-}
-
-private fun TagEditState.deleteSheetTargetOrNull(): TagEditState.Delete? = when (this) {
-    is TagEditState.Delete -> this
-    is TagEditState.Processing -> state as? TagEditState.Delete
-    else -> null
 }

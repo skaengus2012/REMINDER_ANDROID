@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,7 +32,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun DelayedContent(
-    delayTimeMillis: Long,
+    delayTimeMillis: Long = 500,
     visibleState: DelayedContentState = rememberDelayedContentState(),
     content: @Composable () -> Unit
 ) {
@@ -45,9 +46,20 @@ fun DelayedContent(
     }
 }
 
+/**
+ * @param saveable If `true`, the visibility is saved, so the delay is skipped when the content which was already
+ * visible is restored. Otherwise the delay starts over whenever the content enters the composition again.
+ */
 @Composable
-fun rememberDelayedContentState(visible: Boolean = false): DelayedContentState =
-    rememberSaveable(visible, saver = DelayedContentState.Saver()) { DelayedContentState(initial = visible) }
+fun rememberDelayedContentState(
+    visible: Boolean = false,
+    saveable: Boolean = false
+): DelayedContentState =
+    if (saveable) {
+        rememberSaveable(visible, saver = DelayedContentState.Saver()) { DelayedContentState(initial = visible) }
+    } else {
+        remember(visible) { DelayedContentState(initial = visible) }
+    }
 
 @Stable
 class DelayedContentState internal constructor(initial: Boolean) {
