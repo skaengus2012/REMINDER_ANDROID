@@ -70,11 +70,13 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, When stateSynced received, Then update fields with reconciled tagEditState`() = runTest {
-        val current = genHomeUiStateSuccess(tagEditState = genTagEditStateExcludeTypeOf<TagEditState.None>())
+        val current = genHomeUiStateSuccess(
+            tagEditState = genTagEditState(genTagEditStepExcludeTypeOf<TagEditStep.None>())
+        )
         val action = genHomeActionStateSynced()
         genHomeReduce(
             environment = genHomeEnvironment(tagEditStateMachine = mockk {
-                every { reconcile(current.tagEditState, action.sortedTags) } returns TagEditState.None
+                every { reconcile(current.tagEditState.step, action.sortedTags) } returns TagEditStep.None
             })
         ).test()
             .givenCurrent(current)
@@ -86,7 +88,7 @@ class HomeReduceKtTest {
                     timetableScheduleCount = action.timetableSchedulesCount,
                     allScheduleCount = action.allSchedulesCount,
                     tags = action.sortedTags,
-                    tagEditState = TagEditState.None,
+                    tagEditState = current.tagEditState.transition { TagEditStep.None },
                 )
             }
     }

@@ -309,91 +309,91 @@ class TagEditStateMachineTest {
 
     @Test
     fun `Given none, When reconcile, Then return none`() {
-        val actualState = genTagEditStateMachine().reconcile(TagEditState.None, genTags())
-        assertThat(actualState, equalTo(TagEditState.None))
+        val actualStep = genTagEditStateMachine().reconcile(TagEditStep.None, genTags())
+        assertThat(actualStep, equalTo(TagEditStep.None))
     }
 
     @Test
-    fun `Given every referred tag exists, When reconcile, Then return same state`() {
+    fun `Given every referred tag exists, When reconcile, Then return same step`() {
         val tags = genTags()
         val tag = tags.first()
         val to = tags.last()
         listOf(
-            TagEditState.AwaitTaskSelection(tag),
-            genRenameState(tag = tag),
-            genMergeState(from = tag, to = to),
-            genDeleteState(tag = tag),
-            TagEditState.Processing(genRenameState(tag = tag)),
-            TagEditState.Processing(genMergeState(from = tag, to = to)),
-            TagEditState.Processing(genDeleteState(tag = tag)),
+            TagEditStep.AwaitTaskSelection(tag),
+            genRenameStep(tag = tag),
+            genMergeStep(from = tag, to = to),
+            genDeleteStep(tag = tag),
+            TagEditStep.Processing(genRenameStep(tag = tag)),
+            TagEditStep.Processing(genMergeStep(from = tag, to = to)),
+            TagEditStep.Processing(genDeleteStep(tag = tag)),
         ).forEach { current ->
-            val actualState = genTagEditStateMachine().reconcile(current, tags)
-            assertThat(actualState, equalTo(current))
+            val actualStep = genTagEditStateMachine().reconcile(current, tags)
+            assertThat(actualStep, equalTo(current))
         }
     }
 
     @Test
-    fun `Given referred tags renamed in synced tags, When reconcile, Then return same state`() {
+    fun `Given referred tags renamed in synced tags, When reconcile, Then return same step`() {
         val tag = genTag()
         val to = genTag(id = TagId(rawId = tag.id.rawId + 1))
         val renamedTags = listOf(tag, to).map { it.copy(name = "${it.name.value}-renamed".toNonBlankString()) }
         listOf(
-            TagEditState.AwaitTaskSelection(tag),
-            genRenameState(tag = tag),
-            genMergeState(from = tag, to = to),
-            genDeleteState(tag = tag),
-            TagEditState.Processing(genRenameState(tag = tag)),
-            TagEditState.Processing(genMergeState(from = tag, to = to)),
-            TagEditState.Processing(genDeleteState(tag = tag)),
+            TagEditStep.AwaitTaskSelection(tag),
+            genRenameStep(tag = tag),
+            genMergeStep(from = tag, to = to),
+            genDeleteStep(tag = tag),
+            TagEditStep.Processing(genRenameStep(tag = tag)),
+            TagEditStep.Processing(genMergeStep(from = tag, to = to)),
+            TagEditStep.Processing(genDeleteStep(tag = tag)),
         ).forEach { current ->
-            val actualState = genTagEditStateMachine().reconcile(current, renamedTags)
-            assertThat(actualState, equalTo(current))
+            val actualStep = genTagEditStateMachine().reconcile(current, renamedTags)
+            assertThat(actualStep, equalTo(current))
         }
     }
 
     @Test
     fun `Given task selection with missing tag, When reconcile, Then return none`() {
         val tags = genTags()
-        val current = TagEditState.AwaitTaskSelection(genMissingTag(tags))
+        val current = TagEditStep.AwaitTaskSelection(genMissingTag(tags))
         assertReconciledToNone(current, tags)
     }
 
     @Test
     fun `Given rename with missing tag, When reconcile, Then return none`() {
         val tags = genTags()
-        val current = genRenameState(tag = genMissingTag(tags))
+        val current = genRenameStep(tag = genMissingTag(tags))
         assertReconciledToNone(current, tags)
     }
 
     @Test
     fun `Given merge with missing from tag, When reconcile, Then return none`() {
         val tags = genTags()
-        val current = genMergeState(from = genMissingTag(tags), to = tags.first())
+        val current = genMergeStep(from = genMissingTag(tags), to = tags.first())
         assertReconciledToNone(current, tags)
     }
 
     @Test
     fun `Given merge with missing to tag, When reconcile, Then return none`() {
         val tags = genTags()
-        val current = genMergeState(from = tags.first(), to = genMissingTag(tags))
+        val current = genMergeStep(from = tags.first(), to = genMissingTag(tags))
         assertReconciledToNone(current, tags)
     }
 
     @Test
     fun `Given delete with missing tag, When reconcile, Then return none`() {
         val tags = genTags()
-        val current = genDeleteState(tag = genMissingTag(tags))
+        val current = genDeleteStep(tag = genMissingTag(tags))
         assertReconciledToNone(current, tags)
     }
 
     @Test
-    fun `Given processing with missing tag in inner state, When reconcile, Then return none`() {
+    fun `Given processing with missing tag in inner step, When reconcile, Then return none`() {
         val tags = genTags()
         listOf(
-            TagEditState.Processing(TagEditState.AwaitTaskSelection(genMissingTag(tags))),
-            TagEditState.Processing(genRenameState(tag = genMissingTag(tags))),
-            TagEditState.Processing(genMergeState(from = tags.first(), to = genMissingTag(tags))),
-            TagEditState.Processing(genDeleteState(tag = genMissingTag(tags))),
+            TagEditStep.Processing(TagEditStep.AwaitTaskSelection(genMissingTag(tags))),
+            TagEditStep.Processing(genRenameStep(tag = genMissingTag(tags))),
+            TagEditStep.Processing(genMergeStep(from = tags.first(), to = genMissingTag(tags))),
+            TagEditStep.Processing(genDeleteStep(tag = genMissingTag(tags))),
         ).forEach { current -> assertReconciledToNone(current, tags) }
     }
 }
@@ -401,9 +401,9 @@ class TagEditStateMachineTest {
 private fun genMissingTag(tags: Collection<Tag>): Tag =
     genTag(id = TagId(rawId = tags.maxOf { it.id.rawId } + 1))
 
-private fun assertReconciledToNone(current: TagEditState, tags: Collection<Tag>) {
-    val actualState = genTagEditStateMachine().reconcile(current, tags)
-    assertThat(actualState, equalTo(TagEditState.None))
+private fun assertReconciledToNone(current: TagEditStep, tags: Collection<Tag>) {
+    val actualStep = genTagEditStateMachine().reconcile(current, tags)
+    assertThat(actualStep, equalTo(TagEditStep.None))
 }
 
 private suspend fun assertTransitionTask(

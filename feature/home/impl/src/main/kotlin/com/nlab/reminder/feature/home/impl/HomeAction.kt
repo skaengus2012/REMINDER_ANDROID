@@ -36,20 +36,14 @@ internal sealed class HomeAction {
         val sortedTags: List<Tag>,
     ) : HomeAction()
 
-<<<<<<< HEAD
     /**
-     * Internal action that sets the tag edit state to [newState] only while it is still [expectedState].
+     * Internal action that sets the tag edit step to [newStep] only while it is still [expectedStep].
      *
      * Dispatched only by the reducer's tag edit effects; UI code never dispatches it.
      */
-    data class CompareAndSetTagEditState(
-        val expectedState: TagEditState,
-        val newState: TagEditState
-=======
     data class CompareAndSetTagEditStep(
         val expectedStep: TagEditStep,
         val newStep: TagEditStep
->>>>>>> origin/feature/issue1006
     ) : HomeAction()
 
     data class TagLongClicked(val tag: Tag) : HomeAction()
