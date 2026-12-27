@@ -44,13 +44,6 @@ fun <T> Result<T>.getOrThrowMessage(exceptionSource: () -> UserMessageExceptionS
 }
 
 /**
- * Throws the failure as [UserMessageException] in the same way as [getOrThrowMessage], and does nothing on success.
- */
-fun Result<*>.throwMessageIfFailure(exceptionSource: () -> UserMessageExceptionSource) {
-    getOrThrowMessage(exceptionSource)
-}
-
-/**
  * Jacoco test report malfunction, [ExcludeFromGeneratedTestReport]
  *
  * Problem

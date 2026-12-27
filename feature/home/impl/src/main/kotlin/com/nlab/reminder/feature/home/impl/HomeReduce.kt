@@ -20,7 +20,7 @@ import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStep
 import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
 import com.nlab.reminder.core.component.usermessage.UserMessageFactory
-import com.nlab.reminder.core.component.usermessage.throwMessageIfFailure
+import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
 import com.nlab.reminder.core.kotlinx.coroutines.flow.mapNotNull
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
@@ -136,7 +136,7 @@ private fun Flow<TagEditTaskEvent>.mapOrThrowCompareAndSetTagEditStep(
 ): Flow<CompareAndSetTagEditStep> = this
     .onEach { event ->
         if (event is TagEditTaskEvent.Finished) {
-            event.result.throwMessageIfFailure { userMessageFactory.createExceptionSource() }
+            event.result.getOrThrowMessage { userMessageFactory.createExceptionSource() }
         }
     }
     .mapNotNull { event ->
