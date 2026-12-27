@@ -25,11 +25,10 @@ import org.junit.Test
  */
 class TagEditStateTest {
     @Test
-    fun `Given step, When created initially, Then given step with initial revision`() {
+    fun `Given step, When created initially, Then has given step`() {
         val step = genTagEditStep()
         val state = TagEditState.initial(step)
         assertThat(state.step, equalTo(step))
-        assertThat(state.revision, equalTo(Long.MIN_VALUE))
     }
 
     @Test
