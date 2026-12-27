@@ -29,6 +29,7 @@ import io.github.openflocon.flocon.plugins.dashboard.dsl.section
 import io.github.openflocon.flocon.tables.dsl.table
 import io.github.openflocon.flocon.tables.tablePlugin
 import timber.log.Timber
+import java.util.concurrent.Executors
 
 /**
  * @author Doohyun
@@ -56,6 +57,13 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
 private const val FLOCON_STATE_KEY = "StateKit"
 
 private fun createFloconStateReporter() = StateKitStateReporter(
+    // A single thread keeps the order of the reports.
+    executor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "StateKitStateReporter").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    },
     showDashboard = { sections ->
         Flocon.dashboardPlugin.registerDashboard(id = FLOCON_STATE_KEY) {
             sections.forEach { (store, state) ->

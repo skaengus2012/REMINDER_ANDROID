@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/1054
 - Requirements: docs/spec/issue1054/requirements.md
 - Created: 2026-12-26
-- Last Updated: 2026-12-27
+- Last Updated: 2026-12-28
 
 ## 배경 및 목표
 StateKit state는 지금 `reduce.trace` 로그(클래스 이름만 출력)로만 확인할 수 있다. 디버그 빌드에서 Flocon 데스크톱 앱으로 store별 현재 state와 변화 이력을 볼 수 있게 한다.
@@ -53,7 +53,9 @@ interface GlobalStateObserver {
   - 늦게 도착한 이전 변경과 state를 바꾸지 않은 action은 Dashboard를 갱신하지 않는다.
   - action이 처리될 때마다 Tables에 행을 추가한다. state가 바뀌지 않은 action도 기록한다.
   - Dashboard의 현재 state와 Tables의 `before`, `after`는 모두 `StateTextFormatter` 결과를 써서 실행 시점의 클래스 이름이 보이게 한다.
-  - `Dispatchers.Default`에서 동시에 호출되므로 갱신과 전송을 하나의 lock으로 묶는다.
+  - 문자열 변환 비용은 state 크기에 비례한다. 호출한 thread(store 생성 시 composition, action 처리 시 `Dispatchers.Default`)를 막지 않도록 변환, 갱신, 전송을 주입받은 `Executor`에서 실행한다. 우선순위가 낮은 단일 thread를 써서 호출 순서를 유지하고 lock을 없앤다.
+  - 처리 후 state는 보통 다음 action의 처리 전 state이므로, 마지막으로 변환한 state와 같은 인스턴스면 결과를 재사용한다.
+  - 변환이 나중에 실행되므로 state와 action은 불변이어야 한다.
   - 전송부는 함수 타입으로 주입받아 Flocon 없이 테스트한다.
 - Flocon 호출 (`2.0.0` sources jar에서 확인)
 
@@ -113,3 +115,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-26 | 최초 작성 | requirements.md, 사용자 결정 |
 | 2026-12-26 | 자르는 기준 200자, sealed state의 묶음 이름과 실행 시점 클래스 이름 표시 확정. 미결 사항 삭제 | 사용자 답변 |
 | 2026-12-27 | 관찰 hook에 `stateVersion` 추가, 처리 후 state 전달을 `ThreadLocal`로 변경, `app` jacoco 플러그인 적용 | 리뷰 피드백 |
+| 2026-12-28 | 문자열 변환과 전송을 background 단일 thread로 옮기고 변환 결과를 재사용 | PR #1057 리뷰 |

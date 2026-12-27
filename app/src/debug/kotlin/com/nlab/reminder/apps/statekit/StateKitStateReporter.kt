@@ -17,37 +17,51 @@
 package com.nlab.reminder.apps.statekit
 
 import com.nlab.statekit.foundation.plugins.GlobalStateObserver
+import java.util.concurrent.Executor
 
 /**
  * Keeps the latest state of each store, and reports the current states and the history of actions.
  *
+ * Formatting a state costs as much as its size, so it runs on [executor] instead of the thread of the caller.
+ * [executor] must run tasks one at a time in the order they were submitted.
+ *
  * @author Doohyun
  */
 internal class StateKitStateReporter(
+    private val executor: Executor,
     private val showDashboard: (sections: Map<String, String>) -> Unit,
     private val addHistory: (store: String, action: String, before: String, after: String) -> Unit
 ) : GlobalStateObserver {
-    private val lock = Any()
     private val currentStates = linkedMapOf<String, String>()
     private val stateVersions = mutableMapOf<String, Long>()
+    private var lastFormatted: FormattedState? = null
 
-    override fun onStoreCreated(initState: Any) = synchronized(lock) {
-        updateDashboard(store = stateDisplayName(initState), state = formatState(initState))
+    override fun onStoreCreated(initState: Any) = executor.execute {
+        updateDashboard(store = stateDisplayName(initState), state = formatStateOnce(initState))
     }
 
-    override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) = synchronized(lock) {
+    override fun onActionProcessed(action: Any, before: Any, after: Any, stateVersion: Long) = executor.execute {
         val store = stateDisplayName(after)
-        val afterText = formatState(after)
+        val beforeText = formatStateOnce(before)
+        val afterText = formatStateOnce(after)
         // Calls can arrive out of order, so an older state must not replace a newer one.
         if (store !in currentStates || stateVersion > (stateVersions[store] ?: 0)) {
             stateVersions[store] = stateVersion
             updateDashboard(store, afterText)
         }
-        addHistory(store, formatState(action), formatState(before), afterText)
+        addHistory(store, formatState(action), beforeText, afterText)
+    }
+
+    // The state after an action is usually the state before the next one, so the last result is reused.
+    private fun formatStateOnce(state: Any): String {
+        lastFormatted?.let { if (it.state === state) return it.text }
+        return formatState(state).also { lastFormatted = FormattedState(state, it) }
     }
 
     private fun updateDashboard(store: String, state: String) {
         currentStates[store] = state
         showDashboard(currentStates.toMap())
     }
+
+    private class FormattedState(val state: Any, val text: String)
 }

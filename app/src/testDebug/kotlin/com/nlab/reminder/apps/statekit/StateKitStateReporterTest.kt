@@ -19,6 +19,9 @@ package com.nlab.reminder.apps.statekit
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * @author Doohyun
@@ -26,10 +29,7 @@ import org.junit.Test
 class StateKitStateReporterTest {
     private val dashboards = mutableListOf<Map<String, String>>()
     private val histories = mutableListOf<List<String>>()
-    private val reporter = StateKitStateReporter(
-        showDashboard = { sections -> dashboards += sections },
-        addHistory = { store, action, before, after -> histories += listOf(store, action, before, after) }
-    )
+    private val reporter = createReporter(executor = { it.run() })
 
     @Test
     fun `When store created, Then dashboard shows initial state without history`() {
@@ -91,7 +91,41 @@ class StateKitStateReporterTest {
     }
 
     @Test
+    fun `When reported, Then caller does not format or send`() {
+        val tasks = mutableListOf<Runnable>()
+        val reporter = createReporter(executor = { tasks += it })
+        val before = CountingState()
+        val after = CountingState()
+
+        reporter.onStoreCreated(before)
+        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+
+        assertThat(before.formatCount + after.formatCount, equalTo(0))
+        assertThat(dashboards.size + histories.size, equalTo(0))
+
+        tasks.forEach { it.run() }
+        assertThat(dashboards.size, equalTo(2))
+        assertThat(histories.size, equalTo(1))
+    }
+
+    @Test
+    fun `Given same state instance, When reported consecutively, Then state is formatted once`() {
+        val first = CountingState()
+        val second = CountingState()
+
+        reporter.onStoreCreated(first)
+        reporter.onActionProcessed(Mode.On, before = first, after = second, stateVersion = 1)
+        reporter.onActionProcessed(Mode.On, before = second, after = second, stateVersion = 0)
+
+        assertThat(first.formatCount, equalTo(1))
+        assertThat(second.formatCount, equalTo(1))
+        assertThat(histories.size, equalTo(2))
+    }
+
+    @Test
     fun `When reported concurrently, Then every history is added`() {
+        val executor = Executors.newSingleThreadExecutor()
+        val reporter = createReporter(executor)
         val threads = List(8) {
             Thread {
                 repeat(100) { reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1), it + 1L) }
@@ -99,7 +133,25 @@ class StateKitStateReporterTest {
         }
         threads.forEach { it.start() }
         threads.forEach { it.join() }
+        executor.shutdown()
 
+        assertThat(executor.awaitTermination(10, TimeUnit.SECONDS), equalTo(true))
         assertThat(histories.size, equalTo(800))
+    }
+
+    private fun createReporter(executor: Executor) = StateKitStateReporter(
+        executor = executor,
+        showDashboard = { sections -> dashboards += sections },
+        addHistory = { store, action, before, after -> histories += listOf(store, action, before, after) }
+    )
+}
+
+private class CountingState {
+    var formatCount = 0
+        private set
+
+    override fun toString(): String {
+        formatCount++
+        return "CountingState"
     }
 }
