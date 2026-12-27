@@ -17,6 +17,7 @@
 package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.GetTagEditTaskTransitionFlowUseCase
+import com.nlab.reminder.core.component.tag.edit.Revision
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
 import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
@@ -58,7 +59,7 @@ class HomeReduceKtTest {
                     timetableScheduleCount = action.timetableSchedulesCount,
                     allScheduleCount = action.allSchedulesCount,
                     tags = action.sortedTags,
-                    tagEditState = TagEditState.None
+                    tagEditState = TagEditState.None(Revision.initial())
                 )
             }
     }
@@ -103,8 +104,8 @@ class HomeReduceKtTest {
             .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
             .actionToDispatch(
                 HomeAction.CompareAndSetTagEditState(
-                    expectedState = TagEditState.None,
-                    newState = TagEditState.None
+                    expectedState = TagEditState.None(currentTagEditState.revision),
+                    newState = TagEditState.None(currentTagEditState.revision.next())
                 )
             )
             .transitionScenario()
@@ -120,7 +121,7 @@ class HomeReduceKtTest {
                 every { startEditing(currentTagEditState, tag) } returns nextTagEditState
             })
         ).test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditStateTypeOf<TagEditState.None>()))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = currentTagEditState))
             .actionToDispatch(HomeAction.TagLongClicked(tag))
             .transitionScenario()
             .expectedNextState { current.copy(tagEditState = nextTagEditState) }
@@ -500,7 +501,7 @@ class HomeReduceKtTest {
             )
             .actionToDispatch(HomeAction.TagEditCancelClicked)
             .transitionScenario()
-            .expectedNextState { current.copy(tagEditState = TagEditState.None) }
+            .expectedNextState { current.copy(tagEditState = TagEditState.None(current.tagEditState.revision.next())) }
     }
 }
 

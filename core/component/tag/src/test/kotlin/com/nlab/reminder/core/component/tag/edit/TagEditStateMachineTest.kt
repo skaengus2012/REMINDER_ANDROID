@@ -24,7 +24,7 @@ import org.junit.Test
 class TagEditStateMachineTest {
     @Test
     fun `Given none and tag, When start editing, Then return AwaitTaskSelection`() {
-        val current = TagEditState.None
+        val current = genNoneState()
         val tag = genTag()
         val tagEditStateMachine = genTagEditStateMachine()
         val actualState = tagEditStateMachine.startEditing(current, tag)
@@ -122,7 +122,7 @@ class TagEditStateMachineTest {
         val current = genRenameState(renameText = genBlank())
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, genTags())
-        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None(current.revision.next()))
     }
 
     @Test
@@ -135,7 +135,7 @@ class TagEditStateMachineTest {
         val compareTags = setOf(tag)
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None(current.revision.next()))
     }
 
     @Test
@@ -167,7 +167,7 @@ class TagEditStateMachineTest {
         val tag = genTag()
         val current = genRenameState(tag = tag, renameText = "  ${tag.name.value}  ")
         val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(tag))
-        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        assertTransitionTask(actualTask, current = current, next = TagEditState.None(current.revision.next()))
     }
 
     @Test
@@ -208,7 +208,7 @@ class TagEditStateMachineTest {
                 tagRepository = mockk { coEvery { save(query) } returns saveResult }
             ).tryUpdateName(current, compareTags = emptySet()).run {
                 assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
-                assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None }))
+                assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None(next.revision.next()) }))
             }
         }
 
@@ -233,7 +233,7 @@ class TagEditStateMachineTest {
                 tagRepository = mockk { coEvery { save(query) } returns saveResult }
             ).merge(current).run {
                 assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
-                assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None }))
+                assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None(next.revision.next()) }))
             }
         }
 
@@ -307,7 +307,7 @@ class TagEditStateMachineTest {
                 tagRepository = mockk { coEvery { delete(current.tag.id) } returns deleteResult }
             ).delete(current).run {
                 assertThat(next, equalTo(TagEditState.Processing(current, revision = current.revision.next())))
-                assertThat(processAndGet(), equalTo(deleteResult.map { TagEditState.None }))
+                assertThat(processAndGet(), equalTo(deleteResult.map { TagEditState.None(next.revision.next()) }))
             }
         }
 

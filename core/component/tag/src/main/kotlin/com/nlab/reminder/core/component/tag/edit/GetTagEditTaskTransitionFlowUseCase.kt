@@ -69,7 +69,7 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
 }
 
 private fun TagEditState.withRevision(revision: Revision): TagEditState = when (this) {
-    is TagEditState.None -> this
+    is TagEditState.None -> copy(revision = revision)
     is TagEditState.AwaitTaskSelection -> copy(revision = revision)
     is TagEditState.Rename -> copy(revision = revision)
     is TagEditState.Merge -> copy(revision = revision)

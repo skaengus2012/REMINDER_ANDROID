@@ -132,13 +132,13 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
             assertThat(actualEvents, equalTo(expectedEvents))
         }
 
-        verify(TagEditState.None) { this }
+        verify(genNoneState()) { copy(revision = it) }
         verify(genAwaitTaskSelectionState()) { copy(revision = it) }
         verify(genRenameState()) { copy(revision = it) }
         verify(genMergeState()) { copy(revision = it) }
         verify(genDeleteState()) { copy(revision = it) }
         genMergeState().let { merge ->
-            verify(TagEditState.Processing(merge)) { TagEditState.Processing(merge, revision = it) }
+            verify(TagEditState.Processing(merge, revision = genRevision())) { TagEditState.Processing(merge, revision = it) }
         }
     }
 }

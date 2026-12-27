@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.feature.home.impl
 
+import com.nlab.reminder.core.component.tag.edit.Revision
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
 import com.nlab.reminder.core.component.usermessage.UserMessageFactory
@@ -40,7 +41,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
                 timetableScheduleCount = action.timetableSchedulesCount,
                 allScheduleCount = action.allSchedulesCount,
                 tags = action.sortedTags,
-                tagEditState = TagEditState.None
+                tagEditState = TagEditState.None(Revision.initial())
             )
         }
         transition<Success> {
@@ -121,7 +122,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
                 .collect(::dispatch)
         }
         transition<TagEditCancelClicked> {
-            current.copy(tagEditState = TagEditState.None)
+            current.copy(tagEditState = TagEditState.None(current.tagEditState.revision.next()))
         }
     }
 }

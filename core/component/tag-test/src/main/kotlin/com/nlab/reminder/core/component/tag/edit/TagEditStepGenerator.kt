@@ -34,20 +34,23 @@ private val sampleTagEditStates: List<TagEditState>
             tag = genTag(),
             usageCount = genNonNegativeInt(),
             renameText = genBothify(),
-            shouldUserInputReady = genBoolean()
+            shouldUserInputReady = genBoolean(),
+            revision = genRevision()
         )
         val merge = TagEditState.Merge(
             from = genTag(),
             fromUsageCount = genNonNegativeInt(),
-            to = genTag()
+            to = genTag(),
+            revision = genRevision()
         )
         val delete = TagEditState.Delete(
             tag = genTag(),
-            usageCount = genNonNegativeInt()
+            usageCount = genNonNegativeInt(),
+            revision = genRevision()
         )
         return listOf(
-            TagEditState.None,
-            TagEditState.AwaitTaskSelection(tag = genTag()),
+            TagEditState.None(revision = genRevision()),
+            TagEditState.AwaitTaskSelection(tag = genTag(), revision = genRevision()),
             rename,
             merge,
             delete,
@@ -56,10 +59,14 @@ private val sampleTagEditStates: List<TagEditState>
                     0 -> rename
                     1 -> merge
                     else -> delete
-                }
+                },
+                revision = genRevision()
             )
         )
     }
+
+fun genRevision(): Revision =
+    generateSequence(Revision.initial()) { it.next() }.elementAt(genInt(min = 0, max = 10))
 
 fun genTagEditState(): TagEditState = sampleTagEditStates.requireSample()
 

@@ -33,18 +33,13 @@ sealed class TagEditState private constructor() {
      */
     abstract val revision: Revision
 
-    /**
-     * No editing is in progress. The revision starts over from here.
-     */
     @ExcludeFromGeneratedTestReport
-    data object None : TagEditState() {
-        override val revision: Revision = Revision.initial()
-    }
+    data class None(override val revision: Revision) : TagEditState()
 
     @ExcludeFromGeneratedTestReport
     data class AwaitTaskSelection(
         val tag: Tag,
-        override val revision: Revision = Revision.initial(),
+        override val revision: Revision,
     ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
@@ -53,7 +48,7 @@ sealed class TagEditState private constructor() {
         val usageCount: NonNegativeInt,
         val renameText: String,
         val shouldUserInputReady: Boolean,
-        override val revision: Revision = Revision.initial(),
+        override val revision: Revision,
     ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
@@ -61,14 +56,14 @@ sealed class TagEditState private constructor() {
         val from: Tag,
         val fromUsageCount: NonNegativeInt,
         val to: Tag,
-        override val revision: Revision = Revision.initial(),
+        override val revision: Revision,
     ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
     data class Delete(
         val tag: Tag,
         val usageCount: NonNegativeInt,
-        override val revision: Revision = Revision.initial(),
+        override val revision: Revision,
     ) : TagEditState(), Processable
 
     @ExcludeFromGeneratedTestReport
@@ -98,7 +93,7 @@ sealed class TagEditState private constructor() {
         companion object {
             operator fun <T> invoke(
                 state: T,
-                revision: Revision = Revision.initial(),
+                revision: Revision,
             ): Processing where T : TagEditState, T : Processable = Processing(state, revision)
         }
     }

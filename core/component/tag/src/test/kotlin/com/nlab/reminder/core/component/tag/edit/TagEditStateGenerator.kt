@@ -31,7 +31,7 @@ import com.nlab.testkit.faker.requireSampleExcludeTypeOf
  */
 private val sampleTagEditStates: List<TagEditState>
     get() = listOf(
-        TagEditState.None,
+        genNoneState(),
         genAwaitTaskSelectionState(),
         genRenameState(),
         genMergeState(),
@@ -41,7 +41,8 @@ private val sampleTagEditStates: List<TagEditState>
                 0 -> genRenameState()
                 1 -> genMergeState()
                 else -> genDeleteState()
-            }
+            },
+            revision = genRevision()
         )
     )
 
@@ -51,22 +52,30 @@ fun genTagEditState(): TagEditState =
 internal inline fun <reified T : TagEditState> genTagEditStateExcludeTypeOf(): TagEditState =
     sampleTagEditStates.requireSampleExcludeTypeOf(listOf(T::class))
 
-fun genAwaitTaskSelectionState() = TagEditState.AwaitTaskSelection(tag = genTag())
+fun genRevision(): Revision =
+    generateSequence(Revision.initial()) { it.next() }.elementAt(genInt(min = 0, max = 10))
+
+fun genNoneState() = TagEditState.None(revision = genRevision())
+
+fun genAwaitTaskSelectionState() = TagEditState.AwaitTaskSelection(tag = genTag(), revision = genRevision())
 
 fun genRenameState(
     tag: Tag = genTag(),
     usageCount: NonNegativeInt = genNonNegativeInt(),
     renameText: String = genBothify(),
     shouldUserInputReady: Boolean = genBoolean(),
-) = TagEditState.Rename(tag, usageCount, renameText, shouldUserInputReady)
+    revision: Revision = genRevision(),
+) = TagEditState.Rename(tag, usageCount, renameText, shouldUserInputReady, revision)
 
 fun genMergeState(
     from: Tag = genTag(),
     fromUsageCount: NonNegativeInt = genNonNegativeInt(),
     to: Tag = genTag(),
-) = TagEditState.Merge(from, fromUsageCount, to)
+    revision: Revision = genRevision(),
+) = TagEditState.Merge(from, fromUsageCount, to, revision)
 
 fun genDeleteState(
     tag: Tag = genTag(),
     usageCount: NonNegativeInt = genNonNegativeInt(),
-) = TagEditState.Delete(tag, usageCount)
+    revision: Revision = genRevision(),
+) = TagEditState.Delete(tag, usageCount, revision)

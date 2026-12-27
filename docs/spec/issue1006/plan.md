@@ -22,8 +22,8 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- `revision`은 `TagEditState`의 공통 필드다. 단계가 바뀌는 전환(작업의 전이와 롤백, `startEditing`, `cancelMerge`)은 모두 `TagEditState.transitionTo()`를 거치고, 이때 `Revision.next()`로 올라간다. 같은 단계 안의 입력 갱신은 `revision`을 유지한다. `None`은 편집 중이 아닌 상태라 항상 초기값이다.
-- 롤백은 `next.transitionTo(current)`다. 상태 타입을 구분하지 않으며, 복원된 상태는 `revision`만 다르다.
+- `revision`은 `TagEditState`의 공통 필드이고 기본값이 없다. 단계를 바꾸는 쪽(`TagEditStateMachine`, UseCase의 롤백, `HomeReduce`의 취소)이 이전 상태의 `Revision.next()`를 직접 넣는다. 같은 단계 안의 입력 갱신은 `revision`을 유지한다. 상태 클래스에는 전환 로직을 두지 않는다.
+- 롤백은 `current`에 `next.revision.next()`를 넣은 상태다. UseCase 파일의 private 함수 `withRevision`이 만들며, 복원된 상태는 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
 - UseCase는 `TagEditTaskEvent`(sealed)를 내보낸다. `ApplyTransition`은 상태 전이 명령, `Finished`는 작업 종료(`result: Result<Unit>`)이며 항상 마지막에 한 번 나온다. 실패하면 `current != next`일 때 롤백 `ApplyTransition`을 먼저, 이어서 실패한 `Finished`를 emit한다.
 - `HomeReduce`는 `ApplyTransition`을 `CompareAndSetTagEditState`로 바꾸고, `Finished`의 `result`가 성공이면 무시하고, 실패면 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
@@ -112,3 +112,5 @@ testStrategy: unit+ui
 | 2026-12-27 | Flattened `Finished` into a data class with a `Result` | PR #1012 review |
 | 2026-12-27 | Moved `revision` to `TagEditState` and advance it on every transition, which replaces `rollback()` | PR #1012 review |
 | 2026-12-27 | Made the `Revision` constructor private and added the `Revision.initial()` factory | PR #1012 review |
+| 2026-12-27 | Moved the transition logic out of `TagEditState` | PR #1012 review |
+| 2026-12-27 | Removed the default `revision` and made `None` a data class | PR #1012 review |
