@@ -66,7 +66,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagRenameRequestClicked> {
-            environment.processTagEditTaskAndDispatchAction(
+            environment.dispatchCompareAndSetTagEditStep(
                 task = environment.tagEditStateMachine.startRename(current.tagEditState.step)
             )
         }
@@ -85,7 +85,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagRenameConfirmClicked> {
-            environment.processTagEditTaskAndDispatchAction(
+            environment.dispatchCompareAndSetTagEditStep(
                 task = environment.tagEditStateMachine.tryUpdateName(
                     current = current.tagEditState.step,
                     compareTags = current.tags
@@ -93,7 +93,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagReplaceConfirmClicked> {
-            environment.processTagEditTaskAndDispatchAction(
+            environment.dispatchCompareAndSetTagEditStep(
                 task = environment.tagEditStateMachine.merge(current = current.tagEditState.step)
             )
         }
@@ -105,12 +105,12 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             )
         }
         suspendEffect<TagDeleteRequestClicked> {
-            environment.processTagEditTaskAndDispatchAction(
+            environment.dispatchCompareAndSetTagEditStep(
                 task = environment.tagEditStateMachine.startDelete(current = current.tagEditState.step)
             )
         }
         suspendEffect<TagDeleteConfirmClicked> {
-            environment.processTagEditTaskAndDispatchAction(
+            environment.dispatchCompareAndSetTagEditStep(
                 task = environment.tagEditStateMachine.delete(current = current.tagEditState.step)
             )
         }
@@ -121,7 +121,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
 }
 
 context(actionDispatcher: ActionDispatcher<HomeAction>)
-private suspend fun HomeEnvironment.processTagEditTaskAndDispatchAction(task: TagEditTask) {
+private suspend fun HomeEnvironment.dispatchCompareAndSetTagEditStep(task: TagEditTask) {
     processTagEditTask(task) { transition ->
         actionDispatcher.dispatch(
             CompareAndSetTagEditStep(
