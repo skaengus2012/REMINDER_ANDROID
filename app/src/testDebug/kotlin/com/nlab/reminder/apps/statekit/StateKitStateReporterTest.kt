@@ -28,8 +28,9 @@ import java.util.concurrent.TimeUnit
  */
 class StateKitStateReporterTest {
     private val dashboards = mutableListOf<Map<String, String>>()
-    private val histories = mutableListOf<List<String>>()
-    private val reporter = createReporter(executor = { it.run() })
+    private val histories = mutableListOf<StateHistory>()
+    private var now = 0L
+    private val reporter = createReporter()
 
     @Test
     fun `When store created, Then dashboard shows initial state without history`() {
@@ -50,7 +51,17 @@ class StateKitStateReporterTest {
         assertThat(dashboards.last(), equalTo(mapOf("Screen" to formatState(after))))
         assertThat(
             histories,
-            equalTo(listOf(listOf("Screen", formatState(Mode.On), formatState(before), formatState(after))))
+            equalTo(
+                listOf(
+                    StateHistory(
+                        store = "Screen",
+                        action = formatState(Mode.On),
+                        before = formatState(before),
+                        after = formatState(after),
+                        occurredAt = 0
+                    )
+                )
+            )
         )
     }
 
@@ -139,11 +150,85 @@ class StateKitStateReporterTest {
         assertThat(histories.size, equalTo(800))
     }
 
-    private fun createReporter(executor: Executor) = StateKitStateReporter(
+    @Test
+    fun `Given disconnected, When reported, Then nothing is formatted or sent`() {
+        val reporter = createReporter(connected = false)
+        val before = CountingState()
+        val after = CountingState()
+
+        reporter.onStoreCreated(before)
+        reporter.onActionProcessed(Mode.On, before, after, stateVersion = 1)
+
+        assertThat(before.formatCount + after.formatCount, equalTo(0))
+        assertThat(dashboards.size + histories.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given reported while disconnected, When connected, Then latest states and histories are sent once`() {
+        val reporter = createReporter(connected = false)
+        reporter.onStoreCreated(Screen.Loading)
+        reporter.onStoreCreated(PlainState(1))
+        now = 10
+        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
+        now = 20
+        reporter.onActionProcessed(Mode.On, before = PlainState(2), after = PlainState(3), stateVersion = 2)
+
+        now = 100
+        reporter.onConnectionChanged(true)
+
+        assertThat(
+            dashboards,
+            equalTo(
+                listOf(mapOf("Screen" to formatState(Screen.Loading), "PlainState" to formatState(PlainState(3))))
+            )
+        )
+        assertThat(histories.map { it.after }, equalTo(listOf(2, 3).map { formatState(PlainState(it)) }))
+        assertThat(histories.map { it.occurredAt }, equalTo(listOf(10L, 20L)))
+
+        reporter.onConnectionChanged(false)
+        reporter.onConnectionChanged(true)
+        assertThat(histories.size, equalTo(2))
+    }
+
+    @Test
+    fun `Given over 100 actions while disconnected, When connected, Then only the last 100 histories are sent`() {
+        val reporter = createReporter(connected = false)
+        repeat(101) {
+            reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1), stateVersion = it + 1L)
+        }
+
+        reporter.onConnectionChanged(true)
+
+        assertThat(histories.map { it.after }, equalTo((2..101).map { formatState(PlainState(it)) }))
+    }
+
+    @Test
+    fun `Given connection lost, When reported, Then it is sent after reconnected`() {
+        reporter.onConnectionChanged(false)
+        reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(2), stateVersion = 1)
+        assertThat(dashboards.size + histories.size, equalTo(0))
+
+        reporter.onConnectionChanged(true)
+        assertThat(dashboards, equalTo(listOf(mapOf("PlainState" to formatState(PlainState(2))))))
+        assertThat(histories.size, equalTo(1))
+    }
+
+    @Test
+    fun `Given no store, When connected, Then dashboard is not shown`() {
+        createReporter(connected = false).onConnectionChanged(true)
+
+        assertThat(dashboards.size, equalTo(0))
+    }
+
+    private fun createReporter(
+        executor: Executor = Executor { it.run() },
+        connected: Boolean = true
+    ) = StateKitStateReporter(
         executor = executor,
         showDashboard = { sections -> dashboards += sections },
-        addHistory = { store, action, before, after -> histories += listOf(store, action, before, after) }
-    )
+        addHistory = { history -> histories += history },
+        currentTimeMillis = { now }
+    ).apply { onConnectionChanged(connected) }
 }
 
 private class CountingState {

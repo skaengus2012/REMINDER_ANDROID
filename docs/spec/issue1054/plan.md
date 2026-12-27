@@ -49,13 +49,15 @@ interface GlobalStateObserver {
   - 문자열 값 안의 괄호나 `,` 때문에 줄바꿈 위치가 어긋날 수 있다. 예외 없이 문자열을 반환해야 한다.
 - `StateDisplayName.kt`: state의 표시 이름. Dashboard section과 `store` column에 쓰는 묶음 이름이다. sealed state는 `Loading`/`Success`가 아니라 상위 타입 이름(`HomeUiState`)으로 묶는다. `Any` 직전의 superclass까지 올라가고, sealed interface에 중첩된 타입은 그 interface까지 올라간다.
 - `StateKitStateReporter.kt`: `GlobalStateObserver` 구현.
-  - store 표시 이름별 최신 state를 보관하고, 갱신할 때마다 Dashboard 전체를 다시 그린다.
+  - store 표시 이름별 최신 state를 보관하고, 연결된 동안 갱신할 때마다 Dashboard 전체를 다시 그린다.
   - 늦게 도착한 이전 변경과 state를 바꾸지 않은 action은 Dashboard를 갱신하지 않는다.
   - action이 처리될 때마다 Tables에 행을 추가한다. state가 바뀌지 않은 action도 기록한다.
   - Dashboard의 현재 state와 Tables의 `before`, `after`는 모두 `StateTextFormatter` 결과를 써서 실행 시점의 클래스 이름이 보이게 한다.
   - 문자열 변환 비용은 state 크기에 비례한다. 호출한 thread(store 생성 시 composition, action 처리 시 `Dispatchers.Default`)를 막지 않도록 변환, 갱신, 전송을 주입받은 `Executor`에서 실행한다. 우선순위가 낮은 단일 thread를 써서 호출 순서를 유지하고 lock을 없앤다.
   - 처리 후 state는 보통 다음 action의 처리 전 state이므로, 마지막으로 변환한 state와 같은 인스턴스면 결과를 재사용한다.
   - 변환이 나중에 실행되므로 state와 action은 불변이어야 한다.
+  - 변환은 `Flocon.connectionState`가 `Connected`일 때만 한다. 연결 전에는 store별 최신 state와 최근 이력 100건의 참조만 보관하고, 연결되면 변환해서 보낸다. 보관 중인 객체는 그동안 메모리에서 해제되지 않는다.
+  - 이력의 시각은 전송 시점이 아니라 action이 처리된 시점이다.
   - 전송부는 함수 타입으로 주입받아 Flocon 없이 테스트한다.
 - Flocon 호출 (`2.0.0` sources jar에서 확인)
 
@@ -63,11 +65,12 @@ interface GlobalStateObserver {
 |------|-----|
 | 설치 | `install(FloconDashboard)` (`plugins.dashboard`, `flocon`에 포함), `install(FloconTable)` (`tables`, `flocon-tables`) |
 | 현재 state | `Flocon.dashboardPlugin.registerDashboard(id) { section(name) { plainText(label, value) } }` (`plugins.dashboard.dsl`) |
-| 이력 | `Flocon.tablePlugin.table(tableName) { column(name, value) }` (`tables.dsl`) |
+| 이력 | `Flocon.tablePlugin.registerItems(listOf(TableItem(...)))` (`tables`, `tables.model`). `table { }` DSL은 전송 시점을 행의 시각으로 쓰므로 사용하지 않는다 |
+| 연결 상태 | `Flocon.connectionState` (`flocon`) |
 
   - 같은 `id`로 `registerDashboard`를 다시 호출하면 마지막 구성을 보관했다가 데스크톱 연결 시 다시 보낸다. section 수가 store에 따라 늘어나므로 flow 고정 방식의 `dashboard(id, scope)`는 쓰지 않는다.
   - 플러그인이 설치되기 전의 호출은 no-op이 되어 crash가 나지 않는다.
-  - 연결 전의 메시지는 메모리에 최대 5,000건 보관하고 넘치면 오래된 것부터 버린다.
+  - Flocon은 연결 전의 메시지를 메모리에 최대 5,000건 보관한다. reporter가 연결 전에는 보내지 않으므로 state 문자열은 쌓이지 않는다.
 - Dashboard id와 table 이름은 `StateKit`, table column은 `store`, `action`, `before`, `after`다.
 - 등록 위치: 기존 `StateKitPluginDebugBuildInitializer`. `reduce.trace` `GlobalEffect`는 그대로 둔다.
 
@@ -116,3 +119,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-26 | 자르는 기준 200자, sealed state의 묶음 이름과 실행 시점 클래스 이름 표시 확정. 미결 사항 삭제 | 사용자 답변 |
 | 2026-12-27 | 관찰 hook에 `stateVersion` 추가, 처리 후 state 전달을 `ThreadLocal`로 변경, `app` jacoco 플러그인 적용 | 리뷰 피드백 |
 | 2026-12-28 | 문자열 변환과 전송을 background 단일 thread로 옮기고 변환 결과를 재사용 | PR #1057 리뷰 |
+| 2026-12-28 | Flocon이 연결된 동안에만 변환하고, 연결 전 이력은 최근 100건만 보관 | PR #1057 리뷰, 사용자 승인 |
