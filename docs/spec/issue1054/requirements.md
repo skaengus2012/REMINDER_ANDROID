@@ -4,31 +4,43 @@
 - 상위 이슈: 없음
 - 라벨: StateKit, Feature
 - 생성일: 2026-12-26
-- 최종 수정일: 2026-12-26
-- 분석 기준점: 2026-12-26T14:00:17Z
+- 최종 수정일: 2026-12-28
+- 분석 기준점: 2026-12-27T16:05:11Z
 
 ## 배경 및 문제
 현재 StateKit의 state는 로그로만 확인할 수 있어 들여다보기 어렵다.
 
+Dashboard로 state 변화를 확인하는 구현을 본 뒤, 원하는 결과는 툴에서 trace를 보는 것이라는 의견이 추가되었다. 어떤 action이 호출되고 UiState가 어떻게 바뀌는지를 보는 것이며, 비슷한 기능이 지금 logcat의 trace로 보이고 있다 ([댓글](https://github.com/skaengus2012/REMINDER_ANDROID/issues/1054#issuecomment-8124545659)).
+
 ## 목표
-Flocon을 사용해 StateKit state를 시각적으로 확인할 수 있다.
+Flocon 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지 trace로 확인할 수 있다.
 
 ## 범위
 ### 포함
-- Flocon을 이용한 StateKit state 시각화
+- Flocon Timeline을 이용한 StateKit action, state 변화 trace
 
 ### 제외
 - Flocon 데스크톱에서 action을 dispatch하는 기능 (결정 1)
+- Flocon Dashboard의 현재 state 화면 (결정 12)
+- Flocon Tables의 이력 표 (결정 12)
 
 ## 기능 요구사항
 | ID | 요구사항 | 출처 |
 |----|----------|------|
 | FR-1 | Flocon을 사용해 StateKit state를 시각화한다. | 본문 (Needs) |
-| FR-2 | store별 현재 state와 변화 이력을 함께 보여 준다. 현재 state는 Flocon Dashboard, 이력은 Tables를 사용한다. | 결정 1, 2 |
-| FR-3 | 이력에는 action, 처리 전 state, 처리 후 state를 기록한다. | 결정 3 |
+| ~~FR-2~~ | ~~store별 현재 state와 변화 이력을 함께 보여 준다. 현재 state는 Flocon Dashboard, 이력은 Tables를 사용한다.~~ (Dropped: 결정 12로 Timeline만 사용) | 결정 1, 2 |
+| FR-3 | 이력에는 action, 처리 전 state, 처리 후 state를 기록한다. | 결정 3, 댓글 |
 | FR-4 | 모든 store를 자동 수집하고 state 클래스 이름으로 구분한다. | 결정 5 |
-| FR-5 | state는 필드 단위로 줄바꿈하고 필드당 200자를 넘는 값은 자른다. 사용자 데이터는 마스킹하지 않는다. | 결정 7, 10 |
-| FR-6 | sealed state는 상위 타입으로 묶고, 현재 state와 이력에는 실행 시점의 클래스 이름(예: `HomeUiState.Loading`)을 `reduce.trace` 로그처럼 표시한다. | 결정 11 |
+| FR-5 | state는 필드 단위로 줄바꿈하고, 중첩 객체와 목록은 원소를 한 줄에 하나씩 들여쓴다. 필드당 200자 제한은 두지 않는다. 안전 장치로 state 하나당 100,000자를 넘으면 자르고 생략한 글자 수를 표시한다. 사용자 데이터는 마스킹하지 않는다. | 결정 7, 19, 20 |
+| FR-6 | sealed state는 상위 타입으로 묶고, 이력에는 실행 시점의 클래스 이름(예: `HomeUiState.Loading`)을 `reduce.trace` 로그처럼 표시한다. | 결정 11 |
+| FR-7 | 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지 trace로 볼 수 있다. | 댓글 |
+| FR-8 | Flocon 화면은 Timeline만 사용한다. Dashboard(현재 state)와 Tables(이력)는 제거한다. | 결정 12 |
+| FR-9 | action 이벤트는 tag `StateKit`, level Debug로 남기고, value는 `reduce.trace` 로그와 같은 `action: <action qualifiedName>, current: <처리 전 state qualifiedName>` 형식으로 쓴다. | 결정 13 |
+| FR-10 | action 이벤트의 부가 정보는 params의 `store`, `action`(필드 포함), `changed`, `before`, `after`, `occurredAt`에 담는다. | 결정 13, 20 |
+| FR-11 | `occurredAt`은 실제 처리 시각을 `HH:mm:ss.SSS` 형식으로 쓴다. | 결정 14 |
+| FR-12 | store 생성을 초기 state와 함께 Timeline 이벤트로 남긴다. 이벤트는 tag `StateKit`, level Debug, value `created: <store>, current: <초기 state qualifiedName>`이며 params는 `store`, `state`, `occurredAt`이다. | 결정 15, 17 |
+| FR-13 | state를 바꾸지 않은 action을 포함해 모든 action을 기록한다. | 결정 16 |
+| FR-14 | action 이벤트의 params `changed`에는 바뀐 필드만 처리 전 → 처리 후로 보여 준다. 최상위 필드만 비교하며 목록 원소 단위의 비교는 하지 않는다. | 결정 20 |
 
 ## 비기능 요구사항
 | ID | 요구사항 | 출처 |
@@ -37,127 +49,93 @@ Flocon을 사용해 StateKit state를 시각적으로 확인할 수 있다.
 | NFR-2 | Flocon `2.0.0`을 유지한다. | 결정 8 |
 | NFR-3 | 기존 `reduce.trace` 로그는 유지한다. | 결정 9 |
 | NFR-4 | `statekit/foundation`에는 Flocon을 모르는 범용 관찰 hook을 추가한다. | 결정 4 |
+| NFR-5 | state 문자열 변환은 Flocon 데스크톱이 연결된 동안에만 background thread에서 실행한다. | PR #1057 (사용자 승인) |
+| NFR-6 | 연결 전에는 최근 이벤트 10건을 보관했다가 연결되면 발생 순서대로 하나씩 짧은 간격을 두고 보낸다. 보내는 동안 발생한 이벤트는 보관분을 앞지르지 않는다. 생성 이벤트도 같은 목록과 10건 제한에 포함하며, 생성 이벤트를 포함한 오래된 이벤트는 버려질 수 있다. | 결정 18, 21 |
 
 ## 인수 조건
-- [ ] Flocon 데스크톱 앱에서 StateKit state를 시각적으로 확인할 수 있다.
+- [ ] Flocon 데스크톱 앱의 Timeline에서 호출된 action과 그에 따른 UiState 변화를 확인할 수 있다.
+- [ ] 각 이력에서 action, 처리 전 state, 처리 후 state를 확인할 수 있다.
+- [ ] action 이벤트의 tag, level, value가 FR-9의 형식이다.
+- [ ] params에 `store`, `action`, `changed`, `before`, `after`, `occurredAt`(`HH:mm:ss.SSS`, 처리 시각)이 있다.
+- [ ] `changed`에는 바뀐 최상위 필드만 처리 전 → 처리 후로 보인다.
+- [ ] 중첩 객체와 목록이 들여쓰기되어 보이고, `HomeUiState.Success`의 `tags`가 잘리지 않고 보인다.
+- [ ] state 하나가 100,000자를 넘으면 잘리고 생략한 글자 수가 표시된다.
+- [ ] store를 생성하면 FR-12 형식의 이벤트가 초기 state와 함께 보인다.
+- [ ] state를 바꾸지 않은 action도 보인다.
+- [ ] sealed state의 실행 시점 클래스 이름이 구분되어 보인다.
+- [ ] StateKit 관련 Dashboard와 Tables가 표시되지 않는다.
+- [ ] 데스크톱을 늦게 연결해도 연결 전 이벤트(생성 이벤트를 포함한 최근 10건)가 발생 순서대로 보인다.
+- [ ] 보관분을 보내는 동안 발생한 이벤트는 보관분 뒤에 보이고, 연결이 끊기지 않는다.
+- [ ] 태그 1,000개인 state의 변환과 `changed` 생성 시간을 측정해 수치를 보고한다.
+- [ ] 데스크톱을 연결한 실제 기기에서 화면 조작이 끊기지 않는다.
+- [ ] logcat의 `reduce.trace` 로그가 그대로 출력된다.
+- [ ] 릴리스 빌드에는 Flocon이 포함되지 않는다.
 
 ## 영향 범위
-코드(`57dcd731`)에서 확인한 내용만 적는다.
+`feature/issue1054` 브랜치(`2a6ac91c`, PR #1057 open)의 코드에서 확인한 내용이다.
 
-### StateKit
-- `statekit/core`, `statekit/foundation`은 순수 JVM 모듈이다. `statekit/androidx-lifecycle`은 Android library이다.
-- `statekit/foundation`의 `StateKitPlugin.configGlobalStore`로 `StoreConfiguration.defaultEffects`(`GlobalEffect`)와 `defaultSuspendEffects`를 전역 등록할 수 있다. `StoreMaterialScope.createStore`로 만든 store에 적용된다.
-- `GlobalEffect.invoke(action: Any, current: Any)`의 제약:
-  - `current`는 **transition 이전의 state**이다. `RootActionDispatcher`가 `getAndUpdate`의 반환값(갱신 전 값)을 effect에 넘긴다. 따라서 이 hook만으로는 action 처리 후의 state를 알 수 없다.
-  - store를 식별하는 정보(이름, ID)를 받지 않는다.
-  - action이 dispatch될 때만 호출된다. store 생성 시점의 초기 state는 전달되지 않는다.
-- state 자체는 `Store.state: StateFlow<S>`로 노출된다.
+### `statekit/foundation`
+- `plugins/GlobalStateObserver.kt`: `onStoreCreated(initState)`와 `onActionProcessed(action, before, after, stateVersion)`를 제공한다. Flocon에 의존하지 않는다.
+- `StoreConfiguration.defaultStateObservers`와 `store/StoreFactories.kt`의 `createStore`가 observer를 호출한다.
+- `onStoreCreated`의 초기 state와 `stateVersion`은 현재 reporter에서 Dashboard의 최신 state를 관리하는 데 쓰인다. Dashboard를 제거해도 `onStoreCreated`는 생성 이벤트(FR-12)에 필요하다.
+
+### `app` (`src/debug`)
+| 파일 | 현재 구현 | 이번 변경의 영향 |
+|------|-----------|------------------|
+| `startup/init/FloconInitializer.kt` | `FloconNetwork`, `FloconDashboard`, `FloconTable` 설치 | Dashboard, Tables 설치 제거, `FloconTimeline` 설치. `FloconNetwork`는 StateKit과 무관하다 |
+| `startup/init/StateKitPluginDebugBuildInitializer.kt` | `registerDashboard`와 `tablePlugin.registerItems`로 전송, 연결 상태 수집, `reduce.trace` effect 등록 | 전송부 교체 |
+| `statekit/StateKitStateReporter.kt` | store별 최신 state(Dashboard용)와 연결 전 이력 100건을 보관. 연결 시 둘 다 전송. state가 바뀌지 않은 action도 이력에 기록 | 최신 state 보관과 Dashboard 전송은 불필요해짐. 생성 이벤트를 새로 남겨야 함(FR-12). 처리 시각을 `HH:mm:ss.SSS`로 변환해야 함(FR-11). 모든 action 기록(FR-13)은 현재 동작과 같음. 보관 건수를 10건으로 줄이고 나눠 보내야 함(NFR-6) |
+| `statekit/StateTextFormatter.kt` | 클래스 이름 줄과 최상위 필드별 줄, 필드당 200자 | FR-5 변경: 200자 제한 제거, 100,000자 안전 상한, 중첩 들여쓰기. `changed` 생성이 필요함(FR-14) |
+| `statekit/StateDisplayName.kt` | sealed state의 묶음 이름 | FR-4, FR-6에 계속 필요 |
+
+### 테스트, 빌드, 문서
+- `app/src/testDebug/.../statekit/StateKitStateReporterTest.kt`: Dashboard 동작을 검증하는 테스트가 영향을 받는다.
+- `gradle/libs.versions.toml`, `app/build.gradle.kts`: `flocon-tables`(`debugImplementation`)를 `flocon-timeline`으로 바꿔야 한다.
+- `docs/spec/issue1054/plan.md`와 PR #1057 설명은 Dashboard + Tables 기준이라 갱신이 필요하다.
 
 ### Store 사용처
-`createStore` 호출은 두 곳이며, 둘 다 `retained { }`를 사용한다.
-
 | 위치 | State |
 |------|-------|
 | `feature/home/impl/.../ui/HomeScreen.kt` | `HomeUiState` (태그 목록 등 사용자 데이터 포함) |
 | `core/component/usermessage-eventbus/.../ui/UserMessageAggregateHandler.kt` | `UserMessageAggregateUiState` |
 
-`feature/all/impl`에서는 `createStore` 호출이 확인되지 않았다.
-
-### 로깅, DI, Flocon 설정 (`app`)
-- `src/debug/.../startup/init/StateKitPluginDebugBuildInitializer.kt`: `GlobalEffect`를 등록해 action과 state의 **클래스 이름만** Timber(`reduce.trace`)로 출력한다.
-- `src/main/.../startup/init/StateKitPluginInitializer.kt`: dispatcher와 `CoroutineExceptionHandler`를 설정한다. Hilt `EntryPoint`로 `UserMessageBroadcast`를 가져온다.
-- `src/debug/.../startup/init/FloconInitializer.kt`: `startFlocon(context) { install(FloconNetwork) }`. 네트워크 플러그인만 설치되어 있다.
-- `src/debug/AndroidManifest.xml`: 위 초기화 클래스들을 `androidx.startup`으로 등록한다. `StateKitPluginDebugBuildInitializer`와 `FloconInitializer` 사이에는 선언된 의존 관계가 없다.
-- `app/build.gradle.kts`: Flocon 의존성은 모두 `debugImplementation`이다. `gradle/libs.versions.toml`의 버전은 `2.0.0`이다.
-
 ## 결정 사항
-아래 "미결 사항"은 2026-12-26에 사용자가 모두 결정했다. 선택지와 권장 근거는 기록으로 남긴다.
-
 | 번호 | 결정 |
 |------|------|
-| 1 | 현재 state와 변화 이력을 모두 보여 준다. 데스크톱에서 action을 dispatch하는 기능은 넣지 않는다. (C) |
-| 2 | Flocon Dashboard + Tables를 사용한다. `flocon-tables`를 추가한다. (D) |
-| 3 | action, 처리 전 state, 처리 후 state를 기록한다. (C) |
-| 4 | `statekit/foundation`에 범용 관찰 hook을 추가한다. (B) |
-| 5 | 모든 store를 대상으로 하고 state 클래스 이름으로 구분한다. (A) |
-| 6 | 디버그 빌드만 적용한다. (A) |
-| 7 | 필드 단위로 줄바꿈하고 긴 값은 자른다. 사용자 데이터는 마스킹하지 않는다. (B) |
-| 8 | Flocon `2.0.0`을 유지한다. (A) |
-| 9 | 기존 `reduce.trace` 로그를 유지한다. (A) |
-| 10 | 긴 값은 필드당 200자에서 자른다. |
-| 11 | sealed state는 상위 타입(예: `HomeUiState`)으로 묶되, 현재 state와 이력에는 실행 시점의 클래스 이름(`current::class.qualifiedName`)도 표시한다. |
+| 1 | ~~현재 state와 변화 이력을 모두 보여 준다.~~ (결정 12로 대체) 데스크톱에서 action을 dispatch하는 기능은 넣지 않는다. |
+| 2 | ~~Flocon Dashboard + Tables를 사용한다. `flocon-tables`를 추가한다.~~ (Dropped: 결정 12로 대체) |
+| 3 | action, 처리 전 state, 처리 후 state를 기록한다. |
+| 4 | `statekit/foundation`에 범용 관찰 hook을 추가한다. |
+| 5 | 모든 store를 대상으로 하고 state 클래스 이름으로 구분한다. |
+| 6 | 디버그 빌드만 적용한다. |
+| 7 | 필드 단위로 줄바꿈하고 긴 값은 자른다. 사용자 데이터는 마스킹하지 않는다. |
+| 8 | Flocon `2.0.0`을 유지한다. |
+| 9 | 기존 `reduce.trace` 로그를 유지한다. |
+| 10 | ~~긴 값은 필드당 200자에서 자른다.~~ (Dropped: 결정 19로 대체) |
+| 11 | sealed state는 상위 타입(예: `HomeUiState`)으로 묶되, 이력에는 실행 시점의 클래스 이름(`current::class.qualifiedName`)도 표시한다. |
+| 12 | Flocon Timeline을 유일한 화면으로 사용한다. Dashboard와 Tables는 모두 제거한다. |
+| 13 | 이벤트 구성은 사용자 답변 "기본적으로 trace 로그를 따라가도록 하면 좋겠음. 가능하면 부가 정보도 나와야함"을 따른다. 작업 세션이 이를 다음과 같이 해석했다: tag `StateKit`, level Debug(로그가 Timber `d`를 사용), value는 `reduce.trace` 로그 형식, 부가 정보는 params의 `store`, `action`, `before`, `after`, `occurredAt`. |
+| 14 | `occurredAt`을 params에 `HH:mm:ss.SSS` 형식으로 넣는다. |
+| 15 | store 생성을 초기 state와 함께 Timeline에 남긴다. |
+| 16 | state를 바꾸지 않은 action을 포함해 모든 action을 기록한다. |
+| 17 | 생성 이벤트는 trace 형식을 따른다: tag `StateKit`, level Debug, value `created: <store>, current: <초기 state qualifiedName>`, params `store`, `state`, `occurredAt`. |
+| 18 | 생성 이벤트는 연결 전 목록 하나에 함께 보관한다(건수 제한은 결정 21). 먼저 버려질 수 있음을 받아들인다. |
+| 19 | 필드당 200자 제한을 없애고 state 하나당 100,000자의 안전 상한만 둔다. 넘으면 생략한 글자 수를 표시한다. 이유: 자르기는 `toString()` 뒤에 일어나 변환 비용을 줄이지 못하고, `HomeUiState.tags` 같은 목록 필드를 가린다. 상한을 남기는 이유는 OkHttp websocket이 전송 대기열이 16 MiB를 넘으면 연결을 닫기 때문이다. |
+| 20 | 가독성을 위해 중첩 객체와 목록을 들여쓰고(원소당 한 줄), action 이벤트에 바뀐 필드만 처리 전 → 처리 후로 보여 주는 `changed`를 추가한다. |
+| 21 | 사용자 답변: "연결전 내용은 10건으로 줄이고, 나눠보내기 해줘. 100건 필요없을거 같아." 연결 전 보관은 10건이며(100건 대체), 보관분은 짧은 간격을 두고 하나씩 순서대로 보낸다. 생성 이벤트를 포함한 오래된 이벤트가 버려질 수 있음을 받아들인다. |
 
-## 미결 사항 (모두 결정됨)
-
-### 1. 무엇을 보여 줄 것인가
-본문은 "state"만 언급한다.
-- A. store별 현재 state만
-- B. action과 state의 변화 이력만
-- C. 현재 state와 변화 이력 모두
-- D. C에 더해 Flocon 데스크톱에서 action을 dispatch하는 기능
-
-**권장: C.** 로그로 들여다보기 어렵다는 문제에는 현재 값과 변화 과정이 모두 필요하다. D는 "시각화" 범위를 넘으므로 별도 이슈가 적절하다.
-
-### 2. 어떤 Flocon 기능을 사용할 것인가
-공개 문서에서 state/MVI 전용 inspector는 확인되지 않았다.
-- A. Dashboard: `Flow` 값이 바뀔 때마다 화면 갱신. `2.0.0`의 `flocon`에 포함 (`install(FloconDashboard)`)
-- B. Tables: 행이 누적되는 이력 표. `flocon-tables` 추가 필요
-- C. Analytics: 이벤트 이름과 key/value 이력. `flocon-analytics` 추가 필요
-- D. A + B
-
-**권장: D** (1번에서 C를 고를 때). A만 고르면 새 의존성이 없다.
-
-### 3. 어느 시점의 state를 보여 줄 것인가
-기존 `GlobalEffect`는 transition 이전 state만 전달한다.
-- A. 처리 후 state
-- B. action과 처리 전 state (기존 hook만으로 가능)
-- C. action, 처리 전 state, 처리 후 state
-
-**권장: C.** 어떤 action이 무엇을 바꿨는지 바로 비교할 수 있다. 다만 A와 C는 4번에서 StateKit 확장이 필요할 수 있다.
-
-### 4. StateKit 모듈을 수정해도 되는가
-- A. 수정하지 않고 `app`의 debug source set에서 기존 hook만 사용 (처리 후 state와 store 식별에 제약)
-- B. `statekit/foundation`에 Flocon을 모르는 범용 관찰 hook을 추가하고, Flocon 연동은 `app` debug에 둠
-- C. Flocon 연동 전용 모듈을 새로 추가 (예: `:statekit:flocon`)
-
-**권장: B.** StateKit을 Flocon과 분리한 채 3번의 C를 지원할 수 있다.
-
-### 5. 대상 store와 구분 방법
-- A. 모든 store를 자동 수집하고 state 클래스 이름으로 구분
-- B. 모든 store를 자동 수집하고, 생성 시 이름을 선택적으로 지정
-- C. 지정한 store만 opt-in
-
-**권장: A.** 현재 store는 2개이고 state 타입이 서로 다르다. 같은 타입의 store를 여러 개 동시에 구분해야 하면 B가 필요하다.
-
-### 6. 적용 빌드
-- A. 디버그 빌드만 (`debugImplementation`, 릴리스에는 코드 미포함)
-- B. 호출 코드는 공통에 두고 릴리스는 `flocon-no-op` 계열 사용
-
-**권장: A.** #875의 "릴리스 빌드에 Flocon 미포함" 결정 및 현재 구성과 일치한다.
-
-### 7. state 표현 형식과 큰 값 처리
-- A. `toString()` 문자열 그대로
-- B. `toString()` 결과를 필드 단위로 줄바꿈하고, 긴 값은 자름
-- C. JSON으로 직렬화 (state와 도메인 모델에 직렬화 수단 필요)
-
-**권장: B.** 모델을 바꾸지 않고 가독성을 높일 수 있다. 태그 이름 같은 사용자 데이터가 데스크톱 앱에 표시되는데, 디버그 빌드 한정이면 마스킹 없이 표시해도 되는지도 함께 확인이 필요하다.
-
-### 8. Flocon 버전
-- A. `2.0.0` 유지
-- B. `2.0.1` 이상이 Maven Central에 배포될 때까지 대기한 뒤 업그레이드와 함께 진행
-
-**권장: A.** 2026-12-26 현재 `flocon`, `flocon-tables`, `flocon-analytics`의 Maven Central 최신 버전은 `2.0.0`이다 (#981 참고).
-
-### 9. 기존 `reduce.trace` 로그
-- A. 유지
-- B. 제거하고 Flocon으로 대체
-
-**권장: A.** 본문에 제거 요청이 없고, Flocon 데스크톱 없이도 흐름을 확인할 수 있다.
+## 미결 사항
+N/A
 
 ## 충돌 및 참고
-- 댓글과 상위 이슈가 없어 충돌 사항은 없다.
+- 댓글(2026-12-27, trace 요청)과 결정 1, 2(Dashboard + Tables)가 다르다. 이후의 댓글과 2026-12-28 사용자 결정(결정 12)을 따른다. 결정 12는 이슈에는 없고 작업 세션에서 내려졌다.
+- 결정 13~18은 2026-12-28 작업 세션의 사용자 답변이며 이슈에는 없다. 결정 13의 구체적인 형식은 작업 세션의 해석이다.
+- 상위 이슈는 없다.
+- 연결 전 보관분의 전송 크기: state 값이 모두 100,000자 상한인 이벤트 10건은 약 12 MB로 추정되어 websocket 전송 대기열 한도(16 MiB)보다 작다. 측정하지 않은 추정이다.
+- `io.github.openflocon:flocon-timeline:2.0.0`은 Maven Central에 있고 유일한 버전이므로 NFR-2와 충돌하지 않는다.
+- 확인된 API: `install(FloconTimeline)`, `Flocon.timelinePlugin.log(tag: String, value: String, params: Map<String, String>, level: FloconTimelineLevel)`.
+- 설치된 데스크톱 앱은 `2.0.4`이다. `2.0.0` 클라이언트의 Timeline 이벤트가 표시되는지, 여러 줄의 params가 읽을 수 있게 보이는지는 확인하지 않았다. Flocon `main` 소스의 상세 화면(`DetailKeyValueList`)은 `maxLines` 없이 `Text`를 그리므로 줄바꿈과 들여쓰기가 유지될 것으로 보이지만, `2.0.4`에서는 확인이 필요하다.
 - 참고 이력: `docs/spec/issue875/` (Flocon 도입), `docs/spec/issue924/` (`2.0.0` 마이그레이션).
-- 참고한 공개 문서: [Dashboard](https://openflocon.github.io/Flocon/dashboard/), [Tables](https://openflocon.github.io/Flocon/table/), [Analytics](https://openflocon.github.io/Flocon/analytics/), [Kotlin 설치](https://openflocon.github.io/Flocon/install-kotlin/). 문서의 API는 구현 시 `2.0.0` 아티팩트에서 다시 확인해야 한다.
 
 ---
 
@@ -167,3 +145,8 @@ Flocon을 사용해 StateKit state를 시각적으로 확인할 수 있다.
 | 2026-12-26 | 최초 작성 | 본문 |
 | 2026-12-26 | 미결 사항 1~9 결정 반영 (FR-2~5, NFR-1~4, 제외 범위 추가) | 사용자 승인 |
 | 2026-12-26 | 결정 10, 11 추가 (FR-5 갱신, FR-6 추가) | 사용자 답변 |
+| 2026-12-28 | trace 확인 목표 반영, Timeline 단일 화면으로 전환 (FR-2 삭제, FR-7, FR-8 추가, FR-3·FR-6 갱신). PR #1057의 승인된 동작을 NFR-5, NFR-6으로 추가. 결정 12 추가, 결정 1, 2 대체. 결정이 끝난 이전 미결 사항 본문 삭제, 새 미결 사항 1~4 추가. 영향 범위를 현재 브랜치 코드로 갱신 | 댓글 8124545659, 사용자 결정, PR #1057 |
+| 2026-12-28 | 이벤트 구성, `occurredAt`, 생성 이벤트, 모든 action 기록 확정 (FR-9~13, 결정 13~16 추가). 이전 미결 사항 1~4 해결, 새 미결 사항 1~2 추가 | 사용자 답변 (FR-9, FR-10의 형식은 작업 세션의 해석) |
+| 2026-12-28 | 생성 이벤트 구성과 연결 전 보관 방식 확정 (FR-12, NFR-6 갱신, 결정 17, 18 추가). 미결 사항 1~2 해결 | 사용자 답변 |
+| 2026-12-28 | 필드당 200자 제한을 state당 100,000자 안전 상한으로 변경, 중첩 들여쓰기와 `changed` 추가 (FR-5, FR-10 갱신, FR-14 추가, 결정 10 대체, 결정 19, 20 추가). 미결 사항 1 추가 | 사용자 결정 |
+| 2026-12-28 | 연결 전 보관을 10건으로 줄이고 나눠 보내기로 변경 (NFR-6 갱신, 결정 21 추가, 결정 18 갱신). 성능 확인 인수 조건 추가. 미결 사항 1(16 MiB) 해결 | 사용자 답변 |
