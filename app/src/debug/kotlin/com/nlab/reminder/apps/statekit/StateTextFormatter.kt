@@ -35,30 +35,32 @@ internal fun formatState(state: Any): String = StateText(state).text
 /**
  * Describes only the top level fields which differ between [before] and [after].
  * Elements of a collection are not compared one by one.
+ * When the fields cannot tell the difference, the whole values are described.
  *
  * @author Doohyun
  */
 internal fun formatChanged(before: StateText, after: StateText): String = when {
     before.state.javaClass != after.state.javaClass -> "class: ${before.className} → ${after.className}"
     before.raw == after.raw -> NO_CHANGE
-    else -> {
-        val beforeFields = before.namedFields
-        val afterFields = after.namedFields
-        if (beforeFields == null || afterFields == null) {
-            arrow(before.raw.indentedIfBalanced(), after.raw.indentedIfBalanced())
-        } else {
-            (beforeFields.keys + afterFields.keys)
-                .filter { name -> beforeFields[name] != afterFields[name] }
-                .joinToString(separator = "\n") { name ->
-                    val change = arrow(
-                        beforeFields[name]?.indentedIfBalanced() ?: ABSENT,
-                        afterFields[name]?.indentedIfBalanced() ?: ABSENT
-                    )
-                    "$name: $change"
-                }
-        }
+    else -> changedFields(before, after).ifEmpty {
+        arrow(before.raw.indentedIfBalanced(), after.raw.indentedIfBalanced())
     }
 }.truncated()
+
+// Empty when the fields are unknown or show no difference.
+private fun changedFields(before: StateText, after: StateText): String {
+    val beforeFields = before.namedFields ?: return ""
+    val afterFields = after.namedFields ?: return ""
+    return (beforeFields.keys + afterFields.keys)
+        .filter { name -> beforeFields[name] != afterFields[name] }
+        .joinToString(separator = "\n") { name ->
+            val change = arrow(
+                beforeFields[name]?.indentedIfBalanced() ?: ABSENT,
+                afterFields[name]?.indentedIfBalanced() ?: ABSENT
+            )
+            "$name: $change"
+        }
+}
 
 private fun arrow(before: String, after: String): String =
     if ('\n' in before || '\n' in after) "$before\n→ $after"
@@ -82,11 +84,12 @@ internal class StateText(val state: Any) {
         }
     }
 
-    // Values of the fields by their names, or null when any field has no name.
+    // Values of the fields by their names, or null when any field has no name or a name is repeated.
     val namedFields: Map<String, String>? by lazy(LazyThreadSafetyMode.NONE) {
         fields
             ?.takeIf { values -> values.all { '=' in it } }
             ?.associate { it.substringBefore('=') to it.substringAfter('=') }
+            ?.takeIf { it.size == fields?.size }
     }
 
     val text: String by lazy(LazyThreadSafetyMode.NONE) {
@@ -129,7 +132,10 @@ private fun String.isSingleGroupOf(prefix: String): Boolean {
     return true
 }
 
+// Splits only at the ", " which toString() of a data class puts between fields, so values are kept as they are.
 private fun splitTopLevelFields(body: String): List<String> {
+    if (body.isEmpty()) return emptyList()
+
     val fields = mutableListOf<String>()
     var depth = 0
     var fieldStart = 0
@@ -137,14 +143,14 @@ private fun splitTopLevelFields(body: String): List<String> {
         when (char) {
             '(', '[', '{' -> depth++
             ')', ']', '}' -> depth--
-            ',' -> if (depth == 0) {
+            ',' -> if (depth == 0 && body.getOrNull(index + 1) == ' ') {
                 fields += body.substring(fieldStart, index)
-                fieldStart = index + 1
+                fieldStart = index + 2
             }
         }
     }
     fields += body.substring(fieldStart)
-    return fields.map { it.trim() }.filter { it.isNotEmpty() }
+    return fields
 }
 
 // Brackets must be balanced.

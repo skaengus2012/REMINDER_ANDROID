@@ -91,6 +91,45 @@ class StateChangedFormatterTest {
     }
 
     @Test
+    fun `Given trailing space added, When format, Then field is shown with it`() {
+        val actual = changed(Fields("a", 1, true), Fields("a ", 1, true))
+
+        assertThat(actual, equalTo("first: a → a "))
+    }
+
+    @Test
+    fun `Given trailing comma added, When format, Then field is shown with it`() {
+        val actual = changed(Fields("a", 1, true), Fields("a,", 1, true))
+
+        assertThat(actual, equalTo("first: a → a,"))
+    }
+
+    @Test
+    fun `Given value looks like another field, When format, Then whole values are shown`() {
+        val before = Fields("a, second=2", 1, true)
+        val after = Fields("a, second=3", 1, true)
+
+        assertThat(
+            changed(before, after),
+            equalTo(
+                "Fields(\n  first=a\n  second=2\n  second=1\n  third=true\n)\n" +
+                    "→ Fields(\n  first=a\n  second=3\n  second=1\n  third=true\n)"
+            )
+        )
+    }
+
+    @Test
+    fun `Given no field difference found, When format, Then whole values are shown`() {
+        val before = ChangedCustom("ChangedCustom(a=1, b=2)")
+        val after = ChangedCustom("ChangedCustom(b=2, a=1)")
+
+        assertThat(
+            changed(before, after),
+            equalTo("ChangedCustom(\n  a=1\n  b=2\n)\n→ ChangedCustom(\n  b=2\n  a=1\n)")
+        )
+    }
+
+    @Test
     fun `Given result over max length, When format, Then truncated`() {
         val before = "a".repeat(100_000)
 
