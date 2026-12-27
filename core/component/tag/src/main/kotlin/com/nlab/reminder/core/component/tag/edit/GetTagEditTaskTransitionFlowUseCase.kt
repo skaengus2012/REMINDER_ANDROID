@@ -25,16 +25,14 @@ import javax.inject.Inject
  * Converts a [TagEditTask] into a flow of [TagEditTaskEvent].
  *
  * The returned flow emits events as they occur:
- * - If the current and next states differ, emits [TagEditTaskEvent.ApplyTransition] from `current` to `next`.
+ * - If the current and next steps differ, emits [TagEditTaskEvent.ApplyTransition] from `current` to `next`.
  * - Then performs the processing via [TagEditTask.processAndGet], and:
- *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting state is different from
+ *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting step is different from
  *      `next`.
  *    - If it fails, emits [TagEditTaskEvent.ApplyTransition] containing the rollback transition from `next` back to
  *      `current` (only if they differ).
  * - Finally emits [TagEditTaskEvent.Finished] containing the success or the exception. It comes after the rollback so
- *   that collectors which stop on failure still restore the state.
- *
- * The rollback restores `current` with the revision following `next`. See [TagEditState.revision].
+ *   that collectors which stop on failure still restore the step.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
  *
@@ -50,29 +48,19 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
         val current = task.current
         val next = task.next
         if (current != next) {
-            emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(current, next)))
+            emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(current, next)))
         }
         val result = task.processAndGet()
             .onSuccess { updated ->
                 if (updated != next) {
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, updated)))
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, updated)))
                 }
             }
             .onFailure {
                 if (current != next) {
-                    val restored = current.withRevision(next.revision.next())
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, restored)))
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, current)))
                 }
             }
         emit(TagEditTaskEvent.Finished(result.map { }))
     }
-}
-
-private fun TagEditState.withRevision(revision: Revision): TagEditState = when (this) {
-    is TagEditState.None -> copy(revision = revision)
-    is TagEditState.AwaitTaskSelection -> copy(revision = revision)
-    is TagEditState.Rename -> copy(revision = revision)
-    is TagEditState.Merge -> copy(revision = revision)
-    is TagEditState.Delete -> copy(revision = revision)
-    is TagEditState.Processing -> copy(revision = revision)
 }

@@ -16,85 +16,27 @@
 
 package com.nlab.reminder.core.component.tag.edit
 
-import com.nlab.reminder.core.annotation.ExcludeFromGeneratedTestReport
-import com.nlab.reminder.core.data.model.Tag
-import com.nlab.reminder.core.kotlin.NonNegativeInt
-
 /**
+ * The current [step] of tag editing, with a [revision] which advances whenever the step changes.
+ *
+ * A step which comes back after a failure equals the one before it, but its revision differs. The UI relies on this to
+ * show a new delete sheet, even if it never observed [TagEditStep.Processing] in between.
+ *
  * @author Doohyun
  */
-sealed class TagEditState private constructor() {
+data class TagEditState private constructor(
+    val revision: Revision,
+    val step: TagEditStep
+) {
     /**
-     * Whoever makes a transition gives the next one of the previous state, so a state which comes back after a failure
-     * differs from the one before it. The UI relies on this to show a new delete sheet, even if it never observed
-     * [Processing] in between.
-     *
-     * Updates within the same step, such as typing a name, keep it.
+     * @return The state with the step from [block], or this state as it is when the step does not change.
      */
-    abstract val revision: Revision
+    fun transition(block: (TagEditStep) -> TagEditStep): TagEditState {
+        val nextStep = block(step)
+        return if (nextStep == step) this else TagEditState(revision.next(), nextStep)
+    }
 
-    @ExcludeFromGeneratedTestReport
-    data class None(override val revision: Revision) : TagEditState()
-
-    @ExcludeFromGeneratedTestReport
-    data class AwaitTaskSelection(
-        val tag: Tag,
-        override val revision: Revision,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    data class Rename(
-        val tag: Tag,
-        val usageCount: NonNegativeInt,
-        val renameText: String,
-        val shouldUserInputReady: Boolean,
-        override val revision: Revision,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    data class Merge(
-        val from: Tag,
-        val fromUsageCount: NonNegativeInt,
-        val to: Tag,
-        override val revision: Revision,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    data class Delete(
-        val tag: Tag,
-        val usageCount: NonNegativeInt,
-        override val revision: Revision,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    class Processing private constructor(
-        val state: TagEditState,
-        override val revision: Revision,
-    ) : TagEditState() {
-        internal fun copy(revision: Revision): Processing = Processing(state, revision)
-
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (javaClass != other?.javaClass) return false
-
-            other as Processing
-
-            return state == other.state && revision == other.revision
-        }
-
-        override fun hashCode(): Int {
-            return 31 * state.hashCode() + revision.hashCode()
-        }
-
-        override fun toString(): String {
-            return "Processing(state=$state, revision=$revision)"
-        }
-
-        companion object {
-            operator fun <T> invoke(
-                state: T,
-                revision: Revision,
-            ): Processing where T : TagEditState, T : Processable = Processing(state, revision)
-        }
+    companion object {
+        fun initial(): TagEditState = TagEditState(Revision.initial(), TagEditStep.None)
     }
 }

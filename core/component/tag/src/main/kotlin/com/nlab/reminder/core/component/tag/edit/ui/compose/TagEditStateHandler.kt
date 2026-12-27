@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
 import com.nlab.reminder.core.component.tag.edit.TagEditState
+import com.nlab.reminder.core.component.tag.edit.TagEditStep
 import com.nlab.reminder.core.designsystem.component.PlaneatLoadingContent
 
 /**
@@ -38,24 +39,24 @@ fun TagEditStateHandler(
     onMergeConfirmClicked: () -> Unit,
     onDeleteConfirmClicked: () -> Unit,
 ) {
-    when (state) {
-        is TagEditState.None -> Unit
+    when (val step = state.step) {
+        is TagEditStep.None -> Unit
 
-        is TagEditState.AwaitTaskSelection -> {
+        is TagEditStep.AwaitTaskSelection -> {
             TagEditTaskSelectionDialog(
-                tag = state.tag,
+                tag = step.tag,
                 onDismissRequest = onCompleted,
                 onRenameRequestClicked = onRenameRequestClicked,
                 onDeleteRequestClicked = onDeleteRequestClicked
             )
         }
 
-        is TagEditState.Rename -> {
+        is TagEditStep.Rename -> {
             TagRenameDialog(
-                tag = state.tag,
-                renameText = state.renameText,
-                usageCount = state.usageCount,
-                shouldKeyboardShown = state.shouldUserInputReady,
+                tag = step.tag,
+                renameText = step.renameText,
+                usageCount = step.usageCount,
+                shouldKeyboardShown = step.shouldUserInputReady,
                 onTextChanged = onRenameInputted,
                 onCancel = onCompleted,
                 onConfirm = onRenameConfirmClicked,
@@ -63,29 +64,29 @@ fun TagEditStateHandler(
             )
         }
 
-        is TagEditState.Merge -> {
+        is TagEditStep.Merge -> {
             TagMergeDialog(
-                fromTag = state.from,
-                toTag = state.to,
+                fromTag = step.from,
+                toTag = step.to,
                 onDismissRequested = onCompleted,
                 onCancel = onMergeCancelClicked,
                 onConfirm = onMergeConfirmClicked
             )
         }
 
-        is TagEditState.Delete -> {
+        is TagEditStep.Delete -> {
             // A failed delete comes back with a new revision, which needs a new sheet because the old one is hidden.
             key(state.revision) {
                 TagDeleteBottomSheet(
-                    tags = listOf(state.tag),
-                    usageCount = state.usageCount,
+                    tags = listOf(step.tag),
+                    usageCount = step.usageCount,
                     onCancel = onCompleted,
                     onConfirm = onDeleteConfirmClicked
                 )
             }
         }
 
-        is TagEditState.Processing -> {
+        is TagEditStep.Processing -> {
             // Most tasks finish quickly, so the loading is delayed to avoid flickering.
             DelayedContent {
                 PlaneatLoadingContent()

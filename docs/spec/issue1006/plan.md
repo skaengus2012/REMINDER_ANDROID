@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/1006
 - Requirements: docs/spec/issue1006/requirements.md
 - Created: 2026-12-18
-- Last Updated: 2026-12-26
+- Last Updated: 2026-12-27
 
 ## Context/Goals
 태그 작업이 실패하면 `tagEditState`가 `Processing`에 머물러 태그 편집을 다시 쓸 수 없다. 실패 시 작업 시작 상태로 되돌리고, 실패는 지금처럼 사용자에게 알린다.
@@ -22,11 +22,12 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- `revision`은 `TagEditState`의 공통 필드이고 기본값이 없다. 단계를 바꾸는 쪽(`TagEditStateMachine`, UseCase의 롤백, `HomeReduce`의 취소)이 이전 상태의 `Revision.next()`를 직접 넣는다. 같은 단계 안의 입력 갱신은 `revision`을 유지한다. 상태 클래스에는 전환 로직을 두지 않는다.
-- 롤백은 `current`에 `next.revision.next()`를 넣은 상태다. UseCase 파일의 private 함수 `withRevision`이 만들며, 복원된 상태는 `revision`만 다르다.
+- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`을 함께 감싼다. `TagEditState.transition`은 단계가 실제로 바뀔 때만 `revision`을 올린다. 바뀌지 않으면 같은 상태를 돌려주므로, 처리 중의 long press처럼 무시되는 입력은 상태를 바꾸지 않는다.
+- `TagEditStateMachine`, `TagEditTask`, UseCase는 `TagEditStep`만 다루고 `revision`을 모른다. `HomeReduce`가 `transition`으로 결과를 적용한다.
+- 롤백은 `next`에서 `current` 단계로 돌아가는 전이다. 적용되면 `revision`이 올라가므로 복원된 상태는 작업 전과 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
 - UseCase는 `TagEditTaskEvent`(sealed)를 내보낸다. `ApplyTransition`은 상태 전이 명령, `Finished`는 작업 종료(`result: Result<Unit>`)이며 항상 마지막에 한 번 나온다. 실패하면 `current != next`일 때 롤백 `ApplyTransition`을 먼저, 이어서 실패한 `Finished`를 emit한다.
-- `HomeReduce`는 `ApplyTransition`을 `CompareAndSetTagEditState`로 바꾸고, `Finished`의 `result`가 성공이면 무시하고, 실패면 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
+- `HomeReduce`는 `ApplyTransition`을 `CompareAndSetTagEditStep`으로 바꾸고, `Finished`의 `result`가 성공이면 무시하고, 실패면 `UserMessageException`을 throw한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
 - `TagEditStateHandler`는 `Processing`에 `DelayedContent(500ms)`로 감싼 `PlaneatLoadingContent`를 보인다. 표시 상태는 저장하지 않아(`rememberDelayedContentState`의 `saveable` 기본값 `false`), 화면이 다시 만들어지면 지연을 처음부터 센다. 기존의 `HomeScreen`, `AllScreen` 호출부는 `saveable = true`로 이전 동작을 유지한다.
 
@@ -44,10 +45,10 @@
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
    - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
    - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
-   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditState(current, Processing)` -> `CompareAndSetTagEditState(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 상태가 `Processing`인지, 전이마다 `revision`이 올라가는지도 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
+   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditStep(Delete, Processing)` -> `CompareAndSetTagEditStep(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 단계가 `Processing`인지도 확인한다. 전이마다 `revision`이 올라가는지는 `TagEditStateTest`가 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
    - 기존 실패 테스트는 그대로 둔다.
    - **Verify**: `./gradlew :feature:home:impl:test`
-3. 삭제의 롤백에 `revision`을 적용하고 `Processing`에 loading을 추가한다.
+3. 롤백한 상태를 `revision`으로 구분하고 `Processing`에 loading을 추가한다.
    - UseCase 테스트, `HomeReduceKtTest`의 기대값을 먼저 바꿔 실패를 확인한다.
    - **Verify**: `./gradlew :core:component:tag:test :feature:home:impl:test :app:assembleDebug`, 그리고 아래 UI QA.
 
@@ -114,3 +115,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Made the `Revision` constructor private and added the `Revision.initial()` factory | PR #1012 review |
 | 2026-12-27 | Moved the transition logic out of `TagEditState` | PR #1012 review |
 | 2026-12-27 | Removed the default `revision` and made `None` a data class | PR #1012 review |
+| 2026-12-27 | Split the steps into `TagEditStep` and wrapped them with `revision` in `TagEditState` | PR #1012 review |

@@ -25,15 +25,15 @@ import kotlin.reflect.safeCast
  */
 @ExcludeFromGeneratedTestReport
 class TagEditTask(
-    val current: TagEditState,
-    val next: TagEditState,
-    val processAndGet: suspend () -> Result<TagEditState>
+    val current: TagEditStep,
+    val next: TagEditStep,
+    val processAndGet: suspend () -> Result<TagEditStep>
 )
 
 @ExcludeFromGeneratedTestReport
-data class TagEditStateTransition(
-    val previous: TagEditState,
-    val updated: TagEditState
+data class TagEditStepTransition(
+    val previous: TagEditStep,
+    val updated: TagEditStep
 )
 
 /**
@@ -41,10 +41,10 @@ data class TagEditStateTransition(
  */
 sealed interface TagEditTaskEvent {
     /**
-     * A command to apply [transition] to the state.
+     * A command to apply [transition] to the step.
      */
     @ExcludeFromGeneratedTestReport
-    data class ApplyTransition(val transition: TagEditStateTransition) : TagEditTaskEvent
+    data class ApplyTransition(val transition: TagEditStepTransition) : TagEditTaskEvent
 
     /**
      * The task is over with [result]. It is always the last event, and every transition has been requested before it.
@@ -53,9 +53,9 @@ sealed interface TagEditTaskEvent {
     data class Finished(val result: Result<Unit>) : TagEditTaskEvent
 }
 
-internal fun TagEditTask(current: TagEditState): TagEditTask = TagEditTask(current = current, next = current)
+internal fun TagEditTask(current: TagEditStep): TagEditTask = TagEditTask(current = current, next = current)
 
-internal fun TagEditTask(current: TagEditState, next: TagEditState): TagEditTask {
+internal fun TagEditTask(current: TagEditStep, next: TagEditStep): TagEditTask {
     val ret = Result.success(next)
     val processAndGet = {
         // prevent Missing in the Jacoco report by SUSPEND FUNCTION
@@ -68,13 +68,10 @@ internal fun TagEditTask(current: TagEditState, next: TagEditState): TagEditTask
     )
 }
 
-/**
- * @param processAndGet receives the current state and the revision for the state it returns.
- */
 internal inline fun <reified T> TagEditTask(
-    current: TagEditState,
-    noinline processAndGet: suspend (state: T, revision: Revision) -> Result<TagEditState>
-): TagEditTask where T : TagEditState, T : Processable = TagEditTask(
+    current: TagEditStep,
+    noinline processAndGet: suspend (T) -> Result<TagEditStep>
+): TagEditTask where T : TagEditStep, T : Processable = TagEditTask(
     targetClazz = T::class,
     current = current,
     processAndGet = processAndGet
@@ -82,16 +79,15 @@ internal inline fun <reified T> TagEditTask(
 
 private fun <T> TagEditTask(
     targetClazz: KClass<T>,
-    current: TagEditState,
-    processAndGet: suspend (state: T, revision: Revision) -> Result<TagEditState>
-): TagEditTask where T : TagEditState, T : Processable {
+    current: TagEditStep,
+    processAndGet: suspend (T) -> Result<TagEditStep>
+): TagEditTask where T : TagEditStep, T : Processable {
     val currentAsTarget = targetClazz.safeCast(current)
     return if (currentAsTarget == null) TagEditTask(current) else {
-        val processing = TagEditState.Processing(currentAsTarget, revision = current.revision.next())
         TagEditTask(
             current = current,
-            next = processing,
-            processAndGet = { processAndGet(currentAsTarget, processing.revision.next()) }
+            next = TagEditStep.Processing(currentAsTarget),
+            processAndGet = { processAndGet(currentAsTarget) }
         )
     }
 }

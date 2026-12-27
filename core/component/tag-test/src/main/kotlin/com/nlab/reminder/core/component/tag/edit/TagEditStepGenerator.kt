@@ -28,63 +28,58 @@ import kotlin.reflect.KClass
 /**
  * @author Thalys
  */
-private val sampleTagEditStates: List<TagEditState>
+private val sampleTagEditSteps: List<TagEditStep>
     get() {
-        val rename = TagEditState.Rename(
+        val rename = TagEditStep.Rename(
             tag = genTag(),
             usageCount = genNonNegativeInt(),
             renameText = genBothify(),
-            shouldUserInputReady = genBoolean(),
-            revision = genRevision()
+            shouldUserInputReady = genBoolean()
         )
-        val merge = TagEditState.Merge(
+        val merge = TagEditStep.Merge(
             from = genTag(),
             fromUsageCount = genNonNegativeInt(),
-            to = genTag(),
-            revision = genRevision()
+            to = genTag()
         )
-        val delete = TagEditState.Delete(
+        val delete = TagEditStep.Delete(
             tag = genTag(),
-            usageCount = genNonNegativeInt(),
-            revision = genRevision()
+            usageCount = genNonNegativeInt()
         )
         return listOf(
-            TagEditState.None(revision = genRevision()),
-            TagEditState.AwaitTaskSelection(tag = genTag(), revision = genRevision()),
+            TagEditStep.None,
+            TagEditStep.AwaitTaskSelection(tag = genTag()),
             rename,
             merge,
             delete,
-            TagEditState.Processing(
+            TagEditStep.Processing(
                 when (genInt(min = 0, max = 2)) {
                     0 -> rename
                     1 -> merge
                     else -> delete
-                },
-                revision = genRevision()
+                }
             )
         )
     }
 
-fun genRevision(): Revision =
-    generateSequence(Revision.initial()) { it.next() }.elementAt(genInt(min = 0, max = 10))
+fun genTagEditStep(): TagEditStep = sampleTagEditSteps.requireSample()
 
-fun genTagEditState(): TagEditState = sampleTagEditStates.requireSample()
+fun genTagEditStepTypeOf(clazz: KClass<out TagEditStep>): TagEditStep =
+    sampleTagEditSteps.find { clazz.isInstance(it) }!!
 
-fun genTagEditStateTypeOf(clazz: KClass<out TagEditState>): TagEditState =
-    sampleTagEditStates.find { clazz.isInstance(it) }!!
+inline fun <reified T : TagEditStep> genTagEditStepTypeOf(): TagEditStep = genTagEditStepTypeOf(T::class)
 
-inline fun <reified T : TagEditState> genTagEditStateTypeOf(): TagEditState = genTagEditStateTypeOf(T::class)
-
-inline fun <reified T : TagEditState> genTagEditStateExcludeTypeOf(): TagEditState = genTagEditStateExcludeTypeOf(
+inline fun <reified T : TagEditStep> genTagEditStepExcludeTypeOf(): TagEditStep = genTagEditStepExcludeTypeOf(
     firstType = T::class
 )
 
-fun genTagEditStateExcludeTypeOf(
-    firstType: KClass<out TagEditState>,
-    vararg anotherTypes: KClass<out TagEditState>
-): TagEditState = sampleTagEditStates.requireSampleExcludeTypeOf(
+fun genTagEditStepExcludeTypeOf(
+    firstType: KClass<out TagEditStep>,
+    vararg anotherTypes: KClass<out TagEditStep>
+): TagEditStep = sampleTagEditSteps.requireSampleExcludeTypeOf(
     buildList {
         add(firstType)
         addAll(anotherTypes)
     }
 )
+
+fun genTagEditState(step: TagEditStep = genTagEditStep()): TagEditState = TagEditState.initial().transition { step }

@@ -17,8 +17,8 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     @Test
     fun `Given not changed task, When invoke, Then emit success only`() = runTest {
         // given
-        val state = genTagEditState()
-        val task = TagEditTask(state)
+        val step = genTagEditStep()
+        val task = TagEditTask(step)
         val expectedEvents = listOf(TagEditTaskEvent.Finished(Result.success(Unit)))
 
         // when
@@ -34,15 +34,15 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     @Test
     fun `Given task with next, When invoke, Then emit next and success`() = runTest {
         // given
-        val current = genAwaitTaskSelectionState()
-        val next = TagEditState.Processing(current, revision = current.revision.next())
+        val current = genAwaitTaskSelectionStep()
+        val next = TagEditStep.Processing(current)
         val task = TagEditTask(
             current = current,
             next = next,
             processAndGet = { Result.success(next) }
         )
         val expectedEvents = listOf(
-            TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = current, updated = next)),
             TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
@@ -59,17 +59,17 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     @Test
     fun `Given task with next and updated, When invoke, Then emit next, updated and success`() = runTest {
         // given
-        val current = genAwaitTaskSelectionState()
-        val next = TagEditState.Processing(current, revision = current.revision.next())
-        val updated = genDeleteState()
+        val current = genAwaitTaskSelectionStep()
+        val next = TagEditStep.Processing(current)
+        val updated = genDeleteStep()
         val task = TagEditTask(
             current = current,
             next = next,
             processAndGet = { Result.success(updated) }
         )
         val expectedEvents = listOf(
-            TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
-            TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = next, updated = updated)),
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = current, updated = next)),
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = next, updated = updated)),
             TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
@@ -86,11 +86,11 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     @Test
     fun `Given not changed task with failure, When invoke, Then emit failure only`() = runTest {
         // given
-        val state = genTagEditState()
+        val step = genTagEditStep()
         val throwable = RuntimeException()
         val task = TagEditTask(
-            current = state,
-            next = state,
+            current = step,
+            next = step,
             processAndGet = { Result.failure(throwable) }
         )
 
@@ -105,40 +105,29 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     }
 
     @Test
-    fun `Given changed task with failure, When invoke, Then emit rollback with next revision before failure`() = runTest {
-        fun <T : TagEditState> verify(current: T, copyWith: T.(Revision) -> TagEditState) {
-            // given
-            val throwable = RuntimeException()
-            val next = TagEditState.Processing(genRenameState(), revision = current.revision.next())
-            val task = TagEditTask(
-                current = current,
-                next = next,
-                processAndGet = { Result.failure(throwable) }
-            )
-            val expectedRestored = current.copyWith(next.revision.next())
-            val expectedEvents = listOf(
-                TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
-                TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = next, updated = expectedRestored)),
-                TagEditTaskEvent.Finished(Result.failure(throwable))
-            )
+    fun `Given changed task with failure, When invoke, Then emit rollback before failure`() = runTest {
+        // given
+        val current = genDeleteStep()
+        val next = TagEditStep.Processing(current)
+        val throwable = RuntimeException()
+        val task = TagEditTask(
+            current = current,
+            next = next,
+            processAndGet = { Result.failure(throwable) }
+        )
+        val expectedEvents = listOf(
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = current, updated = next)),
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = next, updated = current)),
+            TagEditTaskEvent.Finished(Result.failure(throwable))
+        )
 
-            // when
-            val actualEvents = mutableListOf<TagEditTaskEvent>()
-            backgroundScope.launch(unconfinedTestDispatcher()) {
-                getTagEditTaskTransitionFlow(task).toList(actualEvents)
-            }
-
-            // then
-            assertThat(actualEvents, equalTo(expectedEvents))
+        // when
+        val actualEvents = mutableListOf<TagEditTaskEvent>()
+        backgroundScope.launch(unconfinedTestDispatcher()) {
+            getTagEditTaskTransitionFlow(task).toList(actualEvents)
         }
 
-        verify(genNoneState()) { copy(revision = it) }
-        verify(genAwaitTaskSelectionState()) { copy(revision = it) }
-        verify(genRenameState()) { copy(revision = it) }
-        verify(genMergeState()) { copy(revision = it) }
-        verify(genDeleteState()) { copy(revision = it) }
-        genMergeState().let { merge ->
-            verify(TagEditState.Processing(merge, revision = genRevision())) { TagEditState.Processing(merge, revision = it) }
-        }
+        // then
+        assertThat(actualEvents, equalTo(expectedEvents))
     }
 }
