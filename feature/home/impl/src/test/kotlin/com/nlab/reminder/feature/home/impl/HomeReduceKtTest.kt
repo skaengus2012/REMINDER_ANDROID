@@ -153,44 +153,6 @@ class HomeReduceKtTest {
     }
 
     @Test
-    fun `Given success, rename starting failed, When start rename, Then throw user err`() = runTest {
-        val userMessageExceptionSource = genUserMessageExceptionSource()
-        val expectedUserMessageException = UserMessageException(
-            source = userMessageExceptionSource,
-            origin = Throwable()
-        )
-        val task = mockk<TagEditTask>()
-        val traces = genHomeReduce(
-            environment = genHomeEnvironment(
-                tagEditStateMachine = mockk {
-                    every { startRename(any()) } returns task
-                },
-                processTagEditTask = genProcessTagEditTaskUseCase(
-                    task = task,
-                    throwable = expectedUserMessageException,
-                    exceptionSource = userMessageExceptionSource
-                )
-            ))
-            .test()
-            .givenCurrent(genHomeUiStateSuccess())
-            .actionToDispatch(HomeAction.TagRenameRequestClicked)
-            .effectScenario()
-            .launchAndGetTrace()
-
-        val actualUserMessageException = traces
-            .mapNotNull { it as? LaunchedTrace.Error }
-            .firstNotNullOf { it.throwable as? UserMessageException }
-        assertThat(
-            actualUserMessageException.origin,
-            sameInstance(expectedUserMessageException.origin)
-        )
-        assertThat(
-            actualUserMessageException.userMessage,
-            equalTo(expectedUserMessageException.userMessage)
-        )
-    }
-
-    @Test
     fun `Given success, When rename input ready, Then update by stateMachine result`() = runTest {
         val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         genHomeReduce(
@@ -242,36 +204,6 @@ class HomeReduceKtTest {
     }
 
     @Test
-    fun `Given success, update name failed, When confirm rename, Then throw user err`() = runTest {
-        val userMessageExceptionSource = genUserMessageExceptionSource()
-        val expectedUserMessageException = UserMessageException(
-            source = userMessageExceptionSource,
-            origin = Throwable()
-        )
-        val task = mockk<TagEditTask>()
-        val traces = genHomeReduce(
-            environment = genHomeEnvironment(
-                tagEditStateMachine = mockk {
-                    every { tryUpdateName(any(), any()) } returns task
-                },
-                processTagEditTask = genProcessTagEditTaskUseCase(
-                    task = task,
-                    throwable = expectedUserMessageException,
-                    exceptionSource = userMessageExceptionSource
-                )
-            ))
-            .test()
-            .givenCurrent(genHomeUiStateSuccess())
-            .actionToDispatch(HomeAction.TagRenameConfirmClicked)
-            .effectScenario()
-            .launchAndGetTrace()
-        assertUserMessageException(
-            actualTraces = traces,
-            expectedUserMessageException = expectedUserMessageException
-        )
-    }
-
-    @Test
     fun `Given success, merge success, When replace confirmed, Then update state`() = runTest {
         val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val task = mockk<TagEditTask>()
@@ -291,36 +223,6 @@ class HomeReduceKtTest {
             .actionToDispatch(HomeAction.TagReplaceConfirmClicked)
             .transitionScenario(dispatchWithEffect = true)
             .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
-    }
-
-    @Test
-    fun `Given success, merge failed, When replace confirmed, Then throw user err`() = runTest {
-        val userMessageExceptionSource = genUserMessageExceptionSource()
-        val expectedUserMessageException = UserMessageException(
-            source = userMessageExceptionSource,
-            origin = Throwable()
-        )
-        val task = mockk<TagEditTask>()
-        val traces = genHomeReduce(
-            environment = genHomeEnvironment(
-                tagEditStateMachine = mockk {
-                    every { merge(any()) } returns task
-                },
-                processTagEditTask = genProcessTagEditTaskUseCase(
-                    task = task,
-                    throwable = expectedUserMessageException,
-                    exceptionSource = userMessageExceptionSource
-                )
-            ))
-            .test()
-            .givenCurrent(genHomeUiStateSuccess())
-            .actionToDispatch(HomeAction.TagReplaceConfirmClicked)
-            .effectScenario()
-            .launchAndGetTrace()
-        assertUserMessageException(
-            actualTraces = traces,
-            expectedUserMessageException = expectedUserMessageException
-        )
     }
 
     @Test
@@ -356,36 +258,6 @@ class HomeReduceKtTest {
             .actionToDispatch(HomeAction.TagDeleteRequestClicked)
             .transitionScenario(dispatchWithEffect = true)
             .expectedNextState { current.copy(tagEditState = current.tagEditState.transition { nextTagEditStep }) }
-    }
-
-    @Test
-    fun `Given success, start delete failed, When start delete, Then throw user err`() = runTest {
-        val userMessageExceptionSource = genUserMessageExceptionSource()
-        val expectedUserMessageException = UserMessageException(
-            source = userMessageExceptionSource,
-            origin = Throwable()
-        )
-        val task = mockk<TagEditTask>()
-        val traces = genHomeReduce(
-            environment = genHomeEnvironment(
-                tagEditStateMachine = mockk {
-                    every { startDelete(any()) } returns task
-                },
-                processTagEditTask = genProcessTagEditTaskUseCase(
-                    task = task,
-                    throwable = expectedUserMessageException,
-                    exceptionSource = userMessageExceptionSource
-                )
-            ))
-            .test()
-            .givenCurrent(genHomeUiStateSuccess())
-            .actionToDispatch(HomeAction.TagDeleteRequestClicked)
-            .effectScenario()
-            .launchAndGetTrace()
-        assertUserMessageException(
-            actualTraces = traces,
-            expectedUserMessageException = expectedUserMessageException,
-        )
     }
 
     @Test

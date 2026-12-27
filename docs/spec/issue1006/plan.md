@@ -47,7 +47,7 @@
    - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
    - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
    - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditStep(Delete, Processing)` -> `CompareAndSetTagEditStep(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 단계가 `Processing`인지도 확인한다. 전이마다 `revision`이 올라가는지는 `TagEditStateTest`가 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
-   - 기존 실패 테스트는 그대로 둔다.
+   - 기존 실패 테스트는 삭제 확인(`delete failed`) 1건만 남긴다. 사용자 메시지 변환은 `ProcessTagEditTaskUseCaseTest`가 확인한다.
    - **Verify**: `./gradlew :feature:home:impl:test`
 3. 롤백한 상태를 `revision`으로 구분하고 `Processing`에 loading을 추가한다.
    - UseCase 테스트, `HomeReduceKtTest`의 기대값을 먼저 바꿔 실패를 확인한다.
@@ -121,3 +121,4 @@ testStrategy: unit+ui
 | 2026-12-27 | Let the caller give the first step to `TagEditState.initial` | PR #1012 review |
 | 2026-12-27 | Advance `revision` on every `transition`, and skip `transition` when the compare-and-set does not match | PR #1012 review |
 | 2026-12-27 | Added `ProcessTagEditTaskUseCase` as the default handling of the task events | PR #1012 review |
+| 2026-12-28 | Kept only one failure test in `HomeReduceKtTest` because `ProcessTagEditTaskUseCase` handles the failure | PR #1012 review |
