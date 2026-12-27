@@ -16,30 +16,41 @@
 
 package com.nlab.reminder.core.designsystem.theme
 
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
 /**
- * Maps planeat colors to the material color roles used by material components.
+ * Material color schemes built from the planeat colors, for the roles used by material components.
  * Roles not listed here follow the material defaults of the theme.
  *
  * @author Doohyun
  */
-internal fun PlaneatColorScheme.toMaterialColorScheme(isDarkTheme: Boolean): ColorScheme {
-    val defaultColorScheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
-    return defaultColorScheme.copy(
-        primary = point1,
-        onPrimary = white,
-        error = red1,
-        background = bg1,
-        onBackground = content1,
-        surface = bg1,
-        onSurface = content1,
-        onSurfaceVariant = content2,
-        surfaceContainerLow = bgDialogSurface,
-        surfaceContainer = bg1Layer,
-        outline = bgLine2,
-        outlineVariant = bgLine1,
-    )
-}
+internal val LightMaterialColorScheme = lightColorScheme(
+    primary = LightPlaneatColorScheme.point1,
+    onPrimary = LightPlaneatColorScheme.white,
+    error = LightPlaneatColorScheme.red1,
+    background = LightPlaneatColorScheme.bg1,
+    onBackground = LightPlaneatColorScheme.content1,
+    surface = LightPlaneatColorScheme.bg1,
+    onSurface = LightPlaneatColorScheme.content1,
+    onSurfaceVariant = LightPlaneatColorScheme.content2,
+    surfaceContainerLow = LightPlaneatColorScheme.bgDialogSurface,
+    surfaceContainer = LightPlaneatColorScheme.bg1Layer,
+    outline = LightPlaneatColorScheme.bgLine2,
+    outlineVariant = LightPlaneatColorScheme.bgLine1,
+)
+
+internal val DarkMaterialColorScheme = darkColorScheme(
+    primary = DarkPlaneatColorScheme.point1,
+    onPrimary = DarkPlaneatColorScheme.white,
+    error = DarkPlaneatColorScheme.red1,
+    background = DarkPlaneatColorScheme.bg1,
+    onBackground = DarkPlaneatColorScheme.content1,
+    surface = DarkPlaneatColorScheme.bg1,
+    onSurface = DarkPlaneatColorScheme.content1,
+    onSurfaceVariant = DarkPlaneatColorScheme.content2,
+    surfaceContainerLow = DarkPlaneatColorScheme.bgDialogSurface,
+    surfaceContainer = DarkPlaneatColorScheme.bg1Layer,
+    outline = DarkPlaneatColorScheme.bgLine2,
+    outlineVariant = DarkPlaneatColorScheme.bgLine1,
+)
