@@ -521,7 +521,7 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
         TagEditTaskEvent.ApplyTransition(
             TagEditStateTransition(previous, updated)
         ),
-        TagEditTaskEvent.Finished.Success
+        TagEditTaskEvent.Finished(Result.success(Unit))
     )
 }
 
@@ -529,7 +529,7 @@ private fun genGetTagEditTaskTransitionFlowUseCase(
     task: TagEditTask,
     throwable: Throwable
 ): GetTagEditTaskTransitionFlowUseCase = mockk {
-    every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished.Failure(throwable))
+    every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
 }
 
 private fun assertUserMessageException(

@@ -137,11 +137,9 @@ private fun Flow<TagEditTaskEvent>.mapOrThrowCompareAndSetTagEditState(
             )
         }
 
-        is TagEditTaskEvent.Finished.Success -> null
-
-        is TagEditTaskEvent.Finished.Failure -> {
-            Result.failure<CompareAndSetTagEditState>(event.cause)
-                .getOrThrowMessage { userMessageFactory.createExceptionSource() }
+        is TagEditTaskEvent.Finished -> {
+            event.result.getOrThrowMessage { userMessageFactory.createExceptionSource() }
+            null
         }
     }
 }

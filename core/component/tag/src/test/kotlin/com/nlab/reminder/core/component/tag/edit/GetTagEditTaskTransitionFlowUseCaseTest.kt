@@ -19,7 +19,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         // given
         val state = genTagEditState()
         val task = TagEditTask(state)
-        val expectedEvents = listOf(TagEditTaskEvent.Finished.Success)
+        val expectedEvents = listOf(TagEditTaskEvent.Finished(Result.success(Unit)))
 
         // when
         val actualEvents = mutableListOf<TagEditTaskEvent>()
@@ -48,7 +48,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
                     updated = next
                 )
             ),
-            TagEditTaskEvent.Finished.Success
+            TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
         // when
@@ -85,7 +85,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
                     updated = updated
                 )
             ),
-            TagEditTaskEvent.Finished.Success
+            TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
         // when
@@ -131,13 +131,13 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
                 listOf(
                     TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
                     TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = next, updated = current)),
-                    TagEditTaskEvent.Finished.Failure(cause)
+                    TagEditTaskEvent.Finished(Result.failure(cause))
                 )
             }
         )
         verify(
             next = current,
-            expectedEvents = { cause -> listOf(TagEditTaskEvent.Finished.Failure(cause)) }
+            expectedEvents = { cause -> listOf(TagEditTaskEvent.Finished(Result.failure(cause))) }
         )
     }
 
@@ -154,7 +154,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
             val expectedEvents = listOf(
                 TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = current, updated = next)),
                 TagEditTaskEvent.ApplyTransition(TagEditStateTransition(previous = next, updated = expectedRestored)),
-                TagEditTaskEvent.Finished.Failure(throwable)
+                TagEditTaskEvent.Finished(Result.failure(throwable))
             )
 
             // when

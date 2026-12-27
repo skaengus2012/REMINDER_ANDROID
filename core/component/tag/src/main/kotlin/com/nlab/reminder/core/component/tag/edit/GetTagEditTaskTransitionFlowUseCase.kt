@@ -28,11 +28,11 @@ import javax.inject.Inject
  * - If the current and next states differ, emits [TagEditTaskEvent.ApplyTransition] from `current` to `next`.
  * - Then performs the processing via [TagEditTask.processAndGet], and:
  *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting state is different from
- *      `next`, and then [TagEditTaskEvent.Finished.Success].
+ *      `next`.
  *    - If it fails, emits [TagEditTaskEvent.ApplyTransition] containing the rollback transition from `next` back to
- *      `current` (only if they differ), and then [TagEditTaskEvent.Finished.Failure] containing the exception.
- *      The state to go back to is decided by [rollback] of `current`.
- *      The rollback comes first so that collectors which stop on failure still restore the state.
+ *      `current` (only if they differ). The state to go back to is decided by [rollback] of `current`.
+ * - Finally emits [TagEditTaskEvent.Finished] containing the success or the exception. It comes after the rollback so
+ *   that collectors which stop on failure still restore the state.
  *
  * Nothing is executed on invocation; the task is processed only when the returned flow is collected.
  *
@@ -50,19 +50,18 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
         if (current != next) {
             emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(current, next)))
         }
-        task.processAndGet()
+        val result = task.processAndGet()
             .onSuccess { updated ->
                 if (updated != next) {
                     emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, updated)))
                 }
-                emit(TagEditTaskEvent.Finished.Success)
             }
-            .onFailure { t ->
+            .onFailure {
                 if (current != next) {
                     emit(TagEditTaskEvent.ApplyTransition(TagEditStateTransition(next, current.rollback())))
                 }
-                emit(TagEditTaskEvent.Finished.Failure(t))
             }
+        emit(TagEditTaskEvent.Finished(result.map { }))
     }
 }
 

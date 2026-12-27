@@ -47,15 +47,10 @@ sealed interface TagEditTaskEvent {
     data class ApplyTransition(val transition: TagEditStateTransition) : TagEditTaskEvent
 
     /**
-     * The task is over. It is always the last event, and every transition has been requested before it.
+     * The task is over with [result]. It is always the last event, and every transition has been requested before it.
      */
-    sealed interface Finished : TagEditTaskEvent {
-        @ExcludeFromGeneratedTestReport
-        data object Success : Finished
-
-        @ExcludeFromGeneratedTestReport
-        data class Failure(val cause: Throwable) : Finished
-    }
+    @ExcludeFromGeneratedTestReport
+    data class Finished(val result: Result<Unit>) : TagEditTaskEvent
 }
 
 internal fun TagEditTask(current: TagEditState): TagEditTask = TagEditTask(current = current, next = current)
