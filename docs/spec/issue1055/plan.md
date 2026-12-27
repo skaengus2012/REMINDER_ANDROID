@@ -48,9 +48,9 @@ material3 1.5.0 소스(`ModalBottomSheet.kt`, `ModalBottomSheet.android.kt`, `Co
 
 `PlaneatTheme`이 `MaterialTheme`에 `colorScheme`을 넘기지 않아, 다크 모드에서도 Material의 light 기본색이 쓰였다.
 
-- `theme/MaterialColorScheme.kt`의 `PlaneatColorScheme.toMaterialColorScheme(isDarkTheme)`: 테마에 맞는 Material 기본 색 구성에서 `primary`, `onPrimary`, `error`, `background`, `onBackground`, `surface`, `onSurface`, `onSurfaceVariant`, `surfaceContainerLow`, `surfaceContainer`, `outline`, `outlineVariant`를 Planeat 색으로 바꾼다.
+- `theme/MaterialColorScheme.kt`의 `LightMaterialColorScheme`, `DarkMaterialColorScheme`: `lightColorScheme` / `darkColorScheme`에 `primary`, `onPrimary`, `error`, `background`, `onBackground`, `surface`, `onSurface`, `onSurfaceVariant`, `surfaceContainerLow`, `surfaceContainer`, `outline`, `outlineVariant`를 `LightPlaneatColorScheme` / `DarkPlaneatColorScheme`의 색으로 지정한다. `surfaceTint`는 builder 기본값에 따라 `primary`를 따른다.
+- `PlaneatTheme`은 테마에 맞는 구성을 골라 `MaterialTheme`에 넘긴다.
 - `PlaneatTheme`은 `LocalContentColor`에 `content1`을 제공한다.
-- `colorScheme`은 `remember(isDarkTheme)`로 유지한다.
 
 ### 다른 overlay (FR-4)
 
@@ -91,3 +91,4 @@ material3 1.5.0 소스(`ModalBottomSheet.kt`, `ModalBottomSheet.android.kt`, `Co
 | 2026-12-26 | 최초 작성 | requirements.md, 사용자 결정 (기기 검증 보류) |
 | 2026-12-27 | 근본 원인 수정(FR-5, 작업 4) 추가, 에뮬레이터 확인 반영 | 사용자 결정 |
 | 2026-12-27 | unit test와 bottom sheet의 색 인자 제거, 작업 목록과 검증을 현재 상태로 정리 | PR #1056 리뷰, 사용자 결정 |
+| 2026-12-27 | 색 구성을 매핑 함수 대신 light / dark 최상위 `val`로 선언 | PR #1056 리뷰, 사용자 결정 |
