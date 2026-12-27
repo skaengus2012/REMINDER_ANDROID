@@ -86,8 +86,7 @@ class HomeReduceKtTest {
 
     @Test
     fun `Given success, step matches expected, When CAS invoked, Then update state`() = runTest {
-        val currentTagEditStep = genTagEditStepTypeOf<TagEditStep.None>()
-        val nextTagEditStep = genTagEditStepExcludeTypeOf<TagEditStep.AwaitTaskSelection>()
+        val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         genHomeReduce().test()
             .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(currentTagEditStep)))
             .actionToDispatch(
