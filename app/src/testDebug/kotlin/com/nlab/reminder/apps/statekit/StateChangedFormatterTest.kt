@@ -32,17 +32,49 @@ class StateChangedFormatterTest {
     }
 
     @Test
-    fun `Given multi line value changed, When format, Then whole list is shown on two parts`() {
+    fun `Given list element changed, When format, Then only removed and added elements are shown`() {
         val actual = changed(Items(listOf("a", "b"), 1), Items(listOf("a", "c"), 1))
 
-        assertThat(actual, equalTo("values: [\n  a\n  b\n]\n→ [\n  a\n  c\n]"))
+        assertThat(actual, equalTo("values: 2 → 2 items\n  - b\n  + c"))
     }
 
     @Test
-    fun `Given only one side is multi line, When format, Then two parts`() {
+    fun `Given element added to empty list, When format, Then added element is shown`() {
         val actual = changed(Items(emptyList(), 1), Items(listOf("a"), 1))
 
-        assertThat(actual, equalTo("values: []\n→ [\n  a\n]"))
+        assertThat(actual, equalTo("values: 0 → 1 items\n  + a"))
+    }
+
+    @Test
+    fun `Given one of duplicated elements removed, When format, Then it is shown once`() {
+        val actual = changed(Items(listOf("a", "a"), 1), Items(listOf("a"), 1))
+
+        assertThat(actual, equalTo("values: 2 → 1 items\n  - a"))
+    }
+
+    @Test
+    fun `Given elements reordered, When format, Then it is noted`() {
+        val actual = changed(Items(listOf("a", "b"), 1), Items(listOf("b", "a"), 1))
+
+        assertThat(actual, equalTo("values: 2 → 2 items\n  (order or duplicates changed)"))
+    }
+
+    @Test
+    fun `Given long element added, When format, Then it is indented under its mark`() {
+        val long = "a".repeat(80)
+
+        val actual = changed(Pairs(emptyList()), Pairs(listOf(long to "b")))
+
+        assertThat(actual, equalTo("values: 0 → 1 items\n  + (\n      $long\n      b\n    )"))
+    }
+
+    @Test
+    fun `Given long value changed, When format, Then whole values are shown on two parts`() {
+        val long = "a".repeat(80)
+
+        val actual = changed(Single(long to "b"), Single(long to "c"))
+
+        assertThat(actual, equalTo("value: (\n  $long\n  b\n)\n→ (\n  $long\n  c\n)"))
     }
 
     @Test
@@ -72,7 +104,9 @@ class StateChangedFormatterTest {
 
     @Test
     fun `Given custom multi line value changed, When format, Then two parts`() {
-        assertThat(changed(ChangedCustom("[a]"), ChangedCustom("b")), equalTo("[\n  a\n]\n→ b"))
+        val long = "a".repeat(80)
+
+        assertThat(changed(ChangedCustom("[$long]"), ChangedCustom("b")), equalTo("[\n  $long\n]\n→ b"))
     }
 
     @Test
@@ -112,8 +146,7 @@ class StateChangedFormatterTest {
         assertThat(
             changed(before, after),
             equalTo(
-                "Fields(\n  first=a\n  second=2\n  second=1\n  third=true\n)\n" +
-                    "→ Fields(\n  first=a\n  second=3\n  second=1\n  third=true\n)"
+                "$before → $after"
             )
         )
     }
@@ -125,7 +158,7 @@ class StateChangedFormatterTest {
 
         assertThat(
             changed(before, after),
-            equalTo("ChangedCustom(\n  a=1\n  b=2\n)\n→ ChangedCustom(\n  b=2\n  a=1\n)")
+            equalTo("ChangedCustom(a=1, b=2) → ChangedCustom(b=2, a=1)")
         )
     }
 
@@ -144,6 +177,10 @@ class StateChangedFormatterTest {
 private data class Fields(val first: String, val second: Int, val third: Boolean)
 
 private data class Items(val values: List<String>, val size: Int)
+
+private data class Pairs(val values: List<Pair<String, String>>)
+
+private data class Single(val value: Pair<String, String>)
 
 private class ChangedCustom(private val text: String) {
     override fun toString(): String = text

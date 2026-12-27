@@ -32,7 +32,7 @@ class StateTextFormatterTest {
     }
 
     @Test
-    fun `Given nested list, map and pair, When format, Then each element is indented on its own line`() {
+    fun `Given top level list and map, When format, Then each element is on its own line`() {
         val actual = formatState(Holder(list = listOf("a", "b"), map = mapOf(1 to 2, 3 to 4), pair = 1 to 2))
 
         assertThat(
@@ -48,17 +48,14 @@ class StateTextFormatterTest {
                     "  1=2",
                     "  3=4",
                     "}",
-                    "pair=(",
-                    "  1",
-                    "  2",
-                    ")"
+                    "pair=(1, 2)"
                 )
             )
         )
     }
 
     @Test
-    fun `Given nested objects, When format, Then indentation follows depth`() {
+    fun `Given short elements, When format, Then each element is on one line`() {
         val actual = formatState(Wrapper(items = listOf(PlainState(1), PlainState(2))))
 
         assertThat(
@@ -67,12 +64,8 @@ class StateTextFormatterTest {
                 lines(
                     Wrapper::class.qualifiedName,
                     "items=[",
-                    "  PlainState(",
-                    "    value=1",
-                    "  )",
-                    "  PlainState(",
-                    "    value=2",
-                    "  )",
+                    "  PlainState(value=1)",
+                    "  PlainState(value=2)",
                     "]"
                 )
             )
@@ -85,7 +78,7 @@ class StateTextFormatterTest {
 
         assertThat(
             actual,
-            equalTo(lines(Holder::class.qualifiedName, "list=[]", "map={}", "pair=(", "  1", "  2", ")"))
+            equalTo(lines(Holder::class.qualifiedName, "list=[]", "map={}", "pair=(1, 2)"))
         )
     }
 
@@ -127,17 +120,14 @@ class StateTextFormatterTest {
     fun `Given custom toString, When format, Then it follows class name`() {
         val actual = formatState(Custom("a, b [c, d]"))
 
-        assertThat(actual, equalTo(lines(Custom::class.qualifiedName, "a, b [", "  c", "  d", "]")))
+        assertThat(actual, equalTo(lines(Custom::class.qualifiedName, "a, b [c, d]")))
     }
 
     @Test
     fun `Given text like data class having several groups, When format, Then it is not split into fields`() {
         val actual = formatState(Custom("Custom(a) (b)"))
 
-        assertThat(
-            actual,
-            equalTo(lines(Custom::class.qualifiedName, "Custom(", "  a", ") (", "  b", ")"))
-        )
+        assertThat(actual, equalTo(lines(Custom::class.qualifiedName, "Custom(a) (b)")))
     }
 
     @Test
@@ -149,12 +139,57 @@ class StateTextFormatterTest {
         assertThat(actual, equalTo(lines(Screen.Success::class.qualifiedName, state.toString())))
     }
 
+    @Test
+    fun `Given field filling the line, When format, Then it stays on one line`() {
+        val value = "a".repeat(80 - "pair=(, b)".length)
+
+        val actual = formatState(Paired(pair = value to "b"))
+
+        assertThat(actual, equalTo(lines(Paired::class.qualifiedName, "pair=($value, b)")))
+    }
+
+    @Test
+    fun `Given field over the line length, When format, Then it is expanded`() {
+        val value = "a".repeat(81 - "pair=(, b)".length)
+
+        val actual = formatState(Paired(pair = value to "b"))
+
+        assertThat(actual, equalTo(lines(Paired::class.qualifiedName, "pair=(", "  $value", "  b", ")")))
+    }
+
+    @Test
+    fun `Given long element, When format, Then only that element is expanded`() {
+        val long = "a".repeat(80)
+
+        val actual = formatState(Wrapper2(items = listOf("x" to "y", long to "b")))
+
+        assertThat(
+            actual,
+            equalTo(
+                lines(
+                    Wrapper2::class.qualifiedName,
+                    "items=[",
+                    "  (x, y)",
+                    "  (",
+                    "    $long",
+                    "    b",
+                    "  )",
+                    "]"
+                )
+            )
+        )
+    }
+
     private fun lines(vararg lines: String?): String = lines.joinToString(separator = "\n")
 }
 
 private data class Holder(val list: List<String>, val map: Map<Int, Int>, val pair: Pair<Int, Int>)
 
 private data class Wrapper(val items: List<PlainState>)
+
+private data class Paired(val pair: Pair<String, String>)
+
+private data class Wrapper2(val items: List<Pair<String, String>>)
 
 private class Custom(private val text: String) {
     override fun toString(): String = text

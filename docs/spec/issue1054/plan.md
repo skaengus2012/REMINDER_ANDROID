@@ -17,13 +17,13 @@ StateKit state는 `reduce.trace` 로그(클래스 이름만 출력)로만 확인
 
 | 이벤트 | value | params |
 |--------|-------|--------|
-| action 처리 | `action: <action qualifiedName>, current: <처리 전 state qualifiedName>` | `store`, `action`(필드 포함), `changed`, `before`, `after`, `occurredAt` |
-| store 생성 | `created: <store>, current: <초기 state qualifiedName>` | `store`, `state`, `occurredAt` |
+| action 처리 | `action: <action qualifiedName>, current: <처리 전 state qualifiedName>` | `1. changed`, `2. action`(필드 포함), `3. store`, `4. occurredAt`, `5. before`, `6. after` |
+| store 생성 | `created: <store>, current: <초기 state qualifiedName>` | `1. store`, `2. occurredAt`, `3. state` |
 
 - `occurredAt`은 전송 시각이 아닌 실제 처리 시각이며 `HH:mm:ss.SSS` 형식이다.
 - 모든 store를 자동 수집한다. `store`는 state 클래스 이름이며 sealed state는 상위 타입(예: `HomeUiState`)으로 묶는다. `before`, `after`, `state`에는 실행 시점의 클래스 이름을 표시한다.
-- state는 필드 단위로 줄바꿈하고 중첩 객체와 목록은 원소당 한 줄로 들여쓴다. 필드당 제한은 없고, state 하나당 100,000자를 넘으면 자르고 생략한 글자 수를 표시한다. 마스킹하지 않는다.
-- `changed`는 바뀐 최상위 필드만 처리 전 → 처리 후로 보여 준다.
+- state는 필드 단위로 줄바꿈하고 목록과 map은 원소당 한 줄로 쓴다. 그 밖의 값은 80자를 넘을 때만 들여쓴다. 필드당 제한은 없고, state 하나당 100,000자를 넘으면 자르고 생략한 글자 수를 표시한다. 마스킹하지 않는다.
+- `changed`는 바뀐 최상위 필드만 처리 전 → 처리 후로 보여 준다. 목록은 제거된 원소와 추가된 원소만 보여 준다.
 - 문자열 변환은 Flocon 데스크톱이 연결된 동안에만 background thread에서 한다. 연결 전에는 생성 이벤트를 포함한 최근 10건을 보관했다가 연결되면 발생 순서대로 하나씩 짧은 간격을 두고 보낸다. 보내는 동안 발생한 이벤트는 앞지르지 않는다. 생성 이벤트를 포함한 오래된 이벤트는 버려질 수 있다.
 - `statekit/foundation`의 관찰 hook은 Flocon을 모른다.
 - 디버그 빌드에만 적용한다. Flocon `2.0.0` 유지, 기존 `reduce.trace` 로그 유지.
@@ -53,7 +53,7 @@ interface GlobalStateObserver {
 ### Flocon 연동 (`app/src/debug`, 패키지 `com.nlab.reminder.apps.statekit`)
 - `StateTextFormatter.kt`: 순수 함수. `toString()` 결과를 괄호를 따라 해석한다. reflection은 쓰지 않는다.
   - 첫 줄은 `state::class.qualifiedName`, 다음 줄부터 최상위 필드를 한 줄에 하나씩 쓴다. 최상위 필드는 들여쓰지 않는다.
-  - 값 안의 `Name(...)`, `[...]`, `{...}`, `(...)`는 여는 괄호에서 줄을 바꾸고, 원소를 한 줄에 하나씩 공백 2칸 더 들여 쓴 뒤, 닫는 괄호를 따로 둔다. 구분 `,`는 쓰지 않는다. 빈 괄호(`[]`, `{}`, `()`)는 한 줄로 둔다. 필드가 하나인 wrapper도 같은 규칙을 따른다.
+  - 필드의 값이 원소가 있는 `[...]`, `{...}`이면 항상 원소를 한 줄에 하나씩 공백 2칸 더 들여 쓰고 닫는 괄호를 따로 둔다. 그 밖의 값과 원소는 들여쓰기를 포함해 80자 안에 들어오면 그대로 한 줄로 쓰고, 넘을 때만 같은 방식으로 펼친다. 구분 `,`는 펼친 곳에서는 쓰지 않는다.
   - 필드가 없는 `data object`는 클래스 이름만 쓴다. `Name(...)` 형태가 아닌 결과는 클래스 이름 다음 줄부터 같은 들여쓰기 규칙으로 쓴다.
   - 괄호 짝이 맞지 않으면 해석하지 않고 클래스 이름 다음 줄에 원문을 그대로 쓴다. 문자열 값 안의 괄호나 `,` 때문에 줄바꿈이 어긋날 수 있으나 예외 없이 문자열을 반환한다.
   - 필드당 제한은 없앤다. 완성된 결과(클래스 이름과 들여쓰기 포함)가 100,000자를 넘으면 앞 100,000자 뒤에 `\n… (<생략한 글자 수> chars omitted)`를 붙인다. 상한은 상수로 둔다. params의 `action`, `before`, `after`, `state`, `changed` 값마다 적용한다.
@@ -68,6 +68,7 @@ interface GlobalStateObserver {
 | `Name(...)` 형태가 아니거나(`=`가 없는 필드 포함) 괄호 짝이 맞지 않고 문자열이 다름 | 값 전체를 `<before> → <after>`. 괄호 짝이 맞으면 들여쓰기 규칙을 적용하고, 한쪽이라도 여러 줄이면 `→ <after>`를 다음 줄에 쓴다 |
 | 필드가 한쪽에만 있음 | 없는 쪽을 `(absent)`로 쓴다 |
 | 필드 이름이 중복되거나(값 안의 `, x=...`) 문자열은 다른데 다른 필드를 찾지 못함 | 값 전체를 `<before> → <after>` (바로 위의 비 `Name(...)` 형태와 같은 표시) |
+| 바뀐 필드의 양쪽 값이 목록(`[...]`) | `name: <이전 개수> → <이후 개수> items` 다음 줄부터 `- <제거된 원소>`, `+ <추가된 원소>`. 순서나 중복만 다르면 `(order or duplicates changed)` |
 
 - `StateDisplayName.kt` (변경 없음): sealed state를 상위 타입 이름으로 묶는다. Dashboard가 없어도 `store` 값과 생성 이벤트의 value에 필요하다.
 - `StateKitStateReporter.kt`: `GlobalStateObserver` 구현.
@@ -84,7 +85,7 @@ interface GlobalStateObserver {
   - 끊김: 목록을 최근 10건으로 줄인다. 보내지 않은 것은 다음 연결 때 순서대로 보낸다. 이미 `log`에 넘긴 것은 다시 보내지 않는다.
   - 10건 제한은 끊긴 동안에만 적용한다. 보내는 동안 도착한 이벤트는 버리지 않는다.
   - 처리 후 state는 보통 다음 action의 처리 전 state이므로, 마지막으로 변환한 state와 같은 인스턴스면 `toString()`과 변환 결과를 재사용한다.
-  - action 이벤트의 params 순서는 `store`, `action`, `changed`, `before`, `after`, `occurredAt`으로 넣는다.
+  - action 이벤트의 params 키에는 읽을 순서대로 번호를 붙인다(`1. changed` … `6. after`). 데스크톱이 키 이름순으로 정렬하기 때문이다.
   - 변환이 나중에 실행되므로 state와 action은 불변이어야 한다.
   - value의 class 이름은 `reduce.trace`와 같은 `::class.qualifiedName`을 쓴다.
   - 전송부는 `value`와 `params`를 받는 함수 타입으로 주입받아 Flocon 없이 테스트한다. `StateHistory`는 이 타입으로 대체한다.
@@ -105,7 +106,7 @@ interface GlobalStateObserver {
 - Flocon 자체도 연결 전 메시지를 메모리에 최대 5,000건 보관하고 연결되면 순서대로 보낸다(넘으면 오래된 것부터 버림). 그래도 reporter의 10건 보관은 필요하다. Flocon에 넘기려면 먼저 문자열로 변환해야 해서, 연결 중에만 변환한다는 요구사항과 맞지 않는다.
 
 ### 알려진 한계
-- `changed`는 최상위 필드만 비교한다. 목록은 원소 하나만 바뀌어도 처리 전과 후의 목록 전체를 보여 준다. `HomeUiState.Success` 안의 `tagEditState`처럼 중첩된 객체도 통째로 보여 준다.
+- `changed`는 최상위 필드를 비교한다. 목록의 원소는 통째로 비교하므로 원소의 일부만 바뀌어도 `-`, `+` 두 줄이 된다. `HomeUiState.Success` 안의 `tagEditState`처럼 중첩된 객체는 통째로 보여 준다.
 - `changed`는 `toString()` 문자열을 비교한다. `toString()`에 없는 값의 변화는 보이지 않고, `toString()`을 정의하지 않은 객체는 내용이 같아도 인스턴스가 다르면 바뀐 것으로 보인다.
 - 연결 전 이벤트는 10건만 남으므로 생성 이벤트를 포함한 오래된 이벤트가 버려질 수 있다.
 - 보관분 전송 크기: 값이 모두 100,000자 상한인 이벤트 10건은 약 12 MB로 추정되어 OkHttp websocket의 전송 대기열 한도(16 MiB)보다 작다. 측정하지 않은 추정이며, 간격을 두고 보내면 대기열에 한꺼번에 쌓이는 양은 더 줄어든다.
@@ -186,3 +187,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-28 | 작업 8~11, 14~17과 작업 12의 릴리스 빌드 확인을 구현. `changed`의 값 전체 표시 방식을 구체화. 작업 12의 수동 확인과 작업 13은 미실행 | 구현 |
 | 2026-12-28 | 필드를 `, `에서만 나누고, 필드 이름이 중복되거나 다른 필드를 찾지 못하면 `changed`에 값 전체를 표시 | 리뷰 피드백 (F1) |
 | 2026-12-28 | 작업 13 완료: push 후 PR #1057 제목과 설명 갱신. 작업 12의 수동 확인은 미실행 | 구현 |
+| 2026-12-28 | params 키 번호, `changed` 목록의 `-`/`+` 표시, 80자 한 줄 접기를 구현. 태그 1,000개 중 1개 이름 변경 시 `changed`·`before`·`after` 생성 5.3ms(개발 장비 JVM 중앙값, 기기 수치 아님) | 사용자 승인, requirements.md (결정 22) |

@@ -31,16 +31,16 @@ Flocon 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지
 | ~~FR-2~~ | ~~store별 현재 state와 변화 이력을 함께 보여 준다. 현재 state는 Flocon Dashboard, 이력은 Tables를 사용한다.~~ (Dropped: 결정 12로 Timeline만 사용) | 결정 1, 2 |
 | FR-3 | 이력에는 action, 처리 전 state, 처리 후 state를 기록한다. | 결정 3, 댓글 |
 | FR-4 | 모든 store를 자동 수집하고 state 클래스 이름으로 구분한다. | 결정 5 |
-| FR-5 | state는 필드 단위로 줄바꿈하고, 중첩 객체와 목록은 원소를 한 줄에 하나씩 들여쓴다. 필드당 200자 제한은 두지 않는다. 안전 장치로 state 하나당 100,000자를 넘으면 자르고 생략한 글자 수를 표시한다. 사용자 데이터는 마스킹하지 않는다. | 결정 7, 19, 20 |
+| FR-5 | state는 필드 단위로 줄바꿈하고, 목록과 map은 원소를 한 줄에 하나씩 쓴다. 그 밖의 값은 80자를 넘을 때만 들여쓴다. 필드당 200자 제한은 두지 않는다. 안전 장치로 state 하나당 100,000자를 넘으면 자르고 생략한 글자 수를 표시한다. 사용자 데이터는 마스킹하지 않는다. | 결정 7, 19, 20, 22 |
 | FR-6 | sealed state는 상위 타입으로 묶고, 이력에는 실행 시점의 클래스 이름(예: `HomeUiState.Loading`)을 `reduce.trace` 로그처럼 표시한다. | 결정 11 |
 | FR-7 | 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지 trace로 볼 수 있다. | 댓글 |
 | FR-8 | Flocon 화면은 Timeline만 사용한다. Dashboard(현재 state)와 Tables(이력)는 제거한다. | 결정 12 |
 | FR-9 | action 이벤트는 tag `StateKit`, level Debug로 남기고, value는 `reduce.trace` 로그와 같은 `action: <action qualifiedName>, current: <처리 전 state qualifiedName>` 형식으로 쓴다. | 결정 13 |
-| FR-10 | action 이벤트의 부가 정보는 params의 `store`, `action`(필드 포함), `changed`, `before`, `after`, `occurredAt`에 담는다. | 결정 13, 20 |
+| FR-10 | action 이벤트의 부가 정보는 params의 `1. changed`, `2. action`(필드 포함), `3. store`, `4. occurredAt`, `5. before`, `6. after`에 담는다. 데스크톱이 키 이름순으로 정렬하므로 읽을 순서대로 번호를 붙인다. | 결정 13, 20, 22 |
 | FR-11 | `occurredAt`은 실제 처리 시각을 `HH:mm:ss.SSS` 형식으로 쓴다. | 결정 14 |
-| FR-12 | store 생성을 초기 state와 함께 Timeline 이벤트로 남긴다. 이벤트는 tag `StateKit`, level Debug, value `created: <store>, current: <초기 state qualifiedName>`이며 params는 `store`, `state`, `occurredAt`이다. | 결정 15, 17 |
+| FR-12 | store 생성을 초기 state와 함께 Timeline 이벤트로 남긴다. 이벤트는 tag `StateKit`, level Debug, value `created: <store>, current: <초기 state qualifiedName>`이며 params는 `1. store`, `2. occurredAt`, `3. state`이다. | 결정 15, 17 |
 | FR-13 | state를 바꾸지 않은 action을 포함해 모든 action을 기록한다. | 결정 16 |
-| FR-14 | action 이벤트의 params `changed`에는 바뀐 필드만 처리 전 → 처리 후로 보여 준다. 최상위 필드만 비교하며 목록 원소 단위의 비교는 하지 않는다. | 결정 20 |
+| FR-14 | action 이벤트의 params `1. changed`에는 바뀐 필드만 처리 전 → 처리 후로 보여 준다. 최상위 필드를 비교하며, 목록 필드는 제거된 원소(`-`)와 추가된 원소(`+`)만 보여 준다. | 결정 20, 22 |
 
 ## 비기능 요구사항
 | ID | 요구사항 | 출처 |
@@ -123,6 +123,7 @@ Flocon 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지
 | 19 | 필드당 200자 제한을 없애고 state 하나당 100,000자의 안전 상한만 둔다. 넘으면 생략한 글자 수를 표시한다. 이유: 자르기는 `toString()` 뒤에 일어나 변환 비용을 줄이지 못하고, `HomeUiState.tags` 같은 목록 필드를 가린다. 상한을 남기는 이유는 OkHttp websocket이 전송 대기열이 16 MiB를 넘으면 연결을 닫기 때문이다. |
 | 20 | 가독성을 위해 중첩 객체와 목록을 들여쓰고(원소당 한 줄), action 이벤트에 바뀐 필드만 처리 전 → 처리 후로 보여 주는 `changed`를 추가한다. |
 | 21 | 사용자 답변: "연결전 내용은 10건으로 줄이고, 나눠보내기 해줘. 100건 필요없을거 같아." 연결 전 보관은 10건이며(100건 대체), 보관분은 짧은 간격을 두고 하나씩 순서대로 보낸다. 생성 이벤트를 포함한 오래된 이벤트가 버려질 수 있음을 받아들인다. |
+| 22 | 가독성 개선 3가지를 적용한다: params 키에 번호를 붙이고, `changed`의 목록은 달라진 원소만 보여 주며, 80자 안에 들어오는 값은 한 줄로 쓴다. 성능을 나쁘게 하지 않아야 한다. 결정 19의 원소 비교 제외를 대체한다. |
 
 ## 미결 사항
 N/A
@@ -150,3 +151,4 @@ N/A
 | 2026-12-28 | 생성 이벤트 구성과 연결 전 보관 방식 확정 (FR-12, NFR-6 갱신, 결정 17, 18 추가). 미결 사항 1~2 해결 | 사용자 답변 |
 | 2026-12-28 | 필드당 200자 제한을 state당 100,000자 안전 상한으로 변경, 중첩 들여쓰기와 `changed` 추가 (FR-5, FR-10 갱신, FR-14 추가, 결정 10 대체, 결정 19, 20 추가). 미결 사항 1 추가 | 사용자 결정 |
 | 2026-12-28 | 연결 전 보관을 10건으로 줄이고 나눠 보내기로 변경 (NFR-6 갱신, 결정 21 추가, 결정 18 갱신). 성능 확인 인수 조건 추가. 미결 사항 1(16 MiB) 해결 | 사용자 답변 |
+| 2026-12-28 | params 키 번호, 목록의 `-`/`+` 표시, 80자 한 줄 접기 (FR-5, FR-10, FR-12, FR-14 갱신, 결정 22 추가) | 사용자 승인 |

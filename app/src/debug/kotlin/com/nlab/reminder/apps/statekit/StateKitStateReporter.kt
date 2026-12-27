@@ -98,15 +98,16 @@ internal class StateKitStateReporter(
         }
     }
 
+    // The desktop sorts params by key, so the keys are numbered in the order to read.
     private fun send(event: PendingEvent) = when (event) {
         is PendingEvent.StoreCreated -> {
             val store = stateDisplayName(event.state.state)
             log(
                 "created: $store, current: ${event.state.state::class.qualifiedName}",
                 mapOf(
-                    "store" to store,
-                    "state" to event.state.text,
-                    "occurredAt" to event.occurredAt.asTime()
+                    "1. store" to store,
+                    "2. occurredAt" to event.occurredAt.asTime(),
+                    "3. state" to event.state.text
                 )
             )
         }
@@ -117,12 +118,12 @@ internal class StateKitStateReporter(
             log(
                 "action: $actionName, current: $currentName",
                 mapOf(
-                    "store" to stateDisplayName(event.after.state),
-                    "action" to formatState(event.action),
-                    "changed" to formatChanged(event.before, event.after),
-                    "before" to event.before.text,
-                    "after" to event.after.text,
-                    "occurredAt" to event.occurredAt.asTime()
+                    "1. changed" to formatChanged(event.before, event.after),
+                    "2. action" to formatState(event.action),
+                    "3. store" to stateDisplayName(event.after.state),
+                    "4. occurredAt" to event.occurredAt.asTime(),
+                    "5. before" to event.before.text,
+                    "6. after" to event.after.text
                 )
             )
         }

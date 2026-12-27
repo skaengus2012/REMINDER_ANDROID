@@ -40,9 +40,9 @@ class StateKitStateReporterTest {
         reporter.onStoreCreated(Screen.Loading)
 
         val params = listOf(
-            "store" to "Screen",
-            "state" to formatState(Screen.Loading),
-            "occurredAt" to "01:02:03.004"
+            "1. store" to "Screen",
+            "2. occurredAt" to "01:02:03.004",
+            "3. state" to formatState(Screen.Loading)
         )
         assertThat(
             events,
@@ -59,12 +59,12 @@ class StateKitStateReporterTest {
         reporter.onActionProcessed(Mode.On, before, after)
 
         val params = listOf(
-            "store" to "PlainState",
-            "action" to formatState(Mode.On),
-            "changed" to "value: 1 → 2",
-            "before" to formatState(before),
-            "after" to formatState(after),
-            "occurredAt" to "00:00:00.000"
+            "1. changed" to "value: 1 → 2",
+            "2. action" to formatState(Mode.On),
+            "3. store" to "PlainState",
+            "4. occurredAt" to "00:00:00.000",
+            "5. before" to formatState(before),
+            "6. after" to formatState(after)
         )
         val value = "action: ${Mode::class.qualifiedName}, current: ${PlainState::class.qualifiedName}"
         assertThat(events, equalTo(listOf(Event(value, params.toMap()))))
@@ -75,7 +75,7 @@ class StateKitStateReporterTest {
     fun `Given state not changed, When action processed, Then event is sent`() {
         reporter.onActionProcessed(Mode.On, before = PlainState(1), after = PlainState(1))
 
-        assertThat(events.single().params["changed"], equalTo("(no change)"))
+        assertThat(events.single().params["1. changed"], equalTo("(no change)"))
     }
 
     @Test
@@ -87,9 +87,9 @@ class StateKitStateReporterTest {
 
         val event = events.single()
         assertThat(event.value.endsWith("current: ${Screen.Loading::class.qualifiedName}"), equalTo(true))
-        assertThat(event.params["store"], equalTo("Screen"))
-        assertThat(event.params["before"], equalTo(formatState(before)))
-        assertThat(event.params["after"], equalTo(formatState(after)))
+        assertThat(event.params["3. store"], equalTo("Screen"))
+        assertThat(event.params["5. before"], equalTo(formatState(before)))
+        assertThat(event.params["6. after"], equalTo(formatState(after)))
     }
 
     @Test
@@ -121,7 +121,7 @@ class StateKitStateReporterTest {
         now = 100
         tasks.forEach { it.run() }
 
-        assertThat(events.map { it.params["occurredAt"] }, equalTo(listOf("00:00:00.001", "00:00:00.002")))
+        assertThat(events.map { it.params.occurredAt() }, equalTo(listOf("00:00:00.001", "00:00:00.002")))
     }
 
     @Test
@@ -180,7 +180,7 @@ class StateKitStateReporterTest {
         runDelayedTasks()
 
         assertThat(
-            events.map { it.value.substringBefore(':') to it.params["occurredAt"] },
+            events.map { it.value.substringBefore(':') to it.params.occurredAt() },
             equalTo(listOf("created" to "00:00:00.000", "action" to "00:00:00.010"))
         )
 
@@ -200,7 +200,7 @@ class StateKitStateReporterTest {
         reporter.onConnectionChanged(true)
         runDelayedTasks()
 
-        assertThat(events.map { it.params["after"] }, equalTo((1..10).map { formatState(PlainState(it)) }))
+        assertThat(events.map { it.params["6. after"] }, equalTo((1..10).map { formatState(PlainState(it)) }))
     }
 
     @Test
@@ -301,7 +301,7 @@ class StateKitStateReporterTest {
     }
 
     private fun sentValues(): List<Int> = events.map {
-        it.params.getValue("after").substringAfter("value=").toInt()
+        it.params.getValue("6. after").substringAfter("value=").toInt()
     }
 
     private fun runDelayedTask() {
@@ -335,3 +335,6 @@ private class CountingState {
         return "CountingState"
     }
 }
+
+// Creation and action events number the key differently.
+private fun Map<String, String>.occurredAt(): String? = get("2. occurredAt") ?: get("4. occurredAt")
