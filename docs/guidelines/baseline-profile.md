@@ -30,7 +30,7 @@ After a fix, start a new run with **Run workflow**. **Re-run jobs** uses the com
 | Message | What to do |
 |---------|------------|
 | `… did not appear in … ms` | A screen changed. Update the journey or the texts in `PlaneatJourneys.kt` |
-| `has no rule for the app code` | The journey did not reach the app, or the build left the profile out. Check the `baseline-profile-reports` artifact |
+| `is missing or empty` or `has no rule for the app code` | The journey did not reach the app, or the build left the profile out. Check the `baseline-profile-reports` artifact |
 | `:app:assembleRelease` fails | The release build itself is broken (for example R8). The profiles are still in the `baseline-profile` artifact |
 | `The PR could not be created` | Allow GitHub Actions to create pull requests (Settings > Actions > General), or open the PR from the link in the message |
 
