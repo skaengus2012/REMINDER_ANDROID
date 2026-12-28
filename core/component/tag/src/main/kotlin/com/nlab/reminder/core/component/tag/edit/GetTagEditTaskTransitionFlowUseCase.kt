@@ -30,7 +30,7 @@ import javax.inject.Inject
  *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting step is different from
  *      `next`.
  *    - If it fails, emits [TagEditTaskEvent.ApplyTransition] containing the rollback transition from `next` back to
- *      `current` (only if they differ).
+ *      `current`.
  * - Finally emits [TagEditTaskEvent.Finished] containing the success or the exception. It comes after the rollback so
  *   that collectors which stop on failure still restore the step.
  *
@@ -57,9 +57,7 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
                 }
             }
             .onFailure {
-                if (current != next) {
-                    emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, current)))
-                }
+                emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, current)))
             }
         emit(TagEditTaskEvent.Finished(result.map { }))
     }

@@ -1,9 +1,7 @@
 package com.nlab.reminder.core.component.tag.edit
 
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.unconfinedTestDispatcher
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
@@ -12,8 +10,6 @@ import org.junit.Test
  * @author Doohyun
  */
 class GetTagEditTaskTransitionFlowUseCaseTest {
-    private val getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase()
-
     @Test
     fun `Given not changed task, When invoke, Then emit success only`() = runTest {
         // given
@@ -22,10 +18,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         val expectedEvents = listOf(TagEditTaskEvent.Finished(Result.success(Unit)))
 
         // when
-        val actualEvents = mutableListOf<TagEditTaskEvent>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualEvents)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
         assertThat(actualEvents, equalTo(expectedEvents))
@@ -47,10 +40,7 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         )
 
         // when
-        val actualEvents = mutableListOf<TagEditTaskEvent>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualEvents)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
         assertThat(actualEvents, equalTo(expectedEvents))
@@ -74,38 +64,14 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         )
 
         // when
-        val actualEvents = mutableListOf<TagEditTaskEvent>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualEvents)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
         assertThat(actualEvents, equalTo(expectedEvents))
     }
 
     @Test
-    fun `Given not changed task with failure, When invoke, Then emit failure only`() = runTest {
-        // given
-        val step = genTagEditStep()
-        val throwable = RuntimeException()
-        val task = TagEditTask(
-            current = step,
-            next = step,
-            processAndGet = { Result.failure(throwable) }
-        )
-
-        // when
-        val actualEvents = mutableListOf<TagEditTaskEvent>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualEvents)
-        }
-
-        // then
-        assertThat(actualEvents, equalTo(listOf(TagEditTaskEvent.Finished(Result.failure(throwable)))))
-    }
-
-    @Test
-    fun `Given changed task with failure, When invoke, Then emit rollback before failure`() = runTest {
+    fun `Given task with failure, When invoke, Then emit rollback before failure`() = runTest {
         // given
         val current = genDeleteStep()
         val next = TagEditStep.Processing(current)
@@ -122,12 +88,14 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
         )
 
         // when
-        val actualEvents = mutableListOf<TagEditTaskEvent>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualEvents)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
         assertThat(actualEvents, equalTo(expectedEvents))
+    }
+
+    private suspend fun collectEvents(task: TagEditTask): List<TagEditTaskEvent> {
+        val getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase()
+        return getTagEditTaskTransitionFlow(task).toList()
     }
 }
