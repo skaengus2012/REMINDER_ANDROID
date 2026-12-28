@@ -17,8 +17,8 @@ StateKit state는 `reduce.trace` 로그(클래스 이름만 출력)로만 확인
 
 | 이벤트 | value | params |
 |--------|-------|--------|
-| action 처리 | `action: <action qualifiedName>, current: <처리 전 state qualifiedName>` | `1. changed`, `2. action`(필드 포함), `3. store`, `4. occurredAt`, `5. before`, `6. after` |
-| store 생성 | `created: <store>, current: <초기 state qualifiedName>` | `1. store`, `2. occurredAt`, `3. state` |
+| action 처리 | `action: <action>, current: <처리 전 state>` | `1. changed`, `2. action`(필드 포함), `3. store`, `4. occurredAt`, `5. before`, `6. after` |
+| store 생성 | `created: <store>, current: <초기 state>` | `1. store`, `2. occurredAt`, `3. state` |
 
 - `occurredAt`은 전송 시각이 아닌 실제 처리 시각이며 `HH:mm:ss.SSS` 형식이다.
 - 모든 store를 자동 수집한다. `store`는 state 클래스 이름이며 sealed state는 상위 타입(예: `HomeUiState`)으로 묶는다. `before`, `after`, `state`에는 실행 시점의 클래스 이름을 표시한다.
@@ -87,7 +87,7 @@ interface GlobalStateObserver {
   - 처리 후 state는 보통 다음 action의 처리 전 state이므로, 마지막으로 변환한 state와 같은 인스턴스면 `toString()`과 변환 결과를 재사용한다.
   - action 이벤트의 params 키에는 읽을 순서대로 번호를 붙인다(`1. changed` … `6. after`). 데스크톱이 키 이름순으로 정렬하기 때문이다.
   - 변환이 나중에 실행되므로 state와 action은 불변이어야 한다.
-  - value의 class 이름은 `reduce.trace`와 같은 `::class.qualifiedName`을 쓴다.
+  - value의 class 이름은 패키지명을 빼고 바깥 class 이름까지 쓴다(`classDisplayName`).
   - 전송부는 `value`와 `params`를 받는 함수 타입으로 주입받아 Flocon 없이 테스트한다. `StateHistory`는 이 타입으로 대체한다.
 - `StateKitPluginDebugBuildInitializer`: 전송 함수에서 `Flocon.timelinePlugin.log`를 tag `StateKit`, level `FloconTimelineLevel.Debug`로 호출한다. 연결 상태 수집과 `reduce.trace` `GlobalEffect`는 그대로 둔다.
 - `FloconInitializer`: `FloconNetwork`(StateKit과 무관, 유지)와 `FloconTimeline`을 설치한다.
@@ -189,3 +189,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-28 | 작업 13 완료: push 후 PR #1057 제목과 설명 갱신. 작업 12의 수동 확인은 미실행 | 구현 |
 | 2026-12-28 | params 키 번호, `changed` 목록의 `-`/`+` 표시, 80자 한 줄 접기를 구현. 태그 1,000개 중 1개 이름 변경 시 `changed`·`before`·`after` 생성 5.3ms(개발 장비 JVM 중앙값, 기기 수치 아님) | 사용자 승인, requirements.md (결정 22) |
 | 2026-12-28 | 보관분 전송을 1건 단위에서 크기 단위로 변경 | 댓글 8137898308, requirements.md (NFR-6, 결정 23) |
+| 2026-12-28 | 이벤트 value에서 패키지명 제거 | 사용자 답변, requirements.md (FR-9, 결정 24) |

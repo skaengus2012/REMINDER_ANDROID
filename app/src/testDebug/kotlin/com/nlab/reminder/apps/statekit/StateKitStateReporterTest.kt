@@ -46,7 +46,7 @@ class StateKitStateReporterTest {
         )
         assertThat(
             events,
-            equalTo(listOf(Event("created: Screen, current: ${Screen.Loading::class.qualifiedName}", params.toMap())))
+            equalTo(listOf(Event("created: Screen, current: Screen.Loading", params.toMap())))
         )
         assertThat(events.single().params.toList(), equalTo(params))
     }
@@ -66,7 +66,7 @@ class StateKitStateReporterTest {
             "5. before" to formatState(before),
             "6. after" to formatState(after)
         )
-        val value = "action: ${Mode::class.qualifiedName}, current: ${PlainState::class.qualifiedName}"
+        val value = "action: Mode, current: PlainState"
         assertThat(events, equalTo(listOf(Event(value, params.toMap()))))
         assertThat(events.single().params.toList(), equalTo(params))
     }
@@ -86,7 +86,7 @@ class StateKitStateReporterTest {
         reporter.onActionProcessed(Mode.On, before, after)
 
         val event = events.single()
-        assertThat(event.value.endsWith("current: ${Screen.Loading::class.qualifiedName}"), equalTo(true))
+        assertThat(event.value.endsWith("current: Screen.Loading"), equalTo(true))
         assertThat(event.params["3. store"], equalTo("Screen"))
         assertThat(event.params["5. before"], equalTo(formatState(before)))
         assertThat(event.params["6. after"], equalTo(formatState(after)))

@@ -26,10 +26,17 @@ internal fun stateDisplayName(state: Any): String {
     while (true) {
         type = type.parentStateType() ?: break
     }
-    return type.name
-        .substringAfterLast('.')
-        .replace('$', '.')
+    return type.nameWithoutPackage()
 }
+
+/**
+ * Class name of [value] without the package, keeping outer class names. e.g. `HomeUiState.Success`
+ */
+internal fun classDisplayName(value: Any): String = value.javaClass.nameWithoutPackage()
+
+private fun Class<*>.nameWithoutPackage(): String = name
+    .substringAfterLast('.')
+    .replace('$', '.')
 
 private fun Class<*>.parentStateType(): Class<*>? =
     superclass?.takeUnless { it == Any::class.java || it == Enum::class.java }

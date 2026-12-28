@@ -35,10 +35,10 @@ Flocon 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지
 | FR-6 | sealed state는 상위 타입으로 묶고, 이력에는 실행 시점의 클래스 이름(예: `HomeUiState.Loading`)을 `reduce.trace` 로그처럼 표시한다. | 결정 11 |
 | FR-7 | 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지 trace로 볼 수 있다. | 댓글 |
 | FR-8 | Flocon 화면은 Timeline만 사용한다. Dashboard(현재 state)와 Tables(이력)는 제거한다. | 결정 12 |
-| FR-9 | action 이벤트는 tag `StateKit`, level Debug로 남기고, value는 `reduce.trace` 로그와 같은 `action: <action qualifiedName>, current: <처리 전 state qualifiedName>` 형식으로 쓴다. | 결정 13 |
+| FR-9 | action 이벤트는 tag `StateKit`, level Debug로 남기고, value는 `reduce.trace` 로그와 같은 `action: <action>, current: <처리 전 state>` 형식으로 쓴다. class 이름은 목록에서 잘리지 않도록 패키지명을 빼고 바깥 class 이름까지 쓴다(예: `HomeUiState.Success`). | 결정 13, 24 |
 | FR-10 | action 이벤트의 부가 정보는 params의 `1. changed`, `2. action`(필드 포함), `3. store`, `4. occurredAt`, `5. before`, `6. after`에 담는다. 데스크톱이 키 이름순으로 정렬하므로 읽을 순서대로 번호를 붙인다. | 결정 13, 20, 22 |
 | FR-11 | `occurredAt`은 실제 처리 시각을 `HH:mm:ss.SSS` 형식으로 쓴다. | 결정 14 |
-| FR-12 | store 생성을 초기 state와 함께 Timeline 이벤트로 남긴다. 이벤트는 tag `StateKit`, level Debug, value `created: <store>, current: <초기 state qualifiedName>`이며 params는 `1. store`, `2. occurredAt`, `3. state`이다. | 결정 15, 17 |
+| FR-12 | store 생성을 초기 state와 함께 Timeline 이벤트로 남긴다. 이벤트는 tag `StateKit`, level Debug, value `created: <store>, current: <패키지명을 뺀 초기 state class 이름>`이며 params는 `1. store`, `2. occurredAt`, `3. state`이다. | 결정 15, 17 |
 | FR-13 | state를 바꾸지 않은 action을 포함해 모든 action을 기록한다. | 결정 16 |
 | FR-14 | action 이벤트의 params `1. changed`에는 바뀐 필드만 처리 전 → 처리 후로 보여 준다. 최상위 필드를 비교하며, 목록 필드는 제거된 원소(`-`)와 추가된 원소(`+`)만 보여 준다. | 결정 20, 22 |
 
@@ -125,6 +125,7 @@ Flocon 툴에서 어떤 action이 호출되고 UiState가 어떻게 바뀌는지
 | 21 | 사용자 답변: "연결전 내용은 10건으로 줄이고, 나눠보내기 해줘. 100건 필요없을거 같아." 연결 전 보관은 10건이며(100건 대체), 보관분은 짧은 간격을 두고 하나씩 순서대로 보낸다. 생성 이벤트를 포함한 오래된 이벤트가 버려질 수 있음을 받아들인다. |
 | 22 | 가독성 개선 3가지를 적용한다: params 키에 번호를 붙이고, `changed`의 목록은 달라진 원소만 보여 주며, 80자 안에 들어오는 값은 한 줄로 쓴다. 성능을 나쁘게 하지 않아야 한다. 결정 19의 원소 비교 제외를 대체한다. |
 | 23 | 원격 기기 검증(PR 댓글 8137898308)에서 재연결 뒤 새 이벤트가 최대 약 44초 늦게 보였다(에뮬레이터, 초당 100건 초과 입력). 건수가 아니라 크기 단위로 나눠 보낸다. 큰 이벤트가 전송 대기열에 쌓이지 않는 성질은 유지한다(21의 "하나씩" 대체). |
+| 24 | 사용자 답변: "패키지명 빼기". 이벤트 value의 class 이름에서 패키지명을 뺀다(13, 17의 qualifiedName 대체). 전체 이름은 상세의 state 첫 줄에 남는다. |
 
 ## 미결 사항
 N/A
@@ -154,3 +155,4 @@ N/A
 | 2026-12-28 | 연결 전 보관을 10건으로 줄이고 나눠 보내기로 변경 (NFR-6 갱신, 결정 21 추가, 결정 18 갱신). 성능 확인 인수 조건 추가. 미결 사항 1(16 MiB) 해결 | 사용자 답변 |
 | 2026-12-28 | params 키 번호, 목록의 `-`/`+` 표시, 80자 한 줄 접기 (FR-5, FR-10, FR-12, FR-14 갱신, 결정 22 추가) | 사용자 승인 |
 | 2026-12-28 | 보관분 전송을 1건 단위에서 크기 단위로 변경 (NFR-6 갱신, 결정 23 추가) | 댓글 8137898308 |
+| 2026-12-28 | 이벤트 value에서 패키지명 제거 (FR-9, FR-12 갱신, 결정 24 추가) | 사용자 답변 |

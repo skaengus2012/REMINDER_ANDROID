@@ -111,7 +111,7 @@ internal class StateKitStateReporter(
         is PendingEvent.StoreCreated -> {
             val store = stateDisplayName(event.state.state)
             logged(
-                "created: $store, current: ${event.state.state::class.qualifiedName}",
+                "created: $store, current: ${classDisplayName(event.state.state)}",
                 mapOf(
                     "1. store" to store,
                     "2. occurredAt" to event.occurredAt.asTime(),
@@ -121,8 +121,8 @@ internal class StateKitStateReporter(
         }
 
         is PendingEvent.ActionProcessed -> {
-            val actionName = event.action::class.qualifiedName
-            val currentName = event.before.state::class.qualifiedName
+            val actionName = classDisplayName(event.action)
+            val currentName = classDisplayName(event.before.state)
             logged(
                 "action: $actionName, current: $currentName",
                 mapOf(
