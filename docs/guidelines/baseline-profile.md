@@ -25,6 +25,8 @@ The picked branch must contain `.github/workflows/baseline-profile.yml` and the 
 
 ### When the run fails
 
+After a fix, start a new run with **Run workflow**. **Re-run jobs** uses the commit of the failed run, so it fails again.
+
 | Message | What to do |
 |---------|------------|
 | `… did not appear in … ms` | A screen changed. Update the journey or the texts in `PlaneatJourneys.kt` |
