@@ -51,7 +51,8 @@ include(
 )
 // Planeat
 include(
-    ":app"
+    ":app",
+    ":baselineprofile"
 )
 include(
     ":core:android",
