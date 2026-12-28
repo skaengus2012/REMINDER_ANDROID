@@ -56,8 +56,8 @@ Emulator numbers do not represent a phone, so this is always done on a physical 
 
 Both tests report `timeToInitialDisplayMs`, the time until the first frame. Home shows its contents a little later, which this number does not include.
 
-- **Effect of all profiles:** compare the medians of `startupWithoutCompilation` and `startupWithBaselineProfile`. The second one also uses the profiles that libraries such as Compose ship.
-- **Effect of a new profile:** compare `startupWithBaselineProfile` before and after the Draft PR. If it does not get faster, find out why before merging.
+- **Effect of compiling ahead of time:** compare the medians of `startupWithoutCompilation` and `startupWithBaselineProfile` in one run. The second one also uses the profiles that libraries such as Compose ship. Both use the Startup Profile, because R8 applies it when the APK is built.
+- **Effect of a new profile, Startup Profile included:** compare the same test before and after the Draft PR. If `startupWithBaselineProfile` does not get faster, find out why before merging.
 
 > The generator and the benchmark install the release application ID (`com.nlab.reminder`) and can clear its data. Do not run them on a device whose `com.nlab.reminder` holds data that you want to keep. The debug app (`com.nlab.reminder.debug`) is not affected.
 
