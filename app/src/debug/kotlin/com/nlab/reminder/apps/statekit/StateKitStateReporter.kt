@@ -24,13 +24,15 @@ import java.util.Locale
 import java.util.concurrent.Executor
 
 private const val PENDING_EVENT_MAX_COUNT = 10
+private const val STEP_MAX_LENGTH = 100_000
 
 /**
  * Reports the creation of stores and the processed actions as events.
  *
  * Formatting a state costs as much as its size, so it runs on [executor] instead of the thread of the caller,
  * and only while connected. While disconnected only references are kept: the last [PENDING_EVENT_MAX_COUNT] events.
- * Once connected they are sent in order, one per step, so that they do not fill up the send queue at once.
+ * Once connected they are sent in order, in steps of about [stepMaxLength] characters, so that they do not
+ * fill up the send queue at once.
  * [executor] must run tasks one at a time in the order they were submitted, and [delayedExecutor] must run
  * a task after a short delay on the same thread as [executor].
  *
@@ -43,7 +45,8 @@ internal class StateKitStateReporter(
     private val delayedExecutor: Executor,
     private val log: (value: String, params: Map<String, String>) -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
-    private val currentTimeMillis: () -> Long = System::currentTimeMillis
+    private val currentTimeMillis: () -> Long = System::currentTimeMillis,
+    private val stepMaxLength: Int = STEP_MAX_LENGTH
 ) : GlobalStateObserver {
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS", Locale.ROOT).withZone(zoneId)
     private val pendingEvents = ArrayDeque<PendingEvent>()
@@ -56,7 +59,7 @@ internal class StateKitStateReporter(
     fun onConnectionChanged(connected: Boolean) = executor.execute {
         isConnected = connected
         if (!connected) dropOldEvents()
-        else if (!isFlushing) sendNextEvent()
+        else if (!isFlushing) sendNextEvents()
     }
 
     override fun onStoreCreated(initState: Any) {
@@ -80,29 +83,34 @@ internal class StateKitStateReporter(
     private fun report(event: PendingEvent) {
         pendingEvents += event
         if (!isConnected) dropOldEvents()
-        else if (!isFlushing) sendNextEvent()
+        else if (!isFlushing) sendNextEvents()
     }
 
     private fun dropOldEvents() {
         while (pendingEvents.size > PENDING_EVENT_MAX_COUNT) pendingEvents.removeFirst()
     }
 
-    private fun sendNextEvent() {
+    private fun sendNextEvents() {
         isFlushing = false
         if (!isConnected) return
 
-        pendingEvents.removeFirstOrNull()?.let { send(it) }
+        var sentLength = 0
+        while (sentLength < stepMaxLength) {
+            val event = pendingEvents.removeFirstOrNull() ?: break
+            sentLength += send(event)
+        }
         if (pendingEvents.isNotEmpty()) {
             isFlushing = true
-            delayedExecutor.execute { sendNextEvent() }
+            delayedExecutor.execute { sendNextEvents() }
         }
     }
 
     // The desktop sorts params by key, so the keys are numbered in the order to read.
-    private fun send(event: PendingEvent) = when (event) {
+    // Returns the length of the sent texts.
+    private fun send(event: PendingEvent): Int = when (event) {
         is PendingEvent.StoreCreated -> {
             val store = stateDisplayName(event.state.state)
-            log(
+            logged(
                 "created: $store, current: ${event.state.state::class.qualifiedName}",
                 mapOf(
                     "1. store" to store,
@@ -115,7 +123,7 @@ internal class StateKitStateReporter(
         is PendingEvent.ActionProcessed -> {
             val actionName = event.action::class.qualifiedName
             val currentName = event.before.state::class.qualifiedName
-            log(
+            logged(
                 "action: $actionName, current: $currentName",
                 mapOf(
                     "1. changed" to formatChanged(event.before, event.after),
@@ -127,6 +135,11 @@ internal class StateKitStateReporter(
                 )
             )
         }
+    }
+
+    private fun logged(value: String, params: Map<String, String>): Int {
+        log(value, params)
+        return params.values.sumOf { it.length }
     }
 
     private fun Long.asTime(): String = timeFormatter.format(Instant.ofEpochMilli(this))

@@ -214,7 +214,7 @@ class StateKitStateReporterTest {
     }
 
     @Test
-    fun `Given pending events, When connected, Then one event is sent per step`() {
+    fun `Given pending events, When connected, Then an event over the step length is sent alone`() {
         val reporter = createReporterWithPendingEvents(count = 3)
 
         reporter.onConnectionChanged(true)
@@ -225,6 +225,22 @@ class StateKitStateReporterTest {
 
         runDelayedTask()
         assertThat(sentValues(), equalTo(listOf(1, 2, 3)))
+        assertThat(delayedTasks.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given small pending events, When connected, Then events are sent together up to the step length`() {
+        val eventLength = sentLengthOfOneEvent()
+        val reporter = createReporterWithPendingEvents(count = 5, stepMaxLength = eventLength * 2)
+
+        reporter.onConnectionChanged(true)
+        assertThat(sentValues(), equalTo(listOf(1, 2)))
+
+        runDelayedTask()
+        assertThat(sentValues(), equalTo(listOf(1, 2, 3, 4)))
+
+        runDelayedTask()
+        assertThat(sentValues(), equalTo(listOf(1, 2, 3, 4, 5)))
         assertThat(delayedTasks.size, equalTo(0))
     }
 
@@ -292,8 +308,15 @@ class StateKitStateReporterTest {
         assertThat(delayedTasks.size, equalTo(0))
     }
 
-    private fun createReporterWithPendingEvents(count: Int) = createReporter(connected = false).apply {
-        (1..count).forEach { report(it) }
+    private fun createReporterWithPendingEvents(count: Int, stepMaxLength: Int = 1) =
+        createReporter(connected = false, stepMaxLength = stepMaxLength).apply {
+            (1..count).forEach { report(it) }
+        }
+
+    // Events of single digit values have the same length.
+    private fun sentLengthOfOneEvent(): Int {
+        createReporter().report(1)
+        return events.removeLast().params.values.sumOf { it.length }
     }
 
     private fun StateKitStateReporter.report(value: Int) {
@@ -314,12 +337,14 @@ class StateKitStateReporterTest {
 
     private fun createReporter(
         executor: Executor = Executor { it.run() },
-        connected: Boolean = true
+        connected: Boolean = true,
+        stepMaxLength: Int = 1
     ) = StateKitStateReporter(
         executor = executor,
         delayedExecutor = { delayedTasks += it },
         log = { value, params -> events += Event(value, params) },
         zoneId = ZoneOffset.UTC,
+        stepMaxLength = stepMaxLength,
         currentTimeMillis = { now }
     ).apply { onConnectionChanged(connected) }
 }
