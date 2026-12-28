@@ -19,7 +19,7 @@ package com.nlab.reminder.core.component.tag.edit
 import com.nlab.reminder.core.annotation.ExcludeFromGeneratedTestReport
 
 /**
- * The current [step] of tag editing, with a [revision] which advances on every [transition].
+ * The current [step] of tag editing, with a [revision] which advances whenever a [transition] changes the step.
  *
  * A step which comes back after a failure equals the one before it, but its revision differs. The UI relies on this to
  * show a new delete sheet, even if it never observed [TagEditStep.Processing] in between.
@@ -31,12 +31,13 @@ data class TagEditState @PublishedApi internal constructor(
     val step: TagEditStep
 ) {
     /**
-     * @return The state with the step from [block] and the next revision, even when the step stays equal.
+     * @return The state with the step from [block] and the next revision, or this state when the step stays equal.
      */
     // Jacoco does not count the calls of an inline function. TagEditStateTest verifies it.
     @ExcludeFromGeneratedTestReport
     inline fun transition(block: (TagEditStep) -> TagEditStep): TagEditState {
-        return TagEditState(revision + 1, block(step))
+        val newStep = block(step)
+        return if (newStep == step) this else TagEditState(revision + 1, newStep)
     }
 
     companion object {

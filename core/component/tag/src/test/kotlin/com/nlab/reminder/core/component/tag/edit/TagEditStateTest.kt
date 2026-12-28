@@ -17,6 +17,7 @@
 package com.nlab.reminder.core.component.tag.edit
 
 import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
@@ -41,10 +42,9 @@ class TagEditStateTest {
     }
 
     @Test
-    fun `Given state, When transition to equal step, Then keep step and advance revision`() {
+    fun `Given state, When transition to equal step, Then return same state`() {
         val state = TagEditState.initial(genTagEditStep())
         val actualState = state.transition { it }
-        assertThat(actualState.step, equalTo(state.step))
-        assertThat(actualState.revision, equalTo(state.revision + 1))
+        assertThat(actualState, sameInstance(state))
     }
 }

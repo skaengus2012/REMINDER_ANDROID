@@ -22,7 +22,7 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`(`Long`, 최솟값에서 시작)을 함께 감싼다. 시작 단계는 `TagEditState.initial(step)`에 직접 넣는다. `TagEditState.transition`은 단계가 같더라도 호출될 때마다 `revision`을 올린다. `CompareAndSetTagEditStep`은 기대 단계가 다르면, `TagLongClicked`는 단계가 그대로면 `transition`을 호출하지 않아, 무시된 전이가 열려 있는 삭제 시트를 다시 만들지 않는다.
+- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`(`Long`, 최솟값에서 시작)을 함께 감싼다. 시작 단계는 `TagEditState.initial(step)`에 직접 넣는다. `TagEditState.transition`은 단계가 바뀔 때만 `revision`을 올리고, 같으면 자기 자신을 돌려준다. `CompareAndSetTagEditStep`은 기대 단계가 다르면 `transition`을 호출하지 않는다. 그래서 무시된 전이가 열려 있는 삭제 시트를 다시 만들지 않는다.
 - `TagEditStateMachine`, `TagEditTask`, UseCase는 `TagEditStep`만 다루고 `revision`을 모른다. `HomeReduce`가 `transition`으로 결과를 적용한다.
 - 롤백은 `next`에서 `current` 단계로 돌아가는 전이다. 적용되면 `revision`이 올라가므로 복원된 상태는 작업 전과 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
@@ -46,7 +46,7 @@
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
    - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
    - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
-   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditStep(Delete, Processing)` -> `CompareAndSetTagEditStep(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 단계가 `Processing`인지도 확인한다. 전이마다 `revision`이 올라가는지는 `TagEditStateTest`가 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
+   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditStep(Delete, Processing)` -> `CompareAndSetTagEditStep(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 단계가 `Processing`인지도 확인한다. 단계가 바뀔 때 `revision`이 올라가는지는 `TagEditStateTest`가 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
    - 기존 실패 테스트는 삭제 확인(`delete failed`) 1건만 남긴다. 사용자 메시지 변환은 `ProcessTagEditTaskUseCaseTest`가 확인한다.
    - **Verify**: `./gradlew :feature:home:impl:test`
 3. 롤백한 상태를 `revision`으로 구분하고 `Processing`에 loading을 추가한다.
@@ -125,3 +125,4 @@ testStrategy: unit+ui
 | 2026-12-28 | Skip `transition` when a long press is ignored | PR #1012 review |
 | 2026-12-28 | Always emit the rollback on failure, because every task which can fail goes through `Processing` | PR #1012 review |
 | 2026-12-28 | Emit the rollback only when the step changed again, comparing the steps once | PR #1012 review |
+| 2026-12-28 | Let `transition` ignore an equal step so that callers do not compare the steps | PR #1012 review |
