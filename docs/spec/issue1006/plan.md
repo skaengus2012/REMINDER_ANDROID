@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/1006
 - Requirements: docs/spec/issue1006/requirements.md
 - Created: 2026-12-18
-- Last Updated: 2026-12-27
+- Last Updated: 2026-12-28
 
 ## Context/Goals
 태그 작업이 실패하면 `tagEditState`가 `Processing`에 머물러 태그 편집을 다시 쓸 수 없다. 실패 시 작업 시작 상태로 되돌리고, 실패는 지금처럼 사용자에게 알린다.
@@ -22,11 +22,11 @@
 범위 제외: `CancellationException` 처리, #1003. 기기 검증은 인수 조건이 아니다(UI QA는 test strategy로만 수행한다).
 
 ## Architecture/Design
-- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`(`Long`, 최솟값에서 시작)을 함께 감싼다. 시작 단계는 `TagEditState.initial(step)`에 직접 넣는다. `TagEditState.transition`은 단계가 같더라도 호출될 때마다 `revision`을 올린다. `CompareAndSetTagEditStep`은 기대 단계가 다르면 `transition`을 호출하지 않아, 무시된 전이가 열려 있는 삭제 시트를 다시 만들지 않는다.
+- 편집 단계는 sealed 타입 `TagEditStep`이 나타내고, `TagEditState`가 `step`과 `revision`(`Long`, 최솟값에서 시작)을 함께 감싼다. 시작 단계는 `TagEditState.initial(step)`에 직접 넣는다. `TagEditState.transition`은 단계가 같더라도 호출될 때마다 `revision`을 올린다. `CompareAndSetTagEditStep`은 기대 단계가 다르면, `TagLongClicked`는 단계가 그대로면 `transition`을 호출하지 않아, 무시된 전이가 열려 있는 삭제 시트를 다시 만들지 않는다.
 - `TagEditStateMachine`, `TagEditTask`, UseCase는 `TagEditStep`만 다루고 `revision`을 모른다. `HomeReduce`가 `transition`으로 결과를 적용한다.
 - 롤백은 `next`에서 `current` 단계로 돌아가는 전이다. 적용되면 `revision`이 올라가므로 복원된 상태는 작업 전과 `revision`만 다르다.
 - 시트는 삭제 전에 이미 `hide()`되어 있다. 한 프레임 안에 실패하면 UI가 `Processing`을 보지 못해 숨겨진 시트를 재사용하므로, `TagEditStateHandler`가 `key(state.revision)`으로 시트를 새로 만든다.
-- UseCase는 `TagEditTaskEvent`(sealed)를 내보낸다. `ApplyTransition`은 상태 전이 명령, `Finished`는 작업 종료(`result: Result<Unit>`)이며 항상 마지막에 한 번 나온다. 실패하면 `current != next`일 때 롤백 `ApplyTransition`을 먼저, 이어서 실패한 `Finished`를 emit한다.
+- UseCase는 `TagEditTaskEvent`(sealed)를 내보낸다. `ApplyTransition`은 상태 전이 명령, `Finished`는 작업 종료(`result: Result<Unit>`)이며 항상 마지막에 한 번 나온다. 실패하면 롤백 `ApplyTransition`을 먼저, 이어서 실패한 `Finished`를 emit한다.
 - `ProcessTagEditTaskUseCase`는 이 이벤트를 처리하는 기본 구현이다. `ApplyTransition`은 `applyTransition` 람다로 넘기고, 실패한 `Finished`는 `UserMessageException`으로 throw한다. 다르게 처리하려면 `GetTagEditTaskTransitionFlowUseCase`의 Flow를 직접 쓴다.
 - `HomeReduce`는 `applyTransition`에서 `CompareAndSetTagEditStep`을 dispatch한다. effect 안의 `dispatch`는 상태를 바로 갱신하므로 롤백이 적용된 뒤에 throw된다.
 - `TagDeleteBottomSheet`는 바꾸지 않는다. 삭제와 취소 버튼은 `hide()` 후 `onConfirm`, `onCancel`을 호출한다.
@@ -40,7 +40,6 @@
 ## Tasks
 1. 롤백 전이를 TDD로 추가한다.
    - `GetTagEditTaskTransitionFlowUseCaseTest`의 `Given task with next and failure` 테스트 기대값을 `next` 전이 -> 롤백 전이 -> 실패 순서로 바꿔 실패를 확인한다.
-   - `current == next`인 task가 실패하면 실패만 emit하는 테스트를 추가한다.
    - `GetTagEditTaskTransitionFlowUseCase`를 수정하고 KDoc을 갱신한다.
    - **Verify**: `./gradlew :core:component:tag:test`
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
@@ -122,3 +121,5 @@ testStrategy: unit+ui
 | 2026-12-27 | Advance `revision` on every `transition`, and skip `transition` when the compare-and-set does not match | PR #1012 review |
 | 2026-12-27 | Added `ProcessTagEditTaskUseCase` as the default handling of the task events | PR #1012 review |
 | 2026-12-28 | Kept only one failure test in `HomeReduceKtTest` because `ProcessTagEditTaskUseCase` handles the failure | PR #1012 review |
+| 2026-12-28 | Skip `transition` when a long press is ignored | PR #1012 review |
+| 2026-12-28 | Always emit the rollback on failure, because every task which can fail goes through `Processing` | PR #1012 review |
