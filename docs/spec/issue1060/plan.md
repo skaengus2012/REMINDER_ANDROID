@@ -17,7 +17,7 @@ FR-1 to FR-9 and NFR-1 to NFR-3 of `requirements.md`.
 - **Device**: a Gradle Managed Device, Pixel 6 API 33 `aosp`, the same as Now in Android. `-PbaselineProfile.useConnectedDevice=true` switches to a connected device, because the main machine has no emulator (#932 D11).
 - **Journeys**: found by the visible text in both languages of `core:translation`. `master` has no test tags, and this phase should not change screens. A text that does not appear fails the test.
 - **Startup Profile**: only the startup test sets `includeInStartupProfile`. DEX layout optimization is on by default since AGP 8.3.
-- **`runtime-tracing`**: `implementation`, as the TODO asked. Release does not strip the tracing calls, so that the measured APK is the same as the released one.
+- **`runtime-tracing`**: stays `debugImplementation`, against its TODO, and the TODO is removed. As `implementation` it set up a trace driver and opened a trace file on every start of the release app (seen in the first generated `startup-prof.txt`), and `StartupTimingMetric` does not need it. Release does not strip the compiler-injected tracing calls (#856 OQ-4 stays as it is).
 - **Generation workflow**: `workflow_dispatch` without inputs. GitHub's own branch picker selects the branch, and `github.ref_name` is the base of the Draft PR. The head branch starts with `feature/` because of the branch ruleset.
 - **Two jobs**: `generate` builds with a read-only token, and `publish` opens the PR from the uploaded files.
 - **Checks**: `.github/scripts/verify-baseline-profile.sh`, with its own test script. Libraries ship profiles too, so finding `baseline.prof` in the APK is not enough. The script also reads the merged rules of the build.
@@ -58,3 +58,4 @@ testStrategy: unit
 | 2026-12-28 | Initial draft | requirements.md |
 | 2026-12-28 | Two workflow jobs, check of the merged rules, wait for the list on All, known limit of `FakeData` | Design review before the first push |
 | 2026-12-28 | Measured results of Tasks 5 and 7; generation limit lowered from 60 to 30 minutes | CI runs of #1061 |
+| 2026-12-28 | `runtime-tracing` stays debug only; the first profile is generated again without it | Code review of #1061 |

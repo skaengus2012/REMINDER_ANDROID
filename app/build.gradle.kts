@@ -89,10 +89,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.cardview)
-    // Not limited to debug, so that composition can also be traced on the non-debuggable builds that :baselineprofile
-    // measures. Release keeps the compiler-injected tracing calls: the measured APK stays the same as the released one.
-    // https://developer.android.com/develop/ui/compose/tooling/tracing
-    implementation(libs.androidx.compose.runtime.tracing)
     implementation(libs.androidx.constaintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -105,6 +101,10 @@ dependencies {
 
     baselineProfile(projects.baselineprofile)
 
+    // Debug only: the library sets up a trace driver and opens a trace file on every app start, even when nothing is
+    // traced. The startup benchmark does not need it.
+    // https://developer.android.com/topic/performance/tracing/in-process-tracing
+    debugImplementation(libs.androidx.compose.runtime.tracing)
     debugImplementation(libs.flocon)
     debugImplementation(libs.flocon.network.core)
     debugImplementation(libs.flocon.okhttp)
