@@ -30,7 +30,7 @@ import javax.inject.Inject
  *    - If it succeeds, emits another [TagEditTaskEvent.ApplyTransition] when the resulting step is different from
  *      `next`.
  *    - If it fails, emits [TagEditTaskEvent.ApplyTransition] containing the rollback transition from `next` back to
- *      `current`.
+ *      `current` (only if they differ).
  * - Finally emits [TagEditTaskEvent.Finished] containing the success or the exception. It comes after the rollback so
  *   that collectors which stop on failure still restore the step.
  *
@@ -47,7 +47,8 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
     operator fun invoke(task: TagEditTask): Flow<TagEditTaskEvent> = flow {
         val current = task.current
         val next = task.next
-        if (current != next) {
+        val isStepChanged = current != next
+        if (isStepChanged) {
             emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(current, next)))
         }
         val result = task.processAndGet()
@@ -57,7 +58,9 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
                 }
             }
             .onFailure {
-                emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, current)))
+                if (isStepChanged) {
+                    emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, current)))
+                }
             }
         emit(TagEditTaskEvent.Finished(result.map { }))
     }

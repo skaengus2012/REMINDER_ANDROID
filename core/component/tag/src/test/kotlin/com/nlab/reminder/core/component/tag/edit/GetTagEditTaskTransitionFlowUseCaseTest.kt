@@ -71,7 +71,26 @@ class GetTagEditTaskTransitionFlowUseCaseTest {
     }
 
     @Test
-    fun `Given task with failure, When invoke, Then emit rollback before failure`() = runTest {
+    fun `Given not changed task with failure, When invoke, Then emit failure only`() = runTest {
+        // given
+        val step = genTagEditStep()
+        val throwable = RuntimeException()
+        val task = TagEditTask(
+            current = step,
+            next = step,
+            processAndGet = { Result.failure(throwable) }
+        )
+        val expectedEvents = listOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
+
+        // when
+        val actualEvents = collectEvents(task)
+
+        // then
+        assertThat(actualEvents, equalTo(expectedEvents))
+    }
+
+    @Test
+    fun `Given changed task with failure, When invoke, Then emit rollback before failure`() = runTest {
         // given
         val current = genDeleteStep()
         val next = TagEditStep.Processing(current)
