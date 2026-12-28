@@ -59,11 +59,11 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
             }
         }
         transition<TagLongClicked> {
-            current.copy(
-                tagEditState = current.tagEditState.transition { step ->
-                    environment.tagEditStateMachine.startEditing(current = step, tag = action.tag)
-                }
-            )
+            val step = current.tagEditState.step
+            val newStep = environment.tagEditStateMachine.startEditing(current = step, tag = action.tag)
+            // An ignored long press must not advance the revision, or an open delete sheet would be shown again.
+            if (newStep == step) current
+            else current.copy(tagEditState = current.tagEditState.transition { newStep })
         }
         suspendEffect<TagRenameRequestClicked> {
             environment.dispatchCompareAndSetTagEditStep(

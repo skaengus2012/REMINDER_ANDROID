@@ -130,6 +130,21 @@ class HomeReduceKtTest {
     }
 
     @Test
+    fun `Given delete, When tag long clicked, Then don't update state`() = runTest {
+        val deleteStep = genTagEditStepTypeOf<TagEditStep.Delete>()
+        val tag = genTag()
+        genHomeReduce(
+            environment = genHomeEnvironment(tagEditStateMachine = mockk {
+                every { startEditing(deleteStep, tag) } returns deleteStep
+            })
+        ).test()
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(deleteStep)))
+            .actionToDispatch(HomeAction.TagLongClicked(tag))
+            .transitionScenario()
+            .expectedNotChanged()
+    }
+
+    @Test
     fun `Given success, rename starting success, When start rename, Then update state`() = runTest {
         val (currentTagEditStep, nextTagEditStep) = genCurrentAndNextTagEditStep()
         val task = mockk<TagEditTask>()
