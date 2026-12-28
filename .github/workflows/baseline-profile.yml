@@ -4,6 +4,8 @@ name: Generate Baseline Profile
 # The run uses this file and the code of the picked branch. See docs/guidelines/baseline-profile.md.
 on:
   workflow_dispatch:
+  pull_request: # TEMPORARY for #1061: removed before review
+    paths: [ .github/workflows/baseline-profile.yml ]
 
 permissions:
   contents: read
@@ -13,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TARGET_BRANCH: ${{ github.ref_name }}
+  TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
   PROFILE_DIR: app/src/release/generated/baselineProfiles
 
 jobs:
@@ -23,6 +25,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Check that the picked branch can generate a profile
         run: |
@@ -92,6 +96,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Download the profiles
         uses: actions/download-artifact@v4
