@@ -20,7 +20,7 @@ jobs:
   generate:
     name: Generate
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # The first run took 16 minutes.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
@@ -49,6 +49,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Generate the profiles on the managed device
+        # The first run took 13 minutes. A step that times out fails, so the reports are uploaded. A job that times out
+        # is cancelled, and they would be lost.
+        timeout-minutes: 25
         run: |
           ./gradlew :app:generateReleaseBaselineProfile \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
