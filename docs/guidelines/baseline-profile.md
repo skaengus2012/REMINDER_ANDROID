@@ -17,7 +17,7 @@ Generate once, right before a release. No other build or PR check generates the 
 
 1. Open the **Actions** tab and select **Generate Baseline Profile**.
 2. Press **Run workflow** and pick the branch to release.
-3. When the run finishes, it has opened a Draft PR into that branch. Measure it as described below, then merge it.
+3. When the run finishes (the first one took about 16 minutes), it has opened a Draft PR into that branch. Measure it as described below, then merge it.
 
 If the generated files are identical to the committed ones, the run opens no PR and says so in its summary. Small differences between two runs of the same code are normal. If you run it again, close the older Draft PR.
 

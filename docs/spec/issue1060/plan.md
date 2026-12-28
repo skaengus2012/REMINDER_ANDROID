@@ -34,11 +34,11 @@ FR-1 to FR-9 and NFR-1 to NFR-3 of `requirements.md`.
 4. Add the generation workflow and the PR check.
    - **Verify**: Task 5.
 5. Run the generation workflow from the PR with a temporary `pull_request` trigger, then remove the trigger.
-   - **Verify**: the run generates both profiles, passes the checks and opens a Draft PR into this branch. Record the time it takes.
+   - **Verify**: the run generates both profiles, passes the checks and opens a Draft PR into this branch. Record the time it takes. (Done: run 52202254110, 15m 46s of job time, #1062.)
 6. Bring the generated profile into this branch.
    - **Verify**: `git log -- app/src/release/generated` and `verify-baseline-profile.sh` pass.
 7. Compare the CI times with NFR-1.
-   - **Verify**: the durations of the jobs of the same PR run.
+   - **Verify**: the durations of the jobs of the same PR run. (Done on bb0f8664: compile 2m 20s, debug 4m 53s, release 4m 18s.)
 8. Document generation and measurement, and hand over the Pixel 6 measurement.
    - **Verify**: numbers in #1060 from the user's device.
 
@@ -57,3 +57,4 @@ testStrategy: unit
 |------|--------|--------|
 | 2026-12-28 | Initial draft | requirements.md |
 | 2026-12-28 | Two workflow jobs, check of the merged rules, wait for the list on All, known limit of `FakeData` | Design review before the first push |
+| 2026-12-28 | Measured results of Tasks 5 and 7; generation limit lowered from 60 to 30 minutes | CI runs of #1061 |

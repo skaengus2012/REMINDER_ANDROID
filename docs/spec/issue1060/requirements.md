@@ -42,10 +42,10 @@ Set up generation and measurement now, and commit a first profile for startup an
 | NFR-3 | `assembleRelease` never starts an emulator. | Body (Generation strategy) |
 
 ## Acceptance Criteria
-- [ ] The generator produces both profiles on a managed device in CI, with rules for the app code.
-- [ ] The release APK packages the compiled profile.
-- [ ] The workflow, run for a picked branch, opens a Draft PR into that branch.
-- [ ] The compile job finishes before the slower existing job.
+- [x] The generator produces both profiles on a managed device in CI, with rules for the app code.
+- [x] The release APK packages the compiled profile.
+- [x] The workflow opens a Draft PR into the branch it runs for (checked with a temporary PR trigger; the branch picker can be checked after the merge).
+- [x] The compile job finishes before the slower existing job.
 - [ ] The Pixel 6 numbers are recorded in the issue.
 
 ## Impact
@@ -66,3 +66,4 @@ None. Design choices were left to the agent and are recorded in a PR comment (us
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-28 | Initial draft | Body |
+| 2026-12-28 | Acceptance criteria checked against the CI runs of #1061 | CI |
