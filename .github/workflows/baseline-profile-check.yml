@@ -1,0 +1,44 @@
+name: Baseline Profile check
+
+# Checks that the generator still compiles. It runs next to "Test CI", and only when a file below changes: the
+# generator finds the UI at runtime, so changes to screens cannot break its compilation.
+on:
+  pull_request:
+    branches: [ master, 'epic/**' ]
+    paths:
+      - '.github/scripts/*baseline-profile*'
+      - '.github/workflows/baseline-profile*.yml'
+      - 'app/build.gradle.kts'
+      - 'baselineprofile/**'
+      - 'build-logic/**'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'settings.gradle.kts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile the generator
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the profile check script
+        run: .github/scripts/test-verify-baseline-profile.sh
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 21
+
+      - name: Compile the generator
+        run: ./gradlew :baselineprofile:compileNonMinifiedReleaseKotlin

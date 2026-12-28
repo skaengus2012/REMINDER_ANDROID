@@ -14,12 +14,13 @@ FR-1 to FR-9 and NFR-1 to NFR-3 of `requirements.md`.
 ## Architecture/Design
 - **Module**: `:baselineprofile` (`com.android.test`, target `:app`) with a new convention plugin `nlab.android.test`. `minSdk` 28, the lowest that Macrobenchmark supports.
 - **Versions**: `androidx.benchmark` 1.5.0 (the first stable release whose plugin works with AGP 9 without `newDsl=false`), `uiautomator` 2.4.1, `profileinstaller` 1.4.1.
-- **Device**: a Gradle Managed Device, Pixel 6 API 33 `aosp` (root access). `-PbaselineProfile.useConnectedDevice=true` switches to a connected device, because the main machine has no emulator (#932 D11).
+- **Device**: a Gradle Managed Device, Pixel 6 API 33 `aosp`, the same as Now in Android. `-PbaselineProfile.useConnectedDevice=true` switches to a connected device, because the main machine has no emulator (#932 D11).
 - **Journeys**: found by the visible text in both languages of `core:translation`. `master` has no test tags, and this phase should not change screens. A text that does not appear fails the test.
 - **Startup Profile**: only the startup test sets `includeInStartupProfile`. DEX layout optimization is on by default since AGP 8.3.
 - **`runtime-tracing`**: `implementation`, as the TODO asked. Release does not strip the tracing calls, so that the measured APK is the same as the released one.
 - **Generation workflow**: `workflow_dispatch` without inputs. GitHub's own branch picker selects the branch, and `github.ref_name` is the base of the Draft PR. The head branch starts with `feature/` because of the branch ruleset.
-- **Checks**: `.github/scripts/verify-baseline-profile.sh`, with its own test script.
+- **Two jobs**: `generate` builds with a read-only token, and `publish` opens the PR from the uploaded files.
+- **Checks**: `.github/scripts/verify-baseline-profile.sh`, with its own test script. Libraries ship profiles too, so finding `baseline.prof` in the APK is not enough. The script also reads the merged rules of the build.
 - **PR check**: a separate workflow with a path filter, so other PRs do not run it at all.
 - **Committed files**: `.gitignore` gets an exception for `app/src/release/generated/`.
 
@@ -46,6 +47,7 @@ testStrategy: unit
 
 - The cloud environment cannot reach Google's Maven repository, so every Gradle build is verified in CI.
 - No Kotlin production code changes. The existing unit tests run in `Test CI`.
+- Known limit: the All screen of `master` still shows `FakeData` with random remote images, so the first profile contains rules of that prototype. They have no effect once the class is gone, and the profile is generated again before a release.
 - After the merge only: the **Run workflow** button with a picked branch, and the median wait over at least 10 PR runs.
 
 ---
@@ -54,3 +56,4 @@ testStrategy: unit
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-28 | Initial draft | requirements.md |
+| 2026-12-28 | Two workflow jobs, check of the merged rules, wait for the list on All, known limit of `FakeData` | Design review before the first push |
