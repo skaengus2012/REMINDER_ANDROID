@@ -266,15 +266,9 @@ internal fun ScheduleListLazyContent(
     // Selection mode closes every clamp, as the View's removeSwipeClamp on entering it, in the apply step of that
     // composition. A closing clamp keeps its animation, so a later composition in selection mode changes nothing.
     SideEffect { if (multiSelectionEnabled && swipeController.hasClampOrDeleting) swipeController.closeAll() }
-    // A drag that starts on the sticky header (#967) scrolls the list too, as in the View, where the header lets the
-    // press through to the list; its interactions come from the header's own source.
-    val headerInteractionSource = remember { MutableInteractionSource() }
-    val listInteractions = remember(listState, headerInteractionSource) {
-        merge(listState.interactionSource.interactions, headerInteractionSource.interactions)
-    }
     // A user's drag scroll closes every clamp (the View's IDLE to DRAGGING); a fling or a scroll from code does not.
-    LaunchedEffect(swipeController, listInteractions) {
-        listInteractions.collect { interaction ->
+    LaunchedEffect(swipeController, listState) {
+        listState.interactionSource.interactions.collect { interaction ->
             if (interaction is DragInteraction.Start && swipeController.downStoppedScroll.not()) {
                 swipeController.closeAll()
             }
@@ -460,10 +454,15 @@ internal fun ScheduleListLazyContent(
     // A focused row stays composed when it is scrolled away, and so does the detail's View with its focus (#962
     // device check 20-2); the View list recycles the row, which ends editing. The Compose list ends it the same way,
     // but only for the user's scroll: a row near the bottom is covered by the keyboard before the list brings it up.
-    LaunchedEffect(editController, listState, listInteractions) {
+    // A drag that starts on the sticky header (#967) is the user's scroll too, with interactions of its own.
+    val headerInteractionSource = remember { MutableInteractionSource() }
+    LaunchedEffect(editController, listState, headerInteractionSource) {
         var listDragged by mutableStateOf(false)
         launch {
-            listInteractions.collect { interaction ->
+            merge(
+                listState.interactionSource.interactions,
+                headerInteractionSource.interactions
+            ).collect { interaction ->
                 when (interaction) {
                     is DragInteraction.Start -> listDragged = true
                     is DragInteraction.Stop, is DragInteraction.Cancel -> listDragged = false
@@ -660,23 +659,12 @@ internal fun ScheduleListLazyContent(
         SideEffect { dragSelectController.rows = dragSelectRows }
         // A press on the sticky header (#967) closes the clamps like a press on a row (#960), unless a gesture of the
         // list owns the pointers.
-        val onHeaderPress: () -> Boolean = remember(
-            dragController,
-            dragSelectController,
-            swipeController,
-            listState
-        ) {
+        val onHeaderPress: () -> Boolean = remember(dragController, dragSelectController, swipeController) {
             {
                 val free = dragController.isDragging.not() &&
                     dragSelectController.ownsGesture.not() &&
                     swipeController.ownsGesture.not()
-                if (free) {
-                    swipeController.onDown(
-                        key = StickyHeaderPressKey,
-                        inClampArea = false,
-                        scrollingAtDown = listState.isScrollInProgress
-                    )
-                }
+                if (free) swipeController.closeAll()
                 free
             }
         }
@@ -1119,9 +1107,6 @@ private val NoSwipeOffset: () -> Float = { 0f }
 
 /** The clamp button callback of an item that has no clamp (#960). */
 private val NoClampClick: (ScheduleId) -> Unit = {}
-
-/** The row a press on the sticky header stands for (#967): any row, never the one with the open clamp. */
-private const val StickyHeaderPressKey = "StickyHeader"
 
 private const val SELECTION_TRANSITION_DURATION_MILLIS = 250
 

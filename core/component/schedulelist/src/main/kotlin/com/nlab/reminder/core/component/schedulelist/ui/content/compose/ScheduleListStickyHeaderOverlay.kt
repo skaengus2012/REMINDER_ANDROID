@@ -82,7 +82,10 @@ internal fun ScheduleListStickyHeaderOverlay(
             )
         }
     }
-    val index = stickyIndex ?: return
+    if (headerIndices.isEmpty()) return
+    // Null above the first header. The Box below stays then, empty, so a drag or a fling that started on the header
+    // goes on to the top of the list.
+    val index = stickyIndex
     val headerModifier = modifier
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
@@ -92,7 +95,7 @@ internal fun ScheduleListStickyHeaderOverlay(
                 // With a layer, a push-up only moves the layer instead of redrawing the parent.
                 placeable.placeWithLayer(
                     x = 0,
-                    y = scheduleListStickyHeaderOffset(
+                    y = if (index == null) 0 else scheduleListStickyHeaderOffset(
                         stickyIndex = index,
                         headerIndices = headerIndices,
                         visibleRowCount = visibleItems.size,
@@ -103,8 +106,7 @@ internal fun ScheduleListStickyHeaderOverlay(
                 )
             }
         }
-        .testTag("container_stickyHeader")
-        // Before the scroll and in the Initial pass, so a DOWN that stops a fling is seen while the list still scrolls.
+        // In the Initial pass, so the scroll below does not see what is consumed here.
         .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -124,20 +126,24 @@ internal fun ScheduleListStickyHeaderOverlay(
             // A drag down shows earlier rows, as on the list itself.
             reverseDirection = true
         )
-    // The modifiers sit on a Box that stays while the pinned header changes kind, so a drag that started on the
-    // header keeps going (and flings) when a group header hands over to a sub group header or back.
+    // The modifiers sit on a Box that stays while the pinned header changes kind or goes away, so a drag that started
+    // on the header keeps going (and flings) from a group header to a sub group header, back, and above the first one.
     Box(modifier = headerModifier) {
-        when (val header = items.getOrNull(index)) {
-            is ScheduleListItem.GroupHeader -> GroupHeaderRow(
-                title = header.title,
-                subTitle = header.subTitle,
-                horizontalPadding = horizontalPadding
-            )
-            is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(
-                title = header.title,
-                horizontalPadding = horizontalPadding
-            )
-            else -> Unit
+        val header = index?.let(items::getOrNull) ?: return@Box
+        // The tag is not on the outer Box, so the flows find no container while nothing is pinned.
+        Box(modifier = Modifier.testTag("container_stickyHeader")) {
+            when (header) {
+                is ScheduleListItem.GroupHeader -> GroupHeaderRow(
+                    title = header.title,
+                    subTitle = header.subTitle,
+                    horizontalPadding = horizontalPadding
+                )
+                is ScheduleListItem.SubGroupHeader -> SubGroupHeaderRow(
+                    title = header.title,
+                    horizontalPadding = horizontalPadding
+                )
+                else -> Unit
+            }
         }
     }
 }
