@@ -1,0 +1,16 @@
+# H5 assert: after gesture.sh deleted H-TIME's tag with the keyboard (the prefix
+# stayed), leaving the field saves the plan without tags, and the details line
+# still shows the timing prefix (a time such as 9:00).
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- tapOn:
+    id: "scheduleList:toolbarEditComplete"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "(.*:id/)?edittext_detail"
+    text: "[^#]*[0-9]{1,2}:[0-9]{2}[^#]*"
+    childOf:
+      id: "(.*:id/)?layout_content"
+      containsDescendants:
+        - text: "H-TIME"

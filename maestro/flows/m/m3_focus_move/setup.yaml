@@ -1,0 +1,7 @@
+# M3 setup: a clean app with the All list open. run-scenario.sh then adds the
+# seed fixture named in ./seed (M-01 to M-20), so the list can scroll both ways.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- runFlow: ../../common/launch.yaml
+- runFlow: ../../common/open_all.yaml
