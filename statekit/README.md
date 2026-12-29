@@ -142,6 +142,9 @@ store until its `ViewModelStoreOwner` is cleared; there is no other removal.
   inside an `if`), a new store is created and the old one stays until the owner is cleared.
 - The same key under the same owner returns the same store. Inside a lazy list, use `retained(key = stableId)`, never
   the index.
+- All `retained` calls under one owner share one key table, and the stored store is cast without a check. Two
+  different stores with equal keys (for example a tag id and a schedule id with the same value) get the same store,
+  which fails later with a `ClassCastException`. Namespace the key, for example `retained(key = "tag" to tagId)`.
 
 ## 8. Testing with `:statekit:test`
 
