@@ -56,8 +56,9 @@ reduce with the DSL.
 
 ## 2. Threading and ordering
 
-- **Each store needs a serial dispatcher.** The ordering rules below (actions of one store start one at a time, in
-  the order they were dispatched) hold only on a dispatcher with parallelism 1. The dispatcher comes from
+- **Each store needs a serial dispatcher.** The ordering rules of `Store.dispatch` below (actions of one store start
+  one at a time, in the order they were dispatched) hold only on a dispatcher with parallelism 1. The bootstrap rule
+  is the exception: it holds on any dispatcher. The dispatcher comes from
   `StoreConfiguration.preferredCoroutineDispatcher`, which the app sets in
   [`StateKitPluginInitializer`](../app/src/main/java/com/nlab/reminder/apps/startup/init/StateKitPluginInitializer.kt).
   Today `master` sets `Dispatchers.Default` (parallel) and `epic/issue601` sets
@@ -66,9 +67,10 @@ reduce with the DSL.
 - On a serial dispatcher, the non-suspend part of an action (its transition and its `effect`s) finishes before the
   next action of the same store starts. A `suspendEffect` is launched, not run in place: it can start after later
   actions and interleaves with them at its suspension points.
-- **A bootstrap does not wait for suspend effects.** Each emission's transition is applied in emission order, and
-  the next emission is dispatched without waiting for the previous one's suspend effects. There is no
-  backpressure: a fast stream with slow suspend effects piles them up. (This is the behaviour since #1043.)
+- **A bootstrap does not wait for suspend effects.** Each emission's transition is applied in emission order on any
+  dispatcher (see `DeliveryStarted`), and the next emission is dispatched without waiting for the previous one's
+  suspend effects. There is no backpressure: a fast stream with slow suspend effects piles them up. (This is the
+  behaviour since #1043.)
 - **`Store.dispatch` is asynchronous.** The store runs off the main thread, so the state has not changed when
   `dispatch` returns, and an action is dropped if the store's scope is cancelled before the action starts. A write
   that must survive the screen closing (for example a save started as the user leaves) must not go through the
