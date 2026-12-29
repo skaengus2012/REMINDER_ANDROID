@@ -21,35 +21,26 @@ tags:
     env:
       BUTTON: button_selection
       ROW_TITLE: "I2-1"
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: true
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I2-1"
-    timeout: 5000
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: false
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I2-2"
-    timeout: 5000
+- runFlow:
+    file: ../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I2-1"
+      STATE: "true"
+- runFlow:
+    file: ../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I2-2"
+      STATE: "false"
 - runFlow:
     file: ../common/tap_row_button.yaml
     env:
       BUTTON: button_selection
       ROW_TITLE: "I2-1"
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_selection"
-      selected: false
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "I2-1"
-    timeout: 5000
+- runFlow:
+    file: ../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_selection
+      ROW_TITLE: "I2-1"
+      STATE: "false"

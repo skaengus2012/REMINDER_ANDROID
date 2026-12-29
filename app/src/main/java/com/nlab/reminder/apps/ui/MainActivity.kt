@@ -16,6 +16,7 @@
 
 package com.nlab.reminder.apps.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.FrameLayout
 import androidx.activity.compose.setContent
@@ -29,7 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nlab.reminder.core.android.widget.Toast
 import com.nlab.reminder.core.androidx.compose.ui.semantics.LocalTestTagsAsResourceId
 import com.nlab.reminder.core.ui.LocalTimeZone
+import com.nlab.reminder.core.component.schedulelist.ui.content.LocalScheduleListDebugDummy
+import com.nlab.reminder.core.component.schedulelist.ui.content.LocalScheduleListImplementation
 import com.nlab.reminder.core.component.schedulelist.ui.content.ScheduleListHolderActivity
+import com.nlab.reminder.core.component.schedulelist.ui.content.compose.ScheduleListDragOverlayHost
 import com.nlab.reminder.core.data.util.TimeZoneMonitor
 import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -52,6 +56,11 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val scheduleListImplementation = ScheduleListImplementationSetting.onCreate(
+            activity = this,
+            savedInstanceState = savedInstanceState
+        )
+        val scheduleListDebugDummy = ScheduleListDebugDummySetting.of(intent)
         setContent {
             val appState = rememberPlaneatAppState(
                 timeZoneMonitor = timeZoneMonitor,
@@ -62,11 +71,16 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
 
             CompositionLocalProvider(
                 LocalTimeZone provides currentTimeZone,
+                LocalScheduleListImplementation provides scheduleListImplementation,
+                LocalScheduleListDebugDummy provides scheduleListDebugDummy,
                 // TODO Review whether testTagsAsResourceId should be turned off in the release build variant.
                 LocalTestTagsAsResourceId provides true,
             ) {
                 PlaneatTheme {
-                    PlaneatApp(appState = appState)
+                    // The Compose schedule list draws its drag mirror here, above the whole app (#956).
+                    ScheduleListDragOverlayHost {
+                        PlaneatApp(appState = appState)
+                    }
                 }
             }
         }
@@ -84,6 +98,18 @@ class MainActivity : AppCompatActivity(), ScheduleListHolderActivity {
                 isVisible = false
             }
             .also { overlay -> addContentView(/*view=*/ overlay, /*params=*/ overlay.layoutParams) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Compared with the current intent before it is replaced.
+        val debugDummyChanged = ScheduleListDebugDummySetting.isChanged(currentIntent = getIntent(), newIntent = intent)
+        setIntent(intent)
+        // A debug build can switch the schedule list and its dummy rows; a change applies by recreating the Activity.
+        val implementationChanged = ScheduleListImplementationSetting.onNewIntent(activity = this, intent = intent)
+        if (implementationChanged || debugDummyChanged) {
+            recreate()
+        }
     }
 
     override fun requireScheduleListDragAnchorOverlay(): FrameLayout {

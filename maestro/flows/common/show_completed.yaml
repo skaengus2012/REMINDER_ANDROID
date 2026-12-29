@@ -1,9 +1,36 @@
 # Turns on "show completed" from the All menu. After launch.yaml (clearState)
 # completed plans are hidden, so one tap shows them.
+# In one run-baseline.sh run (#1049, H6 setup) the menu item was not found, while the
+# same flow passed on its own; the cause is not known. So the flow waits up to 3 s for
+# the item and taps the menu again only if it is still not there. `when: notVisible`
+# does not wait by itself, so without that wait a slow menu would be tapped closed.
+# A second tap is logged, so a first tap that is really ignored stays visible in the output.
 appId: com.nlab.reminder.debug
 ---
+- extendedWaitUntil:
+    visible:
+      id: "scheduleList:toolbarMenu"
+    timeout: 5000
+- waitForAnimationToEnd
 - tapOn:
     id: "scheduleList:toolbarMenu"
+- extendedWaitUntil:
+    visible:
+      id: "all:menuCompletedVisibility"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "all:menuCompletedVisibility"
+    commands:
+      - evalScript: "${console.log('show_completed - the menu item did not appear within 3 s, tapping the menu again')}"
+      - tapOn:
+          id: "scheduleList:toolbarMenu"
+- extendedWaitUntil:
+    visible:
+      id: "all:menuCompletedVisibility"
+    timeout: 5000
 - tapOn:
     id: "all:menuCompletedVisibility"
 - waitForAnimationToEnd

@@ -1,0 +1,59 @@
+# Waits until the button BUTTON in the row whose title is ROW_TITLE shows the state STATE.
+# env: BUTTON is the View id name (button_complete, button_selection), ROW_TITLE the plan title,
+# STATE "true" or "false". The View list reports the state as `selected` (the View's isSelected);
+# Compose reports a `selected` semantics as `checked` (isChecked) for every role but a tab (#955),
+# so the Compose list (SCHEDULE_LIST_IMPL=compose) is read through `checked`.
+appId: com.nlab.reminder.debug
+---
+- runFlow:
+    when:
+      true: ${(typeof SCHEDULE_LIST_IMPL === 'undefined' || SCHEDULE_LIST_IMPL !== 'compose') && STATE === 'true'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "(.*:id/)?${BUTTON}"
+            selected: true
+            childOf:
+              id: "(.*:id/)?layout_content"
+              containsDescendants:
+                - text: ${ROW_TITLE}
+          timeout: 5000
+- runFlow:
+    when:
+      true: ${(typeof SCHEDULE_LIST_IMPL === 'undefined' || SCHEDULE_LIST_IMPL !== 'compose') && STATE === 'false'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "(.*:id/)?${BUTTON}"
+            selected: false
+            childOf:
+              id: "(.*:id/)?layout_content"
+              containsDescendants:
+                - text: ${ROW_TITLE}
+          timeout: 5000
+- runFlow:
+    when:
+      true: ${typeof SCHEDULE_LIST_IMPL !== 'undefined' && SCHEDULE_LIST_IMPL === 'compose' && STATE === 'true'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "(.*:id/)?${BUTTON}"
+            checked: true
+            childOf:
+              id: "(.*:id/)?layout_content"
+              containsDescendants:
+                - text: ${ROW_TITLE}
+          timeout: 5000
+- runFlow:
+    when:
+      true: ${typeof SCHEDULE_LIST_IMPL !== 'undefined' && SCHEDULE_LIST_IMPL === 'compose' && STATE === 'false'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "(.*:id/)?${BUTTON}"
+            checked: false
+            childOf:
+              id: "(.*:id/)?layout_content"
+              containsDescendants:
+                - text: ${ROW_TITLE}
+          timeout: 5000

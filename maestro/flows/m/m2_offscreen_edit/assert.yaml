@@ -1,0 +1,13 @@
+# M2 assert: after gesture.sh typed `a`, scrolled M-02 off screen, typed `b` and
+# scrolled back, M-02's title reads `M-02ab` and still has focus, and the edit
+# complete button is still shown. gesture.sh already checked that the keyboard
+# stayed up. The scrolling itself is compared on the recording (method M + R).
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+appId: com.nlab.reminder.debug
+---
+- assertVisible:
+    id: "(.*:id/)?edittext_title"
+    text: "M-02ab"
+    focused: true
+- assertVisible:
+    id: "scheduleList:toolbarEditComplete"

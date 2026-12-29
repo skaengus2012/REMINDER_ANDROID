@@ -19,6 +19,13 @@
 
     <application tools:ignore="MissingApplicationIcon">
 
+        <!-- Debug only: the inline form dummy list (#932 D17, #963), started with adb shell am start. -->
+        <activity
+            android:name="com.nlab.reminder.apps.ui.ScheduleListFormDebugActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Reminder.App"
+            android:windowSoftInputMode="adjustResize" />
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -34,6 +41,16 @@
                 android:name="com.nlab.reminder.apps.startup.init.FloconInitializer"
                 android:value="androidx.startup" />
         </provider>
+
+        <!-- Maestro baseline seed (maestro/scripts/seed.sh). DUMP: only adb's shell can send to it. -->
+        <receiver
+            android:name="com.nlab.reminder.apps.maestro.MaestroSeedReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.nlab.reminder.debug.action.MAESTRO_SEED" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

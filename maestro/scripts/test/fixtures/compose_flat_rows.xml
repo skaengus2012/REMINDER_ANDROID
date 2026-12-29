@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.nlab.reminder.debug" bounds="[0,0][1080,2400]">
+    <node index="0" text="" resource-id="scheduleList:list" class="android.view.View" package="com.nlab.reminder.debug" bounds="[0,200][1080,2400]">
+      <node index="0" text="" resource-id="layout_content" class="android.view.View" package="com.nlab.reminder.debug" bounds="[0,392][1080,587]">
+        <node index="0" text="" resource-id="button_complete" class="android.view.View" package="com.nlab.reminder.debug" bounds="[20,420][100,500]" />
+        <node index="1" text="M3-1" resource-id="edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" focused="true" bounds="[120,410][900,480]" />
+      </node>
+      <node index="1" text="" resource-id="layout_content" class="android.view.View" package="com.nlab.reminder.debug" bounds="[0,587][1080,725]">
+        <node index="0" text="" resource-id="button_complete" class="android.view.View" package="com.nlab.reminder.debug" bounds="[20,615][100,695]" />
+        <node index="1" text="M3-2" resource-id="edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" focused="false" bounds="[120,605][900,675]" />
+      </node>
+      <node index="2" text="" resource-id="button_complete" class="android.view.View" package="com.nlab.reminder.debug" bounds="[20,760][100,840]" />
+      <node index="3" text="M3-3" resource-id="edittext_title" class="android.widget.EditText" package="com.nlab.reminder.debug" focused="false" bounds="[120,750][900,820]" />
+    </node>
+  </node>
+</hierarchy>

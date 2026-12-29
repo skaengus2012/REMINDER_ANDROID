@@ -1,6 +1,7 @@
 # A2 setup: three plans with the first one completed, so the completed plan
 # sits at the end of the list. gesture.sh then drags A2-2 below it.
-# Run through scripts/run-scenario.sh, not on its own, so it has no tags.
+# Run through scripts/run-scenario.sh, not on its own, so it has no tags. The button state is read through
+# wait_row_button_state.yaml, so the scenario runs on both lists (SCHEDULE_LIST_IMPL).
 appId: com.nlab.reminder.debug
 ---
 - runFlow: ../../common/launch.yaml
@@ -23,15 +24,12 @@ appId: com.nlab.reminder.debug
     env:
       BUTTON: button_complete
       ROW_TITLE: "A2-1"
-- extendedWaitUntil:
-    visible:
-      id: "(.*:id/)?button_complete"
-      selected: true
-      childOf:
-        id: "(.*:id/)?layout_content"
-        containsDescendants:
-          - text: "A2-1"
-    timeout: 5000
+- runFlow:
+    file: ../../common/wait_row_button_state.yaml
+    env:
+      BUTTON: button_complete
+      ROW_TITLE: "A2-1"
+      STATE: "true"
 - extendedWaitUntil:
     visible:
       text: "A2-3"

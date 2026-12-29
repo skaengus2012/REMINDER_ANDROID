@@ -33,6 +33,16 @@ View list and the Compose list (#953 onward) can be driven by the same flows.
 | `scheduleList:toolbarEditComplete` | Toolbar complete button shown while a list field has focus | same |
 | `all:menuSelect` | All menu, "Select plans" item (popup) | `feature/all/impl/.../ui/AllScreen.kt` |
 | `all:menuCompletedVisibility` | All menu, show or hide completed item (popup) | same |
+| `scheduleList:dragMirror` | Compose list: the drag mirror, drawn by the app-level overlay while a plan is dragged (#956) | `core/component/schedulelist/.../ui/content/compose/ScheduleListDragOverlay.kt` |
+
+## Compose test tags in the list
+| Tag | Element | Set in |
+|-----|---------|------------|
+| `container_stickyHeader` | The sticky header (same name as the View container, which holds the View sticky header) | `core/component/schedulelist/.../ui/content/compose/ScheduleListStickyHeaderOverlay.kt` |
+
+Group and sub group header texts carry the View ids `textview_title` and `textview_title_sub`
+(`.../ui/content/compose/ScheduleListGroupHeaders.kt`). The sticky header draws the same rows, so a flow tells a
+pinned header from a list row by `childOf: container_stickyHeader`.
 
 ## View ids in the schedule list
 From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
@@ -50,6 +60,26 @@ From `core/component/schedulelist/src/main/res/layout/` (guidelines left out).
 | `layout_schedule_adapter_list_group_header_default` | `textview_title`, `textview_title_sub` |
 | `layout_schedule_adapter_list_group_header_sub_default` | `textview_title` |
 
+## Compose list rows
+The Compose Content row (#954) tags its elements with the View ids: `layout_content`, `button_complete`,
+`edittext_title`, `edittext_note`, `edittext_detail`, `view_line`, and `button_info` while the row is focused (#961).
+In selection mode (#955) the row has `button_selection` and `button_dragHandle`, and no `button_complete`; outside
+selection mode it has neither of the two. Compose reports a `selected` semantics as `checked` (isChecked) for every
+role but a tab, where the View reports `selected` (isSelected), so a flow reads a row button's state through
+`flows/common/wait_row_button_state.yaml`, which checks `selected` on the View list and `checked` on the Compose list
+(A2, B1, H6, I2 and I3 use it).
+The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
+A schedule with a link has `card_link` (#966). TalkBack reads the card as one "Open link" element, so its children
+are not in a dump: `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link` and `imageview_browser` are
+View-only ids, and the card's texts can only be checked on a screenshot.
+While a plan is dragged (#956), the mirror is the same row inside `scheduleList:dragMirror`, with the same tags,
+and the row in the list is hidden from accessibility, so a dump shows one copy of each id: the mirror's.
+
+The Compose forms (#963) use the form layout ids: the footer form is `layout_form` with the form's ids inside it
+(`image_completeDeco`, `edittext_title`, `edittext_note` while the note shows, `button_info` while the form is
+focused, `view_line1` or `view_line2`) and `view_bottomPadding` next to it while focused; an inline form has the same
+ids and no root id, as in the View. `textview_guideTitle` has no Compose element.
+
 Notes:
 - The content mirror layout only exists while a plan is being dragged.
 - `layout_form` is the footer form at the end of the list; its children use the form layout ids.
@@ -60,16 +90,32 @@ Notes:
 ## Ids the baseline flows use
 `home:categoryAll`, `scheduleList:toolbarMenu`, `scheduleList:toolbarSelectionComplete`,
 `scheduleList:toolbarEditComplete`, `all:menuSelect`, `all:menuCompletedVisibility`,
-`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
-`button_complete`, `button_selection`.
+`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`, `edittext_detail`,
+`button_complete`, `button_selection`, `button_dragHandle` (Compose list device checks, #955),
+`container_stickyHeader`.
 
 ## Launch arguments
 | Argument | Values | Default | Read by |
 |----------|--------|---------|---------|
-| `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953. Until then the app ignores it and always shows the View list. |
+| `scheduleListImpl` | `view`, `compose` | `view` | The debug list toggle from #953 (`ScheduleListImplementationSetting` in `app/src/debug`). The debug app saves the value and keeps it until another value or a data clear; a release build ignores it and always shows the View list. |
+| `scheduleListDummy` | `none`, `groupHeaders` | `none` | The debug dummy list from #967 (`ScheduleListDebugDummySetting` in `app/src/debug`). `groupHeaders` adds 8 group headers with 2 sub group headers each and spreads the plans over them, in both lists. Read from the launch intent only, not saved; a release build ignores it. |
 
-`flows/common/launch.yaml` passes it from the `SCHEDULE_LIST_IMPL` env value
-(`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given.
+`flows/common/launch.yaml` passes `scheduleListImpl` from the `SCHEDULE_LIST_IMPL` env value
+(`maestro test -e SCHEDULE_LIST_IMPL=compose`), and passes `view` when it is not given. It always
+passes `scheduleListDummy: none`; `flows/d/d1_group_sticky_headers.yaml` relaunches with `groupHeaders`.
+
+## Debug seed receiver
+| Component | Action | Extra | Read by |
+|-----------|--------|-------|---------|
+| `com.nlab.reminder.apps.maestro.MaestroSeedReceiver` (debug only, DUMP permission) | `com.nlab.reminder.debug.action.MAESTRO_SEED` | `fixture`: `tags`, `many` | `scripts/seed.sh` |
+
+The fixtures' plan titles (`H-TAG`, `H-TIME`, `M-01`...) and tag names (`alpha`, `beta`, `gamma`)
+are part of this contract: the H and M flows find rows and check text by them.
+
+## View and Compose differences the flows must handle
+- The complete button reports its state as `selected` in the View list and as `checked` in the
+  Compose list (`toggleable` with `Role.Checkbox`). `flows/common/wait_row_button_state.yaml` reads
+  either, and A2, B1 and H6 use it.
 
 ## State the flows rely on
 - `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.

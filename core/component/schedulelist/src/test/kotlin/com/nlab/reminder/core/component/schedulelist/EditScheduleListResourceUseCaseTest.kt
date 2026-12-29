@@ -33,6 +33,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
@@ -126,6 +132,37 @@ class EditScheduleListResourceUseCaseTest {
     }
 
     @Test
+    fun `Given the caller is cancelled while saving, when the save goes on, then it still completes`() = runTest {
+        var saved = false
+        val useCase = genEditScheduleListResourceUseCase(
+            scheduleRepository = mockk {
+                coEvery { save(any()) } coAnswers {
+                    delay(100)
+                    saved = true
+                    Result.success(genSchedule())
+                }
+            },
+            coroutineScope = backgroundScope
+        )
+        val originResource = genScheduleListResource()
+        val caller = launch {
+            useCase.invoke(
+                originResource = originResource,
+                title = originResource.newTitle(),
+                note = originResource.newNote(),
+                tagNames = emptySet()
+            )
+        }
+        runCurrent()
+
+        caller.cancel()
+        advanceTimeBy(100)
+        runCurrent()
+
+        assertThat(saved, equalTo(true))
+    }
+
+    @Test
     fun `Given tag repository returns failure, when use case invoked, then it should return failure`() = runTest {
         val expectedException = RuntimeException()
         val useCase = genEditScheduleListResourceUseCase(
@@ -168,10 +205,12 @@ private fun genEditScheduleListResourceUseCase(
     },
     tagRepository: TagRepository = mockk {
         coEvery { saveBulk(any()) } returns Result.success(genTags())
-    }
+    },
+    coroutineScope: CoroutineScope = CoroutineScope(Job()),
 ) = EditScheduleListResourceUseCase(
     scheduleRepository = scheduleRepository,
-    tagRepository = tagRepository
+    tagRepository = tagRepository,
+    coroutineScope = coroutineScope
 )
 
 private fun ScheduleListResource.newTitle(): NonBlankString {

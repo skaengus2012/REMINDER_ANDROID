@@ -18,7 +18,6 @@ package com.nlab.reminder.feature.all.impl
 
 import com.nlab.reminder.core.component.schedulelist.UserScheduleListResource
 import com.nlab.reminder.core.data.model.ScheduleId
-import com.nlab.reminder.core.kotlin.NonBlankString
 import kotlin.time.Instant
 
 /**
@@ -44,16 +43,7 @@ internal sealed interface AllAction {
 
     data object MenuDropdownDismissed : AllAction
 
-    data class ScheduleAdditionSubmitted(val title: NonBlankString, val note: String) : AllAction
-
     data class ScheduleDeletionClicked(val scheduleId: ScheduleId) : AllAction
-
-    data class ScheduleEditSubmitted(
-        val id: ScheduleId,
-        val title: NonBlankString,
-        val note: NonBlankString?,
-        val tagNames: Set<NonBlankString>
-    ) : AllAction
 
     data class ScheduleRestoreRequested(
         val prevScheduleResources: List<UserScheduleListResource>,

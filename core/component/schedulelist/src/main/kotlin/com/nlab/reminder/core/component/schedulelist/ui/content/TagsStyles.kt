@@ -43,9 +43,11 @@ import kotlin.math.min
  * @author Thalys
  */
 internal class TagStyleSpan(
-    context: Context
+    private val color: Int
 ) : CharacterStyle(), UpdateAppearance {
-    private val color: Int = context.getThemeColor(AttrIds.point_1_sub)
+    /** The View list's tag span, coloured by the View theme. */
+    constructor(context: Context) : this(context.getThemeColor(AttrIds.point_1_sub))
+
     override fun updateDrawState(tp: TextPaint) {
         tp.typeface = Typeface.create(tp.typeface, Typeface.BOLD)
         tp.color = color
@@ -97,17 +99,32 @@ internal object TagStyleParser {
     }
 }
 
-internal class TagsDisplayFormatter {
+/**
+ * Writes tags as the detail field shows them: each tag text in a [TagStyleSpan], then a space.
+ *
+ * @param tagColor the tag colour (ARGB) of the Compose list (#962), which takes it from the Compose theme and does not
+ * cache (its texts are built from plain values and a cache keyed by the tag list would also need the colour); null
+ * for the View list, which colours from the View theme and caches by tag list identity.
+ */
+internal class TagsDisplayFormatter(private val tagColor: Int? = null) {
     private val cache = IdentityHashMap<List<Tag>, CharSequence>()
 
-    fun format(context: Context, tags: List<Tag>): CharSequence = cache.getOrPut(tags) {
-        val spans = Array(tags.size) { index ->
+    fun format(context: Context, tags: List<Tag>): CharSequence =
+        if (tagColor == null) cache.getOrPut(tags) { formatTexts(tags.map(::tagDisplayText)) { TagStyleSpan(context) } }
+        else formatTexts(tags.map(::tagDisplayText)) { TagStyleSpan(tagColor) }
+
+    /** Writes [tagTexts] (`#name`) in the Compose list's tag colour; the View list never calls it. */
+    fun formatTexts(tagTexts: List<String>): CharSequence =
+        formatTexts(tagTexts) { TagStyleSpan(checkNotNull(tagColor) { "Only the Compose list formats tag texts" }) }
+
+    private inline fun formatTexts(tagTexts: List<String>, newSpan: () -> TagStyleSpan): CharSequence {
+        val spans = Array(tagTexts.size) { index ->
             buildSpannedString {
-                inSpans(TagStyleSpan(context)) { append(tagDisplayText(tags[index])) }
+                inSpans(newSpan()) { append(tagTexts[index]) }
                 append(" ")
             }
         }
-        TextUtils.concat(*spans)
+        return TextUtils.concat(*spans)
     }
 
     fun releaseCache() {
