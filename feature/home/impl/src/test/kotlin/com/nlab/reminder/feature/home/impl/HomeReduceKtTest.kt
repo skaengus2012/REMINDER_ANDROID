@@ -38,11 +38,8 @@ import com.nlab.testkit.faker.genBothify
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-<<<<<<< HEAD
-import io.mockk.verify
-=======
 import io.mockk.slot
->>>>>>> origin/feature/issue1006
+import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
