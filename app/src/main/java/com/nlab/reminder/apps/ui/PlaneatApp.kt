@@ -24,8 +24,10 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.nlab.reminder.core.android.widget.Toast
 import com.nlab.reminder.core.androidx.navigation.Navigator
 import com.nlab.reminder.core.component.usermessage.eventbus.ui.UserMessageAggregateHandler
+import com.nlab.reminder.core.component.usermessage.showUserMessageForDuration
 import com.nlab.reminder.feature.all.impl.ui.allEntry
 import com.nlab.reminder.feature.home.impl.ui.homeEntry
 
@@ -64,7 +66,11 @@ fun PlaneatApp(appState: PlaneatAppState) {
     UserMessageAggregateHandler(
         showUserMessage = { message, _ ->
             // TODO show user message with priority
-            appState.showApplicationToast(message)
+            // The toast cancels the current toast before it shows a new one.
+            // Wait until it has been shown, so that messages sent back to back are shown one after another.
+            showUserMessageForDuration(displayDurationMillis = Toast.LENGTH_SHORT_MILLIS) {
+                appState.showApplicationToast(message)
+            }
         }
     )
 }
