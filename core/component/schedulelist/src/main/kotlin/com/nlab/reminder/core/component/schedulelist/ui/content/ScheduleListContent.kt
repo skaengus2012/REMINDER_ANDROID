@@ -128,16 +128,10 @@ fun ScheduleListContent(
                 )
 
                 ScheduleListImplementation.Compose -> ScheduleListLazyContent(
-<<<<<<< HEAD
-                    scheduleListItemsAdaptation = scheduleListItemsAdaptation,
+                    scheduleListItemsAdaptation = adaptation,
                     entryAt = entryAt,
                     multiSelectionEnabled = multiSelectionEnabled,
                     triggerAtFormatPatterns = triggerAtFormatPatterns,
-||||||| 3dbbbab2
-                    scheduleListItemsAdaptation = scheduleListItemsAdaptation,
-=======
-                    scheduleListItemsAdaptation = adaptation,
->>>>>>> origin/feature/issue967
                     theme = theme,
                     onSelectionUpdated = onSelectionUpdated,
                     onCompletionUpdated = onCompletionUpdated,

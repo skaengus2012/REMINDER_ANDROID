@@ -88,13 +88,8 @@ Notes:
 `home:categoryAll`, `scheduleList:toolbarMenu`, `scheduleList:toolbarSelectionComplete`,
 `scheduleList:toolbarEditComplete`, `all:menuSelect`, `all:menuCompletedVisibility`,
 `recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
-<<<<<<< HEAD
-`button_complete`, `button_selection`, `button_dragHandle` (Compose list device checks, #955).
-||||||| 3dbbbab2
-`button_complete`, `button_selection`.
-=======
-`button_complete`, `button_selection`, `container_stickyHeader`.
->>>>>>> origin/feature/issue967
+`button_complete`, `button_selection`, `button_dragHandle` (Compose list device checks, #955),
+`container_stickyHeader`.
 
 ## Launch arguments
 | Argument | Values | Default | Read by |

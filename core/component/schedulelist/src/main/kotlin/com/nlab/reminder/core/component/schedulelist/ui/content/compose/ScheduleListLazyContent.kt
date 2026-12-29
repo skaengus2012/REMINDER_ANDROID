@@ -22,22 +22,14 @@ import android.content.ContextWrapper
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-<<<<<<< HEAD
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-||||||| 3dbbbab2
-=======
 import androidx.compose.foundation.layout.Box
->>>>>>> origin/feature/issue967
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-<<<<<<< HEAD
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
-||||||| 3dbbbab2
-=======
-import androidx.compose.foundation.layout.fillMaxSize
->>>>>>> origin/feature/issue967
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
@@ -87,12 +79,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalLayoutDirection
-||||||| 3dbbbab2
-=======
 import androidx.compose.ui.draw.clipToBounds
->>>>>>> origin/feature/issue967
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -625,7 +613,8 @@ internal fun ScheduleListLazyContent(
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
-<<<<<<< HEAD
+        // Shared with the sticky header, which scrolls the list when a drag starts on it.
+        val overscrollEffect = rememberOverscrollEffect()
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The clamp is two buttons wide, from the same rounded pixels as the clamp layout (#960).
@@ -666,72 +655,7 @@ internal fun ScheduleListLazyContent(
                         detailFocused = editController.detailFocused(key)
                     )
                 )
-||||||| 3dbbbab2
-        LazyColumn(
-            modifier = modifier
-                .testTag("recyclerview_schedule")
-                .drawVerticalScrollbar(
-                    state = listState,
-                    alpha = scrollbarAlpha,
-                    color = scrollbarColor,
-                    bottomContentPadding = listBottomScrollPadding
-                ),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-        ) {
-            items(
-                count = items.size,
-                key = { index -> keys[index] },
-                contentType = { index -> scheduleListItemContentType(items[index]) }
-            ) { index ->
-                ScheduleListLazyItem(
-                    item = items[index],
-                    theme = theme,
-                    horizontalPadding = horizontalPadding,
-                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                    modifier = Modifier.animateItem()
-                )
-=======
-        // Shared with the sticky header, which scrolls the list when a drag starts on it.
-        val overscrollEffect = rememberOverscrollEffect()
-        // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
-        Box(modifier = modifier.clipToBounds()) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("recyclerview_schedule")
-                    .drawVerticalScrollbar(
-                        state = listState,
-                        alpha = scrollbarAlpha,
-                        color = scrollbarColor,
-                        bottomContentPadding = listBottomScrollPadding
-                    ),
-                state = listState,
-                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-                overscrollEffect = overscrollEffect,
-            ) {
-                items(
-                    count = items.size,
-                    key = { index -> keys[index] },
-                    contentType = { index -> scheduleListItemContentType(items[index]) }
-                ) { index ->
-                    ScheduleListLazyItem(
-                        item = items[index],
-                        theme = theme,
-                        horizontalPadding = horizontalPadding,
-                        onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
-                        modifier = Modifier.animateItem()
-                    )
-                }
->>>>>>> origin/feature/issue967
             }
-            // Drawn above the list and its scrollbar, as the View list's sticky header container.
-            ScheduleListStickyHeaderOverlay(
-                items = items,
-                listState = listState,
-                overscrollEffect = overscrollEffect,
-                horizontalPadding = horizontalPadding
-            )
         }
         val canStartLongPress: (Any) -> Boolean = remember(canStartLongPressWith, editController) {
             { key -> canStartLongPressWith(key, editController.hasRangeSelection(key)) }
@@ -864,132 +788,144 @@ internal fun ScheduleListLazyContent(
                 if (item != null) itemContent(draggedKey, item, true, true, Modifier)
             }
         ) {
-            LazyColumn(
-                modifier = modifier
-                    .testTag("recyclerview_schedule")
-                    .onPlaced { dragController.listCoordinates = it }
-                    // Before the drag, so the drag's long-press wait sees what drag-to-select consumes (#959).
-                    .scheduleListDragSelect(
-                        controller = { dragSelectController },
-                        canStart = { key, scrollInProgress ->
-                            scheduleListCanStartDragSelect(
-                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
-                                selectionSynced = userInteractionSync.isSelectionSynced,
-                                dragging = dragController.isDragging,
-                                scrollInProgress = scrollInProgress,
-                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
-                            )
-                        }
-                    )
-                    .scheduleListDrag(
-                        controller = { dragController },
-                        canStartLongPress = canStartLongPressWith,
-                        // The state at the DOWN decides (#932 contract, as the View): a range selection or a focused
-                        // detail. A field's own long press may change either before the long press is checked.
-                        rangeSelectedAtDown = editController::longPressBlockedAtDown,
-                        canStartFromHandle = { key, scrollInProgress ->
-                            dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
-                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
-                                reorderIdle = dragController.reorder.isIdle,
-                                scrollInProgress = scrollInProgress,
-                                conditions = ScheduleListContentConditions(
-                                    selectionMode = currentMultiSelectionEnabled,
-                                    listSwiping = swipeController.ownsGesture,
-                                    titleHasRangeSelection = editController.titleHasRangeSelection(key),
-                                    noteHasRangeSelection = editController.noteHasRangeSelection(key),
-                                    detailFocused = editController.detailFocused(key)
+            // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
+            Box(modifier = modifier.clipToBounds()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("recyclerview_schedule")
+                        .onPlaced { dragController.listCoordinates = it }
+                        // Before the drag, so the drag's long-press wait sees what drag-to-select consumes (#959).
+                        .scheduleListDragSelect(
+                            controller = { dragSelectController },
+                            canStart = { key, scrollInProgress ->
+                                scheduleListCanStartDragSelect(
+                                    item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                    selectionSynced = userInteractionSync.isSelectionSynced,
+                                    dragging = dragController.isDragging,
+                                    scrollInProgress = scrollInProgress,
+                                    conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
                                 )
-                            )
-                        },
-                        scaleNeeded = { key ->
-                            val item = currentItems.getOrNull(currentKeys.indexOf(key))
-                            item is ScheduleListItem.Content && scheduleListDragScaleNeeded(item)
-                        },
-                        // The View's long press and its handle start both give the LONG_PRESS haptic. A drag start
-                        // closes every clamp, as the View's getDragDirs (#960).
-                        onStarted = {
-                            swipeController.closeAll()
-                            dragController.reorder.draggedKey?.let(editController::onDragStarted)
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        }
-                    )
-                    // After drag-to-select and the drag, so their consumption is seen first (#959 order).
-                    .scheduleListSwipe(
-                        controller = { swipeController },
-                        keyAt = { y -> listState.layoutInfo.scheduleListItemKeyAt(y) },
-                        rowWidth = { listState.layoutInfo.viewportSize.width },
-                        clampWidth = { currentClampWidth },
-                        isRtl = { currentLayoutDirection == LayoutDirection.Rtl },
-                        isListScrolling = { listState.isScrollInProgress },
-                        canStart = { key, scrollingAtDown ->
-                            val item = currentItems.getOrNull(currentKeys.indexOf(key))
-                            val content = item as? ScheduleListItem.Content
-                            scheduleListCanStartSwipe(
-                                item = item,
-                                reorderIdle = dragController.reorder.isIdle,
-                                dragSelectOwnsGesture = dragSelectController.ownsGesture,
-                                scrollingAtDown = scrollingAtDown,
-                                conditions = ScheduleListContentConditions(
-                                    selectionMode = currentMultiSelectionEnabled,
-                                    titleHasRangeSelection = editController.titleHasRangeSelection(key),
-                                    noteHasRangeSelection = editController.noteHasRangeSelection(key),
-                                    detailFocused = editController.detailFocused(key),
-                                    // Read here, when a swipe would start, so a save does not recompose the row.
-                                    completionPending = content != null && scheduleListContentCompletionPending(
-                                        completionChecked = isCompletionChecked(content),
-                                        savedComplete = content.resource.schedule.isComplete
-                                    ),
-                                    deleteAnimating = scheduleListSwipeDeleteRunning(
-                                        key = key,
-                                        deletingKeys = swipeController.deletingKeys,
-                                        shownKeys = currentKeys
+                            }
+                        )
+                        .scheduleListDrag(
+                            controller = { dragController },
+                            canStartLongPress = canStartLongPressWith,
+                            // The state at the DOWN decides (#932 contract, as the View): a range selection or a focused
+                            // detail. A field's own long press may change either before the long press is checked.
+                            rangeSelectedAtDown = editController::longPressBlockedAtDown,
+                            canStartFromHandle = { key, scrollInProgress ->
+                                dragSelectController.ownsGesture.not() && scheduleListCanStartHandleDrag(
+                                    item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                    reorderIdle = dragController.reorder.isIdle,
+                                    scrollInProgress = scrollInProgress,
+                                    conditions = ScheduleListContentConditions(
+                                        selectionMode = currentMultiSelectionEnabled,
+                                        listSwiping = swipeController.ownsGesture,
+                                        titleHasRangeSelection = editController.titleHasRangeSelection(key),
+                                        noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                                        detailFocused = editController.detailFocused(key)
                                     )
                                 )
-                            )
-                        }
-                    )
-                    .drawVerticalScrollbar(
-                        state = listState,
-                        alpha = scrollbarAlpha,
-                        color = scrollbarColor,
-                        bottomContentPadding = listBottomScrollPadding
-                    ),
-                state = listState,
-                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
-            ) {
-                items(
-                    count = items.size,
-                    key = { index -> keys[index] },
-                    contentType = { index -> scheduleListItemContentType(items[index]) }
-                ) { index ->
-                    val key = keys[index]
-                    val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
-                    if (isDragged) {
-                        // Keeps the dragged row composed when it scrolls away (#958 auto scroll, #961 edit state).
-                        val pinnableContainer = LocalPinnableContainer.current
-                        DisposableEffect(pinnableContainer) {
-                            val handle = pinnableContainer?.pin()
-                            onDispose { handle?.release() }
-                        }
-                    }
-                    itemContent(
-                        key,
-                        items[index],
-                        isDragged,
-                        false,
-                        if (isDragged) {
-                            Modifier
-                                .zIndex(1f)
-                                .animateItem(placementSpec = null)
-                                .scheduleListDraggedRow(
-                                    dragController = dragController,
-                                    hidden = dragController.mirrorShown
+                            },
+                            scaleNeeded = { key ->
+                                val item = currentItems.getOrNull(currentKeys.indexOf(key))
+                                item is ScheduleListItem.Content && scheduleListDragScaleNeeded(item)
+                            },
+                            // The View's long press and its handle start both give the LONG_PRESS haptic. A drag start
+                            // closes every clamp, as the View's getDragDirs (#960).
+                            onStarted = {
+                                swipeController.closeAll()
+                                dragController.reorder.draggedKey?.let(editController::onDragStarted)
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                        )
+                        // After drag-to-select and the drag, so their consumption is seen first (#959 order).
+                        .scheduleListSwipe(
+                            controller = { swipeController },
+                            keyAt = { y -> listState.layoutInfo.scheduleListItemKeyAt(y) },
+                            rowWidth = { listState.layoutInfo.viewportSize.width },
+                            clampWidth = { currentClampWidth },
+                            isRtl = { currentLayoutDirection == LayoutDirection.Rtl },
+                            isListScrolling = { listState.isScrollInProgress },
+                            canStart = { key, scrollingAtDown ->
+                                val item = currentItems.getOrNull(currentKeys.indexOf(key))
+                                val content = item as? ScheduleListItem.Content
+                                scheduleListCanStartSwipe(
+                                    item = item,
+                                    reorderIdle = dragController.reorder.isIdle,
+                                    dragSelectOwnsGesture = dragSelectController.ownsGesture,
+                                    scrollingAtDown = scrollingAtDown,
+                                    conditions = ScheduleListContentConditions(
+                                        selectionMode = currentMultiSelectionEnabled,
+                                        titleHasRangeSelection = editController.titleHasRangeSelection(key),
+                                        noteHasRangeSelection = editController.noteHasRangeSelection(key),
+                                        detailFocused = editController.detailFocused(key),
+                                        // Read here, when a swipe would start, so a save does not recompose the row.
+                                        completionPending = content != null && scheduleListContentCompletionPending(
+                                            completionChecked = isCompletionChecked(content),
+                                            savedComplete = content.resource.schedule.isComplete
+                                        ),
+                                        deleteAnimating = scheduleListSwipeDeleteRunning(
+                                            key = key,
+                                            deletingKeys = swipeController.deletingKeys,
+                                            shownKeys = currentKeys
+                                        )
+                                    )
                                 )
-                        } else {
-                            Modifier.animateItem()
+                            }
+                        )
+                        .drawVerticalScrollbar(
+                            state = listState,
+                            alpha = scrollbarAlpha,
+                            color = scrollbarColor,
+                            bottomContentPadding = listBottomScrollPadding
+                        ),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+                    overscrollEffect = overscrollEffect,
+                ) {
+                    items(
+                        count = items.size,
+                        key = { index -> keys[index] },
+                        contentType = { index -> scheduleListItemContentType(items[index]) }
+                    ) { index ->
+                        val key = keys[index]
+                        val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
+                        if (isDragged) {
+                            // Keeps the dragged row composed when it scrolls away (#958 auto scroll, #961 edit state).
+                            val pinnableContainer = LocalPinnableContainer.current
+                            DisposableEffect(pinnableContainer) {
+                                val handle = pinnableContainer?.pin()
+                                onDispose { handle?.release() }
+                            }
                         }
-                    )
+                        itemContent(
+                            key,
+                            items[index],
+                            isDragged,
+                            false,
+                            if (isDragged) {
+                                Modifier
+                                    .zIndex(1f)
+                                    .animateItem(placementSpec = null)
+                                    .scheduleListDraggedRow(
+                                        dragController = dragController,
+                                        hidden = dragController.mirrorShown
+                                    )
+                            } else {
+                                Modifier.animateItem()
+                            }
+                        )
+                    }
                 }
+                // Drawn above the list and its scrollbar, as the View list's sticky header container.
+                ScheduleListStickyHeaderOverlay(
+                    items = items,
+                    listState = listState,
+                    overscrollEffect = overscrollEffect,
+                    horizontalPadding = horizontalPadding
+                )
             }
         }
     }

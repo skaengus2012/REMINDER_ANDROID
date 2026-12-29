@@ -55,10 +55,8 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
 /**
  * One row of the Compose schedule list.
  *
-<<<<<<< HEAD
- * Group headers show only their title until #967. Values that every row shares,
- * such as [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling
- * reads no resource or composition local for them.
+ * Values that every row shares, such as [horizontalPadding], are read once by the list and passed in, so a row that
+ * is composed while scrolling reads no resource or composition local for them.
  *
  * @param isCompletionChecked the synced completion state of a Content row (the item's own value until the first
  * sync). Read through `derivedStateOf`, so a change for one schedule recomposes only its row.
@@ -87,15 +85,6 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * null for a Content row.
  * @param formEdit the fields of a form, kept by the list (#963). Not null for a form.
  * @param formResources strings and dimensions of the forms, read once for the list.
-||||||| 3dbbbab2
- * Content rows show only the title until #954. Group headers show only their title until #967, and forms are empty
- * until #963. Values that every row shares, such as [horizontalPadding], are read once by the list and passed in,
- * so a row that is composed while scrolling reads no resource or composition local for them.
-=======
- * Content rows show only the title until #954, and forms are empty until #963. Values that every row shares, such as
- * [horizontalPadding], are read once by the list and passed in, so a row that is composed while scrolling reads no
- * resource or composition local for them.
->>>>>>> origin/feature/issue967
  *
  * @author Thalys
  */
@@ -147,7 +136,6 @@ internal fun ScheduleListLazyItem(
             onClearClicked = onCompletedSchedulesCleanupRequested,
             modifier = modifier
         )
-<<<<<<< HEAD
         is ScheduleListItem.Content -> {
             // Read once, so the derived state is observed once per composition.
             val completionChecked = remember(item, isCompletionChecked) {
@@ -226,22 +214,7 @@ internal fun ScheduleListLazyItem(
                 )
             }
         }
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
-||||||| 3dbbbab2
-        is ScheduleListItem.Content -> TemporaryTitleRow(
-            title = item.resource.schedule.title.value,
-            horizontalPadding = horizontalPadding,
-            modifier = modifier
-        )
-        is ScheduleListItem.GroupHeader -> TemporaryTitleRow(
-=======
-        is ScheduleListItem.Content -> TemporaryTitleRow(
-            title = item.resource.schedule.title.value,
-            horizontalPadding = horizontalPadding,
-            modifier = modifier
-        )
         is ScheduleListItem.GroupHeader -> GroupHeaderRow(
->>>>>>> origin/feature/issue967
             title = item.title,
             subTitle = item.subTitle,
             horizontalPadding = horizontalPadding,
@@ -321,22 +294,6 @@ private fun Headline(
         text = text,
         color = theme.pointColor(),
         style = PlaneatTheme.typography.titleXlarge
-    )
-}
-
-@Composable
-private fun TemporaryTitleRow(
-    title: String,
-    horizontalPadding: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding, vertical = 12.dp),
-        text = title,
-        color = PlaneatTheme.colors.content1,
-        style = PlaneatTheme.typography.bodyLarge
     )
 }
 
