@@ -29,13 +29,13 @@ Today, Timetable 화면은 아직 만들지 않아서 곧 새 store가 생기고
 | ID | 요구사항 | 출처 |
 |----|----------|------|
 | FR-1 | 모델을 설명한다: transition, effect, suspend effect, bootstrap(`DeliveryStarted`), `Store.dispatch`와 effect가 받는 dispatcher의 차이. | Needs, #1011 |
-| FR-2 | 스레드와 순서: store마다 serial dispatcher가 필요하다는 요구사항, `master`(`Dispatchers.Default`)와 `epic/issue601`(`limitedParallelism(1)`)의 현재 설정, bootstrap이 suspend effect를 기다리지 않음(#1043), 시작 전에 scope가 취소된 action은 버려짐과 그래서 Compose 목록 저장이 store를 거치지 않음(#961, #963). | Needs, #1046, #1048, #961, #963 |
-| FR-3 | 실패 규칙: 실패는 `getOrThrowMessage`로 사용자 메시지가 된다. `ScheduleJobResult`는 `Failure`만 알리고, `Failure` 안의 `CancellationException`은 알리지 않는다. | Needs, #1050 |
+| FR-2 | 스레드와 순서: store마다 serial dispatcher가 필요하다는 요구사항, `master`(`Dispatchers.Default`)와 `epic/issue601`(`limitedParallelism(1)`)의 현재 설정, bootstrap이 suspend effect를 기다리지 않음(#1043, 순서는 어떤 dispatcher에서도 지켜짐), 시작 전에 scope가 취소된 action은 버려짐과 그래서 Compose 목록 저장이 store를 거치지 않음(#961, #963). | Needs, #1046, #1048, #961, #963 |
+| FR-3 | 실패 규칙: 실패는 `getOrThrowMessage`로 사용자 메시지가 된다. `ScheduleJobResult`는 `Failure`만 알리고, `Failure` 안의 `CancellationException`은 알리지 않는다. `Result`는 `suspendRunCatching`으로 만든다. store 밖으로 옮긴 저장은 실패를 직접 알린다. | Needs, #1050, PR #1068 리뷰 |
 | FR-4 | effect의 `current`는 오래된 값일 수 있고, state를 되돌리거나 덮어쓸 때는 compare-and-set action을 쓴다(`CompareAndSetTagEditStep`, `ScheduleRestoreRequested`). | Needs, #1006, #1050 |
 | FR-5 | 내부 action은 KDoc에 표시하고 UI는 보내지 않는다. | Needs, #1045, #1051 |
 | FR-6 | 확인(confirmation) guard는 transition 이전 state를 본다. | Needs, #1050 |
-| FR-7 | `retained{}` key 규칙. | Needs, #1011 |
-| FR-8 | `statekit:test`로 테스트하는 법과 예시 테스트. | Needs |
+| FR-7 | `retained{}` key 규칙. 다른 store끼리 key가 겹치지 않게 이름을 붙인다. | Needs, #1011, PR #1068 리뷰 |
+| FR-8 | `statekit:test`로 테스트하는 법과 예시 테스트. 실패 경로는 오류와 되돌리는 action을 확인하고, 그 action의 transition을 따로 테스트한다. | Needs, PR #1068 리뷰 |
 | FR-9 | 알려진 빈틈: `transformSource` scope의 transition은 변환된 `current`와 비교한다. | Needs |
 | FR-10 | `AGENTS.md`에 README를 가리키는 한 줄을 넣는다. | Needs |
 
@@ -72,3 +72,4 @@ Today, Timetable 화면은 아직 만들지 않아서 곧 새 store가 생기고
 | Date | Change | Source |
 |------|--------|--------|
 | 2026-12-29 | 초안 작성 | Body, PR 결정 코멘트 |
+| 2026-12-29 | FR-2, FR-3, FR-7, FR-8 보완 | PR #1068 리뷰 |
