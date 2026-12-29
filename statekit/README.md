@@ -150,14 +150,22 @@ store until its `ViewModelStoreOwner` is cleared; there is no other removal.
 
 Test the reduce, not the screen. `reduce.test().givenCurrent(state).actionToDispatch(action)` then:
 
-- `.transitionScenario().expectedNextState { ... }` or `.expectedNotChanged()` for transitions. Pass
-  `dispatchWithEffect = true` when the expected state comes from actions the effects dispatch.
+- `.transitionScenario().expectedNextState { ... }` or `.expectedNotChanged()` for transitions
+  (`getTransitionResult()` returns the state instead). Pass `dispatchWithEffect = true` when the expected state comes
+  from actions the effects dispatch. That store has no exception handler, so a failing effect fails `runTest`: do not
+  use it for failure paths.
 - `.effectScenario().launchAndGetTrace()` for effects: the trace lists every dispatched action
-  (`LaunchedTrace.ActionDispatched`) and every reported exception (`LaunchedTrace.Error`).
+  (`LaunchedTrace.ActionDispatched`, with the `current` that action saw) and every reported exception
+  (`LaunchedTrace.Error`). By default it runs the effects only (`dispatchWithTransition = false`): the actions the
+  effects dispatch are recorded but their transitions are not applied. Pass `dispatchWithTransition = true` when an
+  effect depends on those transitions. It returns the trace, not the final state.
 
-Run them inside `runTest`. Assert the resulting state of failure paths too, not only the error trace (#901 A1 was a
-stuck state that the error-only tests missed). Example:
-[`HomeReduceKtTest`](../feature/home/impl/src/test/kotlin/com/nlab/reminder/feature/home/impl/HomeReduceKtTest.kt).
+Run them inside `runTest`. A failure path needs more than the error trace (#901 A1 was a stuck state that error-only
+tests missed). Assert both the `LaunchedTrace.Error` and the restore or compare-and-set actions in
+`LaunchedTrace.ActionDispatched`, then test those actions' transitions on their own with `transitionScenario()`.
+[`HomeReduceKtTest`](../feature/home/impl/src/test/kotlin/com/nlab/reminder/feature/home/impl/HomeReduceKtTest.kt)
+does this for tag deletion: `task failed after transitions` checks the dispatched `CompareAndSetTagEditStep` actions,
+and the `CAS invoked` tests check their transition.
 The scenario builders are in [`statekit/test`](test/src/main/kotlin/com/nlab/statekit/test/reduce).
 
 ## 9. Known gaps
