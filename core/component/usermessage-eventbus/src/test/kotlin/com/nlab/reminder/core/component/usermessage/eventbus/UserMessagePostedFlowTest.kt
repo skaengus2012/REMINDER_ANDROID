@@ -17,11 +17,10 @@
 package com.nlab.reminder.core.component.usermessage.eventbus
 
 import app.cash.turbine.test
-import com.nlab.reminder.core.component.usermessage.UserMessage
 import com.nlab.reminder.core.component.usermessage.genUserMessage
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -35,10 +34,7 @@ class UserMessagePostedFlowTest {
     fun `Given monitor with message, When collect flow, Then received user message posted action`() = runTest {
         val userMessage = genUserMessage()
         val userMessageMonitor: UserMessageMonitor = mockk {
-            val channel = Channel<UserMessage>(capacity = 1).apply {
-                send(userMessage)
-            }
-            every { message } returns channel
+            every { message } returns flowOf(userMessage)
         }
 
         val flow = UserMessagePostedFlow(userMessageMonitor = userMessageMonitor)

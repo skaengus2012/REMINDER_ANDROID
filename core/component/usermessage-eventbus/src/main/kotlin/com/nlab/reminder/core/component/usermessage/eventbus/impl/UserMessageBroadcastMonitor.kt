@@ -19,17 +19,39 @@ package com.nlab.reminder.core.component.usermessage.eventbus.impl
 import com.nlab.reminder.core.component.usermessage.UserMessage
 import com.nlab.reminder.core.component.usermessage.eventbus.UserMessageBroadcast
 import com.nlab.reminder.core.component.usermessage.eventbus.UserMessageMonitor
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
+ * Delivers every [UserMessage] sent while [message] has a collector, in the order they were sent.
+ *
+ * - Messages sent while nobody collects [message] are dropped (`replay = 0`), so a message posted before the
+ *   handler subscribes (for example at app start) is never shown later.
+ * - Messages sent while the collector is busy are buffered up to [BUFFER_CAPACITY] and then delivered in order.
+ *   If the buffer is full, the oldest message is dropped, so [send] never fails and never suspends.
+ * - Every collector receives every message. See [UserMessageMonitor.message].
+ *
  * @author Thalys
  */
 internal class UserMessageBroadcastMonitor : UserMessageBroadcast, UserMessageMonitor {
-    private val _message = Channel<UserMessage>(Channel.RENDEZVOUS)
-    override val message: ReceiveChannel<UserMessage> = _message
+    private val _message = MutableSharedFlow<UserMessage>(
+        replay = 0,
+        extraBufferCapacity = BUFFER_CAPACITY,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    override val message: Flow<UserMessage> = _message.asSharedFlow()
 
     override fun send(userMessage: UserMessage) {
-        _message.trySend(userMessage)
+        _message.tryEmit(userMessage)
+    }
+
+    companion object {
+        /**
+         * Only reached when the collector stops taking messages for a long time.
+         * A burst is usually the few failures of one action.
+         */
+        internal const val BUFFER_CAPACITY = 64
     }
 }
