@@ -30,6 +30,8 @@ import java.util.concurrent.TimeUnit
 class StateKitStateReporterTest {
     private val events = mutableListOf<Event>()
     private val delayedTasks = ArrayDeque<Runnable>()
+    private val dropReportTasks = ArrayDeque<Runnable>()
+    private val droppedCounts = mutableListOf<Int>()
     private var now = 0L
     private val reporter = createReporter()
 
@@ -106,6 +108,7 @@ class StateKitStateReporterTest {
         assertThat(events.size, equalTo(0))
 
         tasks.forEach { it.run() }
+        runDelayedTasks()
         assertThat(events.size, equalTo(2))
     }
 
@@ -120,6 +123,7 @@ class StateKitStateReporterTest {
         reporter.onActionProcessed(Mode.On, PlainState(1), PlainState(2))
         now = 100
         tasks.forEach { it.run() }
+        runDelayedTasks()
 
         assertThat(events.map { it.params.occurredAt() }, equalTo(listOf("00:00:00.001", "00:00:00.002")))
     }
@@ -141,10 +145,10 @@ class StateKitStateReporterTest {
     @Test
     fun `When reported concurrently, Then every event is sent`() {
         val executor = Executors.newSingleThreadExecutor()
-        val reporter = createReporter(executor)
-        val threads = List(8) {
+        val reporter = createReporter(executor, stepMaxLength = Int.MAX_VALUE)
+        val threads = List(8) { thread ->
             Thread {
-                repeat(100) { reporter.onActionProcessed(Mode.On, PlainState(it), PlainState(it + 1)) }
+                repeat(10) { reporter.report(thread * 10 + it) }
             }
         }
         threads.forEach { it.start() }
@@ -152,7 +156,8 @@ class StateKitStateReporterTest {
         executor.shutdown()
 
         assertThat(executor.awaitTermination(10, TimeUnit.SECONDS), equalTo(true))
-        assertThat(events.size, equalTo(800))
+        assertThat(sentValues().sorted(), equalTo((0..79).toList()))
+        assertThat(droppedCounts, equalTo(emptyList()))
     }
 
     @Test
@@ -308,6 +313,55 @@ class StateKitStateReporterTest {
         assertThat(delayedTasks.size, equalTo(0))
     }
 
+    @Test
+    fun `Given over 100 events waiting, When sent, Then the oldest are dropped and order is kept`() {
+        val tasks = mutableListOf<Runnable>()
+        val reporter = createReporter(executor = { tasks += it }, stepMaxLength = Int.MAX_VALUE)
+        (1..105).forEach { reporter.report(it) }
+        tasks.forEach { it.run() }
+
+        assertThat(sentValues(), equalTo((6..105).toList()))
+    }
+
+    @Test
+    fun `Given events dropped, When the report time comes, Then dropped count is logged once`() {
+        val tasks = mutableListOf<Runnable>()
+        val reporter = createReporter(executor = { tasks += it })
+        (1..103).forEach { reporter.report(it) }
+
+        assertThat(dropReportTasks.size, equalTo(1))
+        assertThat(droppedCounts, equalTo(emptyList()))
+
+        dropReportTasks.removeFirst().run()
+        assertThat(droppedCounts, equalTo(listOf(3)))
+
+        (104..105).forEach { reporter.report(it) }
+        assertThat(dropReportTasks.size, equalTo(1))
+        dropReportTasks.removeFirst().run()
+        assertThat(droppedCounts, equalTo(listOf(3, 2)))
+    }
+
+    @Test
+    fun `Given disconnected, When old events are dropped, Then nothing is logged`() {
+        val reporter = createReporter(connected = false)
+
+        (1..30).forEach { reporter.report(it) }
+
+        assertThat(dropReportTasks.size, equalTo(0))
+    }
+
+    @Test
+    fun `Given formatting failed, When reported again, Then the next event is sent`() {
+        val failing = object {
+            override fun toString(): String = error("broken")
+        }
+
+        reporter.onStoreCreated(failing)
+        reporter.report(1)
+
+        assertThat(sentValues(), equalTo(listOf(1)))
+    }
+
     private fun createReporterWithPendingEvents(count: Int, stepMaxLength: Int = 1) =
         createReporter(connected = false, stepMaxLength = stepMaxLength).apply {
             (1..count).forEach { report(it) }
@@ -342,6 +396,8 @@ class StateKitStateReporterTest {
     ) = StateKitStateReporter(
         executor = executor,
         delayedExecutor = { delayedTasks += it },
+        dropReportExecutor = { dropReportTasks += it },
+        logDropped = { droppedCounts += it },
         log = { value, params -> events += Event(value, params) },
         zoneId = ZoneOffset.UTC,
         stepMaxLength = stepMaxLength,

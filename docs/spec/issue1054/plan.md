@@ -24,7 +24,7 @@ StateKit state는 `reduce.trace` 로그(클래스 이름만 출력)로만 확인
 - 모든 store를 자동 수집한다. `store`는 state 클래스 이름이며 sealed state는 상위 타입(예: `HomeUiState`)으로 묶는다. `before`, `after`, `state`에는 실행 시점의 클래스 이름을 표시한다.
 - state는 필드 단위로 줄바꿈하고 목록과 map은 원소당 한 줄로 쓴다. 그 밖의 값은 80자를 넘을 때만 들여쓴다. 필드당 제한은 없고, state 하나당 100,000자를 넘으면 자르고 생략한 글자 수를 표시한다. 마스킹하지 않는다.
 - `changed`는 바뀐 최상위 필드만 처리 전 → 처리 후로 보여 준다. 목록은 제거된 원소와 추가된 원소만 보여 준다.
-- 문자열 변환은 Flocon 데스크톱이 연결된 동안에만 background thread에서 한다. 연결 전에는 생성 이벤트를 포함한 최근 10건을 보관했다가 연결되면 발생 순서대로 짧은 간격을 두고 약 100,000자씩 나눠 보낸다. 보내는 동안 발생한 이벤트는 앞지르지 않는다. 생성 이벤트를 포함한 오래된 이벤트는 버려질 수 있다.
+- 문자열 변환은 Flocon 데스크톱이 연결된 동안에만 background thread에서 한다. 대기 이벤트는 연결 전 10건, 연결 중 100건까지이며 넘으면 오래된 것부터 버린다. 발생 순서대로 약 100,000자씩 나눠 보낸다.
 - `statekit/foundation`의 관찰 hook은 Flocon을 모른다.
 - 디버그 빌드에만 적용한다. Flocon `2.0.0` 유지, 기존 `reduce.trace` 로그 유지.
 
@@ -73,17 +73,16 @@ interface GlobalStateObserver {
 - `StateDisplayName.kt` (변경 없음): sealed state를 상위 타입 이름으로 묶는다. Dashboard가 없어도 `store` 값과 생성 이벤트의 value에 필요하다.
 - `StateKitStateReporter.kt`: `GlobalStateObserver` 구현.
   - store별 최신 state 보관과 Dashboard 전송은 없앤다.
-  - 생성과 action 처리를 하나의 대기 목록에 호출 순서대로 담고, 항상 목록의 앞에서부터 보낸다. 보관 중에는 참조만 가지며 그 객체는 그동안 메모리에서 해제되지 않는다. 전송 규칙은 아래 "나눠 보내기"를 따른다.
+  - 생성과 action 처리를 하나의 대기 목록에 호출 순서대로 담고, 항상 목록의 앞에서부터 보낸다. 대기 중에는 참조만 가지며 그 객체는 그동안 메모리에서 해제되지 않는다. 전송 규칙은 아래 "나눠 보내기"를 따른다.
   - 처리 시각은 `onStoreCreated`, `onActionProcessed`를 호출한 thread에서 바로 읽는다. 문자열(`HH:mm:ss.SSS`, `Locale.ROOT`)로 바꾸는 것은 전송할 때 한다. `java.time`을 쓰며(core library desugaring 적용됨) time zone은 테스트를 위해 주입받는다.
-  - 변환, 보관, 전송은 주입받은 `Executor`(우선순위가 낮은 단일 thread)에서 실행해 호출 순서를 유지하고 lock을 쓰지 않는다.
+  - 호출한 thread는 참조를 대기 목록에 넣기만 한다(lock으로 동기화). 변환과 전송은 주입받은 `Executor`(우선순위가 낮은 단일 thread)에서 실행한다.
 - 나눠 보내기 (`StateKitStateReporter`)
-  - 간격을 둔 실행은 두 번째 `Executor`(`delayedExecutor`)로 주입받는다. 운영 코드는 단일 thread `ScheduledExecutorService` 하나로 `executor`(`execute`)와 `delayedExecutor`(`schedule`, 100ms 상수)를 만들어 같은 thread에서 실행한다. 테스트는 task를 모아 두고 직접 실행하는 fake를 써서 실제 지연 없이 확인한다.
-  - 상태는 `isConnected`, `isFlushing`(다음 전송이 예약됨) 두 가지다.
-  - 한 번의 전송 단계: 연결이 끊겼으면 아무것도 보내지 않고 `isFlushing`을 끈다. 아니면 보낸 params 길이의 합이 100,000자가 될 때까지 앞에서부터 변환해 보내고(최소 1건), 남은 것이 있으면 다음 단계를 예약하고 `isFlushing`을 켠다. 없으면 끈다.
-  - 새 이벤트: 목록에 넣는다. 연결 중이고 `isFlushing`이 아니면 바로 전송 단계를 실행한다(대기 없음). `isFlushing`이면 뒤에서 차례를 기다리므로 보관분을 앞지르지 않는다. 연결이 끊긴 상태면 10건을 넘는 오래된 것을 버린다.
-  - 연결됨: `isFlushing`이 아니고 목록이 있으면 전송 단계를 실행한다. 예약된 단계가 남아 있으면 그 단계가 이어 보내므로 새로 시작하지 않는다.
-  - 끊김: 목록을 최근 10건으로 줄인다. 보내지 않은 것은 다음 연결 때 순서대로 보낸다. 이미 `log`에 넘긴 것은 다시 보내지 않는다.
-  - 10건 제한은 끊긴 동안에만 적용한다. 보내는 동안 도착한 이벤트는 버리지 않는다.
+  - 간격을 둔 실행은 `delayedExecutor`, 버린 건수 로그는 `dropReportExecutor`(1초 뒤 실행)로 주입받는다. 운영 코드는 단일 thread `ScheduledExecutorService` 하나를 함께 쓴다. 테스트는 task를 모아 두고 직접 실행하는 fake를 쓴다.
+  - 전송 간격은 `sendIntervalMillisOf(기기가 지원하는 최대 주사율)`이며 초기화할 때 한 번 읽는다. 읽지 못하면 60Hz로 본다.
+  - 상태는 `isConnected`, `isSending`(전송 단계가 제출 또는 예약됨), `droppedCount`이며 대기 목록과 함께 lock으로 보호한다.
+  - 한 번의 전송 단계: 연결이 끊겼거나 목록이 비었으면 `isSending`을 끈다. 아니면 params 길이의 합이 100,000자가 될 때까지 앞에서부터 변환해 보내고(최소 1건), 남은 것이 있으면 다음 단계를 예약한다. 변환에 실패한 이벤트는 건너뛴다.
+  - 새 이벤트와 연결됨: 연결 중이고 `isSending`이 아니면 전송 단계를 제출한다(대기 없음).
+  - 제한: 연결 중 100건, 끊긴 동안 10건을 넘으면 오래된 것부터 버린다. 끊길 때도 최근 10건으로 줄인다. 연결 중에 버린 건수만 모아 최대 1초에 한 번 로그를 남긴다.
   - 처리 후 state는 보통 다음 action의 처리 전 state이므로, 마지막으로 변환한 state와 같은 인스턴스면 `toString()`과 변환 결과를 재사용한다.
   - action 이벤트의 params 키에는 읽을 순서대로 번호를 붙인다(`1. changed` … `6. after`). 데스크톱이 키 이름순으로 정렬하기 때문이다.
   - 변환이 나중에 실행되므로 state와 action은 불변이어야 한다.
@@ -110,7 +109,7 @@ interface GlobalStateObserver {
 - `changed`는 `toString()` 문자열을 비교한다. `toString()`에 없는 값의 변화는 보이지 않고, `toString()`을 정의하지 않은 객체는 내용이 같아도 인스턴스가 다르면 바뀐 것으로 보인다.
 - 연결 전 이벤트는 10건만 남으므로 생성 이벤트를 포함한 오래된 이벤트가 버려질 수 있다.
 - 보관분 전송 크기: 값이 모두 100,000자 상한인 이벤트 10건은 약 12 MB로 추정되어 OkHttp websocket의 전송 대기열 한도(16 MiB)보다 작다. 측정하지 않은 추정이며, 간격을 두고 보내면 대기열에 한꺼번에 쌓이는 양은 더 줄어든다.
-- 100ms마다 약 100,000자를 넘는 속도로 이벤트가 계속 발생하는 동안 보관분 전송이 진행되면 대기 목록이 늘고 표시가 늦어진다.
+- 전송보다 빠르게 이벤트가 발생하면 대기 100건을 넘는 오래된 이벤트가 버려져 Timeline에서 비어 보인다. 생성 이벤트도 버려질 수 있다.
 - 연결 전에 발생한 이벤트는 Flocon이 기록하는 `timestamp`가 전송 시각이 된다. 실제 처리 시각은 params의 `occurredAt`으로 확인한다.
 - `occurredAt`에는 날짜가 없다.
 - 같은 state 타입의 store가 여러 개면 `store` 값으로 구분되지 않는다.
@@ -143,6 +142,7 @@ interface GlobalStateObserver {
 15. `changed` 생성 함수를 TDD로 추가한다. 작업 14 이후에 한다. 테스트 항목: 설계 표의 각 경우(한 줄·여러 줄 값, `Loading` → `Success`, 변화 없음, `data object`, 비 `Name(...)` 형태, 한쪽에만 있는 필드), 목록 원소 변경 시 목록 전체 표시, 100,000자 상한.
     - **Verify**: `./gradlew :app:testDebugUnitTest`
 16. 보관분을 나눠 보내는 동작을 TDD로 추가하고 `StateKitPluginDebugBuildInitializer`에서 `delayedExecutor`를 연결한다. 작업 9 이후에 한다. 테스트 항목(fake `delayedExecutor`, 실제 지연 없음): 단계마다 1건씩 순서대로 전송, 전송 중 발생한 이벤트가 뒤에 전송, 전송 중 10건을 넘어도 버리지 않음, 전송 중 끊기면 중단하고 최근 10건 유지, 재연결 시 이어서 전송, 예약된 단계가 남은 상태의 재연결에서 전송 흐름이 하나, 보관분이 없으면 새 이벤트를 바로 전송.
+18. 대기 목록 100건 제한, 버린 건수 로그, 주사율 기반 간격을 TDD로 추가한다. 작업 16의 "전송 중 10건을 넘어도 버리지 않음"은 100건 제한으로 대체한다.
     - **Verify**: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 17. 태그 1,000개인 `HomeUiState.Success` 형태의 데이터로 `formatState`(`before`, `after`)와 `changed` 생성 시간을 측정한다. 작업 15 이후에 한다. 측정 코드는 commit하지 않는다(시간 기준 테스트는 불안정하다). `HomeUiState`는 `feature:home:impl`의 `internal`이므로 `app` test에는 같은 모양의 fixture를 만든다. 워밍업 뒤 반복 측정한 중앙값, 결과 글자 수, 잘림 여부, 측정 환경(개발 장비의 JVM이며 기기 수치가 아님)을 작업 13의 PR 설명에 적는다.
     - **Verify**: 수치가 보고되고 `git status`에 측정 코드가 남아 있지 않음
@@ -190,3 +190,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-28 | params 키 번호, `changed` 목록의 `-`/`+` 표시, 80자 한 줄 접기를 구현. 태그 1,000개 중 1개 이름 변경 시 `changed`·`before`·`after` 생성 5.3ms(개발 장비 JVM 중앙값, 기기 수치 아님) | 사용자 승인, requirements.md (결정 22) |
 | 2026-12-28 | 보관분 전송을 1건 단위에서 크기 단위로 변경 | 댓글 8137898308, requirements.md (NFR-6, 결정 23) |
 | 2026-12-28 | 이벤트 value에서 패키지명 제거 | 사용자 답변, requirements.md (FR-9, 결정 24) |
+| 2026-12-29 | 대기열 제한, 버린 건수 로그, 주사율 기반 간격 추가(작업 18) | 댓글 8172574325, requirements.md (NFR-6, 결정 25) |

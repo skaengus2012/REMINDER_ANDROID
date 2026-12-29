@@ -17,8 +17,12 @@
 package com.nlab.reminder.apps.startup.init
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
 import androidx.startup.Initializer
+import com.nlab.reminder.apps.statekit.CONNECTED_EVENT_MAX_COUNT
 import com.nlab.reminder.apps.statekit.StateKitStateReporter
+import com.nlab.reminder.apps.statekit.sendIntervalMillisOf
 import com.nlab.statekit.foundation.plugins.GlobalEffect
 import com.nlab.statekit.foundation.plugins.StateKitPlugin
 import io.github.openflocon.flocon.Flocon
@@ -48,7 +52,7 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
             }
             currentConfiguration.copy(
                 defaultEffects = defaultEffects,
-                defaultStateObservers = currentConfiguration.defaultStateObservers + createFloconStateReporter()
+                defaultStateObservers = currentConfiguration.defaultStateObservers + createFloconStateReporter(context)
             )
         }
     }
@@ -59,9 +63,16 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
 }
 
 private const val FLOCON_TIMELINE_TAG = "StateKit"
-private const val SEND_INTERVAL_MILLIS = 100L
+private const val DROP_LOG_TAG = "StateKitTrace"
+private const val DROP_LOG_INTERVAL_MILLIS = 1_000L
 
-private fun createFloconStateReporter(): StateKitStateReporter {
+private fun maxRefreshRate(context: Context): Float? = context.getSystemService(DisplayManager::class.java)
+    ?.getDisplay(Display.DEFAULT_DISPLAY)
+    ?.supportedModes
+    ?.maxOfOrNull { it.refreshRate }
+
+private fun createFloconStateReporter(context: Context): StateKitStateReporter {
+    val sendIntervalMillis = sendIntervalMillisOf(maxRefreshRate(context))
     // A single thread keeps the order of the reports.
     val executor = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "StateKitStateReporter").apply {
@@ -71,7 +82,8 @@ private fun createFloconStateReporter(): StateKitStateReporter {
     }
     val reporter = StateKitStateReporter(
         executor = executor,
-        delayedExecutor = { task -> executor.schedule(task, SEND_INTERVAL_MILLIS, TimeUnit.MILLISECONDS) },
+        delayedExecutor = { task -> executor.schedule(task, sendIntervalMillis, TimeUnit.MILLISECONDS) },
+        dropReportExecutor = { task -> executor.schedule(task, DROP_LOG_INTERVAL_MILLIS, TimeUnit.MILLISECONDS) },
         log = { value, params ->
             Flocon.timelinePlugin.log(
                 tag = FLOCON_TIMELINE_TAG,
@@ -79,6 +91,9 @@ private fun createFloconStateReporter(): StateKitStateReporter {
                 params = params,
                 level = FloconTimelineLevel.Debug
             )
+        },
+        logDropped = { count ->
+            Timber.tag(tag = DROP_LOG_TAG).w(message = "Dropped $count old events (pending limit $CONNECTED_EVENT_MAX_COUNT)")
         }
     )
     CoroutineScope(executor.asCoroutineDispatcher()).launch {
