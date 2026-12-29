@@ -37,6 +37,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.transition.ktx)
+    implementation(libs.coil.kt.compose)
     implementation(libs.google.material)
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.timber)

@@ -174,6 +174,120 @@ class ScheduleListContentSelectionTest {
             equalTo(0f)
         )
     }
+
+    @Test
+    fun `Given the complete button at the normal start, When visible width read, Then all of it shows`() {
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 7, buttonSize = 50, dataStart = 57),
+            equalTo(50)
+        )
+    }
+
+    @Test
+    fun `Given the complete button moving to the end, When visible width read, Then the part past the data start is hidden`() {
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 27, buttonSize = 50, dataStart = 57),
+            equalTo(30)
+        )
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 46, buttonSize = 50, dataStart = 57),
+            equalTo(11)
+        )
+    }
+
+    @Test
+    fun `Given the complete button outside the visible range, When visible width read, Then it is clamped to the button`() {
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 60, buttonSize = 50, dataStart = 57),
+            equalTo(0)
+        )
+        assertThat(
+            scheduleListContentCompleteVisibleWidth(completeStart = 0, buttonSize = 50, dataStart = 57),
+            equalTo(50)
+        )
+    }
+
+    @Test
+    fun `Given LTR, When start clip read, Then it keeps the visible width from the left`() {
+        assertThat(
+            scheduleListContentStartClip(visibleWidth = 30f, width = 50f, isLtr = true),
+            equalTo(ScheduleListContentClip(left = 0f, right = 30f))
+        )
+    }
+
+    @Test
+    fun `Given RTL, When start clip read, Then it keeps the visible width from the right`() {
+        assertThat(
+            scheduleListContentStartClip(visibleWidth = 30f, width = 50f, isLtr = false),
+            equalTo(ScheduleListContentClip(left = 20f, right = 50f))
+        )
+    }
+
+    @Test
+    fun `Given a shown row away from the target, When the transition read, Then it animates`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 0f, target = 1f),
+            equalTo(ScheduleListContentSelectionTransition.Animate)
+        )
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 0.4f, target = 0f),
+            equalTo(ScheduleListContentSelectionTransition.Animate)
+        )
+    }
+
+    @Test
+    fun `Given a row not shown away from the target, When the transition read, Then it snaps to the target`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { false }, value = 0f, target = 1f),
+            equalTo(ScheduleListContentSelectionTransition.Snap)
+        )
+    }
+
+    @Test
+    fun `Given a row at the target, When the transition read, Then nothing runs`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { true }, value = 1f, target = 1f),
+            equalTo(ScheduleListContentSelectionTransition.None)
+        )
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { false }, value = 0f, target = 0f),
+            equalTo(ScheduleListContentSelectionTransition.None)
+        )
+    }
+
+    @Test
+    fun `Given a row leaving the screen during the transition, When the transition read, Then it snaps to the target`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(firstRun = false, rowShown = { false }, value = 0.4f, target = 0f),
+            equalTo(ScheduleListContentSelectionTransition.Snap)
+        )
+    }
+
+    @Test
+    fun `Given the first run away from the target, When the transition read, Then it snaps without asking if shown`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(
+                firstRun = true,
+                rowShown = { error("not read on the first run") },
+                value = 0f,
+                target = 1f
+            ),
+            equalTo(ScheduleListContentSelectionTransition.Snap)
+        )
+    }
+
+    @Test
+    fun `Given a row at the target, When the transition read, Then it does not ask if the row is shown`() {
+        assertThat(
+            scheduleListContentSelectionTransitionOf(
+                firstRun = true,
+                rowShown = { error("not read at the target") },
+                value = 1f,
+                target = 1f
+            ),
+            equalTo(ScheduleListContentSelectionTransition.None)
+        )
+    }
 }
 
 private fun geometryOf(fraction: Float) = scheduleListContentSelectionGeometryOf(

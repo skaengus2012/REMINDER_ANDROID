@@ -16,10 +16,17 @@
 
 package com.nlab.reminder.core.component.schedulelist.ui.content.compose
 
+<<<<<<< HEAD
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+||||||| 0976daf6
+=======
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+>>>>>>> origin/feature/issue957
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.DragInteraction
@@ -37,6 +44,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,6 +61,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.currentStateAsState
 import com.nlab.reminder.core.android.view.inputmethod.hideSoftInputFromWindow
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
+<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailScrolledAway
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusScrollRect
@@ -67,8 +76,18 @@ import com.nlab.reminder.core.component.schedulelist.content.scheduleListFocusSc
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartDragSelect
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartHandleDrag
+||||||| 0976daf6
+=======
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionTransition
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionTransitionOf
+>>>>>>> origin/feature/issue957
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListCanStartLongPressDrag
+<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDragScaleNeeded
+||||||| 0976daf6
+=======
+import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentSelectionFraction
+>>>>>>> origin/feature/issue957
 import com.nlab.reminder.core.component.schedulelist.ui.content.ItemPositionUpdate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -93,8 +112,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailTexts
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDisplay
+<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListSwipeController
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListThrottleGate
+||||||| 0976daf6
+=======
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkThumbnailHeights
+>>>>>>> origin/feature/issue957
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListUserInteractionSync
 import com.nlab.reminder.core.component.schedulelist.content.accelerateDecelerateEasing
 import com.nlab.reminder.core.component.schedulelist.content.driveScheduleListBottomAppbarAlpha
@@ -204,6 +228,60 @@ internal fun ScheduleListLazyContent(
     val onSelectionClick: (ScheduleListItem.Content) -> Unit = remember(userInteractionSync) {
         { item -> userInteractionSync.toggleSelected(item.resource.schedule.id) }
     }
+<<<<<<< HEAD
+||||||| 0976daf6
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Read once for the whole list, not in every row that scrolls in.
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
+        { timing, completed ->
+            timingFormatter.format(
+                context = context,
+                scheduleTiming = timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completed
+            ).toString()
+        }
+    }
+=======
+    // The View adapter keeps one pool and makes a formatter per patterns; both lists release the formatter's identity
+    // cache whenever new items are shown, because every list update brings new timing objects.
+    val dateTimeFormatPool = remember { DateTimeFormatPool() }
+    val timingFormatter = remember(triggerAtFormatPatterns) {
+        ScheduleTimingDisplayFormatter(
+            triggerAtFormatPatterns = triggerAtFormatPatterns,
+            dateTimeFormatPool = dateTimeFormatPool
+        )
+    }
+    val currentTimingFormatter by rememberUpdatedState(timingFormatter)
+    // Not saveable: a recreated list measures the thumbnails again, as the View's new ViewHolders do (#966).
+    val linkThumbnailHeights = remember { ScheduleListLinkThumbnailHeights<ScheduleId>() }
+    // Read once for the whole list, not in every row that scrolls in.
+    val context = LocalContext.current
+    val timeZone = LocalTimeZone.current
+    val timingTextOf: (ScheduleTiming?, Boolean) -> String = remember(timingFormatter, context, timeZone, entryAt) {
+        { timing, completed ->
+            timingFormatter.format(
+                context = context,
+                scheduleTiming = timing,
+                timeZone = timeZone,
+                entryAt = entryAt,
+                completed = completed
+            ).toString()
+        }
+    }
+>>>>>>> origin/feature/issue957
     val contentRowResources = rememberScheduleListContentRowResources()
     val formResources = rememberScheduleListFormResources()
     val titleStyle = PlaneatTheme.typography.bodyLarge
@@ -302,6 +380,22 @@ internal fun ScheduleListLazyContent(
                     previousShown != null &&
                     previousShown.items === newDisplay.items &&
                     previousShown.replayStamp == newDisplay.replayStamp
+<<<<<<< HEAD
+||||||| 0976daf6
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
+                    currentTimingFormatter.releaseCache()
+                }
+=======
+                if (newDisplay is ScheduleListDisplay.Shown && !isSameDisplay) {
+                    currentTimingFormatter.releaseCache()
+                    // Only for a list from outside: a drag move reorders the same ids and never comes here.
+                    linkThumbnailHeights.retain(
+                        keys = newDisplay.items.mapNotNullTo(HashSet()) { item ->
+                            (item as? ScheduleListItem.Content)?.resource?.schedule?.id
+                        }
+                    )
+                }
+>>>>>>> origin/feature/issue957
                 if (newDisplay is ScheduleListDisplay.Shown && newDisplay.restoreScrollPosition && !isSameDisplay) {
                     // Applied in the same frame as the new items, so the list neither jumps nor starts a scroll.
                     listState.requestScrollToItem(
@@ -634,6 +728,7 @@ internal fun ScheduleListLazyContent(
         SideEffect { dragSelectController.rows = dragSelectRows }
         // Derived, so a move (a new order) does not recompose every row; only the start and the end of a drag do.
         val listDragging by remember { derivedStateOf { dragController.reorder.isIdle.not() } }
+<<<<<<< HEAD
         // Derived, so only the start and the end of editing recompose the rows, not a move between rows.
         val listEditing by remember(editController) { derivedStateOf { editController.focusedKey != null } }
         // Whether a long press on a row starts a drag, given whether the row's state blocks it (#961, #962): the drag
@@ -737,6 +832,28 @@ internal fun ScheduleListLazyContent(
                         }
                         form
                     } else null
+||||||| 0976daf6
+        val itemContent: @Composable (item: ScheduleListItem, rowDragging: Boolean, isMirror: Boolean, Modifier) -> Unit =
+            { item, rowDragging, isMirror, itemModifier ->
+=======
+        // The selection fraction of the dragged row (#957), so the mirror follows its transition (D26). Set while the
+        // row is dragged and composed (it is pinned), cleared when it leaves.
+        val draggedSelectionFraction = remember { mutableStateOf<State<Float>?>(null) }
+        val mirrorSelectionFraction: () -> Float = remember {
+            {
+                draggedSelectionFraction.value?.value
+                    ?: scheduleListContentSelectionFraction(currentMultiSelectionEnabled)
+            }
+        }
+        val itemContent: @Composable (
+            item: ScheduleListItem,
+            rowDragging: Boolean,
+            isMirror: Boolean,
+            selectionFraction: () -> Float,
+            Modifier,
+        ) -> Unit =
+            { item, rowDragging, isMirror, selectionFraction, itemModifier ->
+>>>>>>> origin/feature/issue957
                 ScheduleListLazyItem(
                     item = item,
                     theme = theme,
@@ -745,12 +862,20 @@ internal fun ScheduleListLazyContent(
                     isCompletionChecked = isCompletionChecked,
                     isSelected = isSelected,
                     onSelectionPress = onSelectionPress,
+                    selectionFraction = selectionFraction,
                     onSelectionClick = onSelectionClick,
+<<<<<<< HEAD
                     onHandlePress = onHandlePress,
                     detailText = (item as? ScheduleListItem.Content)?.resource?.schedule?.let { schedule ->
                         currentDetailTexts.find(schedule.id, schedule.timing, schedule.tags)
                     },
                     buildDetailTextNow = buildDetailTextNow,
+||||||| 0976daf6
+                    timingTextOf = timingTextOf,
+=======
+                    linkThumbnailHeights = linkThumbnailHeights,
+                    timingTextOf = timingTextOf,
+>>>>>>> origin/feature/issue957
                     titleFirstLineHeight = titleFirstLineHeight,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
@@ -785,9 +910,16 @@ internal fun ScheduleListLazyContent(
             mirrorContent = { draggedKey ->
                 val index = keys.indexOf(draggedKey)
                 val item = items.getOrNull(index)
+<<<<<<< HEAD
                 if (item != null) itemContent(draggedKey, item, true, true, Modifier)
+||||||| 0976daf6
+                if (item != null) itemContent(item, true, true, Modifier)
+=======
+                if (item != null) itemContent(item, true, true, mirrorSelectionFraction, Modifier)
+>>>>>>> origin/feature/issue957
             }
         ) {
+<<<<<<< HEAD
             // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
             Box(modifier = modifier.clipToBounds()) {
                 LazyColumn(
@@ -805,6 +937,133 @@ internal fun ScheduleListLazyContent(
                                     dragging = dragController.isDragging,
                                     scrollInProgress = scrollInProgress,
                                     conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+||||||| 0976daf6
+            LazyColumn(
+                modifier = modifier
+                    .testTag("recyclerview_schedule")
+                    .onPlaced { dragController.listCoordinates = it }
+                    .scheduleListLongPressDrag(
+                        controller = { dragController },
+                        canStart = { key ->
+                            scheduleListCanStartLongPressDrag(
+                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                reorderIdle = dragController.reorder.isIdle,
+                                // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                            )
+                        },
+                        onStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                    )
+                    .drawVerticalScrollbar(
+                        state = listState,
+                        alpha = scrollbarAlpha,
+                        color = scrollbarColor,
+                        bottomContentPadding = listBottomScrollPadding
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+            ) {
+                items(
+                    count = items.size,
+                    key = { index -> keys[index] },
+                    contentType = { index -> scheduleListItemContentType(items[index]) }
+                ) { index ->
+                    val key = keys[index]
+                    val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
+                    if (isDragged) {
+                        // Keeps the dragged row composed when it scrolls away (#958 auto scroll, #961 edit state).
+                        val pinnableContainer = LocalPinnableContainer.current
+                        DisposableEffect(pinnableContainer) {
+                            val handle = pinnableContainer?.pin()
+                            onDispose { handle?.release() }
+                        }
+                    }
+                    itemContent(
+                        items[index],
+                        isDragged,
+                        false,
+                        if (isDragged) {
+                            Modifier
+                                .zIndex(1f)
+                                .animateItem(placementSpec = null)
+                                .scheduleListDraggedRow(
+                                    dragController = dragController,
+                                    hidden = dragController.mirrorShown
+=======
+            LazyColumn(
+                modifier = modifier
+                    .testTag("recyclerview_schedule")
+                    .onPlaced { dragController.listCoordinates = it }
+                    .scheduleListLongPressDrag(
+                        controller = { dragController },
+                        canStart = { key ->
+                            scheduleListCanStartLongPressDrag(
+                                item = currentItems.getOrNull(currentKeys.indexOf(key)),
+                                reorderIdle = dragController.reorder.isIdle,
+                                // TODO #960: listSwiping. TODO #961: the row's range selections, detail focus (#962).
+                                conditions = ScheduleListContentConditions(selectionMode = currentMultiSelectionEnabled)
+                            )
+                        },
+                        onStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                    )
+                    .drawVerticalScrollbar(
+                        state = listState,
+                        alpha = scrollbarAlpha,
+                        color = scrollbarColor,
+                        bottomContentPadding = listBottomScrollPadding
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+            ) {
+                items(
+                    count = items.size,
+                    key = { index -> keys[index] },
+                    contentType = { index -> scheduleListItemContentType(items[index]) }
+                ) { index ->
+                    val key = keys[index]
+                    val item = items[index]
+                    val isDragged by remember(key) { derivedStateOf { dragController.reorder.draggedKey == key } }
+                    val selectionFractionState = if (item is ScheduleListItem.Content) {
+                        rememberSelectionFraction(
+                            selectionMode = multiSelectionEnabled,
+                            // The dragged row counts as shown even off screen, since the mirror shows it.
+                            rowShown = { isDragged || listState.layoutInfo.visibleItemsInfo.any { it.key == key } }
+                        )
+                    } else {
+                        null
+                    }
+                    val selectionFraction: () -> Float = remember(selectionFractionState) {
+                        { selectionFractionState?.value ?: 0f }
+                    }
+                    if (isDragged) {
+                        // Keeps the dragged row composed when it scrolls away (#958 auto scroll, #961 edit state).
+                        val pinnableContainer = LocalPinnableContainer.current
+                        DisposableEffect(pinnableContainer) {
+                            val handle = pinnableContainer?.pin()
+                            onDispose { handle?.release() }
+                        }
+                        DisposableEffect(selectionFractionState) {
+                            draggedSelectionFraction.value = selectionFractionState
+                            onDispose {
+                                if (draggedSelectionFraction.value === selectionFractionState) {
+                                    draggedSelectionFraction.value = null
+                                }
+                            }
+                        }
+                    }
+                    itemContent(
+                        item,
+                        isDragged,
+                        false,
+                        selectionFraction,
+                        if (isDragged) {
+                            Modifier
+                                .zIndex(1f)
+                                .animateItem(placementSpec = null)
+                                .scheduleListDraggedRow(
+                                    dragController = dragController,
+                                    hidden = dragController.mirrorShown
+>>>>>>> origin/feature/issue957
                                 )
                             }
                         )
@@ -979,8 +1238,46 @@ private fun LazyListState.toolbarBackgroundAlpha(): Float? {
     )
 }
 
+/**
+ * The selection fraction of one Content row (#957), as the View's per ViewHolder animator. It starts at its target, so
+ * a row composed for the first time (scrolled in, recreated) shows the final state; a change before the row's
+ * composition is first applied (a paused prefetch) also takes the target at once. On a later change a row shown in the
+ * list animates from its current value, also in the middle of a transition, and a composed row that is not shown
+ * (prefetched) takes the target at once, as a ViewHolder that is not attached
+ * ([scheduleListContentSelectionTransitionOf]). The state is read only in layout and drawing.
+ */
+@Composable
+private fun rememberSelectionFraction(selectionMode: Boolean, rowShown: () -> Boolean): State<Float> {
+    val target = scheduleListContentSelectionFraction(selectionMode)
+    val fraction = remember { Animatable(target) }
+    val currentRowShown by rememberUpdatedState(rowShown)
+    val runs = remember { EffectRuns() }
+    LaunchedEffect(fraction, target) {
+        val firstRun = runs.started.not()
+        runs.started = true
+        val transition = scheduleListContentSelectionTransitionOf(
+            firstRun = firstRun,
+            rowShown = { currentRowShown() },
+            value = fraction.value,
+            target = target
+        )
+        when (transition) {
+            ScheduleListContentSelectionTransition.Animate -> fraction.animateTo(target, SelectionTransitionSpec)
+            ScheduleListContentSelectionTransition.Snap -> fraction.snapTo(target)
+            ScheduleListContentSelectionTransition.None -> Unit
+        }
+    }
+    return fraction.asState()
+}
+
+/** Whether a row's selection effect has run once, kept across its restarts; read and written in the effect only. */
+private class EffectRuns {
+    var started: Boolean = false
+}
+
 private const val BOTTOM_APPBAR_ALPHA_DURATION_MILLIS = 300
 
+<<<<<<< HEAD
 /** The View list's `dragToScaleTargetHeight` (#958). */
 private val DragScaleTargetHeight = 150.dp
 
@@ -998,6 +1295,16 @@ private val NoSwipeOffset: () -> Float = { 0f }
 
 /** The clamp button callback of an item that has no clamp (#960). */
 private val NoClampClick: (ScheduleId) -> Unit = {}
+||||||| 0976daf6
+=======
+private const val SELECTION_TRANSITION_DURATION_MILLIS = 250
+
+/** The View's `ContentSelectionAnimDelegate`: 250 ms with FastOutSlowIn, the cubic (0.4, 0, 0.2, 1) (#957). */
+private val SelectionTransitionSpec: AnimationSpec<Float> = tween(
+    durationMillis = SELECTION_TRANSITION_DURATION_MILLIS,
+    easing = FastOutSlowInEasing
+)
+>>>>>>> origin/feature/issue957
 
 private val AccelerateDecelerateEasing = Easing { fraction -> accelerateDecelerateEasing(fraction) }
 
