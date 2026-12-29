@@ -22,16 +22,27 @@ import android.content.ContextWrapper
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+<<<<<<< HEAD
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+||||||| 3dbbbab2
+=======
+import androidx.compose.foundation.layout.Box
+>>>>>>> origin/feature/issue967
 import androidx.compose.foundation.layout.PaddingValues
+<<<<<<< HEAD
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
+||||||| 3dbbbab2
+=======
+import androidx.compose.foundation.layout.fillMaxSize
+>>>>>>> origin/feature/issue967
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -76,7 +87,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+<<<<<<< HEAD
 import androidx.compose.ui.platform.LocalLayoutDirection
+||||||| 3dbbbab2
+=======
+import androidx.compose.ui.draw.clipToBounds
+>>>>>>> origin/feature/issue967
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -609,6 +625,7 @@ internal fun ScheduleListLazyContent(
         val scrollbarColor = PlaneatTheme.colors.bgLine1
         // Read once here and passed to the rows, so a row composed while scrolling does not read it again.
         val horizontalPadding = dimensionResource(DimenIds.horizontal_padding_medium)
+<<<<<<< HEAD
         val haptic = LocalHapticFeedback.current
         val listLifecycleState by lifecycle.currentStateAsState()
         // The clamp is two buttons wide, from the same rounded pixels as the clamp layout (#960).
@@ -649,7 +666,72 @@ internal fun ScheduleListLazyContent(
                         detailFocused = editController.detailFocused(key)
                     )
                 )
+||||||| 3dbbbab2
+        LazyColumn(
+            modifier = modifier
+                .testTag("recyclerview_schedule")
+                .drawVerticalScrollbar(
+                    state = listState,
+                    alpha = scrollbarAlpha,
+                    color = scrollbarColor,
+                    bottomContentPadding = listBottomScrollPadding
+                ),
+            state = listState,
+            contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+        ) {
+            items(
+                count = items.size,
+                key = { index -> keys[index] },
+                contentType = { index -> scheduleListItemContentType(items[index]) }
+            ) { index ->
+                ScheduleListLazyItem(
+                    item = items[index],
+                    theme = theme,
+                    horizontalPadding = horizontalPadding,
+                    onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                    modifier = Modifier.animateItem()
+                )
+=======
+        // Shared with the sticky header, which scrolls the list when a drag starts on it.
+        val overscrollEffect = rememberOverscrollEffect()
+        // Clipped, so a header pushed up by the next one is cut at the top of the list, as the View container does.
+        Box(modifier = modifier.clipToBounds()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("recyclerview_schedule")
+                    .drawVerticalScrollbar(
+                        state = listState,
+                        alpha = scrollbarAlpha,
+                        color = scrollbarColor,
+                        bottomContentPadding = listBottomScrollPadding
+                    ),
+                state = listState,
+                contentPadding = PaddingValues(bottom = listBottomScrollPadding),
+                overscrollEffect = overscrollEffect,
+            ) {
+                items(
+                    count = items.size,
+                    key = { index -> keys[index] },
+                    contentType = { index -> scheduleListItemContentType(items[index]) }
+                ) { index ->
+                    ScheduleListLazyItem(
+                        item = items[index],
+                        theme = theme,
+                        horizontalPadding = horizontalPadding,
+                        onCompletedSchedulesCleanupRequested = onCompletedSchedulesCleanupRequested,
+                        modifier = Modifier.animateItem()
+                    )
+                }
+>>>>>>> origin/feature/issue967
             }
+            // Drawn above the list and its scrollbar, as the View list's sticky header container.
+            ScheduleListStickyHeaderOverlay(
+                items = items,
+                listState = listState,
+                overscrollEffect = overscrollEffect,
+                horizontalPadding = horizontalPadding
+            )
         }
         val canStartLongPress: (Any) -> Boolean = remember(canStartLongPressWith, editController) {
             { key -> canStartLongPressWith(key, editController.hasRangeSelection(key)) }

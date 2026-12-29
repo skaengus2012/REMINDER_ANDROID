@@ -6,7 +6,7 @@ so the Compose list (#932, #953 onward) can be compared against it.
 This is migration tooling for #932, not long-term test code. #969, which removes the View list,
 decides whether to delete `maestro/` or keep the flows as regression tests renamed by behavior.
 
-- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `i/`, `j/` hold the area flows.
+- `flows/`: Maestro flows. `common/` holds subflows; `a/`, `b/`, `d/`, `i/`, `j/` hold the area flows.
   A directory such as `a/a2_undo_replay/` is a gesture scenario: `setup.yaml`, `gesture.sh`, `assert.yaml`.
 - `scripts/`: gesture, element-position and environment scripts, plus their tests in `scripts/test/`.
 - [`id-contract.md`](id-contract.md): the ids the flows use and the list-implementation launch argument.
