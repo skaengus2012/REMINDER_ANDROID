@@ -30,6 +30,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import kotlin.reflect.KFunction2
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -37,17 +38,19 @@ import kotlin.time.Instant
  * @author Doohyun
  */
 class ScheduleTimingDisplayResourceKtTest {
+    // kotlinx-datetime also has a context-parameter overload, so the type is needed to pick one.
+    private val toLocalDateTimeFunction: KFunction2<Instant, TimeZone, LocalDateTime> = Instant::toLocalDateTime
     private lateinit var seoulTimeZone: TimeZone
 
     @Before
     fun setup() {
-        mockkStatic(Instant::toLocalDateTime)
+        mockkStatic(toLocalDateTimeFunction)
         seoulTimeZone = TimeZone.of("Asia/Seoul")
     }
 
     @After
     fun teardown() {
-        unmockkStatic(Instant::toLocalDateTime)
+        unmockkStatic(toLocalDateTimeFunction)
     }
 
     @Test
