@@ -16,7 +16,6 @@
 
 package com.nlab.reminder.feature.home.impl
 
-import com.nlab.reminder.core.component.tag.edit.GetTagEditTaskTransitionFlowUseCase
 import com.nlab.reminder.core.component.tag.edit.ProcessTagEditTaskUseCase
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
@@ -39,6 +38,7 @@ import com.nlab.testkit.faker.genBothify
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
@@ -327,47 +327,43 @@ class HomeReduceKtTest {
     }
 
     /**
-     * The rollback must be dispatched before the failure stops the collection.
-     * The thrown user message is verified by `delete failed, When confirm delete, Then throw user err`.
+     * Each transition must be dispatched when it is handed over. If they were dispatched after the task is processed, the
+     * failure would discard the rollback.
      */
     @Test
-    fun `Given delete, delete failed, When confirm delete, Then restore delete`() = runTest {
-        val delete = genTagEditStepTypeOf<TagEditStep.Delete>() as TagEditStep.Delete
-        val processing = TagEditStep.Processing(delete)
-        val deleteState = genTagEditState(delete)
-        val processingState = deleteState.transition { processing }
+    fun `Given success, task failed after transitions, When confirm delete, Then dispatch transitions`() = runTest {
+        val delete = genTagEditStepTypeOf<TagEditStep.Delete>()
+        val processing = genTagEditStepTypeOf<TagEditStep.Processing>()
+        val task = mockk<TagEditTask>()
         val traces = genHomeReduce(
             environment = genHomeEnvironment(
-                tagEditStateMachine = TagEditStateMachine(
-                    tagRepository = mockk { coEvery { delete(any()) } returns Result.failure(Throwable()) }
-                ),
-                processTagEditTask = ProcessTagEditTaskUseCase(
-                    getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
-                    userMessageFactory = mockk {
-                        every { createExceptionSource() } returns genUserMessageExceptionSource()
+                tagEditStateMachine = mockk {
+                    every { delete(delete) } returns task
+                },
+                processTagEditTask = mockk {
+                    val applyTransition = slot<suspend (TagEditStepTransition) -> Unit>()
+                    coEvery { this@mockk(task, capture(applyTransition)) } coAnswers {
+                        applyTransition.captured(TagEditStepTransition(previous = delete, updated = processing))
+                        applyTransition.captured(TagEditStepTransition(previous = processing, updated = delete))
+                        throw IllegalStateException()
                     }
-                )
+                }
             )
         )
             .test()
-            .givenCurrent(genHomeUiStateSuccess(tagEditState = deleteState))
+            .givenCurrent(genHomeUiStateSuccess(tagEditState = genTagEditState(delete)))
             .actionToDispatch(HomeAction.TagDeleteConfirmClicked)
-            .effectScenario(dispatchWithTransition = true)
+            .effectScenario()
             .launchAndGetTrace()
 
-        val actualCasWithState = traces
-            .filterIsInstance<LaunchedTrace.ActionDispatched<*, *, *, *>>()
-            .mapNotNull { trace ->
-                (trace.action as? HomeAction.CompareAndSetTagEditStep)?.let { casAction ->
-                    casAction to (trace.current as HomeUiState.Success).tagEditState
-                }
-            }
         assertThat(
-            actualCasWithState,
+            traces
+                .filterIsInstance<LaunchedTrace.ActionDispatched<*, *, *, *>>()
+                .mapNotNull { it.action as? HomeAction.CompareAndSetTagEditStep },
             equalTo(
                 listOf(
-                    HomeAction.CompareAndSetTagEditStep(delete, processing) to deleteState,
-                    HomeAction.CompareAndSetTagEditStep(processing, delete) to processingState,
+                    HomeAction.CompareAndSetTagEditStep(expectedStep = delete, newStep = processing),
+                    HomeAction.CompareAndSetTagEditStep(expectedStep = processing, newStep = delete)
                 )
             )
         )

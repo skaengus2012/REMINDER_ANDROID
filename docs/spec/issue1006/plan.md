@@ -3,7 +3,7 @@
 - Issue: https://github.com/skaengus2012/REMINDER_ANDROID/issues/1006
 - Requirements: docs/spec/issue1006/requirements.md
 - Created: 2026-12-18
-- Last Updated: 2026-12-28
+- Last Updated: 2026-12-29
 
 ## Context/Goals
 태그 작업이 실패하면 `tagEditState`가 `Processing`에 머물러 태그 편집을 다시 쓸 수 없다. 실패 시 작업 시작 상태로 되돌리고, 실패는 지금처럼 사용자에게 알린다.
@@ -44,9 +44,9 @@
    - `GetTagEditTaskTransitionFlowUseCase`를 수정하고 KDoc을 갱신한다.
    - **Verify**: `./gradlew :core:component:tag:test`
 2. `HomeReduceKtTest`에 롤백 회귀 테스트를 추가한다.
-   - 실제 `GetTagEditTaskTransitionFlowUseCase`와 `TagEditStateMachine`을 쓰고 `TagRepository`만 실패하도록 mock한다.
+   - `ProcessTagEditTaskUseCase`를 mock해 전이 2건을 넘긴 뒤 throw하게 한다. UseCase의 롤백 정책이 바뀌어도 이 테스트는 영향을 받지 않는다.
    - 대상: 삭제(`delete`) 1건. 작업별 `Processing(current)` 생성은 `TagEditStateMachineTest`가, 롤백 전이는 UseCase 테스트가 확인한다.
-   - `effectScenario(dispatchWithTransition = true)`의 trace로 `CompareAndSetTagEditStep(Delete, Processing)` -> `CompareAndSetTagEditStep(Processing, Delete)` 순서를 단언한다. 롤백 action이 적용되는 시점의 단계가 `Processing`인지도 확인한다. 단계가 바뀔 때 `revision`이 올라가는지는 `TagEditStateTest`가 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
+   - `effectScenario()`의 trace로 `CompareAndSetTagEditStep(Delete, Processing)` -> `CompareAndSetTagEditStep(Processing, Delete)`가 throw 전에 순서대로 dispatch되는지 단언한다. 단계가 바뀔 때 `revision`이 올라가는지는 `TagEditStateTest`가 확인한다. 실패 보고(FR-2)는 기존 실패 테스트가 확인한다.
    - 기존 실패 테스트는 삭제 확인(`delete failed`) 1건만 남긴다. 사용자 메시지 변환은 `ProcessTagEditTaskUseCaseTest`가 확인한다.
    - **Verify**: `./gradlew :feature:home:impl:test`
 3. 롤백한 상태를 `revision`으로 구분하고 `Processing`에 loading을 추가한다.
@@ -126,3 +126,4 @@ testStrategy: unit+ui
 | 2026-12-28 | Always emit the rollback on failure, because every task which can fail goes through `Processing` | PR #1012 review |
 | 2026-12-28 | Emit the rollback only when the step changed again, comparing the steps once | PR #1012 review |
 | 2026-12-28 | Let `transition` ignore an equal step so that callers do not compare the steps | PR #1012 review |
+| 2026-12-29 | Mock `ProcessTagEditTaskUseCase` in the `HomeReduce` rollback test | PR #1012 review |
