@@ -28,6 +28,9 @@ interface UserMessageMonitor {
      *
      * Every collector receives every message, so collect it in one place only (today `UserMessageAggregateHandler`
      * in `PlaneatApp`). If two handlers collected it at the same time, each message would be shown twice.
+     * This already happens when two `MainActivity` instances are open (for example in multi-window), because each
+     * composes its own `PlaneatApp`. Both show the message through the one app-wide toast, so the second toast
+     * replaces the first one with the same text.
      * Messages sent while nobody collects it are not delivered later.
      */
     val message: Flow<UserMessage>
