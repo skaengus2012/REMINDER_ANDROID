@@ -67,7 +67,7 @@ In selection mode (#955) the row has `button_selection` and `button_dragHandle`,
 selection mode it has neither of the two. Compose reports a `selected` semantics as `checked` (isChecked) for every
 role but a tab, where the View reports `selected` (isSelected), so a flow reads a row button's state through
 `flows/common/wait_row_button_state.yaml`, which checks `selected` on the View list and `checked` on the Compose list
-(I2 and I3 use it; B1 and A2 read the complete button and still read `selected` until #965 moves them).
+(A2, B1, H6, I2 and I3 use it).
 The row does not merge its semantics, so the fields stay children of `layout_content` for `childOf`.
 A schedule with a link has `card_link` (#966). TalkBack reads the card as one "Open link" element, so its children
 are not in a dump: `imageview_bg_link_thumbnail`, `textview_title_link`, `textview_link` and `imageview_browser` are
@@ -90,17 +90,9 @@ Notes:
 ## Ids the baseline flows use
 `home:categoryAll`, `scheduleList:toolbarMenu`, `scheduleList:toolbarSelectionComplete`,
 `scheduleList:toolbarEditComplete`, `all:menuSelect`, `all:menuCompletedVisibility`,
-<<<<<<< HEAD
-`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
+`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`, `edittext_detail`,
 `button_complete`, `button_selection`, `button_dragHandle` (Compose list device checks, #955),
 `container_stickyHeader`.
-||||||| 72caec70
-`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`,
-`button_complete`, `button_selection`.
-=======
-`recyclerview_schedule`, `layout_form`, `layout_content`, `edittext_title`, `edittext_detail`,
-`button_complete`, `button_selection`.
->>>>>>> origin/feature/issue951-tag-focus
 
 ## Launch arguments
 | Argument | Values | Default | Read by |
@@ -122,10 +114,8 @@ are part of this contract: the H and M flows find rows and check text by them.
 
 ## View and Compose differences the flows must handle
 - The complete button reports its state as `selected` in the View list and as `checked` in the
-  Compose list (`toggleable` with `Role.Checkbox`). `feature/issue963` adds
-  `flows/common/wait_row_button_state.yaml` for this and B1 uses it. H6's
-  `button_complete ... selected: true` check (`flows/h/h6_prefix_refresh/assert.yaml`) has to move
-  to that subflow when the two branches meet.
+  Compose list (`toggleable` with `Role.Checkbox`). `flows/common/wait_row_button_state.yaml` reads
+  either, and A2, B1 and H6 use it.
 
 ## State the flows rely on
 - `launchApp: clearState: true` resets the app, so completed plans start hidden and the list is empty.
