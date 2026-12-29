@@ -1,9 +1,7 @@
 package com.nlab.reminder.core.component.tag.edit
 
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.unconfinedTestDispatcher
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
@@ -12,118 +10,111 @@ import org.junit.Test
  * @author Doohyun
  */
 class GetTagEditTaskTransitionFlowUseCaseTest {
-    private val getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase()
-
     @Test
-    fun `Given not changed task, When invoke, Then emit never`() = runTest {
+    fun `Given not changed task, When invoke, Then emit success only`() = runTest {
         // given
-        val state = genTagEditState()
-        val task = TagEditTask(state)
-        val expectedTransitions = emptyList<TagEditStateTransition>()
+        val step = genTagEditStep()
+        val task = TagEditTask(step)
+        val expectedEvents = listOf(TagEditTaskEvent.Finished(Result.success(Unit)))
 
         // when
-        val actualTransitions = mutableListOf<Result<TagEditStateTransition>>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualTransitions)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
-        assertThat(actualTransitions, equalTo(expectedTransitions))
+        assertThat(actualEvents, equalTo(expectedEvents))
     }
 
     @Test
-    fun `Given task with next, When invoke, Then emit one with next`() = runTest {
+    fun `Given task with next, When invoke, Then emit next and success`() = runTest {
         // given
-        val current = genAwaitTaskSelectionState()
-        val next = TagEditState.Processing(current)
+        val current = genAwaitTaskSelectionStep()
+        val next = TagEditStep.Processing(current)
         val task = TagEditTask(
             current = current,
             next = next,
             processAndGet = { Result.success(next) }
         )
-        val expectedTransitions = listOf(
-            Result.success(
-                TagEditStateTransition(
-                    previous = current,
-                    updated = next
-                )
-            )
+        val expectedEvents = listOf(
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = current, updated = next)),
+            TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
         // when
-        val actualTransitions = mutableListOf<Result<TagEditStateTransition>>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualTransitions)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
-        assertThat(actualTransitions, equalTo(expectedTransitions))
+        assertThat(actualEvents, equalTo(expectedEvents))
     }
 
     @Test
-    fun `Given task with next and updated, When invoke, Then emit twice with next and updated`() = runTest {
+    fun `Given task with next and updated, When invoke, Then emit next, updated and success`() = runTest {
         // given
-        val current = genAwaitTaskSelectionState()
-        val next = TagEditState.Processing(current)
-        val updated = TagEditState.None
+        val current = genAwaitTaskSelectionStep()
+        val next = TagEditStep.Processing(current)
+        val updated = genDeleteStep()
         val task = TagEditTask(
             current = current,
             next = next,
             processAndGet = { Result.success(updated) }
         )
-        val expectedTransitions = listOf(
-            Result.success(
-                TagEditStateTransition(
-                    previous = current,
-                    updated = next
-                )
-            ),
-            Result.success(
-                TagEditStateTransition(
-                    previous = next,
-                    updated = updated
-                )
-            )
+        val expectedEvents = listOf(
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = current, updated = next)),
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = next, updated = updated)),
+            TagEditTaskEvent.Finished(Result.success(Unit))
         )
 
         // when
-        val actualTransitions = mutableListOf<Result<TagEditStateTransition>>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualTransitions)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
-        assertThat(actualTransitions, equalTo(expectedTransitions))
+        assertThat(actualEvents, equalTo(expectedEvents))
     }
 
     @Test
-    fun `Given task with next and failure, When invoke, Then emit next, failure`() = runTest {
+    fun `Given not changed task with failure, When invoke, Then emit failure only`() = runTest {
         // given
-        val current = genAwaitTaskSelectionState()
-        val next = TagEditState.Processing(current)
+        val step = genTagEditStep()
+        val throwable = RuntimeException()
+        val task = TagEditTask(
+            current = step,
+            next = step,
+            processAndGet = { Result.failure(throwable) }
+        )
+        val expectedEvents = listOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
+
+        // when
+        val actualEvents = collectEvents(task)
+
+        // then
+        assertThat(actualEvents, equalTo(expectedEvents))
+    }
+
+    @Test
+    fun `Given changed task with failure, When invoke, Then emit rollback before failure`() = runTest {
+        // given
+        val current = genDeleteStep()
+        val next = TagEditStep.Processing(current)
         val throwable = RuntimeException()
         val task = TagEditTask(
             current = current,
             next = next,
             processAndGet = { Result.failure(throwable) }
         )
-        val expectedTransitions = listOf(
-            Result.success(
-                TagEditStateTransition(
-                    previous = current,
-                    updated = next
-                )
-            ),
-            Result.failure(throwable)
+        val expectedEvents = listOf(
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = current, updated = next)),
+            TagEditTaskEvent.ApplyTransition(TagEditStepTransition(previous = next, updated = current)),
+            TagEditTaskEvent.Finished(Result.failure(throwable))
         )
 
         // when
-        val actualTransitions = mutableListOf<Result<TagEditStateTransition>>()
-        backgroundScope.launch(unconfinedTestDispatcher()) {
-            getTagEditTaskTransitionFlow(task).toList(actualTransitions)
-        }
+        val actualEvents = collectEvents(task)
 
         // then
-        assertThat(actualTransitions, equalTo(expectedTransitions))
+        assertThat(actualEvents, equalTo(expectedEvents))
+    }
+
+    private suspend fun collectEvents(task: TagEditTask): List<TagEditTaskEvent> {
+        val getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase()
+        return getTagEditTaskTransitionFlow(task).toList()
     }
 }

@@ -29,44 +29,44 @@ import com.nlab.testkit.faker.requireSampleExcludeTypeOf
 /**
  * @author Doohyun
  */
-private val sampleTagEditStates: List<TagEditState>
+private val sampleTagEditSteps: List<TagEditStep>
     get() = listOf(
-        TagEditState.None,
-        genAwaitTaskSelectionState(),
-        genRenameState(),
-        genMergeState(),
-        genDeleteState(),
-        TagEditState.Processing(
+        TagEditStep.None,
+        genAwaitTaskSelectionStep(),
+        genRenameStep(),
+        genMergeStep(),
+        genDeleteStep(),
+        TagEditStep.Processing(
             when (genInt(min = 0, max = 2)) {
-                0 -> genRenameState()
-                1 -> genMergeState()
-                else -> genDeleteState()
+                0 -> genRenameStep()
+                1 -> genMergeStep()
+                else -> genDeleteStep()
             }
         )
     )
 
-fun genTagEditState(): TagEditState =
-    sampleTagEditStates.requireSample()
+fun genTagEditStep(): TagEditStep =
+    sampleTagEditSteps.requireSample()
 
-internal inline fun <reified T : TagEditState> genTagEditStateExcludeTypeOf(): TagEditState =
-    sampleTagEditStates.requireSampleExcludeTypeOf(listOf(T::class))
+internal inline fun <reified T : TagEditStep> genTagEditStepExcludeTypeOf(): TagEditStep =
+    sampleTagEditSteps.requireSampleExcludeTypeOf(listOf(T::class))
 
-fun genAwaitTaskSelectionState() = TagEditState.AwaitTaskSelection(tag = genTag())
+fun genAwaitTaskSelectionStep() = TagEditStep.AwaitTaskSelection(tag = genTag())
 
-fun genRenameState(
+fun genRenameStep(
     tag: Tag = genTag(),
     usageCount: NonNegativeInt = genNonNegativeInt(),
     renameText: String = genBothify(),
     shouldUserInputReady: Boolean = genBoolean(),
-) = TagEditState.Rename(tag, usageCount, renameText, shouldUserInputReady)
+) = TagEditStep.Rename(tag, usageCount, renameText, shouldUserInputReady)
 
-fun genMergeState(
+fun genMergeStep(
     from: Tag = genTag(),
     fromUsageCount: NonNegativeInt = genNonNegativeInt(),
     to: Tag = genTag(),
-) = TagEditState.Merge(from, fromUsageCount, to)
+) = TagEditStep.Merge(from, fromUsageCount, to)
 
-fun genDeleteState(
+fun genDeleteStep(
     tag: Tag = genTag(),
     usageCount: NonNegativeInt = genNonNegativeInt(),
-) = TagEditState.Delete(tag, usageCount)
+) = TagEditStep.Delete(tag, usageCount)

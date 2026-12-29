@@ -12,31 +12,31 @@ import org.junit.Test
 class TagEditTaskKtTest {
     @Test
     fun `Given any state, When create task, Then return not changed task`() = runTest {
-        val state = genTagEditState()
-        val actualTask = TagEditTask(state)
-        assertThat(actualTask.current, sameInstance(state))
-        assertThat(actualTask.next, equalTo(state))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(state)))
+        val step = genTagEditStep()
+        val actualTask = TagEditTask(step)
+        assertThat(actualTask.current, sameInstance(step))
+        assertThat(actualTask.next, equalTo(step))
+        assertThat(actualTask.processAndGet(), equalTo(Result.success(step)))
     }
 
     @Test
     fun `Given await task selection, When create task with rename, Then return not changed task`() = runTest {
-        val expectedState = genAwaitTaskSelectionState()
-        val actualTask = TagEditTask<TagEditState.Rename>(expectedState) { error("That should not be called") }
+        val expectedStep = genAwaitTaskSelectionStep()
+        val actualTask = TagEditTask<TagEditStep.Rename>(expectedStep) { error("That should not be called") }
 
-        assertThat(actualTask.current, sameInstance(expectedState))
-        assertThat(actualTask.next, equalTo(expectedState))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedState)))
+        assertThat(actualTask.current, sameInstance(expectedStep))
+        assertThat(actualTask.next, equalTo(expectedStep))
+        assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedStep)))
     }
 
     @Test
-    fun `Given rename task selection, When create task with rename, Then return matching state`() = runTest {
-        val inputState = genRenameState()
-        val expectedAfterProcessState = TagEditState.None
-        val actualTask = TagEditTask<TagEditState.Rename>(inputState) {
-            Result.success(expectedAfterProcessState)
+    fun `Given rename task selection, When create task with rename, Then return matching step`() = runTest {
+        val inputStep = genRenameStep()
+        val expectedAfterProcessStep = TagEditStep.None
+        val actualTask = TagEditTask<TagEditStep.Rename>(inputStep) {
+            Result.success(expectedAfterProcessStep)
         }
-        assertThat(actualTask.next, equalTo(TagEditState.Processing(inputState)))
-        assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedAfterProcessState)))
+        assertThat(actualTask.next, equalTo(TagEditStep.Processing(inputStep)))
+        assertThat(actualTask.processAndGet(), equalTo(Result.success(expectedAfterProcessStep)))
     }
 }
