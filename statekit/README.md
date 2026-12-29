@@ -76,7 +76,8 @@ reduce with the DSL.
   that must survive the screen closing (for example a save started as the user leaves) must not go through the
   store. The Compose list on `feature/issue963` saves through `launchScheduleEdit` (#961) and `launchScheduleAdd`
   (#963) in `feature/all/impl/.../AllScheduleEdit.kt` and `AllScheduleAdd.kt`: they start undispatched on the main
-  thread and hand the write to the app scope.
+  thread and hand the write to the app scope. Such a write is outside the store, so it must report its own failures
+  (see section 3).
 
 ## 3. Failures become user messages
 
@@ -93,6 +94,13 @@ reduce with the DSL.
   reported either. See `throwMessageIfFailure` in `AllReduce` on `feature/issue1039` (#1050).
 - If a failed write left the UI showing something that was not saved, restore the state first (see section 4), then
   throw the message.
+- A write moved out of the store (section 2) is not covered by the store's exception handler, so a thrown
+  `UserMessageException` is not shown. The app scope has no exception handler, so a failure thrown there crashes the
+  app. Catch the failure where the write runs, log it, and send the message yourself:
+  `userMessageBroadcast.send(userMessageFactory.createMessage(...))`
+  ([`UserMessageBroadcast`](../core/component/usermessage-eventbus/src/main/kotlin/com/nlab/reminder/core/component/usermessage/eventbus/UserMessageBroadcast.kt)).
+  `launchScheduleAdd` and `launchScheduleEdit` on `feature/issue963` do not do this yet (they still have a `TODO`);
+  #1050's decision comment asks for it when the branches are merged.
 
 ## 4. `current` in an effect can be stale
 
