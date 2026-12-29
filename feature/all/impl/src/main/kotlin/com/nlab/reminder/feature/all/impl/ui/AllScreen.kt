@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.nlab.reminder.core.androidx.compose.ui.DelayedContent
+import com.nlab.reminder.core.androidx.compose.ui.rememberDelayedContentState
 import com.nlab.reminder.core.androidx.compose.ui.tooling.preview.DevicePreviews
 import com.nlab.reminder.core.component.schedulelist.content.UserScheduleListResource
 import com.nlab.reminder.core.component.schedulelist.content.ui.FormBottomLine
@@ -117,7 +118,10 @@ private fun AllScreen(
             onMoreClicked = onMoreClicked,
             onCompleteClicked = onCompleteClicked
         )
-        DelayedContent(delayTimeMillis = contentDelayTimeMillis) {
+        DelayedContent(
+            delayTimeMillis = contentDelayTimeMillis,
+            visibleState = rememberDelayedContentState(saveable = true)
+        ) {
             AllScheduleListContent(
                 toolbarRenderState = toolbarRenderState,
                 scheduleListResources = scheduleListResources,

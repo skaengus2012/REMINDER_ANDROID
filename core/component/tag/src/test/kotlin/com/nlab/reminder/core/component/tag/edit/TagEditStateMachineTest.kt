@@ -24,19 +24,19 @@ import org.junit.Test
 class TagEditStateMachineTest {
     @Test
     fun `Given none and tag, When start editing, Then return AwaitTaskSelection`() {
-        val current = TagEditState.None
+        val current = TagEditStep.None
         val tag = genTag()
         val tagEditStateMachine = genTagEditStateMachine()
-        val actualState = tagEditStateMachine.startEditing(current, tag)
-        assertThat(actualState, equalTo(TagEditState.AwaitTaskSelection(tag)))
+        val actualStep = tagEditStateMachine.startEditing(current, tag)
+        assertThat(actualStep, equalTo(TagEditStep.AwaitTaskSelection(tag)))
     }
 
     @Test
-    fun `Given not none, When start editing, Then return same state`() {
-        val current = genTagEditStateExcludeTypeOf<TagEditState.None>()
+    fun `Given not none, When start editing, Then return same step`() {
+        val current = genTagEditStepExcludeTypeOf<TagEditStep.None>()
         val tagEditStateMachine = genTagEditStateMachine()
-        val actualState = tagEditStateMachine.startEditing(current, genTag())
-        assertThat(actualState, equalTo(current))
+        val actualStep = tagEditStateMachine.startEditing(current, genTag())
+        assertThat(actualStep, equalTo(current))
     }
 
     /**
@@ -46,18 +46,18 @@ class TagEditStateMachineTest {
     @Test
     fun `Given task selection, When start rename, Then Processing, Rename or failure`() = runTest {
         suspend fun verify(usageCountResult: Result<NonNegativeInt>) {
-            val current = genAwaitTaskSelectionState()
+            val current = genAwaitTaskSelectionStep()
             genTagEditStateMachine(
                 tagRepository = mockk {
                     coEvery { getUsageCount(current.tag.id) } returns usageCountResult
                 }
             ).startRename(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditStep.Processing(current)))
                 assertThat(
                     processAndGet(),
                     equalTo(
                         usageCountResult.map {
-                            TagEditState.Rename(
+                            TagEditStep.Rename(
                                 tag = current.tag,
                                 usageCount = it,
                                 renameText = current.tag.name.value,
@@ -74,42 +74,42 @@ class TagEditStateMachineTest {
     }
 
     @Test
-    fun `Given rename, When ready rename input, Then return state that changed shouldUserInputReady to false`() = runTest {
-        val current = genRenameState(shouldUserInputReady = true)
+    fun `Given rename, When ready rename input, Then return step that changed shouldUserInputReady to false`() = runTest {
+        val current = genRenameStep(shouldUserInputReady = true)
         val tagEditStateMachine = genTagEditStateMachine()
-        val actualState = tagEditStateMachine.readyRenameInput(current)
-        assertThat(actualState, equalTo(current.copy(shouldUserInputReady = false)))
+        val actualStep = tagEditStateMachine.readyRenameInput(current)
+        assertThat(actualStep, equalTo(current.copy(shouldUserInputReady = false)))
     }
 
     @Test
-    fun `Given not rename, When ready rename input, Then return same state`() = runTest {
-        val current = genTagEditStateExcludeTypeOf<TagEditState.Rename>()
+    fun `Given not rename, When ready rename input, Then return same step`() = runTest {
+        val current = genTagEditStepExcludeTypeOf<TagEditStep.Rename>()
         val tagEditStateMachine = genTagEditStateMachine()
-        val actualState = tagEditStateMachine.readyRenameInput(current)
-        assertThat(actualState, equalTo(current))
+        val actualStep = tagEditStateMachine.readyRenameInput(current)
+        assertThat(actualStep, equalTo(current))
     }
 
     @Test
-    fun `Given rename, When change rename input, Then return state that changed renameText`() {
-        val current = genRenameState(renameText = "")
+    fun `Given rename, When change rename input, Then return step that changed renameText`() {
+        val current = genRenameStep(renameText = "")
         val input = genBothify()
         val tagEditStateMachine = genTagEditStateMachine()
-        val actualState = tagEditStateMachine.changeRenameText(current, input)
-        assertThat(actualState, equalTo(current.copy(renameText = input)))
+        val actualStep = tagEditStateMachine.changeRenameText(current, input)
+        assertThat(actualStep, equalTo(current.copy(renameText = input)))
     }
 
     @Test
-    fun `Given not rename, When change rename input, Then return same state`() {
-        val current = genTagEditStateExcludeTypeOf<TagEditState.Rename>()
+    fun `Given not rename, When change rename input, Then return same step`() {
+        val current = genTagEditStepExcludeTypeOf<TagEditStep.Rename>()
         val input = genBothify()
         val tagEditStateMachine = genTagEditStateMachine()
-        val actualState = tagEditStateMachine.changeRenameText(current, input)
-        assertThat(actualState, equalTo(current))
+        val actualStep = tagEditStateMachine.changeRenameText(current, input)
+        assertThat(actualStep, equalTo(current))
     }
 
     @Test
     fun `Given not rename, When try update name, Then return not changed task`() = runTest {
-        val current = genTagEditStateExcludeTypeOf<TagEditState.Rename>()
+        val current = genTagEditStepExcludeTypeOf<TagEditStep.Rename>()
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, genTags())
         assertThat(actualTask.next, equalTo(current))
@@ -118,23 +118,23 @@ class TagEditStateMachineTest {
 
     @Test
     fun `Given rename with blank text, When try update name, Then return task that changed to None`() = runTest {
-        val current = genRenameState(renameText = genBlank())
+        val current = genRenameStep(renameText = genBlank())
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, genTags())
-        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        assertTransitionTask(actualTask, current = current, next = TagEditStep.None)
     }
 
     @Test
     fun `Given rename with not changed name, When try update name, Then return task that changed to None`() = runTest {
         val tag = genTag()
-        val current = genRenameState(
+        val current = genRenameStep(
             tag = tag,
             renameText = tag.name.value
         )
         val compareTags = setOf(tag)
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        assertTransitionTask(actualTask, current = current, next = TagEditStep.None)
     }
 
     @Test
@@ -144,12 +144,12 @@ class TagEditStateMachineTest {
             id = TagId(targetTag.id.rawId + 1),
             name = "duplicated ${targetTag.name}".toNonBlankString()
         )
-        val current = genRenameState(
+        val current = genRenameStep(
             tag = targetTag,
             renameText = duplicateTag.name.value
         )
         val compareTags = setOf(targetTag, duplicateTag)
-        val expectedState = TagEditState.Merge(
+        val expectedStep = TagEditStep.Merge(
             from = targetTag,
             fromUsageCount = current.usageCount,
             to = duplicateTag
@@ -157,15 +157,15 @@ class TagEditStateMachineTest {
 
         val tagEditStateMachine = genTagEditStateMachine()
         val actualTask = tagEditStateMachine.tryUpdateName(current, compareTags)
-        assertTransitionTask(actualTask, current = current, next = expectedState)
+        assertTransitionTask(actualTask, current = current, next = expectedStep)
     }
 
     @Test
     fun `Given rename with padded own name, When try update name, Then return task that changed to None`() = runTest {
         val tag = genTag()
-        val current = genRenameState(tag = tag, renameText = "  ${tag.name.value}  ")
+        val current = genRenameStep(tag = tag, renameText = "  ${tag.name.value}  ")
         val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(tag))
-        assertTransitionTask(actualTask, current = current, next = TagEditState.None)
+        assertTransitionTask(actualTask, current = current, next = TagEditStep.None)
     }
 
     @Test
@@ -175,12 +175,12 @@ class TagEditStateMachineTest {
             id = TagId(targetTag.id.rawId + 1),
             name = "duplicated ${targetTag.name.value}".toNonBlankString()
         )
-        val current = genRenameState(tag = targetTag, renameText = "  ${duplicateTag.name.value}  ")
+        val current = genRenameStep(tag = targetTag, renameText = "  ${duplicateTag.name.value}  ")
         val actualTask = genTagEditStateMachine().tryUpdateName(current, setOf(targetTag, duplicateTag))
         assertTransitionTask(
             actualTask,
             current = current,
-            next = TagEditState.Merge(
+            next = TagEditStep.Merge(
                 from = targetTag,
                 fromUsageCount = current.usageCount,
                 to = duplicateTag
@@ -195,7 +195,7 @@ class TagEditStateMachineTest {
     @Test
     fun `Given valid rename, When try update name, Then Processing, None or failure`() = runTest {
         suspend fun verify(saveResult: Result<Tag>) {
-            val current = genRenameState()
+            val current = genRenameStep()
             val query = SaveTagQuery.Modify(
                 id = current.tag.id,
                 name = current.renameText.toNonBlankString(),
@@ -204,8 +204,8 @@ class TagEditStateMachineTest {
             genTagEditStateMachine(
                 tagRepository = mockk { coEvery { save(query) } returns saveResult }
             ).tryUpdateName(current, compareTags = emptySet()).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
-                assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None }))
+                assertThat(next, equalTo(TagEditStep.Processing(current)))
+                assertThat(processAndGet(), equalTo(saveResult.map { TagEditStep.None }))
             }
         }
 
@@ -218,9 +218,9 @@ class TagEditStateMachineTest {
      * Failure: processAndGet is the failure from save.
      */
     @Test
-    fun `Given merge state, When try merge tag, Then Processing, None or failure`() = runTest {
+    fun `Given merge, When try merge tag, Then Processing, None or failure`() = runTest {
         suspend fun verify(saveResult: Result<Tag>) {
-            val current = genMergeState(from = genTag(), to = genTag())
+            val current = genMergeStep(from = genTag(), to = genTag())
             val query = SaveTagQuery.Modify(
                 id = current.from.id,
                 name = current.to.name,
@@ -229,8 +229,8 @@ class TagEditStateMachineTest {
             genTagEditStateMachine(
                 tagRepository = mockk { coEvery { save(query) } returns saveResult }
             ).merge(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
-                assertThat(processAndGet(), equalTo(saveResult.map { TagEditState.None }))
+                assertThat(next, equalTo(TagEditStep.Processing(current)))
+                assertThat(processAndGet(), equalTo(saveResult.map { TagEditStep.None }))
             }
         }
 
@@ -239,23 +239,23 @@ class TagEditStateMachineTest {
     }
 
     @Test
-    fun `Given merge state, When cancel merge, Then return rename`() {
-        val current = genMergeState()
-        val expectedState = TagEditState.Rename(
+    fun `Given merge, When cancel merge, Then return rename`() {
+        val current = genMergeStep()
+        val expectedStep = TagEditStep.Rename(
             tag = current.from,
             usageCount = current.fromUsageCount,
             renameText = current.to.name.value,
             shouldUserInputReady = true
         )
-        val actualState = genTagEditStateMachine().cancelMerge(current)
-        assertThat(actualState, equalTo(expectedState))
+        val actualStep = genTagEditStateMachine().cancelMerge(current)
+        assertThat(actualStep, equalTo(expectedStep))
     }
 
     @Test
-    fun `Given not merge state, When cancel merge, Then return same state`() {
-        val current = genTagEditStateExcludeTypeOf<TagEditState.Merge>()
-        val actualState =  genTagEditStateMachine().cancelMerge(current)
-        assertThat(actualState, equalTo(current))
+    fun `Given not merge, When cancel merge, Then return same step`() {
+        val current = genTagEditStepExcludeTypeOf<TagEditStep.Merge>()
+        val actualStep =  genTagEditStateMachine().cancelMerge(current)
+        assertThat(actualStep, equalTo(current))
     }
 
     /**
@@ -265,18 +265,18 @@ class TagEditStateMachineTest {
     @Test
     fun `Given task selection, When start delete, Then Processing, Delete or failure`() = runTest {
         suspend fun verify(usageCountResult: Result<NonNegativeInt>) {
-            val current = genAwaitTaskSelectionState()
+            val current = genAwaitTaskSelectionStep()
             genTagEditStateMachine(
                 tagRepository = mockk {
                     coEvery { getUsageCount(current.tag.id) } returns usageCountResult
                 }
             ).startDelete(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
+                assertThat(next, equalTo(TagEditStep.Processing(current)))
                 assertThat(
                     processAndGet(),
                     equalTo(
                         usageCountResult.map {
-                            TagEditState.Delete(tag = current.tag, usageCount = it)
+                            TagEditStep.Delete(tag = current.tag, usageCount = it)
                         }
                     )
                 )
@@ -292,14 +292,14 @@ class TagEditStateMachineTest {
      * Failure: processAndGet is the failure from delete.
      */
     @Test
-    fun `Given delete state, When try delete, Then Processing, None or failure`() = runTest {
+    fun `Given delete, When try delete, Then Processing, None or failure`() = runTest {
         suspend fun verify(deleteResult: Result<Unit>) {
-            val current = genDeleteState()
+            val current = genDeleteStep()
             genTagEditStateMachine(
                 tagRepository = mockk { coEvery { delete(current.tag.id) } returns deleteResult }
             ).delete(current).run {
-                assertThat(next, equalTo(TagEditState.Processing(current)))
-                assertThat(processAndGet(), equalTo(deleteResult.map { TagEditState.None }))
+                assertThat(next, equalTo(TagEditStep.Processing(current)))
+                assertThat(processAndGet(), equalTo(deleteResult.map { TagEditStep.None }))
             }
         }
 
@@ -310,8 +310,8 @@ class TagEditStateMachineTest {
 
 private suspend fun assertTransitionTask(
     actualTask: TagEditTask,
-    current: TagEditState,
-    next: TagEditState
+    current: TagEditStep,
+    next: TagEditStep
 ) {
     assertThat(actualTask.current, equalTo(current))
     assertThat(actualTask.next, equalTo(next))

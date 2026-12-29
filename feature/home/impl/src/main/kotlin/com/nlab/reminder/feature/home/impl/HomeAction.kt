@@ -16,7 +16,7 @@
 
 package com.nlab.reminder.feature.home.impl
 
-import com.nlab.reminder.core.component.tag.edit.TagEditState
+import com.nlab.reminder.core.component.tag.edit.TagEditStep
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.kotlin.NonNegativeLong
 
@@ -31,9 +31,9 @@ internal sealed class HomeAction {
         val sortedTags: List<Tag>,
     ) : HomeAction()
 
-    data class CompareAndSetTagEditState(
-        val expectedState: TagEditState,
-        val newState: TagEditState
+    data class CompareAndSetTagEditStep(
+        val expectedStep: TagEditStep,
+        val newStep: TagEditStep
     ) : HomeAction()
 
     data object TodayCategoryClicked : HomeAction()

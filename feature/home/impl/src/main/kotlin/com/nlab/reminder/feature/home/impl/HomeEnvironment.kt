@@ -17,9 +17,8 @@
 package com.nlab.reminder.feature.home.impl
 
 import androidx.lifecycle.ViewModel
-import com.nlab.reminder.core.component.tag.edit.GetTagEditTaskTransitionFlowUseCase
+import com.nlab.reminder.core.component.tag.edit.ProcessTagEditTaskUseCase
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
-import com.nlab.reminder.core.component.usermessage.UserMessageFactory
 import com.nlab.reminder.core.data.repository.ScheduleRepository
 import com.nlab.reminder.core.data.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +32,5 @@ internal class HomeEnvironment @Inject constructor(
     val scheduleRepository: ScheduleRepository,
     val tagRepository: TagRepository,
     val tagEditStateMachine: TagEditStateMachine,
-    val getTagEditTaskTransitionFlow: GetTagEditTaskTransitionFlowUseCase,
-    val userMessageFactory: UserMessageFactory
+    val processTagEditTask: ProcessTagEditTaskUseCase
 ) : ViewModel()

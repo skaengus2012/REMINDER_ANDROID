@@ -29,16 +29,16 @@ import javax.inject.Inject
  */
 @Reusable
 class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepository) {
-    fun startEditing(current: TagEditState, tag: Tag): TagEditState = transformIfTypeOf<TagEditState.None>(
+    fun startEditing(current: TagEditStep, tag: Tag): TagEditStep = transformIfTypeOf<TagEditStep.None>(
         current,
-        transform = { TagEditState.AwaitTaskSelection(tag) }
+        transform = { TagEditStep.AwaitTaskSelection(tag) }
     )
 
-    fun startRename(current: TagEditState): TagEditTask = TagEditTask<TagEditState.AwaitTaskSelection>(
+    fun startRename(current: TagEditStep): TagEditTask = TagEditTask<TagEditStep.AwaitTaskSelection>(
         current,
         processAndGet = { awaitTaskSelection ->
             tagRepository.getUsageCount(tagId = awaitTaskSelection.tag.id).map { usageCount ->
-                TagEditState.Rename(
+                TagEditStep.Rename(
                     tag = awaitTaskSelection.tag,
                     usageCount = usageCount,
                     renameText = awaitTaskSelection.tag.name.value,
@@ -48,27 +48,27 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
         }
     )
 
-    fun readyRenameInput(current: TagEditState): TagEditState = transformIfTypeOf<TagEditState.Rename>(
+    fun readyRenameInput(current: TagEditStep): TagEditStep = transformIfTypeOf<TagEditStep.Rename>(
         current,
         transform = { it.copy(shouldUserInputReady = false) }
     )
 
-    fun changeRenameText(current: TagEditState, input: String): TagEditState = transformIfTypeOf<TagEditState.Rename>(
+    fun changeRenameText(current: TagEditStep, input: String): TagEditStep = transformIfTypeOf<TagEditStep.Rename>(
         current,
         transform = { it.copy(renameText = input) }
     )
 
-    fun tryUpdateName(current: TagEditState, compareTags: Collection<Tag>): TagEditTask {
-        if (current !is TagEditState.Rename) return TagEditTask(current)
+    fun tryUpdateName(current: TagEditStep, compareTags: Collection<Tag>): TagEditTask {
+        if (current !is TagEditStep.Rename) return TagEditTask(current)
 
         val newName = current.renameText.tryToNonBlankStringOrNull()?.trim()
-            ?: return TagEditTask(current = current, next = TagEditState.None)
+            ?: return TagEditTask(current = current, next = TagEditStep.None)
         val sameNameTags = compareTags.filter { it.name == newName }
         if (sameNameTags.isNotEmpty()) {
             return TagEditTask(
                 current = current,
-                next = if (sameNameTags.any { it.id == current.tag.id }) TagEditState.None
-                else TagEditState.Merge(
+                next = if (sameNameTags.any { it.id == current.tag.id }) TagEditStep.None
+                else TagEditStep.Merge(
                     from = current.tag,
                     fromUsageCount = current.usageCount,
                     to = sameNameTags.first()
@@ -78,28 +78,28 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
 
         return TagEditTask(
             current = current,
-            next = TagEditState.Processing(current),
+            next = TagEditStep.Processing(current),
             processAndGet = {
                 tagRepository
                     .save(SaveTagQuery.Modify(id = current.tag.id, name = newName, shouldMergeIfExists = false))
-                    .map { TagEditState.None }
+                    .map { TagEditStep.None }
             }
         )
     }
 
-    fun merge(current: TagEditState): TagEditTask = TagEditTask<TagEditState.Merge>(
+    fun merge(current: TagEditStep): TagEditTask = TagEditTask<TagEditStep.Merge>(
         current,
         processAndGet = { merge ->
             tagRepository
                 .save(SaveTagQuery.Modify(id = merge.from.id, name = merge.to.name, shouldMergeIfExists = true))
-                .map { TagEditState.None }
+                .map { TagEditStep.None }
         }
     )
 
-    fun cancelMerge(current: TagEditState): TagEditState = transformIfTypeOf<TagEditState.Merge>(
+    fun cancelMerge(current: TagEditStep): TagEditStep = transformIfTypeOf<TagEditStep.Merge>(
         current,
         transform = { merge ->
-            TagEditState.Rename(
+            TagEditStep.Rename(
                 tag = merge.from,
                 usageCount = merge.fromUsageCount,
                 renameText = merge.to.name.value,
@@ -108,11 +108,11 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
         }
     )
 
-    fun startDelete(current: TagEditState): TagEditTask = TagEditTask<TagEditState.AwaitTaskSelection>(
+    fun startDelete(current: TagEditStep): TagEditTask = TagEditTask<TagEditStep.AwaitTaskSelection>(
         current,
         processAndGet = { awaitTaskSelection ->
             tagRepository.getUsageCount(tagId = awaitTaskSelection.tag.id).map { usageCount ->
-                TagEditState.Delete(
+                TagEditStep.Delete(
                     tag = awaitTaskSelection.tag,
                     usageCount = usageCount
                 )
@@ -120,15 +120,15 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
         }
     )
 
-    fun delete(current: TagEditState): TagEditTask = TagEditTask<TagEditState.Delete>(
+    fun delete(current: TagEditStep): TagEditTask = TagEditTask<TagEditStep.Delete>(
         current,
         processAndGet = { delete ->
-            tagRepository.delete(delete.tag.id).map { TagEditState.None }
+            tagRepository.delete(delete.tag.id).map { TagEditStep.None }
         }
     )
 }
 
-private inline fun <reified T : TagEditState> transformIfTypeOf(
-    current: TagEditState,
-    transform: (T) -> TagEditState
-): TagEditState = if (current is T) transform(current) else current
+private inline fun <reified T : TagEditStep> transformIfTypeOf(
+    current: TagEditStep,
+    transform: (T) -> TagEditStep
+): TagEditStep = if (current is T) transform(current) else current
