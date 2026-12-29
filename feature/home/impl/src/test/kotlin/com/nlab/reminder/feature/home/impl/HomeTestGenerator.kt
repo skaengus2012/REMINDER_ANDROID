@@ -16,11 +16,10 @@
 
 package com.nlab.reminder.feature.home.impl
 
-import com.nlab.reminder.core.component.tag.edit.GetTagEditTaskTransitionFlowUseCase
+import com.nlab.reminder.core.component.tag.edit.ProcessTagEditTaskUseCase
 import com.nlab.reminder.core.component.tag.edit.TagEditState
 import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
 import com.nlab.reminder.core.component.tag.edit.genTagEditState
-import com.nlab.reminder.core.component.usermessage.UserMessageFactory
 import com.nlab.reminder.core.data.model.Tag
 import com.nlab.reminder.core.data.model.genTags
 import com.nlab.reminder.core.data.repository.ScheduleRepository
@@ -36,14 +35,12 @@ internal fun genHomeEnvironment(
     scheduleRepository: ScheduleRepository = mockk(),
     tagRepository: TagRepository = mockk(),
     tagEditStateMachine: TagEditStateMachine = mockk(),
-    getTagEditTaskTransitionFlow: GetTagEditTaskTransitionFlowUseCase = mockk(),
-    userMessageFactory: UserMessageFactory = mockk()
+    processTagEditTask: ProcessTagEditTaskUseCase = mockk()
 ) = HomeEnvironment(
     scheduleRepository = scheduleRepository,
     tagRepository = tagRepository,
     tagEditStateMachine = tagEditStateMachine,
-    getTagEditTaskTransitionFlow = getTagEditTaskTransitionFlow,
-    userMessageFactory = userMessageFactory
+    processTagEditTask = processTagEditTask
 )
 
 internal fun genHomeActionStateSynced(

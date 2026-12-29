@@ -19,6 +19,7 @@ package com.nlab.reminder.core.designsystem.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
@@ -56,8 +57,11 @@ fun PlaneatTheme(
     val planeatColorScheme =
         if (isDarkTheme) DarkPlaneatColorScheme
         else LightPlaneatColorScheme
+    val materialColorScheme =
+        if (isDarkTheme) DarkMaterialColorScheme
+        else LightMaterialColorScheme
     CompositionLocalProvider(LocalPlaneatColorScheme provides planeatColorScheme) {
-        MaterialTheme {
+        MaterialTheme(colorScheme = materialColorScheme) {
             val customTextSelectionColors = TextSelectionColors(
                 handleColor = PlaneatTheme.colors.contentTextSelection,
                 backgroundColor = PlaneatTheme.colors.bgTextSelection
@@ -67,6 +71,7 @@ fun PlaneatTheme(
                 rippleAlpha = RippleDefaults.RippleAlpha
             )
             CompositionLocalProvider(
+                LocalContentColor provides planeatColorScheme.content1,
                 LocalTextSelectionColors provides customTextSelectionColors,
                 LocalRippleConfiguration provides customRippleConfiguration
             ) {

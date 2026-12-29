@@ -47,7 +47,8 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
     operator fun invoke(task: TagEditTask): Flow<TagEditTaskEvent> = flow {
         val current = task.current
         val next = task.next
-        if (current != next) {
+        val isStepChanged = current != next
+        if (isStepChanged) {
             emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(current, next)))
         }
         val result = task.processAndGet()
@@ -57,7 +58,7 @@ class GetTagEditTaskTransitionFlowUseCase @Inject constructor() {
                 }
             }
             .onFailure {
-                if (current != next) {
+                if (isStepChanged) {
                     emit(TagEditTaskEvent.ApplyTransition(TagEditStepTransition(next, current)))
                 }
             }

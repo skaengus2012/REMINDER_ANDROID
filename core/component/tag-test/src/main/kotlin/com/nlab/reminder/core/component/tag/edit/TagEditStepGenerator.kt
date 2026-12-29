@@ -82,4 +82,6 @@ fun genTagEditStepExcludeTypeOf(
     }
 )
 
-fun genTagEditState(step: TagEditStep = genTagEditStep()): TagEditState = TagEditState.initial().transition { step }
+fun genTagEditState(
+    step: TagEditStep = genTagEditStep()
+): TagEditState = TagEditState.initial(step)
