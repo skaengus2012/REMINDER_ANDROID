@@ -35,11 +35,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-<<<<<<< HEAD
 import io.mockk.verify
-import kotlinx.coroutines.flow.flowOf
-=======
->>>>>>> origin/master
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
