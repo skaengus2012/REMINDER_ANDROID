@@ -88,7 +88,10 @@ reduce with the DSL.
   `result.getOrThrowMessage { userMessageFactory.createExceptionSource() }`. Home's tag editing does this in
   [`ProcessTagEditTaskUseCase`](../core/component/tag/src/main/kotlin/com/nlab/reminder/core/component/tag/edit/ProcessTagEditTaskUseCase.kt),
   which `HomeReduce` calls from its suspend effects. Inject `UserMessageFactory` into the feature's environment, as
-  `AllEnvironment` does in #1050.
+  `AllEnvironment` does in #1050. `getOrThrowMessage` turns any failure in the `Result` into a message, a
+  `CancellationException` too, so build the `Result` with
+  [`suspendRunCatching`](../core/kotlinx/coroutines/src/main/java/com/nlab/reminder/core/kotlinx/coroutines/ResultExt.kt)
+  (it rethrows cancellation), not with `runCatching`.
 - For a `ScheduleJobResult` (on `epic/issue601`), report only `Failure`. `Success`, `Cancelled` and `Retrying` are not
   failures for the user, and a `Failure` that carries a `CancellationException` is a cancelled job, so it is not
   reported either. See `throwMessageIfFailure` in `AllReduce` on `feature/issue1039` (#1050).
