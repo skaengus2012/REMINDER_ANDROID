@@ -17,63 +17,33 @@
 package com.nlab.reminder.core.component.tag.edit
 
 import com.nlab.reminder.core.annotation.ExcludeFromGeneratedTestReport
-import com.nlab.reminder.core.data.model.Tag
-import com.nlab.reminder.core.kotlin.NonNegativeInt
 
 /**
+ * The current [step] of tag editing, with a [revision] which advances whenever a [transition] changes the step.
+ *
+ * A step which comes back after a failure equals the one before it, but its revision differs. The UI relies on this to
+ * show a new delete sheet, even if it never observed [TagEditStep.Processing] in between.
+ *
  * @author Doohyun
  */
-sealed class TagEditState private constructor() {
+data class TagEditState @PublishedApi internal constructor(
+    val revision: Long,
+    val step: TagEditStep
+) {
+    /**
+     * @return The state with the step from [block] and the next revision, or this state when the step stays equal.
+     */
+    // Jacoco does not count the calls of an inline function. TagEditStateTest verifies it.
     @ExcludeFromGeneratedTestReport
-    data object None : TagEditState()
+    inline fun transition(block: (TagEditStep) -> TagEditStep): TagEditState {
+        val newStep = block(step)
+        return if (newStep == step) this else TagEditState(revision + 1, newStep)
+    }
 
-    @ExcludeFromGeneratedTestReport
-    data class AwaitTaskSelection(val tag: Tag) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    data class Rename(
-        val tag: Tag,
-        val usageCount: NonNegativeInt,
-        val renameText: String,
-        val shouldUserInputReady: Boolean,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    data class Merge(
-        val from: Tag,
-        val fromUsageCount: NonNegativeInt,
-        val to: Tag,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    data class Delete(
-        val tag: Tag,
-        val usageCount: NonNegativeInt,
-    ) : TagEditState(), Processable
-
-    @ExcludeFromGeneratedTestReport
-    class Processing private constructor(val state: TagEditState) : TagEditState() {
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (javaClass != other?.javaClass) return false
-
-            other as Processing
-
-            return state == other.state
-        }
-
-        override fun hashCode(): Int {
-            return state.hashCode()
-        }
-
-        override fun toString(): String {
-            return "Processing(state=$state)"
-        }
-
-        companion object {
-            operator fun <T> invoke(
-                state: T
-            ): Processing where T : TagEditState, T : Processable = Processing(state)
-        }
+    companion object {
+        fun initial(step: TagEditStep): TagEditState = TagEditState(
+            revision = Long.MIN_VALUE,
+            step = step
+        )
     }
 }
