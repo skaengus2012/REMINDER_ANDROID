@@ -17,15 +17,13 @@
 package com.nlab.reminder.feature.home.impl
 
 import com.nlab.reminder.core.component.tag.edit.TagEditState
-import com.nlab.reminder.core.component.tag.edit.TagEditStateTransition
-import com.nlab.reminder.core.component.usermessage.UserMessageFactory
-import com.nlab.reminder.core.component.usermessage.getOrThrowMessage
-import com.nlab.reminder.core.kotlinx.coroutines.flow.map
+import com.nlab.reminder.core.component.tag.edit.TagEditStep
+import com.nlab.reminder.core.component.tag.edit.TagEditTask
+import com.nlab.statekit.dispatch.ActionDispatcher
 import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
 import com.nlab.reminder.feature.home.impl.HomeAction.*
 import com.nlab.reminder.feature.home.impl.HomeUiState.*
-import kotlinx.coroutines.flow.Flow
 
 internal typealias HomeReduce = Reduce<HomeAction, HomeUiState>
 
@@ -40,7 +38,7 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
                 timetableScheduleCount = action.timetableSchedulesCount,
                 allScheduleCount = action.allSchedulesCount,
                 tags = action.sortedTags,
-                tagEditState = TagEditState.None
+                tagEditState = TagEditState.initial(step = TagEditStep.None)
             )
         }
         transition<Success> {
@@ -53,85 +51,83 @@ internal fun HomeReduce(environment: HomeEnvironment): HomeReduce = DslReduce {
         }
     }
     stateScope<Success> {
-        transition<CompareAndSetTagEditState> {
-            if (current.tagEditState == action.expectedState) current.copy(tagEditState = action.newState)
-            else current
+        transition<CompareAndSetTagEditStep> {
+            if (current.tagEditState.step == action.expectedStep) {
+                current.copy(tagEditState = current.tagEditState.transition { action.newStep })
+            } else {
+                current
+            }
         }
         transition<TagLongClicked> {
             current.copy(
-                tagEditState = environment
-                    .tagEditStateMachine
-                    .startEditing(current = current.tagEditState, tag = action.tag)
+                tagEditState = current.tagEditState.transition { step ->
+                    environment.tagEditStateMachine.startEditing(current = step, tag = action.tag)
+                }
             )
         }
         suspendEffect<TagRenameRequestClicked> {
-            environment.tagEditStateMachine
-                .startRename(current.tagEditState)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditState(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.dispatchCompareAndSetTagEditStep(
+                task = environment.tagEditStateMachine.startRename(current.tagEditState.step)
+            )
         }
         transition<TagRenameInputReady> {
             current.copy(
-                tagEditState = environment
-                    .tagEditStateMachine
-                    .readyRenameInput(current.tagEditState)
+                tagEditState = current.tagEditState.transition { step ->
+                    environment.tagEditStateMachine.readyRenameInput(current = step)
+                }
             )
         }
         transition<TagRenameInputted> {
             current.copy(
-                tagEditState = environment
-                    .tagEditStateMachine
-                    .changeRenameText(current.tagEditState, action.text)
+                tagEditState = current.tagEditState.transition { step ->
+                    environment.tagEditStateMachine.changeRenameText(current = step, input = action.text)
+                }
             )
         }
         suspendEffect<TagRenameConfirmClicked> {
-            environment.tagEditStateMachine
-                .tryUpdateName(current = current.tagEditState, compareTags = current.tags)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditState(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.dispatchCompareAndSetTagEditStep(
+                task = environment.tagEditStateMachine.tryUpdateName(
+                    current = current.tagEditState.step,
+                    compareTags = current.tags
+                )
+            )
         }
         suspendEffect<TagReplaceConfirmClicked> {
-            environment.tagEditStateMachine
-                .merge(current = current.tagEditState)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditState(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.dispatchCompareAndSetTagEditStep(
+                task = environment.tagEditStateMachine.merge(current = current.tagEditState.step)
+            )
         }
         transition<TagReplaceCancelClicked> {
             current.copy(
-                tagEditState = environment
-                    .tagEditStateMachine
-                    .cancelMerge(current = current.tagEditState)
+                tagEditState = current.tagEditState.transition { step ->
+                    environment.tagEditStateMachine.cancelMerge(current = step)
+                }
             )
         }
         suspendEffect<TagDeleteRequestClicked> {
-            environment.tagEditStateMachine
-                .startDelete(current = current.tagEditState)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditState(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.dispatchCompareAndSetTagEditStep(
+                task = environment.tagEditStateMachine.startDelete(current = current.tagEditState.step)
+            )
         }
         suspendEffect<TagDeleteConfirmClicked> {
-            environment.tagEditStateMachine
-                .delete(current = current.tagEditState)
-                .let(environment.getTagEditTaskTransitionFlow::invoke)
-                .mapOrThrowCompareAndSetTagEditState(environment.userMessageFactory)
-                .collect(::dispatch)
+            environment.dispatchCompareAndSetTagEditStep(
+                task = environment.tagEditStateMachine.delete(current = current.tagEditState.step)
+            )
         }
         transition<TagEditCancelClicked> {
-            current.copy(tagEditState = TagEditState.None)
+            current.copy(tagEditState = current.tagEditState.transition { TagEditStep.None })
         }
     }
 }
 
-private fun Flow<Result<TagEditStateTransition>>.mapOrThrowCompareAndSetTagEditState(
-    userMessageFactory: UserMessageFactory
-): Flow<CompareAndSetTagEditState> = map { transitionResult ->
-    val transition = transitionResult.getOrThrowMessage { userMessageFactory.createExceptionSource() }
-    CompareAndSetTagEditState(
-        expectedState = transition.previous,
-        newState = transition.updated
-    )
+context(actionDispatcher: ActionDispatcher<HomeAction>)
+private suspend fun HomeEnvironment.dispatchCompareAndSetTagEditStep(task: TagEditTask) {
+    processTagEditTask(task) { transition ->
+        actionDispatcher.dispatch(
+            CompareAndSetTagEditStep(
+                expectedStep = transition.previous,
+                newStep = transition.updated
+            )
+        )
+    }
 }
