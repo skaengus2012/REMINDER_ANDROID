@@ -37,16 +37,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nlab.reminder.core.component.bottomappbar.ui.BottomAppbarDefaults
 import com.nlab.reminder.core.component.schedulelist.ScheduleListResource
-<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListFormEdit
-import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
-||||||| 0976daf6
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailText
-=======
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListLinkThumbnailHeights
-import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailText
->>>>>>> origin/feature/issue957
+import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentDetailVisible
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListDetailViewTextOf
@@ -74,14 +68,10 @@ import com.nlab.reminder.core.designsystem.theme.PlaneatTheme
  * read through `derivedStateOf` like [isCompletionChecked].
  * @param onSelectionPress a DOWN on a Content row's selection button, with its pointer (#959).
  * @param onSelectionClick the accessibility click (TalkBack's double tap) on a Content row's selection button.
-<<<<<<< HEAD
  * @param onHandlePress a DOWN on a Content row's drag handle, with its pointer (#958).
-||||||| 0976daf6
-=======
  * @param selectionFraction the selection fraction of a Content row (#957), animated by the list and read only in
  * layout and drawing.
  * @param linkThumbnailHeights the fixed link thumbnail heights of the list (#966), shared with the drag mirror.
->>>>>>> origin/feature/issue957
  * @param rowDragging this row is dragged (or settles after the drop).
  * @param listDragging a row of the list is dragged or settles.
  * @param listEditing a row or a form of the list is focused (#961, #963); see `ScheduleListContentRow` and
@@ -110,25 +100,13 @@ internal fun ScheduleListLazyItem(
     selectionMode: Boolean,
     isCompletionChecked: (ScheduleListItem.Content) -> Boolean,
     isSelected: (ScheduleListItem.Content) -> Boolean,
-<<<<<<< HEAD
     onSelectionPress: (PointerId) -> Unit,
-||||||| 0976daf6
-    onSelectionPress: (ScheduleListItem.Content) -> Unit,
-=======
-    onSelectionPress: (ScheduleListItem.Content) -> Unit,
     selectionFraction: () -> Float,
->>>>>>> origin/feature/issue957
     onSelectionClick: (ScheduleListItem.Content) -> Unit,
-<<<<<<< HEAD
     onHandlePress: (PointerId) -> Unit,
     detailText: ScheduleListDetailText?,
     buildDetailTextNow: (ScheduleTiming?, List<Tag>) -> ScheduleListDetailText,
-||||||| 0976daf6
-    timingTextOf: (ScheduleTiming?, Boolean) -> String,
-=======
     linkThumbnailHeights: ScheduleListLinkThumbnailHeights<ScheduleId>,
-    timingTextOf: (ScheduleTiming?, Boolean) -> String,
->>>>>>> origin/feature/issue957
     titleFirstLineHeight: Int,
     rowDragging: Boolean,
     listDragging: Boolean,
@@ -189,7 +167,21 @@ internal fun ScheduleListLazyItem(
                 hasTiming = schedule.timing != null,
                 tagCount = schedule.tags.size
             )
-<<<<<<< HEAD
+            // Only the id is captured, so the remembered lambda stays the same while the plan changes elsewhere.
+            val scheduleId = schedule.id
+            val linkCard: (@Composable (Modifier, () -> Int, () -> Int) -> Unit)? = schedule.link?.let { link ->
+                @Composable { cardModifier: Modifier, textCardWidth: () -> Int, thumbnailCardWidth: () -> Int ->
+                    ScheduleListLinkCard(
+                        url = link.rawLink.value,
+                        title = schedule.linkMetadata?.title?.value,
+                        imageUrl = schedule.linkMetadata?.imageUrl?.value,
+                        thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = scheduleId, width = width) },
+                        textCardWidth = textCardWidth,
+                        thumbnailCardWidth = thumbnailCardWidth,
+                        modifier = cardModifier
+                    )
+                }
+            }
             // The clamp sits behind the row, which moves over it (#960); the mirror never shows it. Both are cut at
             // the item's bounds, as the View's item and list clip their children, so neither shows in a side margin
             // (a landscape display cutout) next to the list.
@@ -206,42 +198,7 @@ internal fun ScheduleListLazyItem(
                         onDetailsClick = onDetailsClick,
                         onDeleteClick = onDeleteClick,
                         modifier = Modifier.matchParentSize()
-||||||| 0976daf6
-            ScheduleListContentRow(
-                title = schedule.title.value,
-                note = schedule.note?.value,
-                detailText = if (detailVisible) {
-                    rememberDetailText(
-                        schedule = schedule,
-                        completionChecked = completionChecked,
-                        timingTextOf = timingTextOf
-=======
-            // Only the id is captured, so the remembered lambda stays the same while the plan changes elsewhere.
-            val scheduleId = schedule.id
-            val linkCard: (@Composable (Modifier, () -> Int, () -> Int) -> Unit)? = schedule.link?.let { link ->
-                @Composable { cardModifier: Modifier, textCardWidth: () -> Int, thumbnailCardWidth: () -> Int ->
-                    ScheduleListLinkCard(
-                        url = link.rawLink.value,
-                        title = schedule.linkMetadata?.title?.value,
-                        imageUrl = schedule.linkMetadata?.imageUrl?.value,
-                        thumbnailHeight = { width -> linkThumbnailHeights.heightOf(key = scheduleId, width = width) },
-                        textCardWidth = textCardWidth,
-                        thumbnailCardWidth = thumbnailCardWidth,
-                        modifier = cardModifier
                     )
-                }
-            }
-            ScheduleListContentRow(
-                title = schedule.title.value,
-                note = schedule.note?.value,
-                detailText = if (detailVisible) {
-                    rememberDetailText(
-                        schedule = schedule,
-                        completionChecked = completionChecked,
-                        timingTextOf = timingTextOf
->>>>>>> origin/feature/issue957
-                    )
-<<<<<<< HEAD
                 }
                 ScheduleListContentRow(
                     edit = edit,
@@ -260,9 +217,11 @@ internal fun ScheduleListLazyItem(
                     completionChecked = completionChecked,
                     selectionMode = selectionMode,
                     selected = selected,
+                    selectionFraction = selectionFraction,
                     onSelectionPress = onSelectionPress,
                     onSelectionClick = { currentOnSelectionClick(item) },
                     onHandlePress = onHandlePress,
+                    linkCard = linkCard,
                     rowDragging = rowDragging,
                     listDragging = listDragging,
                     listEditing = listEditing,
@@ -277,43 +236,6 @@ internal fun ScheduleListLazyItem(
                     modifier = if (isMirror) Modifier else Modifier.graphicsLayer { translationX = swipeOffset() }
                 )
             }
-||||||| 0976daf6
-                } else "",
-                detailVisible = detailVisible,
-                isLineVisible = item.isLineVisible,
-                completionChecked = completionChecked,
-                selectionMode = selectionMode,
-                selected = selected,
-                onSelectionPress = { currentOnSelectionPress(item) },
-                onSelectionClick = { currentOnSelectionClick(item) },
-                rowDragging = rowDragging,
-                listDragging = listDragging,
-                isMirror = isMirror,
-                theme = theme,
-                titleFirstLineHeight = titleFirstLineHeight,
-                resources = contentRowResources,
-                modifier = modifier
-            )
-=======
-                } else "",
-                detailVisible = detailVisible,
-                isLineVisible = item.isLineVisible,
-                completionChecked = completionChecked,
-                selectionMode = selectionMode,
-                selected = selected,
-                onSelectionPress = { currentOnSelectionPress(item) },
-                selectionFraction = selectionFraction,
-                onSelectionClick = { currentOnSelectionClick(item) },
-                linkCard = linkCard,
-                rowDragging = rowDragging,
-                listDragging = listDragging,
-                isMirror = isMirror,
-                theme = theme,
-                titleFirstLineHeight = titleFirstLineHeight,
-                resources = contentRowResources,
-                modifier = modifier
-            )
->>>>>>> origin/feature/issue957
         }
         is ScheduleListItem.GroupHeader -> GroupHeaderRow(
             title = item.title,

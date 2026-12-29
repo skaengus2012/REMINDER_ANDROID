@@ -89,15 +89,11 @@ import com.nlab.reminder.core.component.schedulelist.R
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentConditions
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentSelectionGeometry
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListContentTone
-<<<<<<< HEAD
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListDetailViewText
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditField
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListEditRules
 import com.nlab.reminder.core.component.schedulelist.content.ScheduleListRowEdit
-||||||| 0976daf6
-=======
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentCompleteVisibleWidth
->>>>>>> origin/feature/issue957
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentInteractionOf
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentLinkCardWidth
 import com.nlab.reminder.core.component.schedulelist.content.scheduleListContentLineTop
@@ -141,27 +137,16 @@ import kotlin.math.roundToInt
  * while it fades out; input and semantics follow [selectionMode]. The complete button is clipped at the data start
  * while it moves towards the end, as under the View's `view_complete_overlay`.
  *
-<<<<<<< HEAD
  * Editing (#961): title and note are always text fields (#950), read-only while no row of the list is focused (see
  * [listEditing]), and take their values from [edit], which the list keeps, so the drag mirror shows the typed text.
  * The fields form one focus group; the info button and the note hint show while it has focus. The detail field (#962)
  * is the View list's field in an `AndroidView` ([ScheduleListDetailField]) inside the same group. A press that could
  * become a long-press drag keeps the fields from taking focus (#950 C4).
-||||||| 0976daf6
- * Not here yet: the click of the complete button (#965), the selection transition (#957), the handle drag (#958),
- * drag-to-select (#959), swipe (#960), editing and focus (#961, #962), detail text styling (#964) and the link card
- * (#966).
-=======
+ *
  * Link card (#966): [linkCard] is placed 10 dp below the last text, from the data start to the link card end of the
  * selection geometry (at most 500 dp), and the line follows it. Unlike the other selection values, that end is read
  * in measure, because the card width animates in the transition (#957), as the View lays out every frame. The card
  * lays its texts out for the target card width, so they are not measured again every frame (#957).
- *
- * Not here yet: the click of the complete button (#965), the handle drag (#958),
- * drag-to-select (#959), swipe (#960), editing and focus (#961, #962) and detail text styling (#964).
->>>>>>> origin/feature/issue957
- *
- * Not here yet: the link card (#966). The swipe clamp (#960) is drawn around the row by `ScheduleListLazyItem`.
  *
  * @param edit the row's title, note, focus and note visibility, kept by the list (#961).
  * @param detail the detail line (#964) as the detail field shows it (#962); empty while [detailVisible] is false.
@@ -179,31 +164,17 @@ import kotlin.math.roundToInt
  * press or accessibility action, and it writes nothing into [edit].
  * @param resources strings and dimensions read once for the list, see [rememberScheduleListContentRowResources].
  * @param selected the synced selection of this schedule, shown by the selection button.
-<<<<<<< HEAD
- * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
- * [scheduleListContentSelectionFraction] of [selectionMode].
- * @param onSelectionPress a DOWN on the selection button, with its pointer; the list's drag-to-select gesture starts
- * from it (#959).
-||||||| 0976daf6
- * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. Until #957 it is
- * [scheduleListContentSelectionFraction] of [selectionMode].
- * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
-=======
  * @param selectionFraction 0 (normal) to 1 (selection mode); read in placement and drawing. The list animates it
  * (#957); without a list it is the target [scheduleListContentSelectionFraction] of [selectionMode].
- * @param onSelectionPress a touch press on the selection button (#955: flips the selection; #959: drag-to-select).
->>>>>>> origin/feature/issue957
+ * @param onSelectionPress a DOWN on the selection button, with its pointer; the list's drag-to-select gesture starts
+ * from it (#959).
  * @param onSelectionClick the selection button's accessibility click (TalkBack's double tap): flips the selection.
-<<<<<<< HEAD
  * @param onHandlePress a DOWN on the drag handle, with its pointer; the list's drag gesture starts the drag (#958).
  * @param swiping the row's clamp is not closed (#960); its fields are disabled. The clamp and the row's offset are
  * drawn around the row by the caller.
-||||||| 0976daf6
-=======
  * @param linkCard the link card (#966) given the modifier to apply, the card width to lay its texts out for and the
  * card width outside selection mode to take the thumbnail height from (both read in its measure), or null when the
  * schedule has no link.
->>>>>>> origin/feature/issue957
  *
  * @author Thalys
  */
@@ -228,14 +199,10 @@ internal fun ScheduleListContentRow(
     selectionFraction: () -> Float = { scheduleListContentSelectionFraction(selectionMode) },
     onSelectionPress: (PointerId) -> Unit = {},
     onSelectionClick: () -> Unit = {},
-<<<<<<< HEAD
     onHandlePress: (PointerId) -> Unit = {},
     swiping: Boolean = false,
-||||||| 0976daf6
-=======
     linkCard: (@Composable (modifier: Modifier, textCardWidth: () -> Int, thumbnailCardWidth: () -> Int) -> Unit)? =
         null,
->>>>>>> origin/feature/issue957
 ) {
     val rowFocused = isMirror.not() && edit.rowFocused
     val fieldsReadOnly = rowFocused.not() && listEditing.not()
