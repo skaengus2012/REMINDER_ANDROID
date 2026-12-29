@@ -20,6 +20,7 @@ import com.nlab.reminder.core.component.usermessage.UserMessageException
 import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
@@ -31,47 +32,39 @@ import org.junit.Test
  */
 class ProcessTagEditTaskUseCaseTest {
     @Test
-    fun `Given task with success, When invoke, Then apply transitions in order`() = runTest {
-        val current = genAwaitTaskSelectionStep()
-        val next = TagEditStep.Processing(current)
-        val updated = genDeleteStep()
-        val task = TagEditTask(
-            current = current,
-            next = next,
-            processAndGet = { Result.success(updated) }
-        )
+    fun `Given transitions and success, When invoke, Then apply transitions in order`() = runTest {
+        val task = mockk<TagEditTask>()
+        val transitions = List(2) { genTagEditStepTransition() }
         val processTagEditTask = ProcessTagEditTaskUseCase(
-            getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
+            getTagEditTaskTransitionFlow = mockk {
+                every { this@mockk(task) } returns flowOf(
+                    TagEditTaskEvent.ApplyTransition(transitions[0]),
+                    TagEditTaskEvent.ApplyTransition(transitions[1]),
+                    TagEditTaskEvent.Finished(Result.success(Unit))
+                )
+            },
             userMessageFactory = mockk()
         )
 
         val actualTransitions = mutableListOf<TagEditStepTransition>()
         processTagEditTask(task, applyTransition = { actualTransitions += it })
 
-        assertThat(
-            actualTransitions,
-            equalTo(
-                listOf(
-                    TagEditStepTransition(previous = current, updated = next),
-                    TagEditStepTransition(previous = next, updated = updated)
-                )
-            )
-        )
+        assertThat(actualTransitions, equalTo(transitions))
     }
 
     @Test
-    fun `Given task with failure, When invoke, Then apply rollback and throw user message`() = runTest {
-        val current = genDeleteStep()
-        val next = TagEditStep.Processing(current)
+    fun `Given transition and failure, When invoke, Then apply transition and throw user message`() = runTest {
+        val task = mockk<TagEditTask>()
+        val transition = genTagEditStepTransition()
         val throwable = RuntimeException()
-        val task = TagEditTask(
-            current = current,
-            next = next,
-            processAndGet = { Result.failure(throwable) }
-        )
         val exceptionSource = genUserMessageExceptionSource()
         val processTagEditTask = ProcessTagEditTaskUseCase(
-            getTagEditTaskTransitionFlow = GetTagEditTaskTransitionFlowUseCase(),
+            getTagEditTaskTransitionFlow = mockk {
+                every { this@mockk(task) } returns flowOf(
+                    TagEditTaskEvent.ApplyTransition(transition),
+                    TagEditTaskEvent.Finished(Result.failure(throwable))
+                )
+            },
             userMessageFactory = mockk { every { createExceptionSource() } returns exceptionSource }
         )
 
@@ -80,15 +73,7 @@ class ProcessTagEditTaskUseCaseTest {
             processTagEditTask(task, applyTransition = { actualTransitions += it })
         }.exceptionOrNull() as UserMessageException
 
-        assertThat(
-            actualTransitions,
-            equalTo(
-                listOf(
-                    TagEditStepTransition(previous = current, updated = next),
-                    TagEditStepTransition(previous = next, updated = current)
-                )
-            )
-        )
+        assertThat(actualTransitions, equalTo(listOf(transition)))
         assertThat(actualException.origin, sameInstance(throwable))
         assertThat(
             actualException.userMessage,
@@ -96,3 +81,8 @@ class ProcessTagEditTaskUseCaseTest {
         )
     }
 }
+
+private fun genTagEditStepTransition(): TagEditStepTransition = TagEditStepTransition(
+    previous = TagEditStep.None,
+    updated = genDeleteStep()
+)

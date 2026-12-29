@@ -22,13 +22,9 @@ import com.nlab.reminder.core.component.tag.edit.TagEditStateMachine
 import com.nlab.reminder.core.component.tag.edit.TagEditStep
 import com.nlab.reminder.core.component.tag.edit.TagEditStepTransition
 import com.nlab.reminder.core.component.tag.edit.TagEditTask
-import com.nlab.reminder.core.component.tag.edit.TagEditTaskEvent
 import com.nlab.reminder.core.component.tag.edit.genTagEditState
 import com.nlab.reminder.core.component.tag.edit.genTagEditStepExcludeTypeOf
 import com.nlab.reminder.core.component.tag.edit.genTagEditStepTypeOf
-import com.nlab.reminder.core.component.usermessage.UserMessageException
-import com.nlab.reminder.core.component.usermessage.UserMessageExceptionSource
-import com.nlab.reminder.core.component.usermessage.genUserMessageExceptionSource
 import com.nlab.reminder.core.data.model.genTag
 import com.nlab.reminder.core.data.model.genTags
 import com.nlab.statekit.test.reduce.LaunchedTrace
@@ -39,8 +35,11 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+<<<<<<< HEAD
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
+=======
+>>>>>>> origin/master
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
@@ -166,8 +165,7 @@ class HomeReduceKtTest {
                 },
                 processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    previous = currentTagEditStep,
-                    updated = nextTagEditStep
+                    TagEditStepTransition(previous = currentTagEditStep, updated = nextTagEditStep)
                 )
             )
         ).test()
@@ -217,8 +215,7 @@ class HomeReduceKtTest {
                 },
                 processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    previous = currentTagEditStep,
-                    updated = nextTagEditStep
+                    TagEditStepTransition(previous = currentTagEditStep, updated = nextTagEditStep)
                 )
             )
         ).test()
@@ -239,8 +236,7 @@ class HomeReduceKtTest {
                 },
                 processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    previous = currentTagEditStep,
-                    updated = nextTagEditStep
+                    TagEditStepTransition(previous = currentTagEditStep, updated = nextTagEditStep)
                 )
             )
         ).test()
@@ -274,8 +270,7 @@ class HomeReduceKtTest {
                 },
                 processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    previous = currentTagEditStep,
-                    updated = nextTagEditStep
+                    TagEditStepTransition(previous = currentTagEditStep, updated = nextTagEditStep)
                 )
             )
         ).test()
@@ -296,8 +291,7 @@ class HomeReduceKtTest {
                 },
                 processTagEditTask = genProcessTagEditTaskUseCase(
                     task = task,
-                    previous = currentTagEditStep,
-                    updated = nextTagEditStep
+                    TagEditStepTransition(previous = currentTagEditStep, updated = nextTagEditStep)
                 )
             )
         ).test()
@@ -308,32 +302,26 @@ class HomeReduceKtTest {
     }
 
     @Test
-    fun `Given success, delete failed, When confirm delete, Then throw user err`() = runTest {
-        val userMessageExceptionSource = genUserMessageExceptionSource()
-        val expectedUserMessageException = UserMessageException(
-            source = userMessageExceptionSource,
-            origin = Throwable()
-        )
+    fun `Given success, delete failed, When confirm delete, Then throw err`() = runTest {
+        val throwable = RuntimeException()
         val task = mockk<TagEditTask>()
         val traces = genHomeReduce(
             environment = genHomeEnvironment(
                 tagEditStateMachine = mockk {
                     every { delete(any()) } returns task
                 },
-                processTagEditTask = genProcessTagEditTaskUseCase(
-                    task = task,
-                    throwable = expectedUserMessageException,
-                    exceptionSource = userMessageExceptionSource
-                )
-            ))
+                processTagEditTask = genProcessTagEditTaskUseCase(task = task, throwable = throwable)
+            )
+        )
             .test()
             .givenCurrent(genHomeUiStateSuccess())
             .actionToDispatch(HomeAction.TagDeleteConfirmClicked)
             .effectScenario()
             .launchAndGetTrace()
-        assertUserMessageException(
-            actualTraces = traces,
-            expectedUserMessageException = expectedUserMessageException,
+
+        assertThat(
+            traces.filterIsInstance<LaunchedTrace.Error>().single().throwable,
+            sameInstance(throwable)
         )
     }
 
@@ -351,14 +339,12 @@ class HomeReduceKtTest {
                 tagEditStateMachine = mockk {
                     every { delete(delete) } returns task
                 },
-                processTagEditTask = mockk {
-                    val applyTransition = slot<suspend (TagEditStepTransition) -> Unit>()
-                    coEvery { this@mockk(task, capture(applyTransition)) } coAnswers {
-                        applyTransition.captured(TagEditStepTransition(previous = delete, updated = processing))
-                        applyTransition.captured(TagEditStepTransition(previous = processing, updated = delete))
-                        throw IllegalStateException()
-                    }
-                }
+                processTagEditTask = genProcessTagEditTaskUseCase(
+                    task = task,
+                    TagEditStepTransition(previous = delete, updated = processing),
+                    TagEditStepTransition(previous = processing, updated = delete),
+                    throwable = RuntimeException()
+                )
             )
         )
             .test()
@@ -402,48 +388,17 @@ private fun genCurrentAndNextTagEditStep(): Pair<TagEditStep, TagEditStep> {
     return currentTagEditStep to nextTagEditStep
 }
 
+/**
+ * Hands over [transitions] in order, and then throws [throwable] if it exists.
+ */
 private fun genProcessTagEditTaskUseCase(
     task: TagEditTask,
-    previous: TagEditStep,
-    updated: TagEditStep
-): ProcessTagEditTaskUseCase = ProcessTagEditTaskUseCase(
-    getTagEditTaskTransitionFlow = mockk {
-        every { this@mockk(task) } returns flowOf(
-            TagEditTaskEvent.ApplyTransition(
-                TagEditStepTransition(previous, updated)
-            ),
-            TagEditTaskEvent.Finished(Result.success(Unit))
-        )
-    },
-    userMessageFactory = mockk()
-)
-
-private fun genProcessTagEditTaskUseCase(
-    task: TagEditTask,
-    throwable: Throwable,
-    exceptionSource: UserMessageExceptionSource
-): ProcessTagEditTaskUseCase = ProcessTagEditTaskUseCase(
-    getTagEditTaskTransitionFlow = mockk {
-        every { this@mockk(task) } returns flowOf(TagEditTaskEvent.Finished(Result.failure(throwable)))
-    },
-    userMessageFactory = mockk {
-        every { createExceptionSource() } returns exceptionSource
+    vararg transitions: TagEditStepTransition,
+    throwable: Throwable? = null
+): ProcessTagEditTaskUseCase = mockk {
+    val applyTransition = slot<suspend (TagEditStepTransition) -> Unit>()
+    coEvery { this@mockk(task, capture(applyTransition)) } coAnswers {
+        transitions.forEach { applyTransition.captured(it) }
+        throwable?.let { throw it }
     }
-)
-
-private fun assertUserMessageException(
-    actualTraces: List<LaunchedTrace<*, *, *, *>>,
-    expectedUserMessageException: UserMessageException,
-) {
-    val actualUserMessageException = actualTraces
-        .mapNotNull { it as? LaunchedTrace.Error }
-        .firstNotNullOf { it.throwable as? UserMessageException }
-    assertThat(
-        actualUserMessageException.origin,
-        sameInstance(expectedUserMessageException.origin)
-    )
-    assertThat(
-        actualUserMessageException.userMessage,
-        equalTo(expectedUserMessageException.userMessage)
-    )
 }
