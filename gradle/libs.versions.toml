@@ -31,6 +31,7 @@ androidxTestRules = "1.7.0"
 androidxTransition = "1.7.2"
 appCashTurbine = "1.2.0"
 coil = "2.7.0"
+dependencyGuard = "0.5.0"
 desugarJdklibs = "2.1.5"
 flocon = "2.0.0"
 googleHilt = "2.61"
@@ -121,6 +122,7 @@ ksp-gradle-plugin = { group = "com.google.devtools.ksp", name = "com.google.devt
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
 compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+dependency-guard = { id = "com.dropbox.dependency-guard", version.ref = "dependencyGuard" }
 google-hilt = { id = "com.google.dagger.hilt.android", version.ref = "googleHilt" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
