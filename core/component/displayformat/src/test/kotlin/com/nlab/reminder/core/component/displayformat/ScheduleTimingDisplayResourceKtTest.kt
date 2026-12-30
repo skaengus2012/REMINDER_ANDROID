@@ -38,7 +38,7 @@ class ScheduleTimingDisplayResourceKtTest {
     private val timeZone = genTimeZoneOnDifferentDateFromUtc(triggerAt)
 
     @Test
-    fun `Given triggerAt is date-only, When creating display resource, Then returns DateOnly with correct value`() {
+    fun `Given date timing, When create resource, Then triggerAt is UTC date`() {
         val scheduleTiming = genScheduleTimingDateType(triggerAt = triggerAt)
 
         val actual = ScheduleTimingDisplayResource(
@@ -56,7 +56,7 @@ class ScheduleTimingDisplayResourceKtTest {
     }
 
     @Test
-    fun `Given triggerAt is datetime, When creating display resource, Then returns Datetime with correct values`() {
+    fun `Given datetime timing, When create resource, Then triggerAt is local datetime`() {
         val scheduleTiming = genScheduleTimingDateTimeType(triggerAt = triggerAt)
 
         val actual = ScheduleTimingDisplayResource(
