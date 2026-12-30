@@ -1,0 +1,105 @@
+name: Dependency Guard refresh
+
+# Dependabot cannot run Gradle tasks, so this updates app/dependencies/ on its PRs.
+# See docs/guidelines/dependency-guard.md.
+on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'gradle/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASELINE: app/dependencies/releaseRuntimeClasspath.txt
+
+jobs:
+  # Runs the code of the PR, such as a new version of a Gradle plugin. It has no secrets and a read-only token.
+  build:
+    name: Build the baseline
+    # The author and not the actor, because "Update branch" makes a person the actor.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 21
+
+      - name: Update the baseline
+        run: ./gradlew :app:dependencyGuardBaseline
+
+      - name: Compare
+        id: compare
+        run: |
+          if git diff --quiet -- "$BASELINE"; then
+            echo "The baseline is up to date." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the baseline
+        if: ${{ steps.compare.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-guard-baseline
+          path: ${{ env.BASELINE }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # Can write to the repository, so it never runs the code of the PR. The uploaded file is untrusted data.
+  push:
+    name: Push the baseline
+    needs: build
+    if: ${{ needs.build.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          # CI starts by itself only after a push with a personal token. After a push with the default token, a person
+          # has to press "Approve workflows to run" on the PR.
+          token: ${{ secrets.DEPENDENCY_GUARD_PUSH_TOKEN || github.token }}
+
+      - name: Download the baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: dependency-guard-baseline
+          path: ${{ runner.temp }}/baseline
+
+      - name: Commit and push
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          file="$RUNNER_TEMP/baseline/$(basename "$BASELINE")"
+          if [ -L "$file" ] || [ ! -s "$file" ] || grep -qvE '^[A-Za-z0-9._-]+(:[A-Za-z0-9._-]+){2}$' "$file"; then
+            echo "::error::The uploaded baseline is not a list of group:artifact:version."
+            exit 1
+          fi
+          cp "$file" "$BASELINE"
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Dependabot stops rebasing a PR with commits of others, unless they say [dependabot skip].
+          git commit -m 'Chore N/A - Update the Dependency Guard baseline' -m '[dependabot skip]' -- "$BASELINE"
+          # Rejected if the branch has moved. The run for the newer commit does it then.
+          git push origin "HEAD:refs/heads/$HEAD_REF"
