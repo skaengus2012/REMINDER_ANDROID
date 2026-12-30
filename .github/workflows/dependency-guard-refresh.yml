@@ -24,7 +24,7 @@ jobs:
     name: Build the baseline
     # The author and not the actor, because "Update branch" makes a person the actor.
     if: >-
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.head_ref == 'feature/issue1070-refresh-lab' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
