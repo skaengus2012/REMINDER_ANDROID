@@ -92,7 +92,7 @@ jobs:
         run: |
           file="$RUNNER_TEMP/baseline/$(basename "$BASELINE")"
           if [ -L "$BASELINE" ] || [ -L "$file" ] || [ ! -s "$file" ] ||
-            grep -qvE '^[A-Za-z0-9._-]+(:[A-Za-z0-9._-]+){2}$' "$file"; then
+            LC_ALL=C grep -qavE '^[A-Za-z0-9._+-]+(:[A-Za-z0-9._+-]+){2}$' "$file"; then
             echo "::error::The uploaded baseline is not a plain list of group:artifact:version."
             exit 1
           fi
