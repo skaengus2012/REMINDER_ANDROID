@@ -18,6 +18,7 @@ plugins {
     alias(libs.plugins.nlab.android.application.compose)
     // alias(libs.plugins.nlab.android.application.jacoco) // Plugin not used as there are currently no tests
     alias(libs.plugins.nlab.android.hilt)
+    alias(libs.plugins.dependency.guard)
     alias(libs.plugins.ksp)
     id("kotlin-parcelize")
 }
@@ -51,6 +52,37 @@ android {
                     getDefaultProguardFile("proguard-android-optimize.txt"),
                     "proguard-rules.pro"
                 )
+            }
+        }
+    }
+}
+
+// Fails when the libraries of the release app differ from app/dependencies/releaseRuntimeClasspath.txt.
+// See docs/guidelines/dependency-guard.md.
+dependencyGuard {
+    configuration("releaseRuntimeClasspath") {
+        // Debug and test only. They must never ship.
+        val blockedGroups = setOf(
+            "app.cash.turbine",
+            "com.squareup.leakcanary",
+            "io.github.openflocon",
+            "io.mockk"
+        )
+        // Whole names, because release does use ui-tooling-preview.
+        val blockedLibraries = setOf(
+            "androidx.compose.runtime:runtime-tracing",
+            "androidx.compose.ui:ui-tooling",
+            "com.github.javafaker:javafaker",
+            "junit:junit"
+        )
+        val blockedModules = setOf(":statekit:test", ":testkit")
+
+        // Gets ":project:path" for a module and "group:artifact:version" for a library.
+        allowedFilter = { name ->
+            if (name.startsWith(":")) {
+                name !in blockedModules && !name.endsWith("-test")
+            } else {
+                name.substringBefore(":") !in blockedGroups && name.substringBeforeLast(":") !in blockedLibraries
             }
         }
     }

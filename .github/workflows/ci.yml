@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ master, 'epic/**' ]
 
+# Builds run the code of a PR, such as a new version of a Gradle plugin, so the token cannot write.
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -15,6 +21,8 @@ jobs:
     name: Build check
     runs-on: ubuntu-latest
     strategy:
+      # An outdated dependency list fails debug. The tests in release still have to finish.
+      fail-fast: false
       matrix:
         buildType: [ "debug", "release" ]
     steps:
@@ -31,7 +39,7 @@ jobs:
       - name: Run ci task for ${{ matrix.buildType }}
         run: |
           if [ "${{ matrix.buildType }}" == "debug" ]; then
-            ./gradlew assembleDebug
+            ./gradlew assembleDebug dependencyGuard --continue
           elif [ "${{ matrix.buildType }}" == "release" ]; then
             ./gradlew jacocoTestReportJvm 
             ./gradlew jacocoTestReportRelease
