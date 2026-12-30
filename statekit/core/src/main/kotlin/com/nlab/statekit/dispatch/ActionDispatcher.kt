@@ -28,6 +28,11 @@ interface ActionDispatcher<in A : Any> {
      * effects dispatch. Exceptions collected from the effects are reported after that, so they are reported only when
      * the whole effect chain has ended.
      *
+     * A bootstrap does not wait for that return before dispatching its next action. The transition and the
+     * non-suspend effects of each action run before the next action is received, so transitions are applied in
+     * emission order; the suspend effects of different bootstrap actions run at the same time. See
+     * [com.nlab.statekit.bootstrap.DeliveryStarted].
+     *
      * The dispatcher that an effect receives ([com.nlab.statekit.reduce.Effect.SuspendNode],
      * [com.nlab.statekit.reduce.Effect.LifecycleNode], and therefore DSL suspend effects) works differently: it applies
      * the transition, launches the effects and returns without waiting for their suspend effects. Those effects join
