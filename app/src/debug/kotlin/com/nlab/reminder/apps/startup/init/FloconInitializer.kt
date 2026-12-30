@@ -21,13 +21,17 @@ import androidx.startup.Initializer
 import com.nlab.reminder.apps.startup.EmptyDependencies
 import io.github.openflocon.flocon.network.core.FloconNetwork
 import io.github.openflocon.flocon.startFlocon
+import io.github.openflocon.flocon.timeline.FloconTimeline
 
 /**
  * @author Doohyun
  */
 class FloconInitializer : Initializer<Unit> {
     override fun create(context: Context) {
-        startFlocon(context) { install(FloconNetwork) }
+        startFlocon(context) {
+            install(FloconNetwork)
+            install(FloconTimeline)
+        }
     }
 
     override fun dependencies() = EmptyDependencies()

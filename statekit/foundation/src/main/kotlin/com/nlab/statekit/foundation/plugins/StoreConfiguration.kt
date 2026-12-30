@@ -27,4 +27,5 @@ data class StoreConfiguration(
     val defaultCoroutineExceptionHandler: CoroutineExceptionHandler? = null,
     val defaultEffects: Collection<GlobalEffect> = emptyList(),
     val defaultSuspendEffects: Collection<GlobalSuspendEffect> = emptyList(),
+    val defaultStateObservers: Collection<GlobalStateObserver> = emptyList(),
 )

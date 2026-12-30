@@ -19,10 +19,13 @@ package com.nlab.statekit.foundation.store
 import com.nlab.statekit.bootstrap.Bootstrap
 import com.nlab.statekit.bootstrap.EmptyBootstrap
 import com.nlab.statekit.foundation.plugins.GlobalEffect
+import com.nlab.statekit.foundation.plugins.GlobalStateObserver
 import com.nlab.statekit.foundation.plugins.GlobalSuspendEffect
 import com.nlab.statekit.reduce.Effect
 import com.nlab.statekit.reduce.EmptyReduce
 import com.nlab.statekit.reduce.Reduce
+import com.nlab.statekit.reduce.Transition
+import com.nlab.statekit.reduce.transitionTo
 import com.nlab.statekit.store.Store
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -37,20 +40,24 @@ fun <A : Any, S : Any> StoreMaterialScope.createStore(
     initState: S,
     reduce: Reduce<A, S> = EmptyReduce(),
     bootstrap: Bootstrap<A> = EmptyBootstrap()
-): Store<A, S> = createStoreOrigin(
-    coroutineScope = createStoreMaterialCoroutineScope(
-        coroutineScope = baseCoroutineScope,
-        preferredCoroutineDispatcher = configuration.preferredCoroutineDispatcher,
-        defaultCoroutineExceptionHandler = configuration.defaultCoroutineExceptionHandler
-    ),
-    initState = initState,
-    reduce = createStoreMaterialReduce(
-        reduce = reduce,
-        defaultEffects = configuration.defaultEffects,
-        defaultSuspendEffects = configuration.defaultSuspendEffects
-    ),
-    bootstrap = bootstrap
-)
+): Store<A, S> {
+    // Notify before creating the store, so that actions of an eager bootstrap are observed after the initial state.
+    configuration.defaultStateObservers.forEach { it.onStoreCreated(initState) }
+    return createStoreOrigin(
+        coroutineScope = createStoreMaterialCoroutineScope(
+            coroutineScope = baseCoroutineScope,
+            preferredCoroutineDispatcher = configuration.preferredCoroutineDispatcher,
+            defaultCoroutineExceptionHandler = configuration.defaultCoroutineExceptionHandler
+        ),
+        initState = initState,
+        reduce = createStoreMaterialReduce(
+            reduce = reduce,
+            defaultEffects = configuration.defaultEffects,
+            defaultSuspendEffects = configuration.defaultSuspendEffects
+        ).observedBy(configuration.defaultStateObservers),
+        bootstrap = bootstrap
+    )
+}
 
 private fun createStoreMaterialCoroutineScope(
     coroutineScope: CoroutineScope,
@@ -115,5 +122,33 @@ private fun <A : Any, S : Any> createStoreMaterialReduce(
     return Reduce(
         transition = reduce.transition,
         effect = newEffect
+    )
+}
+
+private fun <A : Any, S : Any> Reduce<A, S>.observedBy(observers: Collection<GlobalStateObserver>): Reduce<A, S> {
+    if (observers.isEmpty()) return this
+
+    // The head effect runs on the thread of the transition without suspension, so it receives the state of its dispatch.
+    val pendingState = ThreadLocal<S>()
+    val observedTransition = transition?.let { originTransition ->
+        Transition.LifecycleNode<A, S> { action, current, context ->
+            val next = originTransition.transitionTo(action, current, context)
+            // A transition can run again on contention, so the last result must win.
+            if (next != current) pendingState.set(next)
+            else pendingState.remove()
+            next
+        }
+    }
+    // The transition may be retried, so observers are notified from the effect which runs once per dispatch.
+    val observingEffect = Effect.Node<A, S> { action, current ->
+        val next = pendingState.get()
+        pendingState.remove()
+        observers.forEach { observer ->
+            observer.onActionProcessed(action, before = current, after = next ?: current)
+        }
+    }
+    return Reduce(
+        transition = observedTransition,
+        effect = Effect.Composite(head = observingEffect, tails = listOfNotNull(effect))
     )
 }
