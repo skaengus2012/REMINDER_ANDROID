@@ -35,6 +35,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
@@ -46,8 +47,9 @@ import org.junit.Test
  */
 class HomeReduceKtTest {
     @Test
-    fun `Given loading, When stateSynced received, Then become Success`() = runTest {
-        genHomeReduce().test()
+    fun `Given loading, When stateSynced received, Then become Success without reconcile`() = runTest {
+        val tagEditStateMachine: TagEditStateMachine = mockk()
+        genHomeReduce(environment = genHomeEnvironment(tagEditStateMachine = tagEditStateMachine)).test()
             .givenCurrent(HomeUiState.Loading)
             .actionToDispatch(genHomeActionStateSynced())
             .transitionScenario()
@@ -60,13 +62,22 @@ class HomeReduceKtTest {
                     tagEditState = TagEditState.initial(step = TagEditStep.None)
                 )
             }
+        verify(exactly = 0) { tagEditStateMachine.reconcile(any(), any()) }
     }
 
     @Test
-    fun `Given success, When stateSynced received, Then update fields from action`() = runTest {
-        genHomeReduce().test()
-            .givenCurrent(genHomeUiStateSuccess())
-            .actionToDispatch(genHomeActionStateSynced())
+    fun `Given success, When stateSynced received, Then update fields with reconciled tagEditState`() = runTest {
+        val current = genHomeUiStateSuccess(
+            tagEditState = genTagEditState(genTagEditStepExcludeTypeOf<TagEditStep.None>())
+        )
+        val action = genHomeActionStateSynced()
+        genHomeReduce(
+            environment = genHomeEnvironment(tagEditStateMachine = mockk {
+                every { reconcile(current.tagEditState.step, action.sortedTags) } returns TagEditStep.None
+            })
+        ).test()
+            .givenCurrent(current)
+            .actionToDispatch(action)
             .transitionScenario()
             .expectedNextState {
                 HomeUiState.Success(
@@ -74,7 +85,7 @@ class HomeReduceKtTest {
                     timetableScheduleCount = action.timetableSchedulesCount,
                     allScheduleCount = action.allSchedulesCount,
                     tags = action.sortedTags,
-                    tagEditState = current.tagEditState,
+                    tagEditState = current.tagEditState.transition { TagEditStep.None },
                 )
             }
     }

@@ -17,6 +17,7 @@
 package com.nlab.reminder.core.component.tag.edit
 
 import com.nlab.reminder.core.data.model.Tag
+import com.nlab.reminder.core.data.model.TagId
 import com.nlab.reminder.core.data.repository.SaveTagQuery
 import com.nlab.reminder.core.data.repository.TagRepository
 import com.nlab.reminder.core.kotlin.trim
@@ -126,6 +127,30 @@ class TagEditStateMachine @Inject constructor(private val tagRepository: TagRepo
             tagRepository.delete(delete.tag.id).map { TagEditStep.None }
         }
     )
+
+    /**
+     * Returns [TagEditStep.None] if [current] refers to a tag that is not in [tags], otherwise returns [current].
+     *
+     * Tags are compared by id only, so a tag renamed elsewhere does not reset the step.
+     * A [TagEditStep.Processing] is checked by its inner step. When it is reset, the transitions that the running
+     * task dispatches later no longer match the step and are ignored.
+     */
+    fun reconcile(current: TagEditStep, tags: Collection<Tag>): TagEditStep {
+        val referredTagIds = current.referredTagIds()
+        if (referredTagIds.isEmpty()) return current
+
+        val tagIds = tags.mapTo(HashSet(tags.size)) { it.id }
+        return if (tagIds.containsAll(referredTagIds)) current else TagEditStep.None
+    }
+}
+
+private fun TagEditStep.referredTagIds(): List<TagId> = when (this) {
+    is TagEditStep.None -> emptyList()
+    is TagEditStep.AwaitTaskSelection -> listOf(tag.id)
+    is TagEditStep.Rename -> listOf(tag.id)
+    is TagEditStep.Merge -> listOf(from.id, to.id)
+    is TagEditStep.Delete -> listOf(tag.id)
+    is TagEditStep.Processing -> step.referredTagIds()
 }
 
 private inline fun <reified T : TagEditStep> transformIfTypeOf(
