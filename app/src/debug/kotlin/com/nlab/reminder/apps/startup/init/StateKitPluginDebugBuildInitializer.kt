@@ -63,7 +63,7 @@ internal class StateKitPluginDebugBuildInitializer : Initializer<Unit> {
 }
 
 private const val FLOCON_TIMELINE_TAG = "StateKit"
-private const val DROP_LOG_TAG = "StateKitTrace"
+private const val LOG_TAG = "StateKitTrace"
 private const val DROP_LOG_INTERVAL_MILLIS = 1_000L
 
 private fun maxRefreshRate(context: Context): Float? = context.getSystemService(DisplayManager::class.java)
@@ -93,7 +93,10 @@ private fun createFloconStateReporter(context: Context): StateKitStateReporter {
             )
         },
         logDropped = { count ->
-            Timber.tag(tag = DROP_LOG_TAG).w(message = "Dropped $count old events (pending limit $CONNECTED_EVENT_MAX_COUNT)")
+            Timber.tag(tag = LOG_TAG).w(message = "Dropped $count old events (pending limit $CONNECTED_EVENT_MAX_COUNT)")
+        },
+        logFailure = { throwable ->
+            Timber.tag(tag = LOG_TAG).w(t = throwable, message = "Failed to report an event")
         }
     )
     CoroutineScope(executor.asCoroutineDispatcher()).launch {

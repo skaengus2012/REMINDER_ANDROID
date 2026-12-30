@@ -80,7 +80,7 @@ interface GlobalStateObserver {
   - 간격을 둔 실행은 `delayedExecutor`, 버린 건수 로그는 `dropReportExecutor`(1초 뒤 실행)로 주입받는다. 운영 코드는 단일 thread `ScheduledExecutorService` 하나를 함께 쓴다. 테스트는 task를 모아 두고 직접 실행하는 fake를 쓴다.
   - 전송 간격은 `sendIntervalMillisOf(기기가 지원하는 최대 주사율)`이며 초기화할 때 한 번 읽는다. 읽지 못하면 60Hz로 본다.
   - 상태는 `isConnected`, `isSending`(전송 단계가 제출 또는 예약됨), `droppedCount`이며 대기 목록과 함께 lock으로 보호한다.
-  - 한 번의 전송 단계: 연결이 끊겼거나 목록이 비었으면 `isSending`을 끈다. 아니면 params 길이의 합이 100,000자가 될 때까지 앞에서부터 변환해 보내고(최소 1건), 남은 것이 있으면 다음 단계를 예약한다. 변환에 실패한 이벤트는 건너뛴다.
+  - 한 번의 전송 단계: 연결이 끊겼거나 목록이 비었으면 `isSending`을 끈다. 아니면 params 길이의 합이 100,000자가 될 때까지 앞에서부터 변환해 보내고(최소 1건), 남은 것이 있으면 다음 단계를 예약한다. 변환이나 전송에 실패한 이벤트는 건너뛰고 Logcat(`StateKitTrace`, warning)에 남긴다.
   - 새 이벤트와 연결됨: 연결 중이고 `isSending`이 아니면 전송 단계를 제출한다(대기 없음).
   - 제한: 연결 중 100건, 끊긴 동안 10건을 넘으면 오래된 것부터 버린다. 끊길 때도 최근 10건으로 줄인다. 연결 중에 버린 건수만 모아 최대 1초에 한 번 로그를 남긴다.
   - 처리 후 state는 보통 다음 action의 처리 전 state이므로, 마지막으로 변환한 state와 같은 인스턴스면 `toString()`과 변환 결과를 재사용한다.
@@ -191,3 +191,4 @@ Compose나 layout UI는 바꾸지 않으므로 Maestro UI QA는 하지 않는다
 | 2026-12-28 | 보관분 전송을 1건 단위에서 크기 단위로 변경 | 댓글 8137898308, requirements.md (NFR-6, 결정 23) |
 | 2026-12-28 | 이벤트 value에서 패키지명 제거 | 사용자 답변, requirements.md (FR-9, 결정 24) |
 | 2026-12-29 | 대기열 제한, 버린 건수 로그, 주사율 기반 간격 추가(작업 18) | 댓글 8172574325, requirements.md (NFR-6, 결정 25) |
+| 2026-12-30 | 전송에 실패한 이벤트를 Logcat에 기록 | 댓글 8208210763 |

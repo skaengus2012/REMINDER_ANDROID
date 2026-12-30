@@ -32,6 +32,7 @@ class StateKitStateReporterTest {
     private val delayedTasks = ArrayDeque<Runnable>()
     private val dropReportTasks = ArrayDeque<Runnable>()
     private val droppedCounts = mutableListOf<Int>()
+    private val failures = mutableListOf<String?>()
     private var now = 0L
     private val reporter = createReporter()
 
@@ -360,6 +361,7 @@ class StateKitStateReporterTest {
         reporter.report(1)
 
         assertThat(sentValues(), equalTo(listOf(1)))
+        assertThat(failures, equalTo(listOf("broken")))
     }
 
     private fun createReporterWithPendingEvents(count: Int, stepMaxLength: Int = 1) =
@@ -398,6 +400,7 @@ class StateKitStateReporterTest {
         delayedExecutor = { delayedTasks += it },
         dropReportExecutor = { dropReportTasks += it },
         logDropped = { droppedCounts += it },
+        logFailure = { failures += it.message },
         log = { value, params -> events += Event(value, params) },
         zoneId = ZoneOffset.UTC,
         stepMaxLength = stepMaxLength,

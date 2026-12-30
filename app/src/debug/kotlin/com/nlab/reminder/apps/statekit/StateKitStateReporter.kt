@@ -37,6 +37,7 @@ private const val STEP_MAX_LENGTH = 100_000
  * fill up the send queue at once.
  * [executor] must run tasks one at a time in the order they were submitted, and [delayedExecutor] must run
  * a task after a short delay on the same thread as [executor].
+ * An event which fails to be formatted or sent is skipped and passed to [logFailure].
  * The count of events dropped while connected is passed to [logDropped] by [dropReportExecutor],
  * which must run a task after the minimum interval between two reports.
  *
@@ -50,6 +51,7 @@ internal class StateKitStateReporter(
     private val dropReportExecutor: Executor,
     private val log: (value: String, params: Map<String, String>) -> Unit,
     private val logDropped: (count: Int) -> Unit,
+    private val logFailure: (Throwable) -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
     private val stepMaxLength: Int = STEP_MAX_LENGTH
@@ -122,7 +124,7 @@ internal class StateKitStateReporter(
                 if (sentLength < stepMaxLength) pendingEvents.removeFirst() else null
             } ?: break
             // A failure must not stop the following steps, so the event is skipped.
-            sentLength += runCatching { send(event) }.getOrDefault(0)
+            sentLength += runCatching { send(event) }.onFailure(logFailure).getOrDefault(0)
         }
         delayedExecutor.execute { sendStep() }
     }
