@@ -33,7 +33,7 @@ The libraries and modules that must never ship are listed in `dependencyGuard { 
 
 Dependabot cannot update the file, so its PRs that change a library of the release app fail the check at first. The workflow [Dependency Guard refresh](../../.github/workflows/dependency-guard-refresh.yml) then commits the new file to the PR. Read that commit before you merge. The first run still reports a failure to Slack.
 
-If such a PR has a merge conflict, comment `@dependabot rebase`, or `@dependabot recreate` if it refuses. GitHub runs no workflow on a PR with a conflict, and the refresh runs again after the rebase.
+If such a PR has a merge conflict, comment `@dependabot rebase`. If it refuses because the PR has commits of others, merge `master` into the branch, take either side of the list, and run the command above. Use `@dependabot recreate` only when no commit has to be kept, because it overwrites them all. GitHub runs no workflow on a PR with a conflict, so the refresh waits until it is solved.
 
 What happens next depends on the token that pushes the commit:
 
@@ -41,6 +41,8 @@ What happens next depends on the token that pushes the commit:
 |--------------------------------------|--------------------------|
 | Not set | GitHub holds it. Press **Approve workflows to run** on the PR |
 | Set | Starts by itself |
+
+Without the secret, each new refresh commit needs the button again, also after a rebase by Dependabot. If the PR is only behind `master`, press **Update branch** instead: it keeps the refresh commit, and CI starts by itself.
 
 To set the secret:
 
