@@ -18,38 +18,46 @@ package com.nlab.reminder.core.component.displayformat
 
 import com.nlab.reminder.core.data.model.genScheduleTimingDateTimeType
 import com.nlab.reminder.core.data.model.genScheduleTimingDateType
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 
 /**
  * @author Doohyun
  */
 class ScheduleTimingDisplayResourceKtTest {
-    private val triggerAt = Clock.System.now()
-    private val entryAt = triggerAt - 2.days
-    private val timeZone = genTimeZoneOnDifferentDateFromUtc(triggerAt)
+    // Behind UTC, so midnight in UTC is still the previous day there.
+    private val offset = UtcOffset(hours = (-12..-1).random())
+    private val expectedEntryAt = Clock.System.now().toLocalDateTime(offset.asTimeZone())
+
+    // Two days apart, so mixing up triggerAt and entryAt changes the date in any time zone.
+    private val expectedTriggerDate = expectedEntryAt.date + DatePeriod(days = 2)
 
     @Test
     fun `Given date timing, When create resource, Then triggerAt is UTC date`() {
-        val scheduleTiming = genScheduleTimingDateType(triggerAt = triggerAt)
+        val scheduleTiming = genScheduleTimingDateType(
+            triggerAt = expectedTriggerDate.atStartOfDayIn(TimeZone.UTC)
+        )
 
         val actual = ScheduleTimingDisplayResource(
             scheduleTiming = scheduleTiming,
-            timeZone = timeZone,
-            entryAt = entryAt
+            timeZone = offset.asTimeZone(),
+            entryAt = expectedEntryAt.toInstant(offset)
         )
 
         val expected = ScheduleTimingDisplayResource.Date(
-            triggerAt = triggerAt.toLocalDateTime(TimeZone.UTC).date,
-            entryAt = entryAt.toLocalDateTime(timeZone),
+            triggerAt = expectedTriggerDate,
+            entryAt = expectedEntryAt,
             repeat = scheduleTiming.dateOnlyRepeat
         )
         assertThat(actual, equalTo(expected))
@@ -57,31 +65,22 @@ class ScheduleTimingDisplayResourceKtTest {
 
     @Test
     fun `Given datetime timing, When create resource, Then triggerAt is local datetime`() {
-        val scheduleTiming = genScheduleTimingDateTimeType(triggerAt = triggerAt)
+        val expectedTriggerAt = LocalDateTime(expectedTriggerDate, expectedEntryAt.time)
+        val scheduleTiming = genScheduleTimingDateTimeType(
+            triggerAt = expectedTriggerAt.toInstant(offset)
+        )
 
         val actual = ScheduleTimingDisplayResource(
             scheduleTiming = scheduleTiming,
-            timeZone = timeZone,
-            entryAt = entryAt
+            timeZone = offset.asTimeZone(),
+            entryAt = expectedEntryAt.toInstant(offset)
         )
 
         val expected = ScheduleTimingDisplayResource.DateTime(
-            triggerAt = triggerAt.toLocalDateTime(timeZone),
-            entryAt = entryAt.toLocalDateTime(timeZone),
+            triggerAt = expectedTriggerAt,
+            entryAt = expectedEntryAt,
             repeat = scheduleTiming.repeat
         )
         assertThat(actual, equalTo(expected))
     }
-}
-
-/**
- * Picks a random time zone where the date differs from UTC, so using the wrong time zone always fails the test.
- * UTC-12 to UTC+14 spans more than 24 hours, so there is always at least one.
- */
-private fun genTimeZoneOnDifferentDateFromUtc(instant: Instant): TimeZone {
-    val utcDate = instant.toLocalDateTime(TimeZone.UTC).date
-    return (-12..14)
-        .map { hours -> UtcOffset(hours = hours).asTimeZone() }
-        .filter { timeZone -> instant.toLocalDateTime(timeZone).date != utcDate }
-        .random()
 }
