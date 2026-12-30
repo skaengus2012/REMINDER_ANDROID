@@ -18,104 +18,69 @@ package com.nlab.reminder.core.component.displayformat
 
 import com.nlab.reminder.core.data.model.genScheduleTimingDateTimeType
 import com.nlab.reminder.core.data.model.genScheduleTimingDateType
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import org.hamcrest.CoreMatchers.sameInstance
+import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 /**
  * @author Doohyun
  */
 class ScheduleTimingDisplayResourceKtTest {
-    private lateinit var seoulTimeZone: TimeZone
+    // Behind UTC, so midnight in UTC is still the previous day there.
+    private val offset = UtcOffset(hours = (-12..-1).random())
+    private val expectedEntryAt = Clock.System.now().toLocalDateTime(offset.asTimeZone())
 
-    @Before
-    fun setup() {
-        mockkStatic(Instant::toLocalDateTime)
-        seoulTimeZone = TimeZone.of("Asia/Seoul")
-    }
+    // Two days apart, so mixing up triggerAt and entryAt changes the date in any time zone.
+    private val expectedTriggerDate = expectedEntryAt.date + DatePeriod(days = 2)
 
-    @After
-    fun teardown() {
-        unmockkStatic(Instant::toLocalDateTime)
+    @Test
+    fun `Given date timing, When create resource, Then triggerAt is UTC date`() {
+        val scheduleTiming = genScheduleTimingDateType(
+            triggerAt = expectedTriggerDate.atStartOfDayIn(TimeZone.UTC)
+        )
+
+        val actual = ScheduleTimingDisplayResource(
+            scheduleTiming = scheduleTiming,
+            timeZone = offset.asTimeZone(),
+            entryAt = expectedEntryAt.toInstant(offset)
+        )
+
+        val expected = ScheduleTimingDisplayResource.Date(
+            triggerAt = expectedTriggerDate,
+            entryAt = expectedEntryAt,
+            repeat = scheduleTiming.dateOnlyRepeat
+        )
+        assertThat(actual, equalTo(expected))
     }
 
     @Test
-    fun `Given triggerAt is date-only, When creating display resource, Then returns DateOnly with correct value`() {
-        val expectedTriggerAtLocalDate = Clock.System.now().toLocalDateTime(TimeZone.UTC).date
-        val expectedEntryAtLocalDateTime = Clock.System.now().toLocalDateTime(seoulTimeZone)
-        val triggerAt: Instant = mockk {
-            val localDateTimeResult: LocalDateTime = mockk {
-                every { date } returns expectedTriggerAtLocalDate
-            }
-            every { toLocalDateTime(TimeZone.UTC) } returns localDateTimeResult
-        }
-        val entryAt: Instant = mockk {
-            every { toLocalDateTime(seoulTimeZone) } returns expectedEntryAtLocalDateTime
-        }
-        val scheduleTiming = genScheduleTimingDateType(triggerAt = triggerAt)
+    fun `Given datetime timing, When create resource, Then triggerAt is local datetime`() {
+        val expectedTriggerAt = LocalDateTime(expectedTriggerDate, expectedEntryAt.time)
+        val scheduleTiming = genScheduleTimingDateTimeType(
+            triggerAt = expectedTriggerAt.toInstant(offset)
+        )
 
-       val scheduleTimingDisplayResource = ScheduleTimingDisplayResource(
+        val actual = ScheduleTimingDisplayResource(
             scheduleTiming = scheduleTiming,
-            timeZone = seoulTimeZone,
-            entryAt = entryAt
+            timeZone = offset.asTimeZone(),
+            entryAt = expectedEntryAt.toInstant(offset)
         )
 
-        val dateTypeResource = scheduleTimingDisplayResource as ScheduleTimingDisplayResource.Date
-        assertThat(
-            dateTypeResource.triggerAt,
-            sameInstance(expectedTriggerAtLocalDate)
+        val expected = ScheduleTimingDisplayResource.DateTime(
+            triggerAt = expectedTriggerAt,
+            entryAt = expectedEntryAt,
+            repeat = scheduleTiming.repeat
         )
-        assertThat(
-            dateTypeResource.entryAt,
-            sameInstance(expectedEntryAtLocalDateTime)
-        )
-        assertThat(
-            dateTypeResource.repeat,
-            sameInstance(scheduleTiming.dateOnlyRepeat)
-        )
-    }
-
-    @Test
-    fun `Given triggerAt is datetime, When creating display resource, Then returns Datetime with correct values`() {
-        val expectedTriggerAtLocalDateTime = Clock.System.now().toLocalDateTime(seoulTimeZone)
-        val expectedEntryAtLocalDateTime = Clock.System.now().toLocalDateTime(seoulTimeZone)
-        val triggerAt: Instant = mockk {
-            every { toLocalDateTime(seoulTimeZone) } returns expectedTriggerAtLocalDateTime
-        }
-        val entryAt: Instant = mockk {
-            every { toLocalDateTime(seoulTimeZone) } returns expectedEntryAtLocalDateTime
-        }
-        val scheduleTiming = genScheduleTimingDateTimeType(triggerAt = triggerAt)
-
-        val scheduleTimingDisplayResource = ScheduleTimingDisplayResource(
-            scheduleTiming = scheduleTiming,
-            timeZone = seoulTimeZone,
-            entryAt = entryAt
-        )
-
-        val dateTimeTypeResource = scheduleTimingDisplayResource as ScheduleTimingDisplayResource.DateTime
-        assertThat(
-            dateTimeTypeResource.triggerAt,
-            sameInstance(expectedTriggerAtLocalDateTime)
-        )
-        assertThat(
-            dateTimeTypeResource.entryAt,
-            sameInstance(expectedEntryAtLocalDateTime)
-        )
-        assertThat(
-            dateTimeTypeResource.repeat,
-            sameInstance(scheduleTiming.repeat)
-        )
+        assertThat(actual, equalTo(expected))
     }
 }
