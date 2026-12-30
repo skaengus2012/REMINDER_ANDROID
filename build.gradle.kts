@@ -16,6 +16,7 @@
 
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.androidx.baselineprofile) apply false
     alias(libs.plugins.compose) apply false
     alias(libs.plugins.google.hilt) apply false
     alias(libs.plugins.kotlin.jvm) apply false

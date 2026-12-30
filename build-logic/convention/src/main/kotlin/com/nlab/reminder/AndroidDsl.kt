@@ -20,6 +20,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.dsl.Packaging
+import com.android.build.api.dsl.TestExtension
 
 /**
  * @author Thalys
@@ -31,6 +32,10 @@ internal fun CommonExtension.packaging(action: Packaging.() -> Unit) {
         }
 
         is LibraryExtension -> {
+            packaging(action)
+        }
+
+        is TestExtension -> {
             packaging(action)
         }
     }
