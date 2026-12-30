@@ -59,7 +59,9 @@ private class ThreadLocalsNodeStackPoolProxy : NodeStackPool {
 //  Since it is already used internally, no annotations are added.
 inline fun <T : Any, R> NodeStackPool.use(block: (NodeStack<T>) -> R): R {
     val acc = request<T>()
-    val ret = block.invoke(acc)
-    release(acc)
-    return ret
+    try {
+        return block.invoke(acc)
+    } finally {
+        release(acc)
+    }
 }

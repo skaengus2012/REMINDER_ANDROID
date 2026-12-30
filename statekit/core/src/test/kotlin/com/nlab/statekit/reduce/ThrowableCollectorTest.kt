@@ -16,9 +16,12 @@
 
 package com.nlab.statekit.reduce
 
+import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /**
  * @author Thalys
@@ -33,5 +36,35 @@ class ThrowableCollectorTest {
 
         val actual = throwableCollector.snapshot()
         assertThat(actual.first(), sameInstance(exception))
+    }
+
+    @Test
+    fun `Given snapshot, When collect more, Then snapshot not changed`() {
+        val throwableCollector = ThrowableCollector()
+        throwableCollector.collect(RuntimeException())
+
+        val snapshot = throwableCollector.snapshot()
+        throwableCollector.collect(RuntimeException())
+
+        assertThat(snapshot.size, equalTo(1))
+    }
+
+    @Test
+    fun `Given many threads, When collect concurrently, Then every throwable collected`() {
+        val threadCount = 8
+        val collectCountPerThread = 10_000
+        val throwableCollector = ThrowableCollector()
+        val startLatch = CountDownLatch(1)
+
+        val threads = List(threadCount) {
+            thread {
+                startLatch.await()
+                repeat(collectCountPerThread) { throwableCollector.collect(RuntimeException()) }
+            }
+        }
+        startLatch.countDown()
+        threads.forEach { it.join() }
+
+        assertThat(throwableCollector.snapshot().size, equalTo(threadCount * collectCountPerThread))
     }
 }

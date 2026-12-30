@@ -26,6 +26,14 @@ import com.nlab.statekit.store.Store
 import kotlin.uuid.Uuid
 
 /**
+ * Returns the store retained for [key] in the current [androidx.lifecycle.ViewModelStoreOwner], creating it with
+ * [block] the first time.
+ *
+ * - The same [key] under the same owner returns the same store.
+ * - A retained store is never removed before its owner is cleared. Use it for top-level screens scoped to a
+ *   `NavBackStackEntry`.
+ * - Inside a lazy list, pass a stable id of the item as [key], not its index.
+ *
  * @author Doohyun
  */
 @Composable
@@ -40,6 +48,16 @@ fun <A : Any, S : Any> retained(
     return result
 }
 
+/**
+ * Returns the store retained for this call site, creating it with [block] the first time.
+ *
+ * The key is a random id kept with `rememberSaveable`, so it survives recomposition, configuration changes and
+ * process recreation. If the call leaves the composition and enters it again (for example inside an `if` branch),
+ * a new store is created and the previous one stays until the owner is cleared. Call it unconditionally at the top
+ * level of the screen, or pass a stable key with `retained(key = stableId)`, which is also what a lazy list needs.
+ *
+ * @see retained
+ */
 @Composable
 fun <A : Any, S : Any> retained(block: StoreMaterialScope.() -> Store<A, S>): Store<A, S> {
     val uniqueId = rememberSaveable { Uuid.random() }

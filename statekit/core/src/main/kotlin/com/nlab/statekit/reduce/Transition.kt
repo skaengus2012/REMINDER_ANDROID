@@ -16,6 +16,14 @@
 package com.nlab.statekit.reduce
 
 /**
+ * Computes the next state for a dispatched action.
+ *
+ * Contracts:
+ * - The nodes of a [Composite] are tried in order, and the chain stops at the first node that returns a state
+ *   different from `current`. Later transitions for the same action are ignored, so a second transition that also
+ *   handles the action never runs.
+ * - When no node changes the state, the state stays as it is.
+ *
  * @author Doohyun
  */
 sealed interface Transition<A : Any, S : Any> {
