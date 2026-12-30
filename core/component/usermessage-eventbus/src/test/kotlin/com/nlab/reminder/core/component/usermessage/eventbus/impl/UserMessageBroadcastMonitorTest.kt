@@ -18,8 +18,10 @@ package com.nlab.reminder.core.component.usermessage.eventbus.impl
 
 import com.nlab.reminder.core.component.usermessage.UserMessage
 import com.nlab.reminder.core.component.usermessage.genUserMessage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.unconfinedTestDispatcher
 import org.hamcrest.CoreMatchers.equalTo
@@ -40,7 +42,7 @@ class UserMessageBroadcastMonitorTest {
         // when
         var actualMessage: UserMessage? = null
         backgroundScope.launch(unconfinedTestDispatcher()) {
-            actualMessage = broadcastMonitor.message.receive()
+            actualMessage = broadcastMonitor.message.first()
         }
         broadcastMonitor.send(userMessage)
 
@@ -57,11 +59,51 @@ class UserMessageBroadcastMonitorTest {
         broadcastMonitor.send(genUserMessage())
         var actualMessage: UserMessage? = null
         backgroundScope.launch(unconfinedTestDispatcher()) {
-            actualMessage = broadcastMonitor.message.receive()
+            actualMessage = broadcastMonitor.message.first()
         }
         advanceUntilIdle()
 
         // then
         assertThat(actualMessage, nullValue())
+    }
+
+    @Test
+    fun `Given subscriber, When two messages are sent back to back, Then both are received in order`() = runTest {
+        // given
+        val firstMessage = genUserMessage()
+        val secondMessage = genUserMessage()
+        val broadcastMonitor = UserMessageBroadcastMonitor()
+        val actualMessages = mutableListOf<UserMessage>()
+        backgroundScope.launch {
+            broadcastMonitor.message.collect { actualMessages += it }
+        }
+        runCurrent()
+
+        // when
+        broadcastMonitor.send(firstMessage)
+        broadcastMonitor.send(secondMessage)
+        runCurrent()
+
+        // then
+        assertThat(actualMessages, equalTo(listOf(firstMessage, secondMessage)))
+    }
+
+    @Test
+    fun `Given busy subscriber, When more messages than the buffer are sent, Then the oldest are dropped`() = runTest {
+        // given
+        val messages = List(UserMessageBroadcastMonitor.BUFFER_CAPACITY + 2) { genUserMessage() }
+        val broadcastMonitor = UserMessageBroadcastMonitor()
+        val actualMessages = mutableListOf<UserMessage>()
+        backgroundScope.launch {
+            broadcastMonitor.message.collect { actualMessages += it }
+        }
+        runCurrent()
+
+        // when
+        messages.forEach(broadcastMonitor::send)
+        runCurrent()
+
+        // then
+        assertThat(actualMessages, equalTo(messages.takeLast(UserMessageBroadcastMonitor.BUFFER_CAPACITY)))
     }
 }

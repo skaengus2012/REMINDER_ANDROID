@@ -25,7 +25,6 @@ import com.nlab.statekit.dsl.reduce.DslReduce
 import com.nlab.statekit.reduce.Reduce
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 import javax.inject.Inject
 
 internal typealias UserMessageAggregateReduce = Reduce<UserMessageAggregateAction, UserMessageAggregateUiState>
@@ -53,9 +52,7 @@ internal fun UserMessageAggregateReduce(): UserMessageAggregateReduce = DslReduc
 
 @Suppress("FunctionName")
 internal fun UserMessagePostedFlow(userMessageMonitor: UserMessageMonitor): Flow<UserMessagePosted> {
-    return userMessageMonitor.message
-        .receiveAsFlow()
-        .map(::UserMessagePosted)
+    return userMessageMonitor.message.map(::UserMessagePosted)
 }
 
 @HiltViewModel

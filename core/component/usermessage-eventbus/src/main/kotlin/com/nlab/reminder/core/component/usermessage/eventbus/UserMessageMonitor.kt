@@ -17,11 +17,21 @@
 package com.nlab.reminder.core.component.usermessage.eventbus
 
 import com.nlab.reminder.core.component.usermessage.UserMessage
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
 
 /**
  * @author Thalys
  */
 interface UserMessageMonitor {
-    val message: ReceiveChannel<UserMessage>
+    /**
+     * Messages sent through [UserMessageBroadcast] while this flow is collected.
+     *
+     * Every collector receives every message, so collect it in one place only (today `UserMessageAggregateHandler`
+     * in `PlaneatApp`). If two handlers collected it at the same time, each message would be shown twice.
+     * This already happens when two `MainActivity` instances are open (for example in multi-window), because each
+     * composes its own `PlaneatApp`. Both show the message through the one app-wide toast, so the second toast
+     * replaces the first one with the same text.
+     * Messages sent while nobody collects it are not delivered later.
+     */
+    val message: Flow<UserMessage>
 }

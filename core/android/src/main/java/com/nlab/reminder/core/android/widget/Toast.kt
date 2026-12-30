@@ -47,4 +47,12 @@ class Toast(
             curToastRef = WeakReference(getToast().also { it.show() })
         }
     }
+
+    companion object {
+        /**
+         * How long a toast shown by this class stays on screen. It uses [ToastOrigin.LENGTH_SHORT], which Android
+         * shows for 2 seconds.
+         */
+        const val LENGTH_SHORT_MILLIS: Long = 2_000L
+    }
 }
