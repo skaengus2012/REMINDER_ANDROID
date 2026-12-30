@@ -31,7 +31,7 @@ jobs:
       - name: Run ci task for ${{ matrix.buildType }}
         run: |
           if [ "${{ matrix.buildType }}" == "debug" ]; then
-            ./gradlew assembleDebug
+            ./gradlew assembleDebug dependencyGuard
           elif [ "${{ matrix.buildType }}" == "release" ]; then
             ./gradlew jacocoTestReportJvm 
             ./gradlew jacocoTestReportRelease
