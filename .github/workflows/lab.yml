@@ -1,0 +1,45 @@
+name: Dependency Guard lab (throwaway)
+on:
+  push:
+    branches: [ feature/issue1070-lab ]
+permissions:
+  contents: read
+jobs:
+  behaviour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: First baseline
+        run: |
+          time ./gradlew :app:dependencyGuardBaseline
+          echo "@@BASELINE"; cat app/dependencies/releaseRuntimeClasspath.txt; echo "@@END"
+          git status --short
+      - name: Check passes and reuses the configuration cache
+        run: |
+          time ./gradlew dependencyGuard
+          time ./gradlew dependencyGuard
+      - name: Where kotlin-stdlib comes from
+        run: ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency org.jetbrains.kotlin:kotlin-stdlib --no-configuration-cache | head -150
+      - name: Bump kotlinx-datetime (0.9.1, as in 1064)
+        run: |
+          git add -A; git -c user.name=lab -c user.email=lab@example.com commit -qm baseline
+          sed -i 's/^kotlinxDatetime = .*/kotlinxDatetime = "0.9.1"/' gradle/libs.versions.toml
+          set +e; time ./gradlew dependencyGuard; echo "exit=$?"; set -e
+          time ./gradlew :app:dependencyGuardBaseline
+          git diff; git checkout -q .
+      - name: Bump coil 2.7.0 to 3-like minor and serialization down
+        run: |
+          sed -i 's/^kotlinxSerializationJson = .*/kotlinxSerializationJson = "1.11.0"/' gradle/libs.versions.toml
+          set +e; ./gradlew dependencyGuard; echo "exit=$?"; set -e
+          git checkout -q .
+      - name: Block list
+        run: |
+          try() { echo "@@TRY $1"; sed -i "$2" app/build.gradle.kts; git diff --stat; set +e; ./gradlew dependencyGuard; echo "exit=$?"; set -e; git checkout -q .; }
+          try leakcanary 's/debugImplementation(libs.squeare.leakcanary)/implementation(libs.squeare.leakcanary)/'
+          try flocon 's/debugImplementation(libs.flocon)$/implementation(libs.flocon)/'
+          try tracing 's/debugImplementation(libs.androidx.compose.runtime.tracing)/implementation(libs.androidx.compose.runtime.tracing)/'
+          try testkit 's/testImplementation(projects.testkit)$/implementation(projects.testkit)/'
+          try kotlintest 's/testImplementation(projects.core.kotlinTest)$/implementation(projects.core.kotlinTest)/'
