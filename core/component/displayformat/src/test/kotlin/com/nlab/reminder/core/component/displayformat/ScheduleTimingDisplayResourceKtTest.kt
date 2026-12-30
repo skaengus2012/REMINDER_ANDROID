@@ -26,7 +26,7 @@ import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
@@ -34,7 +34,7 @@ import kotlin.time.Instant
  */
 class ScheduleTimingDisplayResourceKtTest {
     private val triggerAt = Clock.System.now()
-    private val entryAt = triggerAt - 1.hours
+    private val entryAt = triggerAt - 2.days
     private val timeZone = genTimeZoneOnDifferentDateFromUtc(triggerAt)
 
     @Test
