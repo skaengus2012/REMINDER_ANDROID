@@ -91,8 +91,9 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: |
           file="$RUNNER_TEMP/baseline/$(basename "$BASELINE")"
-          if [ -L "$file" ] || [ ! -s "$file" ] || grep -qvE '^[A-Za-z0-9._-]+(:[A-Za-z0-9._-]+){2}$' "$file"; then
-            echo "::error::The uploaded baseline is not a list of group:artifact:version."
+          if [ -L "$BASELINE" ] || [ -L "$file" ] || [ ! -s "$file" ] ||
+            grep -qvE '^[A-Za-z0-9._-]+(:[A-Za-z0-9._-]+){2}$' "$file"; then
+            echo "::error::The uploaded baseline is not a plain list of group:artifact:version."
             exit 1
           fi
           cp "$file" "$BASELINE"
